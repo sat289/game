@@ -1,5 +1,5 @@
-import { db, ref, onValue, push, set, runTransaction } from "./firebase-config.js?v=50";
-import { FollowerTownEngine, BUILDING_LABELS, getRequiredSize } from "./world-engine.js?v=50";
+import { db, ref, onValue, push, set, runTransaction } from "./firebase-config.js?v=51";
+import { FollowerTownEngine, BUILDING_LABELS, getRequiredSize } from "./world-engine.js?v=51";
 
 let allPlots = {};
 const container = document.getElementById("canvas-container");
@@ -756,6 +756,32 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
   const btnCloseClaim = document.getElementById("btn-close-gw-claim");
   const btnWa = document.getElementById("btn-claim-whatsapp");
   const btnIg = document.getElementById("btn-claim-instagram");
+  const villaWinnerBox = document.getElementById("gw-villa-winner-box");
+  const winnerNameInput = document.getElementById("gw-winner-name-input");
+  const btnClaimVilla = document.getElementById("btn-claim-build-villa");
+  const socialActions = document.getElementById("gw-social-actions");
+
+  const playCelebrationMusic = () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
+      const times = [0, 0.14, 0.28, 0.44, 0.66, 0.82, 1.02];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.18, ctx.currentTime + times[i]);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + times[i] + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + times[i]);
+        osc.stop(ctx.currentTime + times[i] + 0.36);
+      });
+    } catch (e) {}
+  };
 
   let currentGiveaway = null;
   let initialBannerShown = false;
@@ -789,10 +815,18 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
       statusText.textContent = `Status: Giveaway Claimed (${curC}/${maxC})`;
       if (btnWa) btnWa.disabled = true;
       if (btnIg) btnIg.disabled = true;
+      if (villaWinnerBox) villaWinnerBox.classList.add("hidden");
+      if (socialActions) socialActions.classList.remove("hidden");
     } else {
-      claimTitle.textContent = "🎉 YOU FOUND THE SECRET PLACE!";
-      claimDesc.textContent = `Prize: ${cfg.prizeTitle || "Special Giveaway"} — Tap WhatsApp or Instagram below to claim immediately!`;
+      const isVillaReward = cfg.rewardType === "villa_celebration";
+      claimTitle.textContent = isVillaReward ? "🎊🎉 YOU ARE THE WINNER! 🏰" : "🎉 YOU FOUND THE SECRET PLACE!";
+      claimDesc.textContent = isVillaReward
+        ? `Enter your @username below to build your 16-Plot Grand Giveaway Villa with fireworks & music!`
+        : `Prize: ${cfg.prizeTitle || "Special Giveaway"} — Tap WhatsApp or Instagram below to claim immediately!`;
       codeDisplay.textContent = cfg.secretCode || "SHERU-WIN";
+      codeDisplay.classList.toggle("hidden", isVillaReward);
+      if (villaWinnerBox) villaWinnerBox.classList.toggle("hidden", !isVillaReward);
+      if (socialActions) socialActions.classList.toggle("hidden", isVillaReward);
       statusText.textContent = `Remaining Claims: ${Math.max(0, maxC - curC)} of ${maxC}`;
       if (btnWa) btnWa.disabled = !cfg.whatsappNumber;
       if (btnIg) btnIg.disabled = !cfg.instagramHandle;
@@ -856,11 +890,56 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
   if (btnWa) btnWa.addEventListener("click", () => executeAtomicClaim("whatsapp"));
   if (btnIg) btnIg.addEventListener("click", () => executeAtomicClaim("instagram"));
 
+  if (btnClaimVilla) {
+    btnClaimVilla.addEventListener("click", async () => {
+      if (!currentGiveaway || !currentGiveaway.active) return;
+      const rawName = (winnerNameInput?.value || "").trim() || "@winner";
+      const winnerName = rawName.startsWith("@") ? rawName : `@${rawName}`;
+      // Place Grand Giveaway Villa on a clear scenic plot in the Northeast Grand Plaza!
+      const r = engine.ringRadius || 90;
+      const wx = Number(currentGiveaway.villaX) || Math.round(r - 22);
+      const wz = Number(currentGiveaway.villaZ) || Math.round(-(r - 22));
+      const gwRef = ref(db, "worldSettings/giveaway");
+      try {
+        const txRes = await runTransaction(gwRef, (data) => {
+          if (!data || !data.active) return data;
+          const maxC = Number(data.maxClaims) || 1;
+          const curC = Number(data.claimedCount) || 0;
+          if (data.claimed || curC >= maxC) return;
+          data.claimedCount = curC + 1;
+          if (data.claimedCount >= maxC) data.claimed = true;
+          data.winnerName = winnerName;
+          data.winnerVillaBuilt = true;
+          data.villaX = wx;
+          data.villaZ = wz;
+          data.lastClaimedAt = Date.now();
+          return data;
+        });
+        if (!txRes.committed) {
+          openClaimModal(currentGiveaway);
+          showHeaderBanner5s("🏆 Giveaway was just claimed by another player!", true);
+          return;
+        }
+        claimModal.classList.add("hidden");
+        playCelebrationMusic();
+        engine.spawnGiveawayWinnerVilla(winnerName, wx, wz, true);
+        showHeaderBanner5s(`🎊🎉 CONGRATS ${winnerName}! Building your Grand Giveaway Villa! 🏰`, false);
+      } catch (err) {
+        console.error("Villa giveaway claim failed:", err);
+        alert("Could not claim right now. Please try again.");
+      }
+    });
+  }
+
+
   // Real-time listener for Giveaway status
   onValue(ref(db, "worldSettings/giveaway"), (snap) => {
     const cfg = snap.val();
     currentGiveaway = cfg || null;
     engine.setGiveawayConfig(currentGiveaway);
+    if (cfg && cfg.winnerVillaBuilt && cfg.villaX !== undefined && cfg.villaZ !== undefined) {
+      engine.spawnGiveawayWinnerVilla(cfg.winnerName || "WINNER", Number(cfg.villaX), Number(cfg.villaZ), false);
+    }
 
     if (!cfg || !cfg.active) {
       if (welcomePopup) welcomePopup.classList.add("hidden");

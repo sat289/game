@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { BUILDING_LABELS } from "./world-constants.js?v=50";
+import { BUILDING_LABELS } from "./world-constants.js?v=51";
 
 export const buildingMethods = {
   _getLandmarkSubtitle(type) {

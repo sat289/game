@@ -9,7 +9,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
-} from "./firebase-config.js?v=50";
+} from "./firebase-config.js?v=51";
 import {
   FollowerTownEngine,
   BUILDING_LABELS,
@@ -18,10 +18,11 @@ import {
   getBlockPlotIds,
   getEightPlotGroup,
   getSixteenPlotGroup
-} from "./world-engine.js?v=50";
+} from "./world-engine.js?v=51";
 
 let isAdmin = false;
 let selectedPlotId = "plot_0001";
+let pendingPreFillReqId = null;
 let allPlots = {};
 let pendingNewFollowers = [];
 let worldSettings = {
@@ -397,7 +398,7 @@ function buildOccupancyMap() {
   for (const [pid, p] of Object.entries(allPlots || {})) {
     if (!p || !pid.startsWith("plot_") || p.isCustomZone) continue;
     if (p.status === "built" && p.buildingType && p.buildingType !== "empty") {
-      const sz = p.size || getRequiredSize(p.buildingType);
+      const sz = Math.max(p.size || 1, getRequiredSize(p.buildingType));
       const grp = getFootprintForPlot(pid, sz);
       for (const sid of grp.siblings) {
         occ.set(sid, grp.anchorId);
@@ -418,6 +419,11 @@ function isFootprintValidAndClear(groupInfo, reqSize, occMap, allowedAnchorId = 
   if (!groupInfo || !Array.isArray(groupInfo.siblings)) return false;
   const uniqueSibs = new Set(groupInfo.siblings);
   if (uniqueSibs.size !== reqSize) return false;
+  if (reqSize === 16) {
+    if (!Array.isArray(groupInfo.blockIdxs) || groupInfo.blockIdxs.length !== 4 || new Set(groupInfo.blockIdxs).size !== 4 || groupInfo.blockIdxs.some((i) => i < 0)) {
+      return false;
+    }
+  }
   if (reqSize === 8) {
     if (
       typeof groupInfo.leftBlockIdx !== "number" ||
@@ -869,8 +875,13 @@ document.getElementById("btn-save-plot").addEventListener("click", async () => {
     };
   }
 
+  if (pendingPreFillReqId && type !== "empty") {
+    updates[`requests/${pendingPreFillReqId}/status`] = "built";
+    updates[`requests/${pendingPreFillReqId}/builtPlotId`] = selectedPlotId;
+  }
   try {
     await update(ref(db), updates);
+    pendingPreFillReqId = null;
     if (type === "empty") {
       showToast("🚜 Land cleared!");
     } else if (relocatedCount === -1) {
@@ -2227,14 +2238,13 @@ function renderRequestsInbox() {
         return;
       }
 
-      const targetPlotId = findNextFreeEmptyPlotId(reqSize);
+      const clearGroup = findNearestClearFootprint(reqSize, null, null);
+      const maxSib = Math.max(...clearGroup.siblings.map((sid) => parseInt(sid.replace("plot_", ""), 10) || 1));
+      engine.ensureCapacity(maxSib + 4);
+      const targetPlotId = clearGroup.anchorId;
       const updates = {};
       if (reqSize === 16 || reqSize === 8 || reqSize === 4 || reqSize === 2) {
-        const gInfo =
-          reqSize === 16 ? getSixteenPlotGroup(targetPlotId)
-          : reqSize === 8 ? getEightPlotGroup(targetPlotId)
-          : reqSize === 4 ? getBlockPlotIds(targetPlotId)
-          : getTwoPlotGroup(targetPlotId);
+        const gInfo = clearGroup;
         gInfo.siblings.forEach((sid) => {
           if (sid === gInfo.anchorId) {
             updates[`plots/${sid}`] = {
@@ -2287,6 +2297,7 @@ function renderRequestsInbox() {
     btnPick.className = "req-btn-pick";
     btnPick.textContent = "✏️ Pre-Fill Builder";
     btnPick.addEventListener("click", () => {
+      pendingPreFillReqId = req.id;
       document.getElementById("b-owner").value = req.username || "";
       document.getElementById("b-role").value = req.job || "";
       document.getElementById("b-type").value = bType;
@@ -2710,6 +2721,7 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
   const btnClose = document.getElementById("btn-close-gw-drawer");
   const statusEl = document.getElementById("admin-gw-status");
   const chkActive = document.getElementById("gw-active-chk");
+  const selRewardType = document.getElementById("gw-reward-type");
   const selPlace = document.getElementById("gw-place-select");
   const customWrap = document.getElementById("gw-custom-coords");
   const inpX = document.getElementById("gw-custom-x");
@@ -2781,6 +2793,7 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
     latestGw = cfg;
     engine.setGiveawayConfig(cfg);
     if (chkActive) chkActive.checked = Boolean(cfg.active);
+    if (selRewardType && cfg.rewardType) selRewardType.value = cfg.rewardType;
     if (selPlace && cfg.place) {
       selPlace.value = cfg.place;
       if (customWrap) customWrap.classList.toggle("hidden", cfg.place !== "custom");
@@ -2811,6 +2824,7 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
       const claimedCount = Number(latestGw.claimedCount) || 0;
       const payload = {
         active: Boolean(chkActive.checked),
+        rewardType: selRewardType?.value || "villa_celebration",
         place: selPlace.value,
         customX: Number(inpX.value) || 0,
         customY: Number(inpY?.value) || 0.45,
@@ -2833,7 +2847,7 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
   if (btnReset) {
     btnReset.addEventListener("click", async () => {
       if (!isAdmin) return showToast("Login as Admin first!");
-      await update(ref(db, "worldSettings/giveaway"), { claimed: false, claimedCount: 0 });
+      await update(ref(db, "worldSettings/giveaway"), { claimed: false, claimedCount: 0, winnerVillaBuilt: false, winnerName: "" });
       showToast("🔄 Giveaway Reset to Unclaimed (0 Claims)!");
     });
   }
