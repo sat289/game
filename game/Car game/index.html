@@ -7510,38 +7510,29 @@ window.ApexCity3D = (function () {
       const treeLeafTopMatrices = [];
       const dummy = new THREE.Object3D();
 
-      // PRECOMPUTED 6 SAFE ELEVATED RAILWAY STATIONS + OPEN STAIR LANDING PLAZAS (100% clear of walls, lakes, canals & poles!)
-      const RAIL_RX = 168, RAIL_RZ = 122;
+      // 6 EXACT OFF-ROAD STATION STAIR ZONES (rx=168, rz=122 unchanged — stairs strictly in open empty space beside roads!)
       const RAIL_STATION_DEFS = [
-        { name: 'CENTRAL STATION',      ang: 4.7124, stopSec: 6.0, tag: 'R', stairSide: -1, stairLocalX: -12.0 },
-        { name: 'EAST MARKET STATION',  ang: 5.3128, stopSec: 5.0, tag: 'R', stairSide: -1, stairLocalX: -12.0 },
-        { name: 'STUNT PARK STATION',   ang: 0.3421, stopSec: 5.0, tag: 'R', stairSide: -1, stairLocalX: -12.0 },
-        { name: 'SOUTH VILLAGE STN',    ang: 1.5708, stopSec: 5.0, tag: 'R', stairSide: -1, stairLocalX:  12.0 },
-        { name: 'WEST MALL STATION',    ang: 2.5203, stopSec: 5.0, tag: 'R', stairSide:  1, stairLocalX:  12.0 },
-        { name: 'LAKE VIEW STATION',    ang: 3.4837, stopSec: 5.0, tag: 'R', stairSide: -1, stairLocalX: -12.0 }
+        { name: 'CENTRAL STATION',      ang: 4.7124, stopSec: 6.0, tag: 'R', stairSide:  1, stairLocalX: -12.0 },
+        { name: 'EAST MARKET STATION',  ang: 5.9586, stopSec: 5.0, tag: 'R', stairSide:  1, stairLocalX:  12.0 },
+        { name: 'STUNT PARK STATION',   ang: 0.4992, stopSec: 5.0, tag: 'R', stairSide: -1, stairLocalX:   0.0 },
+        { name: 'SOUTH VILLAGE STN',    ang: 1.5708, stopSec: 5.0, tag: 'R', stairSide:  1, stairLocalX: -12.0 },
+        { name: 'WEST MALL STATION',    ang: 2.6424, stopSec: 5.0, tag: 'R', stairSide: -1, stairLocalX:   0.0 },
+        { name: 'LAKE VIEW STATION',    ang: 3.8851, stopSec: 5.0, tag: 'R', stairSide: -1, stairLocalX:  12.0 }
       ].map((sd) => {
-        const sx = Math.cos(sd.ang) * RAIL_RX;
-        const sz = Math.sin(sd.ang) * RAIL_RZ;
-        const tx = -Math.sin(sd.ang) * RAIL_RX;
-        const tz = Math.cos(sd.ang) * RAIL_RZ;
+        const sx = Math.cos(sd.ang) * 168, sz = Math.sin(sd.ang) * 122;
+        const tx = -Math.sin(sd.ang) * 168, tz = Math.cos(sd.ang) * 122;
         const tLen = Math.hypot(tx, tz) || 1;
         const yaw = Math.atan2(tx / tLen, tz / tLen) - Math.PI / 2;
-        const toW = (lx, lz) => ({
-          x: sx + lx * Math.cos(yaw) + lz * Math.sin(yaw),
-          z: sz - lx * Math.sin(yaw) + lz * Math.cos(yaw)
-        });
-        const bot = toW(sd.stairLocalX, sd.stairSide * 24.5);
-        const mid = toW(sd.stairLocalX, sd.stairSide * 15.5);
-        const plaza = toW(sd.stairLocalX, sd.stairSide * 28.5);
-        return { ...sd, sx, sz, yaw, botX: bot.x, botZ: bot.z, midX: mid.x, midZ: mid.z, plazaX: plaza.x, plazaZ: plaza.z };
+        const toW = (lx, lz) => ({ x: sx + lx * Math.cos(yaw) + lz * Math.sin(yaw), z: sz - lx * Math.sin(yaw) + lz * Math.cos(yaw) });
+        const bot = toW(sd.stairLocalX, sd.stairSide * 19.5);
+        const mid = toW(sd.stairLocalX, sd.stairSide * 13.0);
+        return { ...sd, sx, sz, yaw, botX: bot.x, botZ: bot.z, midX: mid.x, midZ: mid.z };
       });
-      const isNearStationClearZone = (px, pz, padExtra = 0) => {
+      const isNearStairEmptyZone = (px, pz, pad = 0) => {
         for (let si = 0; si < RAIL_STATION_DEFS.length; si++) {
           const st = RAIL_STATION_DEFS[si];
-          if (Math.hypot(px - st.sx, pz - st.sz) < 22 + padExtra) return true;
-          if (Math.hypot(px - st.midX, pz - st.midZ) < 13 + padExtra) return true;
-          if (Math.hypot(px - st.botX, pz - st.botZ) < 15 + padExtra) return true;
-          if (Math.hypot(px - st.plazaX, pz - st.plazaZ) < 14 + padExtra) return true;
+          if (Math.hypot(px - st.botX, pz - st.botZ) < 13 + pad) return true;
+          if (Math.hypot(px - st.midX, pz - st.midZ) < 11 + pad) return true;
         }
         return false;
       };
@@ -7788,7 +7779,7 @@ window.ApexCity3D = (function () {
             };
             const rawLm = landmarkMap[`${gx},${gz}`];
             const lmRailNorm = Math.hypot(cx / 168, cz / 122);
-            const lm = (rawLm && !(lmRailNorm > 0.86 && lmRailNorm < 1.15) && !isNearStationClearZone(cx, cz, 8)) ? rawLm : null;
+            const lm = (rawLm && !(lmRailNorm > 0.86 && lmRailNorm < 1.15) && !(Math.abs(cx) < 28 && cz < -92 && cz > -136)) ? rawLm : null;
 
             if (lm && lm.modularId && window.ApexBuildings && typeof window.ApexBuildings.create === 'function') {
               // SPAWN EXACT HIGH-DETAIL MODULAR WALK-IN BUILDING (Exterior + Real Walkable 3D Interior!)
@@ -8273,10 +8264,11 @@ window.ApexCity3D = (function () {
                 const jz = (((subSeed >> 2) % 5) - 2) * 0.9;
                 const bx = cx + pr[0] + jx;
                 const bz = cz + pr[1] + jz;
-                // Keep 100% OPEN 360° corridor around the entire Oval Railway Loop & ALL 6 Station Stair Plazas — ZERO walls blocking stairs!
+                // Keep 100% OPEN 360° corridor around the entire Oval Railway Loop (rx=168, rz=122) & Central Station — ZERO walls on tracks!
                 const railNorm = Math.hypot(bx / 168, bz / 122);
-                if (railNorm > 0.86 && railNorm < 1.15) continue;
-                if (isNearStationClearZone(bx, bz, 6)) continue;
+                if (railNorm > 0.87 && railNorm < 1.14) continue;
+                if (Math.abs(bx) < 28 && bz < -92 && bz > -136) continue;
+                if (isNearStairEmptyZone(bx, bz, 5)) continue;
                 const bw = pr[2] * (0.78 + (subSeed % 4) * 0.11);
                 const bd = pr[3] * (0.78 + ((subSeed + 1) % 4) * 0.11);
 
@@ -8345,7 +8337,7 @@ window.ApexCity3D = (function () {
               const treeSpots = [[cx - 16.4, cz + 16.4]];
               if ((gx * 3 + gz) % 2 === 0) treeSpots.push([cx + 16.4, cz - 16.4]);
               treeSpots.forEach(([tx, tz], ti) => {
-                if (isNearStationClearZone(tx, tz, 3)) return;
+                if (isNearStairEmptyZone(tx, tz, 2)) return;
                 const tRot = ((gx * 7 + gz * 13 + ti * 5) % 6) * 0.52;
                 const tH = 3.6 + ((Math.abs(gx + gz + ti) % 3) * 0.55);
                 const isBigBranchTree = ((Math.abs(gx * 3 + gz * 5 + ti)) % 2 === 0);
@@ -8574,7 +8566,6 @@ window.ApexCity3D = (function () {
           if ((Math.abs(sx) + Math.abs(sz)) % 2 !== 0) continue;
           const ix = sx * BLOCK_STEP;
           const iz = sz * BLOCK_STEP;
-          if (isNearStationClearZone(ix + 6.2, iz + 6.2, 2)) continue;
           const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 6.2, 8), sigPoleMat);
           pole.position.set(ix + 6.2, 3.1, iz + 6.2);
           const arm = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.18, 0.18), sigPoleMat);
@@ -8770,8 +8761,8 @@ window.ApexCity3D = (function () {
             const pz = z0 - Math.sin(yaw) * sideOff;
             const mX = Math.abs((((px % BLOCK_STEP) + BLOCK_STEP + BLOCK_STEP / 2) % BLOCK_STEP) - BLOCK_STEP / 2);
             const mZ = Math.abs((((pz % BLOCK_STEP) + BLOCK_STEP + BLOCK_STEP / 2) % BLOCK_STEP) - BLOCK_STEP / 2);
-            // Road asphalt is < 6.0m; Roadside curb is 6.0m..10.2m; NEVER inside houses & NEVER near any station/stair plaza!
-            const onRoadsideCurb = (mX >= 6.0 && mZ >= 6.0) && (mX <= 10.2 || mZ <= 10.2) && !isNearStationClearZone(px, pz, 2);
+            // Road asphalt is < 6.0m; Roadside curb is 6.0m..9.6m; Building interior is > 10.5m
+            const onRoadsideCurb = (mX >= 6.0 && mZ >= 6.0) && (mX <= 10.2 || mZ <= 10.2) && !isNearStairEmptyZone(px, pz, 2);
             if (onRoadsideCurb) {
               const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, railY, 10), pillarMat);
               pil.position.set(px, railY / 2, pz);
@@ -8803,7 +8794,7 @@ window.ApexCity3D = (function () {
         stationDefs.forEach((sd, sIdx) => {
           const sx = sd.sx, sz = sd.sz, yaw = sd.yaw;
           const stairSide = sd.stairSide || 1;
-          const stairLocalX = sd.stairLocalX || 12.0;
+          const stairLocalX = sd.stairLocalX || 0;
 
           const stGrp = new THREE.Group();
           stGrp.position.set(sx, 0, sz);
@@ -8825,29 +8816,27 @@ window.ApexCity3D = (function () {
           endWalkL.position.set(-16.2, platTopY - 0.30, 0);
           const endWalkR = endWalkL.clone(); endWalkR.position.x = 16.2;
 
-          // Canopy support columns + outer safety railings (with clean 5.6m opening right at the stairs!)
+          // Canopy support columns + outer safety railings (with clean opening right at the staircase!)
           [-14, 0, 14].forEach((px) => {
             [-7.1, 7.1].forEach((pz) => {
               const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 6.8, 8), railSteelMat);
               col.position.set(px, railY + 3.8, pz); stGrp.add(col);
             });
           });
-          // Full solid railing on the non-stair side
           const railSolid = new THREE.Mesh(new THREE.BoxGeometry(36, 0.95, 0.22), railBarMat);
           railSolid.position.set(0, platTopY + 0.48, -stairSide * 7.35);
-          // Split railing on the stair side leaving a clean open walkway onto the staircase!
           const openMin = stairLocalX - 2.8, openMax = stairLocalX + 2.8;
-          const leftSpan = openMin - (-18);
-          if (leftSpan > 0.5) {
-            const rSegL = new THREE.Mesh(new THREE.BoxGeometry(leftSpan, 0.95, 0.22), railBarMat);
-            rSegL.position.set(-18 + leftSpan / 2, platTopY + 0.48, stairSide * 7.35);
-            stGrp.add(rSegL);
+          if (openMin - (-18) > 0.5) {
+            const wL = openMin - (-18);
+            const rL = new THREE.Mesh(new THREE.BoxGeometry(wL, 0.95, 0.22), railBarMat);
+            rL.position.set(-18 + wL / 2, platTopY + 0.48, stairSide * 7.35);
+            stGrp.add(rL);
           }
-          const rightSpan = 18 - openMax;
-          if (rightSpan > 0.5) {
-            const rSegR = new THREE.Mesh(new THREE.BoxGeometry(rightSpan, 0.95, 0.22), railBarMat);
-            rSegR.position.set(openMax + rightSpan / 2, platTopY + 0.48, stairSide * 7.35);
-            stGrp.add(rSegR);
+          if (18 - openMax > 0.5) {
+            const wR = 18 - openMax;
+            const rR = new THREE.Mesh(new THREE.BoxGeometry(wR, 0.95, 0.22), railBarMat);
+            rR.position.set(openMax + wR / 2, platTopY + 0.48, stairSide * 7.35);
+            stGrp.add(rR);
           }
 
           // Station Signboard
@@ -8862,11 +8851,11 @@ window.ApexCity3D = (function () {
           stSign.position.set(0, railY + 8.8, 8.4);
           const stSignB = stSign.clone(); stSignB.position.z = -8.2;
 
-          // OPEN-PLAZA WALKABLE STAIRCASE (Guaranteed 100% obstacle-free landing beside road at ALL 6 stations!)
+          // OFF-ROAD WALKABLE METRO STAIRCASE (Strictly in empty space beside road — NEVER on road asphalt!)
           const stairW = 4.8;
-          const stairStartZ = stairSide * 24.5;
+          const stairStartZ = stairSide * 19.5;
           const stairEndZ = stairSide * 6.8;
-          const stepCount = 24;
+          const stepCount = 20;
           const stepSpan = Math.abs(stairStartZ - stairEndZ);
           const stepDepth = stepSpan / stepCount;
           const stepRise = (platTopY - 0.18) / stepCount;
@@ -8885,14 +8874,10 @@ window.ApexCity3D = (function () {
             hr.position.set(stairLocalX + hx, (platTopY + 0.18) / 2 + 0.92, (stairStartZ + stairEndZ) / 2);
             hr.rotation.x = sAng; stGrp.add(hr);
           });
-          // Clean side bollards (center kept 100% wide open!) + Flat Concrete Entry Plaza at bottom of stairs!
-          [-2.35, 2.35].forEach((bx) => {
+          [-2.3, 2.3].forEach((bx) => {
             const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 1.0, 8), bollardMat);
-            bol.position.set(stairLocalX + bx, 0.50, stairStartZ + stairSide * 0.65); stGrp.add(bol);
+            bol.position.set(stairLocalX + bx, 0.50, stairStartZ + stairSide * 0.6); stGrp.add(bol);
           });
-          const entryPlaza = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.16, 8.5), stPlatMat);
-          entryPlaza.position.set(stairLocalX, 0.12, stairStartZ + stairSide * 4.2);
-          stGrp.add(entryPlaza);
 
           stGrp.add(stCanopy, platL, platR, yLineL, yLineR, endWalkL, endWalkR, railSolid, stSign, stSignB);
           scene.add(stGrp);
@@ -9521,9 +9506,8 @@ window.ApexCity3D = (function () {
         if (curY >= 2.8 && Math.abs(lx) <= rs.platHalfX + 0.8 && Math.abs(lz) <= rs.platHalfZ + 0.9) {
           return rs.platY;
         }
-        // 2) Smoothly climbing the off-road Station Stairs (works for BOTH stairSide +1 & -1, generous top overlap!)
-        const stMinZ = Math.min(rs.stairStartZ, rs.stairEndZ);
-        const stMaxZ = Math.max(rs.stairStartZ, rs.stairEndZ);
+        // 2) Smoothly climbing the off-road Station Stairs (exact local coords, generous top overlap into platform!)
+        const stMinZ = Math.min(rs.stairStartZ, rs.stairEndZ), stMaxZ = Math.max(rs.stairStartZ, rs.stairEndZ);
         if (Math.abs(lx - rs.stairLocalX) <= rs.stairHalfW + 0.85 && lz >= stMinZ - 2.6 && lz <= stMaxZ + 2.6) {
           const tClimb = Math.max(0, Math.min(1, (rs.stairStartZ - lz) / (rs.stairStartZ - rs.stairEndZ)));
           const stairY = 0.20 + tClimb * (rs.platY - 0.20);
@@ -11104,11 +11088,9 @@ window.ApexCity3D = (function () {
             if (fyNow >= rs.platY - 0.85 && Math.abs(v0.x) <= rs.platHalfX + 1.4 && Math.abs(v0.z) <= rs.platHalfZ + 1.4) {
               lx = Math.max(-rs.platHalfX + 0.55, Math.min(rs.platHalfX - 0.55, lx));
               const atStair = Math.abs(lx - rs.stairLocalX) <= rs.stairHalfW - 0.1;
-              if ((rs.stairSide || 1) > 0) {
-                lz = Math.max(-rs.platHalfZ + 0.55, atStair ? lz : Math.min(rs.platHalfZ - 0.55, lz));
-              } else {
-                lz = Math.min(rs.platHalfZ - 0.55, atStair ? lz : Math.max(-rs.platHalfZ + 0.55, lz));
-              }
+              lz = (rs.stairSide || 1) > 0
+                ? Math.max(-rs.platHalfZ + 0.55, atStair ? lz : Math.min(rs.platHalfZ - 0.55, lz))
+                : Math.min(rs.platHalfZ - 0.55, atStair ? lz : Math.max(-rs.platHalfZ + 0.55, lz));
             } else if (lz >= gMinZ - 1.8 && lz <= gMaxZ + 1.8 && Math.abs(lx - rs.stairLocalX) <= rs.stairHalfW + 1.4) {
               lx = Math.max(rs.stairLocalX - rs.stairHalfW + 0.45, Math.min(rs.stairLocalX + rs.stairHalfW - 0.45, lx));
             }
@@ -11443,7 +11425,8 @@ window.ApexCity3D = (function () {
 
       // DYNAMIC NEAREST-CAR PROXIMITY CHECK: Show ENTER CAR button ONLY when within 5.5m of YOUR parked car OR ANY AI traffic car!
       nearbyVehicleRef = null;
-      let bestDist = 7.8;
+      const onElevatedRail = Boolean(window._ridingTrain || (footState.y || 0) > 2.2);
+      let bestDist = onElevatedRail ? -1 : 7.8;
       const dOwn = Math.hypot(driveState.x - parkedCarPos.x, driveState.z - parkedCarPos.z);
       if (dOwn < bestDist) {
         bestDist = dOwn;
@@ -11499,6 +11482,9 @@ window.ApexCity3D = (function () {
       }
 
       // Keep parked car at its exact spot
+      playerGroup.position.set(parkedCarPos.x, getGroundY(parkedCarPos.x, parkedCarPos.z), parkedCarPos.z);
+      playerGroup.rotation.y = parkedCarPos.heading;
+    } else if (window._ridingTrain) {
       playerGroup.position.set(parkedCarPos.x, getGroundY(parkedCarPos.x, parkedCarPos.z), parkedCarPos.z);
       playerGroup.rotation.y = parkedCarPos.heading;
     } else {
@@ -11842,21 +11828,17 @@ window.ApexCity3D = (function () {
       }
       if (t.axis === 'z') {
         t.mesh.position.z += step;
-        if (!window._ridingTrain && (Math.abs(t.mesh.position.z - driveState.z) > 165 || Math.abs(t.mesh.position.x - driveState.x) > 165)) {
+        if (Math.abs(t.mesh.position.z - driveState.z) > 165 || Math.abs(t.mesh.position.x - driveState.x) > 165) {
           const nearGX = Math.round(driveState.x / BLOCK_STEP) + ((i % 5) - 2);
           t.mesh.position.x = nearGX * BLOCK_STEP + (t.dir > 0 ? 2.75 : -2.75);
           t.mesh.position.z = driveState.z + (t.dir > 0 ? -145 : 145);
-        } else if (window._ridingTrain && Math.abs(t.mesh.position.z) > 260) {
-          t.mesh.position.z = t.dir > 0 ? -240 : 240;
         }
       } else {
         t.mesh.position.x += step;
-        if (!window._ridingTrain && (Math.abs(t.mesh.position.x - driveState.x) > 165 || Math.abs(t.mesh.position.z - driveState.z) > 165)) {
+        if (Math.abs(t.mesh.position.x - driveState.x) > 165 || Math.abs(t.mesh.position.z - driveState.z) > 165) {
           const nearGZ = Math.round(driveState.z / BLOCK_STEP) + ((i % 5) - 2);
           t.mesh.position.z = nearGZ * BLOCK_STEP + (t.dir > 0 ? 2.75 : -2.75);
           t.mesh.position.x = driveState.x + (t.dir > 0 ? -145 : 145);
-        } else if (window._ridingTrain && Math.abs(t.mesh.position.x) > 260) {
-          t.mesh.position.x = t.dir > 0 ? -240 : 240;
         }
       }
       t.mesh.position.y = getBridgeY(t.mesh.position.x, t.mesh.position.z);
@@ -12196,18 +12178,6 @@ window.ApexCity3D = (function () {
       const pu = policeUnits[pi];
       if (pu.stolen) {
         if (pu.officer) { scene.remove(pu.officer); pu.officer = null; }
-        continue;
-      }
-      // If player is riding the elevated Express Train, immediately dismiss ground police pursuit so no police car glitches underneath the train!
-      if (window._ridingTrain) {
-        if (pu.officer) { scene.remove(pu.officer); pu.officer = null; }
-        scene.remove(pu.mesh);
-        policeUnits.splice(pi, 1);
-        if (policeUnits.length === 0) {
-          wantedStars = 0;
-          const ptElR = document.getElementById('policeTimerEl');
-          if (ptElR) ptElR.classList.add('hidden');
-        }
         continue;
       }
       if (!pu.stopPhase) pu.stopPhase = 'chase';
@@ -13706,7 +13676,7 @@ window.ApexCity3D = (function () {
         window._ridingTrain = false;
         footState.running = false;
         const st = window._trainStoppedStation;
-        const exitV = new THREE.Vector3(st.stairLocalX * 0.45, 0, (st.stairSide || 1) * 5.1).applyMatrix4(st.worldMat);
+        const exitV = new THREE.Vector3((st.stairLocalX || 0) * 0.4, 0, (st.stairSide || 1) * 5.1).applyMatrix4(st.worldMat);
         driveState.x = exitV.x; driveState.z = exitV.z;
         footState.y = st.platY;
         showDriveAlert(`🚉 EXITED AT ${st.name}!`, 'bg-cyan-400 text-slate-950');
