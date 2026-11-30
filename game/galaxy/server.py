@@ -12,7 +12,10 @@ DEFAULT_SAVE = {
     "shipLevels": {"cobra": 1, "seraphim": 1, "azure": 1, "crimson": 1, "cryo": 1},
     "unlockedLevel": 0,
     "stars": {},
-    "bestScores": {}
+    "bestScores": {},
+    "dailyDay": 0,
+    "lastClaimDate": "",
+    "freeSpinUsed": False
 }
 
 @app.route('/')
@@ -38,5 +41,5 @@ def post_save():
     return jsonify({"status": "saved"})
 
 if __name__ == '__main__':
-    print("🚀 Space Shooter Server running at http://127.0.0.1:5000")
+    print("🚀 Space Shooter HD Server running at http://127.0.0.1:5000")
     app.run(host='0.0.0.0', port=5000, debug=True)

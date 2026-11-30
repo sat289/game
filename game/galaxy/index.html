@@ -2,87 +2,128 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Space Shooter: Galaxy Attack</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Space Shooter: Galaxy Attack HD</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="app">
-    <!-- LOADING SCREEN -->
-    <section id="screen-loading" class="screen active">
-      <div class="logo-banner">
-        <div class="logo-wings"></div>
+    <!-- CINEMATIC INTRO SPLASH SCREEN -->
+    <section id="screen-intro" class="screen active" onclick="Game.skipIntro()">
+      <canvas id="intro-canvas" class="bg-canvas"></canvas>
+      <div id="intro-logo" class="intro-logo">
+        <div class="emblem-wings"></div>
+        <div class="emblem-badge">GALAXY ATTACK</div>
         <h1>SPACE<span>SHOOTER</span></h1>
+        <div class="intro-sub">HD EDITION</div>
       </div>
-      <div class="loading-box">
-        <p class="loading-text">LOADING...</p>
+      <div class="intro-footer">
         <div class="progress-track"><div id="loading-bar" class="progress-fill"></div></div>
-        <p id="loading-tip" class="loading-tip">Upgrade your ship in the Hangar to boost firepower and unlock stronger waves.</p>
+        <p id="loading-tip" class="loading-tip">INITIALIZING HYPERDRIVE...</p>
       </div>
     </section>
 
-    <!-- TOP RESOURCE BAR -->
+    <!-- SHARED TOP BAR (Home, Hangar, Map) -->
     <header id="top-bar" class="hidden">
       <div class="player-badge">
         <div class="avatar">🚀</div>
         <div>
           <div class="player-name" id="ui-player-name">Commander</div>
-          <div class="vip-tag">VIP 0</div>
+          <div class="vip-tag">VIP <span id="ui-vip">1</span></div>
         </div>
       </div>
       <div class="currency-group">
-        <div class="pill gem-pill">💎 <span id="ui-gems">200</span></div>
-        <div class="pill coin-pill">🪙 <span id="ui-coins">3099</span></div>
+        <div class="pill gem-pill" id="pill-gems">💎 <span id="ui-gems">200</span></div>
+        <div class="pill coin-pill" id="pill-coins">🪙 <span id="ui-coins">3099</span></div>
+        <button class="mute-mini-btn" id="btn-mute-top" onclick="Game.toggleMute()">🔊</button>
       </div>
     </header>
 
-    <!-- HOME / LOBBY SCREEN -->
+    <!-- LIVE ANIMATED HOME LOBBY -->
     <section id="screen-home" class="screen">
-      <canvas id="home-bg-canvas" class="bg-canvas"></canvas>
-      <div class="home-showcase">
-        <canvas id="home-ship-canvas" width="260" height="260"></canvas>
-        <button class="tap-upgrade-btn" onclick="Game.showScreen('hangar')">TAP TO UPGRADE</button>
+      <canvas id="home-canvas" class="bg-canvas"></canvas>
+
+      <!-- Top Arcade Action Bar -->
+      <div class="lobby-icon-row">
+        <button class="lobby-mini-btn" onclick="Game.openDailyModal()">
+          <span class="ico">📅</span><small>DAILY</small><i id="daily-dot" class="notif-dot"></i>
+        </button>
+        <button class="lobby-mini-btn" onclick="Game.openSpinModal()">
+          <span class="ico">🎡</span><small>SPIN</small>
+        </button>
+        <button class="lobby-mini-btn" onclick="Game.showScreen('hangar')">
+          <span class="ico">🛸</span><small>HANGAR</small>
+        </button>
+        <button class="lobby-mini-btn" onclick="Game.showScreen('map')">
+          <span class="ico">🌌</span><small>SECTORS</small>
+        </button>
       </div>
-      <div class="home-actions">
-        <button class="icon-btn" onclick="Game.showScreen('hangar')">🛸<span>HANGAR</span></button>
-        <button class="play-btn" onclick="Game.showScreen('map')">PLAY</button>
-        <button class="icon-btn" onclick="Game.claimDailyBonus()">🎁<span>FREE</span></button>
+
+      <!-- Center Ship Overlay Controls -->
+      <div class="lobby-center-overlay">
+        <div class="wingman-slots">
+          <div id="slot-left" class="wingman-ring" onclick="Game.showScreen('hangar')">
+            <span class="ring-lock">🔒</span>
+            <small>LV.2 DRONE</small>
+          </div>
+          <div id="slot-right" class="wingman-ring" onclick="Game.showScreen('hangar')">
+            <span class="ring-lock">🔒</span>
+            <small>LV.5 DRONE</small>
+          </div>
+        </div>
+        <button class="tap-upgrade-btn" onclick="Game.showScreen('hangar')">⚡ TAP TO UPGRADE</button>
+      </div>
+
+      <!-- Bottom Arcade Dock -->
+      <div class="home-dock">
+        <div class="dock-meta">
+          <div class="dock-stat">⭐ <span id="home-stars">0</span>/18</div>
+          <div class="dock-stat">🛸 <span id="home-ship-label">Cobra LV.1</span></div>
+        </div>
+        <div class="home-actions">
+          <button class="icon-btn" onclick="Game.showScreen('hangar')">⚙️<span>UPGRADE</span></button>
+          <button class="play-btn" onclick="Game.showScreen('map')">PLAY</button>
+          <button class="icon-btn" onclick="Game.openDailyModal()">🎁<span>REWARD</span></button>
+        </div>
       </div>
     </section>
 
     <!-- HANGAR / SHIP UPGRADE SCREEN -->
     <section id="screen-hangar" class="screen">
       <div class="hangar-header">
-        <h2 id="hangar-ship-name">Cobra</h2>
-        <span id="hangar-ship-level">LV. 1</span>
+        <div>
+          <h2 id="hangar-ship-name">Cobra</h2>
+          <div class="hangar-role" id="hangar-ship-special">Green Twin Pulse</div>
+        </div>
+        <span class="lv-badge" id="hangar-ship-level">LV. 1</span>
       </div>
       <div class="hangar-preview">
-        <canvas id="hangar-canvas" width="240" height="190"></canvas>
+        <canvas id="hangar-canvas" width="260" height="200"></canvas>
         <div class="ship-stats">
-          <div>ATK: <span id="stat-atk">25</span></div>
-          <div>FIRE RATE: <span id="stat-rate">5.9/s</span></div>
-          <div>SPECIAL: <span id="stat-special">Green Twin Pulse</span></div>
+          <div class="stat-box"><span>ATK</span><strong id="stat-atk">22</strong></div>
+          <div class="stat-box"><span>FIRE RATE</span><strong id="stat-rate">5.9/s</strong></div>
+          <div class="stat-box"><span>DRONES</span><strong id="stat-drones">0/2</strong></div>
         </div>
       </div>
       <div id="hangar-grid" class="hangar-grid"></div>
       <div class="hangar-footer">
         <button class="back-btn" onclick="Game.showScreen('home')">⬅</button>
         <button id="btn-upgrade-ship" class="upgrade-btn" onclick="Game.upgradeSelectedShip()">
-          +1 LV (🪙 <span id="upgrade-cost">100</span>)
+          UPGRADE +1 LV (🪙 <span id="upgrade-cost">100</span>)
         </button>
       </div>
     </section>
 
-    <!-- GALAXY LEVEL MAP SCREEN -->
+    <!-- THEMED GALAXY CAMPAIGN MAP -->
     <section id="screen-map" class="screen">
       <div class="map-stats">
-        <div>LEVEL <span id="map-unlocked">1</span>/5</div>
-        <div>⭐ <span id="map-stars">0</span>/15</div>
+        <div>SECTOR PROGRESS: <span id="map-unlocked">1</span>/6</div>
+        <div>⭐ <span id="map-stars">0</span>/18</div>
       </div>
-      <div id="map-nodes" class="map-nodes"></div>
+      <div id="map-nodes" class="map-list"></div>
       <div class="map-footer">
         <button class="back-btn" onclick="Game.showScreen('home')">⬅</button>
-        <div class="sector-badge">🌍 EARTH SECTOR</div>
+        <div class="sector-badge">🌌 GALAXY CAMPAIGN</div>
       </div>
     </section>
 
@@ -90,7 +131,6 @@
     <section id="screen-game" class="screen">
       <canvas id="game-canvas"></canvas>
 
-      <!-- IN-GAME HUD -->
       <div id="hud">
         <div class="hud-top">
           <div class="hud-left">
@@ -98,10 +138,25 @@
               <span class="hud-avatar">🚀</span>
               <span id="hud-score">0</span>
             </div>
-            <div id="hud-power-pips" class="power-pips"></div>
+            <div class="hud-sub-row">
+              <div id="hud-lives" class="hud-lives">❤️❤️❤️</div>
+              <div id="hud-power-pips" class="power-pips"></div>
+            </div>
           </div>
-          <div class="hud-timer">⏱ <span id="hud-time">00:00</span></div>
-          <button class="hud-pause-btn" onclick="Game.togglePause()">❚❚</button>
+          <div class="hud-center">
+            <div id="hud-theme-tag" class="hud-theme-tag">EARTH ORBIT</div>
+            <div class="hud-timer">⏱ <span id="hud-time">00:00</span></div>
+          </div>
+          <div class="hud-right">
+            <button class="hud-ctrl-btn" id="btn-mute-hud" onclick="Game.toggleMute()">🔊</button>
+            <button class="hud-ctrl-btn" onclick="Game.togglePause()">❚❚</button>
+          </div>
+        </div>
+
+        <!-- BOSS HP BAR -->
+        <div id="boss-hp-wrap" class="boss-hp-wrap hidden">
+          <div class="boss-hp-label" id="boss-name-label">BIO-MECH OVERLORD</div>
+          <div class="boss-hp-track"><div id="boss-hp-fill" class="boss-hp-fill"></div></div>
         </div>
 
         <div id="wave-banner" class="wave-banner hidden">WAVE 1/5</div>
@@ -112,38 +167,73 @@
         </button>
       </div>
 
-      <!-- PAUSE OVERLAY -->
+      <!-- PAUSE MODAL -->
       <div id="pause-modal" class="modal hidden">
         <div class="modal-card">
           <h2>PAUSED</h2>
-          <button class="modal-btn primary" onclick="Game.togglePause()">RESUME</button>
-          <button class="modal-btn" onclick="Game.quitToMap()">EXIT TO MAP</button>
+          <p class="modal-sub" id="pause-level-info">1-1 Earth Orbit</p>
+          <button class="modal-btn primary" onclick="Game.togglePause()">▶ RESUME</button>
+          <button class="modal-btn" onclick="Game.startLevel(Game.levelIndex)">🔄 RESTART</button>
+          <button class="modal-btn danger" onclick="Game.quitToMap()">🏠 EXIT TO MAP</button>
         </div>
       </div>
 
-      <!-- WIN / LOSE OVERLAY -->
+      <!-- WIN / DEFEAT MODAL -->
       <div id="result-modal" class="modal hidden">
         <div class="modal-card result-card">
-          <h2 id="result-title">WIN</h2>
+          <h2 id="result-title">VICTORY</h2>
           <div id="result-stars" class="result-stars">⭐⭐⭐</div>
           <ul id="result-tasks" class="task-list"></ul>
           <div class="result-scores">
-            <div>SCORE: <strong id="result-score">0</strong></div>
-            <div>BEST: <strong id="result-best">0</strong></div>
+            <div>SCORE<strong id="result-score">0</strong></div>
+            <div>BEST<strong id="result-best">0</strong></div>
           </div>
           <div class="result-rewards">
-            REWARD: 🪙 <span id="result-coins">0</span>
+            REWARD: 🪙 <span id="result-coins">0</span> &nbsp;|&nbsp; 💎 <span id="result-gems">0</span>
           </div>
           <div class="result-actions">
-            <button class="modal-btn" onclick="Game.quitToMap()">🏠 MAP</button>
+            <button class="modal-btn" onclick="Game.quitToMap()">🗺️ MAP</button>
+            <button class="modal-btn" onclick="Game.startLevel(Game.levelIndex)">🔄 RETRY</button>
             <button id="btn-next-level" class="modal-btn primary" onclick="Game.nextLevel()">NEXT ⏩</button>
           </div>
         </div>
       </div>
     </section>
+
+    <!-- DAILY LOGIN REWARD MODAL (Inspired by video_2.mp4) -->
+    <div id="daily-modal" class="modal hidden">
+      <div class="modal-card daily-card">
+        <div class="daily-banner">LOGIN REWARD</div>
+        <div id="daily-grid" class="daily-grid"></div>
+        <div class="daily-actions">
+          <button id="btn-claim-daily" class="modal-btn gold-btn" onclick="Game.claimDailyReward()">CLAIM REWARD</button>
+          <button class="modal-btn" onclick="Game.closeDailyModal()">CLOSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LUCKY SPIN MODAL -->
+    <div id="spin-modal" class="modal hidden">
+      <div class="modal-card">
+        <h2>🎡 LUCKY SPIN</h2>
+        <div id="spin-wheel-box" class="spin-wheel-box">
+          <div id="spin-display" class="spin-display">🪙 ?</div>
+        </div>
+        <p class="modal-sub">Cost: 💎 20 Gems per spin (or 1 Free Spin!)</p>
+        <div class="result-actions">
+          <button id="btn-do-spin" class="modal-btn gold-btn" onclick="Game.doSpin()">SPIN NOW</button>
+          <button class="modal-btn" onclick="Game.closeSpinModal()">CLOSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLYING COIN ANIMATION LAYER -->
+    <div id="fx-layer" class="fx-layer"></div>
   </div>
 
-  <!-- MODULAR SCRIPTS -->
+  <!-- MODULAR ENGINE SCRIPTS -->
+  <script src="js/audio.js"></script>
+  <script src="js/themes.js"></script>
   <script src="js/ships.js"></script>
   <script src="js/enemies.js"></script>
   <script src="js/levels.js"></script>
