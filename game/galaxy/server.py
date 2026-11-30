@@ -6,12 +6,12 @@ app = Flask(__name__, static_folder='.')
 SAVE_FILE = 'player_save.json'
 
 DEFAULT_SAVE = {
-    "coins": 3099,
+    "coins": 6209,
     "gems": 200,
     "selectedShip": "cobra",
-    "shipLevels": {"cobra": 1, "seraphim": 1, "azure": 1, "crimson": 1, "cryo": 1},
-    "unlockedLevel": 0,
-    "stars": {},
+    "shipLevels": {"cobra": 1, "emerald_wing": 1, "flame_cruiser": 1, "seraphim": 1, "azure": 1, "cryo": 1},
+    "unlockedLevel": 2,
+    "stars": {"1-1": 3, "1-2": 3},
     "bestScores": {},
     "dailyDay": 0,
     "lastClaimDate": "",
@@ -41,5 +41,5 @@ def post_save():
     return jsonify({"status": "saved"})
 
 if __name__ == '__main__':
-    print("🚀 Space Shooter HD Server running at http://127.0.0.1:5000")
+    print("🚀 Space Shooter 3D HD Server running at http://127.0.0.1:5000")
     app.run(host='0.0.0.0', port=5000, debug=True)
