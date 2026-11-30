@@ -221,16 +221,50 @@ export const v51GiveawayVillaMethods = {
   },
 
   /**
-   * 🎊🎉 LIVE WINNER CELEBRATION:
-   * Spawns the 16-Plot Grand Giveaway Villa on a clear spot (or winner's saved coords),
-   * flies the camera straight to it, triggers 3D Fireworks + Confetti, and plays Celebration Music!
+   * 🎊🎉 MULTI-WINNER PERMANENT GIVEAWAY VILLAS:
+   * Renders EVERY winner's 16-Plot Grand Giveaway Villa simultaneously without EVER replacing earlier winners!
    */
-  spawnGiveawayWinnerVilla(winnerName, worldX, worldZ, celebrate = false) {
-    if (this.winnerVillaGroup) {
-      this.scene.remove(this.winnerVillaGroup);
-      this.winnerVillaGroup = null;
+  syncGiveawayWinnerVillas(villasList = []) {
+    if (!this.winnerVillaGroups) this.winnerVillaGroups = new Map();
+    const validIds = new Set();
+
+    (villasList || []).forEach((item, idx) => {
+      if (!item || item.x === undefined || item.z === undefined) return;
+      const vid = item.id || `wv_${idx}`;
+      validIds.add(vid);
+      if (this.winnerVillaGroups.has(vid)) return;
+
+      const villa = this._buildSixteenPlotGiveawayVilla(`WINNER_VILLA_${vid}`, item.winnerName || "WINNER");
+      const sign = this._createNameSign(
+        `🏆 ${item.winnerName || "GIVEAWAY WINNER"}`,
+        "🏰 GRAND GIVEAWAY VILLA • WINNER!",
+        true
+      );
+      sign.position.set(0, 15.2, 0);
+      villa.add(sign);
+      villa.position.set(Number(item.x), 0.08, Number(item.z));
+      this.scene.add(villa);
+      this.winnerVillaGroups.set(vid, villa);
+    });
+
+    // Clean up only if admin explicitly deleted a winner villa
+    for (const [vid, grp] of this.winnerVillaGroups.entries()) {
+      if (!validIds.has(vid)) {
+        this.scene.remove(grp);
+        this.winnerVillaGroups.delete(vid);
+      }
     }
-    const villa = this._buildSixteenPlotGiveawayVilla("WINNER_GIVEAWAY_VILLA", winnerName || "WINNER");
+  },
+
+  spawnGiveawayWinnerVilla(winnerName, worldX, worldZ, celebrate = false, villaId = null) {
+    if (!this.winnerVillaGroups) this.winnerVillaGroups = new Map();
+    const vid = villaId || `wv_${Date.now().toString(36)}`;
+    if (this.winnerVillaGroups.has(vid)) {
+      this.scene.remove(this.winnerVillaGroups.get(vid));
+      this.winnerVillaGroups.delete(vid);
+    }
+
+    const villa = this._buildSixteenPlotGiveawayVilla(`WINNER_VILLA_${vid}`, winnerName || "WINNER");
     const sign = this._createNameSign(
       `🏆 ${winnerName || "GIVEAWAY WINNER"}`,
       "🏰 GRAND GIVEAWAY VILLA • WINNER!",
@@ -240,10 +274,9 @@ export const v51GiveawayVillaMethods = {
     villa.add(sign);
     villa.position.set(worldX, 0.08, worldZ);
     this.scene.add(villa);
-    this.winnerVillaGroup = villa;
+    this.winnerVillaGroups.set(vid, villa);
 
     if (celebrate) {
-      // Dramatic rising build animation
       villa.scale.set(0.05, 0.05, 0.05);
       let growT = 0;
       const growAnim = () => {
@@ -254,14 +287,12 @@ export const v51GiveawayVillaMethods = {
       };
       requestAnimationFrame(growAnim);
 
-      // Fly camera smoothly to the newly built Grand Giveaway Villa!
       this.cameraGoal = {
         target: new THREE.Vector3(worldX, 5.5, worldZ),
         camPos: new THREE.Vector3(worldX + 34, 28, worldZ + 38),
         speed: 0.065
       };
 
-      // Turn on 3D Fireworks celebration!
       if (typeof this.setFireworksEnabled === "function") {
         this.setFireworksEnabled(true);
       }

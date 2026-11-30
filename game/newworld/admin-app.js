@@ -9,7 +9,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
-} from "./firebase-config.js?v=51";
+} from "./firebase-config.js?v=52";
 import {
   FollowerTownEngine,
   BUILDING_LABELS,
@@ -18,7 +18,7 @@ import {
   getBlockPlotIds,
   getEightPlotGroup,
   getSixteenPlotGroup
-} from "./world-engine.js?v=51";
+} from "./world-engine.js?v=52";
 
 let isAdmin = false;
 let selectedPlotId = "plot_0001";
@@ -2713,7 +2713,7 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
 
 
 // =========================================================
-// 🎁 v47 ADMIN SECRET PLACE GIVEAWAY MANAGER
+// 🎁 v52 ADMIN MULTI-GIFT & WINNER VILLA MANAGER
 // =========================================================
 (function initAdminGiveawayManager() {
   const btnOpen = document.getElementById("btn-open-giveaway");
@@ -2739,10 +2739,37 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
   const inpMax = document.getElementById("gw-max-claims");
   const inpIg = document.getElementById("gw-ig-handle");
   const inpWa = document.getElementById("gw-wa-number");
+  const btnAddGift = document.getElementById("btn-gw-add-gift");
+  const btnClearVillas = document.getElementById("btn-gw-clear-villas");
+  const giftsListEl = document.getElementById("admin-gw-gifts-list");
   const btnSave = document.getElementById("btn-gw-save");
   const btnReset = document.getElementById("btn-gw-reset");
 
   if (!btnOpen || !drawer) return;
+
+  let latestGw = {};
+  let stagedGifts = [];
+
+  const renderStagedGifts = () => {
+    if (!giftsListEl) return;
+    if (stagedGifts.length === 0) {
+      giftsListEl.innerHTML = `<div style="color:#94a3b8;">Single-gift mode active. Tap "➕ Add Gift Chest" to place multiple gifts at once!</div>`;
+      return;
+    }
+    giftsListEl.innerHTML = stagedGifts.map((g, idx) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px;background:rgba(15,23,42,0.75);border-radius:7px;margin-bottom:4px;">
+        <span>🎁 Gift #${idx + 1}: <b>${g.place === "custom" ? `(${g.customX}, ${g.customZ})` : g.place}</b> ${g.claimed ? `✅ (${g.winnerName || "Claimed"})` : "🟢"}</span>
+        <button type="button" data-del-gift="${idx}" style="background:#7f1d1d;color:#fff;border:none;border-radius:5px;padding:2px 6px;cursor:pointer;">✕</button>
+      </div>
+    `).join("");
+    giftsListEl.querySelectorAll("[data-del-gift]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const i = Number(b.getAttribute("data-del-gift"));
+        stagedGifts.splice(i, 1);
+        renderStagedGifts();
+      });
+    });
+  };
 
   btnOpen.addEventListener("click", () => {
     if (typeof closeAllDrawers === "function") closeAllDrawers();
@@ -2773,7 +2800,6 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
   if (btnPickConfirm) btnPickConfirm.addEventListener("click", () => endPick(true));
   if (btnPickCancel) btnPickCancel.addEventListener("click", () => endPick(true));
 
-
   if (selPlace && customWrap) {
     selPlace.addEventListener("change", () => {
       customWrap.classList.toggle("hidden", selPlace.value !== "custom");
@@ -2787,11 +2813,41 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
     });
   }
 
-  let latestGw = {};
+  if (btnAddGift) {
+    btnAddGift.addEventListener("click", () => {
+      stagedGifts.push({
+        id: `gift_${Date.now().toString(36)}_${stagedGifts.length}`,
+        place: selPlace?.value || "vip_island",
+        customX: Number(inpX?.value) || 0,
+        customY: Number(inpY?.value) || 0.45,
+        customZ: Number(inpZ?.value) || 20,
+        claimed: false,
+        winnerName: ""
+      });
+      renderStagedGifts();
+      showToast(`🎁 Added Gift #${stagedGifts.length}! Tap Save & Launch to go live.`);
+    });
+  }
+
+  if (btnClearVillas) {
+    btnClearVillas.addEventListener("click", async () => {
+      if (!isAdmin) return showToast("Login as Admin first!");
+      await update(ref(db, "worldSettings/giveaway"), { winnerVillas: [], winnerVillaBuilt: false });
+      showToast("🧹 Cleared all Giveaway Winner Villas!");
+    });
+  }
+
   onValue(ref(db, "worldSettings/giveaway"), (snap) => {
     const cfg = snap.val() || {};
     latestGw = cfg;
+    stagedGifts = Array.isArray(cfg.gifts) ? cfg.gifts.map((g) => ({ ...g })) : [];
+    renderStagedGifts();
+
     engine.setGiveawayConfig(cfg);
+    if (typeof engine.syncGiveawayWinnerVillas === "function") {
+      engine.syncGiveawayWinnerVillas(Array.isArray(cfg.winnerVillas) ? cfg.winnerVillas : []);
+    }
+
     if (chkActive) chkActive.checked = Boolean(cfg.active);
     if (selRewardType && cfg.rewardType) selRewardType.value = cfg.rewardType;
     if (selPlace && cfg.place) {
@@ -2799,6 +2855,7 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
       if (customWrap) customWrap.classList.toggle("hidden", cfg.place !== "custom");
     }
     if (inpX && cfg.customX !== undefined) inpX.value = cfg.customX;
+    if (inpY && cfg.customY !== undefined) inpY.value = cfg.customY;
     if (inpZ && cfg.customZ !== undefined) inpZ.value = cfg.customZ;
     if (inpCode && cfg.secretCode) inpCode.value = cfg.secretCode;
     if (inpPrize && cfg.prizeTitle) inpPrize.value = cfg.prizeTitle;
@@ -2807,21 +2864,23 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
     if (inpIg && cfg.instagramHandle) inpIg.value = cfg.instagramHandle;
     if (inpWa && cfg.whatsappNumber) inpWa.value = cfg.whatsappNumber;
 
-    const maxC = Number(cfg.maxClaims) || 1;
-    const curC = Number(cfg.claimedCount) || 0;
+    const maxC = stagedGifts.length > 0 ? stagedGifts.length : (Number(cfg.maxClaims) || 1);
+    const curC = stagedGifts.length > 0 ? stagedGifts.filter((g) => g.claimed).length : (Number(cfg.claimedCount) || 0);
     const isClaimed = Boolean(cfg.claimed) || curC >= maxC;
     if (statusEl) {
       if (!cfg.active) statusEl.textContent = "Status: ⚪ Inactive";
-      else if (isClaimed) statusEl.textContent = `Status: 🏆 GIVEAWAY CLAIMED (${curC}/${maxC})`;
-      else statusEl.textContent = `Status: 🟢 LIVE & UNCLAIMED (${curC}/${maxC})`;
+      else if (isClaimed) statusEl.textContent = `Status: 🏆 ALL CLAIMED (${curC}/${maxC})`;
+      else statusEl.textContent = `Status: 🟢 LIVE (${curC}/${maxC} Claimed)`;
     }
   });
 
   if (btnSave) {
     btnSave.addEventListener("click", async () => {
       if (!isAdmin) return showToast("Login as Admin first!");
-      const maxClaims = Math.max(1, parseInt(inpMax.value, 10) || 1);
-      const claimedCount = Number(latestGw.claimedCount) || 0;
+      const maxClaims = stagedGifts.length > 0 ? stagedGifts.length : Math.max(1, parseInt(inpMax.value, 10) || 1);
+      const claimedCount = stagedGifts.length > 0
+        ? stagedGifts.filter((g) => g.claimed).length
+        : (Number(latestGw.claimedCount) || 0);
       const payload = {
         active: Boolean(chkActive.checked),
         rewardType: selRewardType?.value || "villa_celebration",
@@ -2829,8 +2888,10 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
         customX: Number(inpX.value) || 0,
         customY: Number(inpY?.value) || 0.45,
         customZ: Number(inpZ.value) || 20,
+        gifts: stagedGifts,
+        winnerVillas: Array.isArray(latestGw.winnerVillas) ? latestGw.winnerVillas : [],
         secretCode: (inpCode.value || "SHERU-WIN-99").trim().toUpperCase(),
-        prizeTitle: (inpPrize.value || "Secret Giveaway Prize").trim(),
+        prizeTitle: (inpPrize.value || "Grand Giveaway Villa").trim(),
         hint: (inpHint.value || "Find the glowing Golden Chest in Sheru Bhai City!").trim(),
         maxClaims,
         claimedCount,
@@ -2839,7 +2900,7 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
         whatsappNumber: (inpWa.value || "").replace(/[^0-9]/g, "")
       };
       await update(ref(db, "worldSettings/giveaway"), payload);
-      showToast("🎁 Secret Place Giveaway Saved & Live!");
+      showToast("🎁 Giveaway Saved & Live!");
       drawer.classList.add("hidden");
     });
   }
@@ -2847,8 +2908,131 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
   if (btnReset) {
     btnReset.addEventListener("click", async () => {
       if (!isAdmin) return showToast("Login as Admin first!");
-      await update(ref(db, "worldSettings/giveaway"), { claimed: false, claimedCount: 0, winnerVillaBuilt: false, winnerName: "" });
-      showToast("🔄 Giveaway Reset to Unclaimed (0 Claims)!");
+      const resetGifts = stagedGifts.map((g) => ({ ...g, claimed: false, winnerName: "" }));
+      await update(ref(db, "worldSettings/giveaway"), {
+        claimed: false,
+        claimedCount: 0,
+        gifts: resetGifts
+      });
+      showToast("🔄 All Gifts Reset to Unclaimed!");
+    });
+  }
+})();
+
+// =========================================================
+// 👑 v52 ADMIN MAYOR ELECTIONS & KING PIN MANAGER
+// =========================================================
+(function initAdminMayorManager() {
+  const btnOpen = document.getElementById("btn-open-mayor-drawer");
+  const drawer = document.getElementById("mayor-drawer");
+  const btnClose = document.getElementById("btn-close-mayor-drawer");
+  const chkOpen = document.getElementById("adm-mayor-election-open");
+  const inpMayor = document.getElementById("adm-mayor-name");
+  const inpRound = document.getElementById("adm-mayor-round");
+  const inpPin = document.getElementById("adm-mayor-pin");
+  const btnGenPin = document.getElementById("btn-adm-gen-mayor-pin");
+  const inpMsg = document.getElementById("adm-mayor-msg");
+  const inpCandName = document.getElementById("adm-cand-name");
+  const inpCandSlogan = document.getElementById("adm-cand-slogan");
+  const btnAddCand = document.getElementById("btn-adm-add-cand");
+  const candListEl = document.getElementById("adm-mayor-cand-list");
+  const btnSave = document.getElementById("btn-adm-save-mayor");
+
+  if (!btnOpen || !drawer) return;
+
+  let candidates = [];
+
+  const renderAdminCandidates = () => {
+    if (!candListEl) return;
+    if (candidates.length === 0) {
+      candListEl.innerHTML = `<div style="font-size:11px;color:#94a3b8;">No candidates added yet.</div>`;
+      return;
+    }
+    candListEl.innerHTML = candidates.map((c, idx) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:rgba(15,23,42,0.8);border-radius:8px;margin-bottom:4px;font-size:12px;">
+        <span><b>${c.name}</b> • ${c.votes || 0} votes</span>
+        <div style="display:flex;gap:4px;">
+          <button type="button" data-crown-cand="${idx}" style="background:#eab308;color:#0f172a;border:none;border-radius:5px;padding:2px 6px;font-weight:800;cursor:pointer;">👑 Crown</button>
+          <button type="button" data-del-cand="${idx}" style="background:#7f1d1d;color:#fff;border:none;border-radius:5px;padding:2px 6px;cursor:pointer;">✕</button>
+        </div>
+      </div>
+    `).join("");
+
+    candListEl.querySelectorAll("[data-crown-cand]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const i = Number(b.getAttribute("data-crown-cand"));
+        if (candidates[i] && inpMayor) {
+          inpMayor.value = candidates[i].name;
+          if (chkOpen) chkOpen.checked = false;
+          showToast(`👑 Selected ${candidates[i].name} as Mayor! Tap Save to crown.`);
+        }
+      });
+    });
+    candListEl.querySelectorAll("[data-del-cand]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const i = Number(b.getAttribute("data-del-cand"));
+        candidates.splice(i, 1);
+        renderAdminCandidates();
+      });
+    });
+  };
+
+  btnOpen.addEventListener("click", () => {
+    if (typeof closeAllDrawers === "function") closeAllDrawers();
+    drawer.classList.remove("hidden");
+  });
+  if (btnClose) btnClose.addEventListener("click", () => drawer.classList.add("hidden"));
+
+  if (btnGenPin && inpPin) {
+    btnGenPin.addEventListener("click", () => {
+      inpPin.value = `KING-${Math.floor(1000 + Math.random() * 9000)}`;
+    });
+  }
+
+  if (btnAddCand) {
+    btnAddCand.addEventListener("click", () => {
+      const raw = (inpCandName?.value || "").trim();
+      if (!raw) return;
+      const name = raw.startsWith("@") ? raw : `@${raw}`;
+      candidates.push({
+        name,
+        slogan: (inpCandSlogan?.value || "Vote for me as Mayor!").trim(),
+        votes: 0
+      });
+      if (inpCandName) inpCandName.value = "";
+      if (inpCandSlogan) inpCandSlogan.value = "";
+      renderAdminCandidates();
+    });
+  }
+
+  onValue(ref(db, "worldSettings/mayor"), (snap) => {
+    const cfg = snap.val() || {};
+    engine.setMayorConfig(cfg);
+    if (chkOpen) chkOpen.checked = Boolean(cfg.electionOpen);
+    if (inpMayor && cfg.mayorName) inpMayor.value = cfg.mayorName;
+    if (inpRound && cfg.electionRound) inpRound.value = cfg.electionRound;
+    if (inpPin && cfg.mayorPin) inpPin.value = cfg.mayorPin;
+    if (inpMsg && cfg.announcement) inpMsg.value = cfg.announcement;
+    candidates = Array.isArray(cfg.candidates) ? cfg.candidates.map((c) => ({ ...c })) : [];
+    renderAdminCandidates();
+  });
+
+  if (btnSave) {
+    btnSave.addEventListener("click", async () => {
+      if (!isAdmin) return showToast("Login as Admin first!");
+      const rawMayor = (inpMayor?.value || "").trim();
+      const mayorName = rawMayor ? (rawMayor.startsWith("@") ? rawMayor : `@${rawMayor}`) : "";
+      const payload = {
+        electionOpen: Boolean(chkOpen?.checked),
+        electionRound: Math.max(1, parseInt(inpRound?.value, 10) || 1),
+        mayorName,
+        mayorPin: (inpPin?.value || "KING-4821").trim().toUpperCase(),
+        announcement: (inpMsg?.value || "Welcome to Sheru Bhai City!").trim(),
+        candidates
+      };
+      await update(ref(db, "worldSettings/mayor"), payload);
+      showToast("👑 Mayor & Election Settings Saved!");
+      drawer.classList.add("hidden");
     });
   }
 })();

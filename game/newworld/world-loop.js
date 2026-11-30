@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getSkyPalette } from "./shaders-glsl.js?v=51";
+import { getSkyPalette } from "./shaders-glsl.js?v=52";
 
 export const loopMethods = {
   _animate() {
@@ -392,6 +392,7 @@ export const loopMethods = {
     }
     this._updateStreetLife(dt, elapsed);
     this._updateGiveawayChest(dt, elapsed);
+    this._updateMayorFeatures(dt, elapsed);
 
     // 🦁🚗 PLAYABLE SHERU BHAI FREE ROAM & VIP CAR DRIVING PHYSICS + 3RD-PERSON FOLLOW CAM!
     if (this.playerRoam && this.playerRoam.active) {
@@ -413,7 +414,7 @@ export const loopMethods = {
         this.camera.position.lerp(desiredCam, 0.12);
         this.controls.target.lerp(new THREE.Vector3(leadCar.position.x, leadCar.position.y + 2.2, leadCar.position.z), 0.16);
       } else if (pr.mode === "car") {
-        const maxSpd = pr.input.boost ? 56 : 36;
+        const maxSpd = pr.input.boost ? (this.isMayorUnlocked ? 68 : 56) : (this.isMayorUnlocked ? 42 : 36);
         const accel = pr.input.boost ? 48 : 30;
         if (Math.abs(iy) > 0.05) {
           pr.speed += iy * accel * rawDt;

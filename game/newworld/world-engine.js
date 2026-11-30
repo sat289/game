@@ -5,11 +5,11 @@ import {
   getSkyPalette,
   createGLSLOceanMaterial,
   createGLSLContactShadowMaterial
-} from "./shaders-glsl.js?v=51";
-import { createProceduralTextureSuite } from "./textures-pbr.js?v=51";
-import { WasmPerfEngine } from "./wasm-perf.js?v=51";
-import { optimizeStaticPlotMeshes } from "./mesh-batcher.js?v=51";
-import { QualityManager } from "./quality-manager.js?v=51";
+} from "./shaders-glsl.js?v=52";
+import { createProceduralTextureSuite } from "./textures-pbr.js?v=52";
+import { WasmPerfEngine } from "./wasm-perf.js?v=52";
+import { optimizeStaticPlotMeshes } from "./mesh-batcher.js?v=52";
+import { QualityManager } from "./quality-manager.js?v=52";
 import {
   SIXTEEN_PLOT_TYPES,
   EIGHT_PLOT_TYPES,
@@ -24,19 +24,20 @@ import {
   getTwoPlotGroup,
   getEightPlotGroup,
   getSixteenPlotGroup
-} from "./world-constants.js?v=51";
-import { zoneMethods } from "./world-zones.js?v=51";
-import { buildingMethods } from "./world-buildings.js?v=51";
-import { cinematicMethods } from "./world-cinematics.js?v=51";
-import { loopMethods } from "./world-loop.js?v=51";
-import { outskirtsMethods } from "./world-outskirts.js?v=51";
-import { v37LandmarkMethods } from "./world-landmarks-v37.js?v=51";
-import { v40VillaMethods } from "./world-villa-v40.js?v=51";
-import { v41MetroPlayerMethods } from "./world-metro-player-v41.js?v=51";
-import { v43StreetLifeMethods } from "./world-streetlife-v43.js?v=51";
-import { v47GiveawayMethods } from "./world-giveaway-v47.js?v=51";
-import { v48StreamlineMethods } from "./world-streamline-v48.js?v=51";
-import { v51GiveawayVillaMethods } from "./world-giveaway-villa-v51.js?v=51";
+} from "./world-constants.js?v=52";
+import { zoneMethods } from "./world-zones.js?v=52";
+import { buildingMethods } from "./world-buildings.js?v=52";
+import { cinematicMethods } from "./world-cinematics.js?v=52";
+import { loopMethods } from "./world-loop.js?v=52";
+import { outskirtsMethods } from "./world-outskirts.js?v=52";
+import { v37LandmarkMethods } from "./world-landmarks-v37.js?v=52";
+import { v40VillaMethods } from "./world-villa-v40.js?v=52";
+import { v41MetroPlayerMethods } from "./world-metro-player-v41.js?v=52";
+import { v43StreetLifeMethods } from "./world-streetlife-v43.js?v=52";
+import { v47GiveawayMethods } from "./world-giveaway-v47.js?v=52";
+import { v48StreamlineMethods } from "./world-streamline-v48.js?v=52";
+import { v51GiveawayVillaMethods } from "./world-giveaway-villa-v51.js?v=52";
+import { v52MayorMethods } from "./world-mayor-v52.js?v=52";
 
 export {
   SIXTEEN_PLOT_TYPES,
@@ -121,7 +122,7 @@ export class FollowerTownEngine {
     this.composer = null;
     this.bloomPass = null;
     this._bloomLoading = false;
-    this.defaultSheruGlb = "./sheru-bhai-animated.glb?v=51";
+    this.defaultSheruGlb = "./sheru-bhai-animated.glb?v=52";
     this.heroModelUrls = { statue: "", audi: "", heli: "" };
     this.glbCache = new Map();
     this._glbPending = new Map();
@@ -1070,11 +1071,11 @@ export class FollowerTownEngine {
 
       const hits = this.raycaster.intersectObjects(this.plotHitboxes, false);
       if (hits.length > 0) {
-        // 🎁 ALWAYS prioritize SECRET_GIVEAWAY even when placed inside Beach/Airport/Temple zone hitboxes!
-        const gwHit = hits.find((h) => h.object.userData.plotId === "SECRET_GIVEAWAY");
+        // 🎁 ALWAYS prioritize any SECRET_GIVEAWAY chest even when placed inside Beach/Airport/Temple zone hitboxes!
+        const gwHit = hits.find((h) => String(h.object.userData.plotId || "").startsWith("SECRET_GIVEAWAY"));
         if (gwHit) {
           if (typeof this.onGiveawayFound === "function" && this.giveawayConfig) {
-            this.onGiveawayFound(this.giveawayConfig);
+            this.onGiveawayFound(this.giveawayConfig, gwHit.object.userData.giftIndex ?? 0);
           }
           return;
         }
@@ -1894,5 +1895,6 @@ Object.assign(
   v43StreetLifeMethods,
   v47GiveawayMethods,
   v48StreamlineMethods,
-  v51GiveawayVillaMethods
+  v51GiveawayVillaMethods,
+  v52MayorMethods
 );

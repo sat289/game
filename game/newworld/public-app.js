@@ -1,5 +1,5 @@
-import { db, ref, onValue, push, set, runTransaction } from "./firebase-config.js?v=51";
-import { FollowerTownEngine, BUILDING_LABELS, getRequiredSize } from "./world-engine.js?v=51";
+import { db, ref, onValue, push, set, runTransaction } from "./firebase-config.js?v=52";
+import { FollowerTownEngine, BUILDING_LABELS, getRequiredSize } from "./world-engine.js?v=52";
 
 let allPlots = {};
 const container = document.getElementById("canvas-container");
@@ -738,7 +738,7 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
 
 
 // =========================================================
-// 🎁 v47 SECRET PLACE GIVEAWAY — PUBLIC HANDLER
+// 🎁 v52 MULTI-GIFT GIVEAWAY & PERMANENT MULTI-WINNER VILLAS
 // =========================================================
 (function initPublicGiveaway() {
   const headerBanner = document.getElementById("giveaway-header-banner");
@@ -760,6 +760,11 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
   const winnerNameInput = document.getElementById("gw-winner-name-input");
   const btnClaimVilla = document.getElementById("btn-claim-build-villa");
   const socialActions = document.getElementById("gw-social-actions");
+
+  let currentGiveaway = null;
+  let activeGiftIndex = 0;
+  let initialBannerShown = false;
+  let bannerTimer = null;
 
   const playCelebrationMusic = () => {
     try {
@@ -783,11 +788,7 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
     } catch (e) {}
   };
 
-  let currentGiveaway = null;
-  let initialBannerShown = false;
-  let bannerTimer = null;
-
-  const showHeaderBanner5s = (text, isClaimed) => {
+  window.__showCityHeaderBanner5s = (text, isClaimed = false) => {
     if (!headerBanner) return;
     headerBanner.textContent = text;
     headerBanner.classList.toggle("claimed-banner", Boolean(isClaimed));
@@ -797,45 +798,79 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
       headerBanner.classList.add("hidden");
     }, 5000);
   };
+  const showHeaderBanner5s = window.__showCityHeaderBanner5s;
+
+  // Pick a guaranteed non-overlapping 16-plot scenic slot for each new Winner Villa!
+  const pickClearWinnerVillaCoords = (existingVillas = []) => {
+    const r = engine.ringRadius || 90;
+    const candidates = [
+      { x: Math.round(r - 22), z: Math.round(-(r - 22)) },
+      { x: Math.round(-(r - 22)), z: Math.round(-(r - 22)) },
+      { x: Math.round(r - 22), z: Math.round(r - 22) },
+      { x: Math.round(-(r - 22)), z: Math.round(r - 22) },
+      { x: 0, z: Math.round(r + 86) },
+      { x: Math.round(r + 86), z: Math.round(-(r + 42)) },
+      { x: Math.round(-(r + 86)), z: Math.round(-(r + 42)) },
+      { x: Math.round(r + 86), z: Math.round(r + 86) },
+      { x: Math.round(-(r + 86)), z: Math.round(r + 86) },
+      { x: Math.round(r + 132), z: 0 },
+      { x: Math.round(-(r + 132)), z: 0 },
+      { x: 0, z: Math.round(r + 132) }
+    ];
+    for (const pt of candidates) {
+      const tooClose = existingVillas.some((v) => v && Math.hypot(Number(v.x) - pt.x, Number(v.z) - pt.z) < 46);
+      const blocked = typeof engine._isBlockedByBuilding === "function" && engine._isBlockedByBuilding(pt.x, pt.z, 21);
+      if (!tooClose && !blocked) return pt;
+    }
+    const idx = existingVillas.length;
+    return { x: Math.round(r + 95 + idx * 48), z: Math.round(-(r + 45)) };
+  };
 
   if (btnCloseWelcome) btnCloseWelcome.addEventListener("click", () => welcomePopup.classList.add("hidden"));
   if (btnStartHunt) btnStartHunt.addEventListener("click", () => welcomePopup.classList.add("hidden"));
   if (btnCloseClaim) btnCloseClaim.addEventListener("click", () => claimModal.classList.add("hidden"));
 
-  const openClaimModal = (cfg) => {
+  const openClaimModal = (cfg, giftIndex = 0) => {
     if (!cfg || !claimModal) return;
-    const maxC = Number(cfg.maxClaims) || 1;
-    const curC = Number(cfg.claimedCount) || 0;
-    const isClaimed = Boolean(cfg.claimed) || curC >= maxC;
+    activeGiftIndex = giftIndex;
+    const hasMultiGifts = Array.isArray(cfg.gifts) && cfg.gifts.length > 0;
+    const targetGift = hasMultiGifts ? cfg.gifts[giftIndex] : null;
+
+    const maxC = hasMultiGifts ? 1 : (Number(cfg.maxClaims) || 1);
+    const curC = hasMultiGifts ? (targetGift?.claimed ? 1 : 0) : (Number(cfg.claimedCount) || 0);
+    const isClaimed = hasMultiGifts ? Boolean(targetGift?.claimed) : (Boolean(cfg.claimed) || curC >= maxC);
 
     if (isClaimed) {
       claimTitle.textContent = "🏆 GIVEAWAY ALREADY CLAIMED!";
-      claimDesc.textContent = "Someone already found this Secret Place and claimed the prize. Stay tuned for the next drop!";
+      claimDesc.textContent = `Claimed by ${targetGift?.winnerName || cfg.winnerName || "a lucky player"}. Search for any remaining gifts or stay tuned!`;
       codeDisplay.textContent = "CLAIMED";
-      statusText.textContent = `Status: Giveaway Claimed (${curC}/${maxC})`;
-      if (btnWa) btnWa.disabled = true;
-      if (btnIg) btnIg.disabled = true;
+      codeDisplay.classList.remove("hidden");
       if (villaWinnerBox) villaWinnerBox.classList.add("hidden");
       if (socialActions) socialActions.classList.remove("hidden");
+      statusText.textContent = "Status: Giveaway Claimed";
+      if (btnWa) btnWa.disabled = true;
+      if (btnIg) btnIg.disabled = true;
     } else {
       const isVillaReward = cfg.rewardType === "villa_celebration";
       claimTitle.textContent = isVillaReward ? "🎊🎉 YOU ARE THE WINNER! 🏰" : "🎉 YOU FOUND THE SECRET PLACE!";
       claimDesc.textContent = isVillaReward
-        ? `Enter your @username below to build your 16-Plot Grand Giveaway Villa with fireworks & music!`
+        ? "Enter your @username below to build your own 16-Plot Grand Giveaway Villa with fireworks & music!"
         : `Prize: ${cfg.prizeTitle || "Special Giveaway"} — Tap WhatsApp or Instagram below to claim immediately!`;
       codeDisplay.textContent = cfg.secretCode || "SHERU-WIN";
       codeDisplay.classList.toggle("hidden", isVillaReward);
       if (villaWinnerBox) villaWinnerBox.classList.toggle("hidden", !isVillaReward);
       if (socialActions) socialActions.classList.toggle("hidden", isVillaReward);
-      statusText.textContent = `Remaining Claims: ${Math.max(0, maxC - curC)} of ${maxC}`;
+      statusText.textContent = hasMultiGifts
+        ? `Gift #${giftIndex + 1} of ${cfg.gifts.length} • Available!`
+        : `Remaining Claims: ${Math.max(0, maxC - curC)} of ${maxC}`;
       if (btnWa) btnWa.disabled = !cfg.whatsappNumber;
       if (btnIg) btnIg.disabled = !cfg.instagramHandle;
     }
     claimModal.classList.remove("hidden");
   };
 
-  engine.onGiveawayFound = (cfg) => {
-    openClaimModal(currentGiveaway || cfg);
+  engine.onGiveawayFound = (cfg, giftIndex = 0) => {
+    openClaimModal(currentGiveaway || cfg, giftIndex);
   };
 
   const executeAtomicClaim = async (platform) => {
@@ -844,21 +879,27 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
     try {
       const txRes = await runTransaction(gwRef, (data) => {
         if (!data || !data.active) return data;
+        if (Array.isArray(data.gifts) && data.gifts.length > 0) {
+          const g = data.gifts[activeGiftIndex];
+          if (!g || g.claimed) return;
+          g.claimed = true;
+          g.claimedAt = Date.now();
+          const allDone = data.gifts.every((item) => item && item.claimed);
+          data.claimedCount = data.gifts.filter((item) => item && item.claimed).length;
+          data.claimed = allDone;
+          return data;
+        }
         const maxC = Number(data.maxClaims) || 1;
         const curC = Number(data.claimedCount) || 0;
-        if (data.claimed || curC >= maxC) {
-          return; // Abort transaction — already claimed!
-        }
+        if (data.claimed || curC >= maxC) return;
         data.claimedCount = curC + 1;
-        if (data.claimedCount >= maxC) {
-          data.claimed = true;
-        }
+        if (data.claimedCount >= maxC) data.claimed = true;
         data.lastClaimedAt = Date.now();
         return data;
       });
 
       if (!txRes.committed) {
-        openClaimModal(currentGiveaway);
+        openClaimModal(currentGiveaway, activeGiftIndex);
         showHeaderBanner5s("🏆 Giveaway was just claimed by another player!", true);
         return;
       }
@@ -872,14 +913,11 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
 
       if (platform === "whatsapp") {
         const num = String(currentGiveaway.whatsappNumber || "").replace(/[^0-9]/g, "");
-        const waUrl = `https://wa.me/${num}?text=${encodeURIComponent(msgText)}`;
-        window.open(waUrl, "_blank");
+        window.open(`https://wa.me/${num}?text=${encodeURIComponent(msgText)}`, "_blank");
       } else {
-        // Copy secret code + message automatically to clipboard, then open Instagram DM!
         try { await navigator.clipboard.writeText(msgText); } catch (e) {}
         const handle = String(currentGiveaway.instagramHandle || "_satish_official_16").replace(/^@/, "").trim();
-        const igUrl = `https://ig.me/m/${encodeURIComponent(handle)}`;
-        window.open(igUrl, "_blank");
+        window.open(`https://ig.me/m/${encodeURIComponent(handle)}`, "_blank");
       }
     } catch (err) {
       console.error("Giveaway claim failed:", err);
@@ -895,34 +933,63 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
       if (!currentGiveaway || !currentGiveaway.active) return;
       const rawName = (winnerNameInput?.value || "").trim() || "@winner";
       const winnerName = rawName.startsWith("@") ? rawName : `@${rawName}`;
-      // Place Grand Giveaway Villa on a clear scenic plot in the Northeast Grand Plaza!
-      const r = engine.ringRadius || 90;
-      const wx = Number(currentGiveaway.villaX) || Math.round(r - 22);
-      const wz = Number(currentGiveaway.villaZ) || Math.round(-(r - 22));
       const gwRef = ref(db, "worldSettings/giveaway");
+      let builtEntry = null;
+
       try {
         const txRes = await runTransaction(gwRef, (data) => {
           if (!data || !data.active) return data;
+          const existingVillas = Array.isArray(data.winnerVillas) ? [...data.winnerVillas] : [];
+          // Migrate legacy single winnerVilla if present
+          if (existingVillas.length === 0 && data.winnerVillaBuilt && data.villaX !== undefined && data.villaZ !== undefined) {
+            existingVillas.push({
+              id: "wv_legacy",
+              winnerName: data.winnerName || "WINNER",
+              x: Number(data.villaX),
+              z: Number(data.villaZ)
+            });
+          }
+
+          if (Array.isArray(data.gifts) && data.gifts.length > 0) {
+            const g = data.gifts[activeGiftIndex];
+            if (!g || g.claimed) return;
+            const slot = pickClearWinnerVillaCoords(existingVillas);
+            const vid = `wv_${Date.now().toString(36)}_${activeGiftIndex}`;
+            builtEntry = { id: vid, winnerName, x: slot.x, z: slot.z, claimedAt: Date.now() };
+            existingVillas.push(builtEntry);
+            g.claimed = true;
+            g.winnerName = winnerName;
+            g.villaId = vid;
+            data.winnerVillas = existingVillas;
+            data.claimedCount = data.gifts.filter((item) => item && item.claimed).length;
+            data.claimed = data.gifts.every((item) => item && item.claimed);
+            data.lastClaimedAt = Date.now();
+            return data;
+          }
+
           const maxC = Number(data.maxClaims) || 1;
           const curC = Number(data.claimedCount) || 0;
           if (data.claimed || curC >= maxC) return;
+          const slot = pickClearWinnerVillaCoords(existingVillas);
+          const vid = `wv_${Date.now().toString(36)}_${curC}`;
+          builtEntry = { id: vid, winnerName, x: slot.x, z: slot.z, claimedAt: Date.now() };
+          existingVillas.push(builtEntry);
+          data.winnerVillas = existingVillas;
           data.claimedCount = curC + 1;
           if (data.claimedCount >= maxC) data.claimed = true;
-          data.winnerName = winnerName;
-          data.winnerVillaBuilt = true;
-          data.villaX = wx;
-          data.villaZ = wz;
           data.lastClaimedAt = Date.now();
           return data;
         });
-        if (!txRes.committed) {
-          openClaimModal(currentGiveaway);
-          showHeaderBanner5s("🏆 Giveaway was just claimed by another player!", true);
+
+        if (!txRes.committed || !builtEntry) {
+          openClaimModal(currentGiveaway, activeGiftIndex);
+          showHeaderBanner5s("🏆 This gift was just claimed by another player!", true);
           return;
         }
+
         claimModal.classList.add("hidden");
         playCelebrationMusic();
-        engine.spawnGiveawayWinnerVilla(winnerName, wx, wz, true);
+        engine.spawnGiveawayWinnerVilla(builtEntry.winnerName, builtEntry.x, builtEntry.z, true, builtEntry.id);
         showHeaderBanner5s(`🎊🎉 CONGRATS ${winnerName}! Building your Grand Giveaway Villa! 🏰`, false);
       } catch (err) {
         console.error("Villa giveaway claim failed:", err);
@@ -931,14 +998,20 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
     });
   }
 
-
-  // Real-time listener for Giveaway status
   onValue(ref(db, "worldSettings/giveaway"), (snap) => {
     const cfg = snap.val();
     currentGiveaway = cfg || null;
     engine.setGiveawayConfig(currentGiveaway);
-    if (cfg && cfg.winnerVillaBuilt && cfg.villaX !== undefined && cfg.villaZ !== undefined) {
-      engine.spawnGiveawayWinnerVilla(cfg.winnerName || "WINNER", Number(cfg.villaX), Number(cfg.villaZ), false);
+
+    // Sync ALL permanent winner villas without ever replacing earlier ones!
+    const villas = [];
+    if (cfg && Array.isArray(cfg.winnerVillas)) {
+      villas.push(...cfg.winnerVillas);
+    } else if (cfg && cfg.winnerVillaBuilt && cfg.villaX !== undefined && cfg.villaZ !== undefined) {
+      villas.push({ id: "wv_legacy", winnerName: cfg.winnerName || "WINNER", x: Number(cfg.villaX), z: Number(cfg.villaZ) });
+    }
+    if (typeof engine.syncGiveawayWinnerVillas === "function") {
+      engine.syncGiveawayWinnerVillas(villas);
     }
 
     if (!cfg || !cfg.active) {
@@ -946,26 +1019,197 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
       return;
     }
 
-    const maxC = Number(cfg.maxClaims) || 1;
-    const curC = Number(cfg.claimedCount) || 0;
-    const isClaimed = Boolean(cfg.claimed) || curC >= maxC;
+    const hasMulti = Array.isArray(cfg.gifts) && cfg.gifts.length > 0;
+    const isClaimed = hasMulti
+      ? cfg.gifts.every((g) => g && g.claimed)
+      : (Boolean(cfg.claimed) || (Number(cfg.claimedCount) || 0) >= (Number(cfg.maxClaims) || 1));
 
     if (!initialBannerShown) {
       initialBannerShown = true;
       if (isClaimed) {
         showHeaderBanner5s("🏆 GIVEAWAY CLAIMED! Stay tuned for the next Secret Drop!", true);
       } else {
-        showHeaderBanner5s(`🎁 LIVE GIVEAWAY: ${cfg.prizeTitle || "Secret Prize"} — Find the hidden chest!`, false);
+        const rem = hasMulti ? cfg.gifts.filter((g) => g && !g.claimed).length : 1;
+        showHeaderBanner5s(`🎁 LIVE GIVEAWAY (${rem} Gift${rem > 1 ? "s" : ""}): ${cfg.prizeTitle || "Secret Prize"}!`, false);
         if (welcomePopup && welcomePrize && welcomeHint) {
           welcomePrize.textContent = cfg.prizeTitle || "Secret Place Giveaway";
-          welcomeHint.textContent = cfg.hint || "Explore Sheru Bhai City to find the glowing Golden Chest and claim the Secret Code!";
+          welcomeHint.textContent = cfg.hint || "Explore Sheru Bhai City to find the glowing Golden Chest and claim your reward!";
           welcomePopup.classList.remove("hidden");
         }
       }
-    } else if (isClaimed) {
-      // Live update if someone claims it while user is playing!
-      showHeaderBanner5s("🏆 GIVEAWAY CLAIMED! Winner just unlocked the Secret Code!", true);
-      if (welcomePopup) welcomePopup.classList.add("hidden");
+    } else if (isClaimed && welcomePopup) {
+      welcomePopup.classList.add("hidden");
     }
+  });
+})();
+
+// =========================================================
+// 👑 v52 MAYOR ELECTIONS & KING VIP MAYOR MODE — PUBLIC HANDLER
+// =========================================================
+(function initPublicMayorSystem() {
+  const btnOpenMayor = document.getElementById("btn-open-mayor");
+  const modal = document.getElementById("mayor-modal");
+  const btnClose = document.getElementById("btn-close-mayor");
+  const curNameEl = document.getElementById("mayor-current-name");
+  const curMsgEl = document.getElementById("mayor-current-msg");
+  const badgeEl = document.getElementById("mayor-election-badge");
+  const listEl = document.getElementById("mayor-candidates-list");
+  const pinInput = document.getElementById("mayor-pin-input");
+  const btnUnlock = document.getElementById("btn-unlock-mayor");
+  const unlockStatus = document.getElementById("mayor-unlock-status");
+
+  const powerBar = document.getElementById("mayor-power-bar");
+  const btnKingCar = document.getElementById("btn-mayor-king-car");
+  const btnAnnounce = document.getElementById("btn-mayor-announce");
+  const btnFireworks = document.getElementById("btn-mayor-fireworks");
+  const btnWeather = document.getElementById("btn-mayor-weather");
+
+  let mayorCfg = null;
+  const VOTE_STORAGE_KEY = "sheru_city_mayor_voted_round";
+  const PIN_STORAGE_KEY = "sheru_city_mayor_pin";
+
+  if (btnOpenMayor && modal) {
+    btnOpenMayor.addEventListener("click", () => modal.classList.remove("hidden"));
+  }
+  if (btnClose && modal) {
+    btnClose.addEventListener("click", () => modal.classList.add("hidden"));
+  }
+
+  const verifyMayorPin = (pinVal) => {
+    if (!mayorCfg || !mayorCfg.mayorPin) return false;
+    const clean = String(pinVal || "").trim().toUpperCase();
+    const expected = String(mayorCfg.mayorPin || "").trim().toUpperCase();
+    const valid = clean.length > 0 && clean === expected;
+    engine.setMayorUnlocked(valid, mayorCfg.mayorName || "@mayor");
+    if (powerBar) powerBar.classList.toggle("hidden", !valid);
+    if (unlockStatus) {
+      unlockStatus.textContent = valid
+        ? `👑 KING MODE UNLOCKED for ${mayorCfg.mayorName}! Your VIP Convoy & City Powers are active.`
+        : "Only the elected Mayor receives the Secret PIN to drive the King VIP Car & Convoy.";
+      unlockStatus.style.color = valid ? "#4ade80" : "#94a3b8";
+    }
+    return valid;
+  };
+
+  if (btnUnlock && pinInput) {
+    btnUnlock.addEventListener("click", () => {
+      const val = pinInput.value.trim();
+      if (verifyMayorPin(val)) {
+        localStorage.setItem(PIN_STORAGE_KEY, val);
+        modal.classList.add("hidden");
+        if (window.__showCityHeaderBanner5s) {
+          window.__showCityHeaderBanner5s(`👑 WELCOME MAYOR ${mayorCfg.mayorName}! King VIP Mode Active!`, false);
+        }
+      } else {
+        alert("Invalid Secret Mayor PIN!");
+      }
+    });
+  }
+
+  if (btnKingCar) {
+    btnKingCar.addEventListener("click", () => {
+      const playBtn = document.getElementById("btn-play-sheru");
+      if (playBtn) playBtn.click();
+    });
+  }
+
+  if (btnAnnounce) {
+    btnAnnounce.addEventListener("click", async () => {
+      if (!engine.isMayorUnlocked) return;
+      const msg = prompt("Enter City Banner Message (Max 60 chars):", mayorCfg?.announcement || "");
+      if (msg === null) return;
+      const clean = msg.trim().slice(0, 60);
+      await set(ref(db, "worldSettings/mayor/announcement"), clean);
+    });
+  }
+
+  if (btnFireworks) {
+    btnFireworks.addEventListener("click", async () => {
+      if (!engine.isMayorUnlocked) return;
+      engine.setFireworksEnabled(true);
+      await set(ref(db, "worldSettings/fireworks"), true);
+      if (window.__showCityHeaderBanner5s) {
+        window.__showCityHeaderBanner5s(`🎆 MAYOR ${mayorCfg?.mayorName || ""} LAUNCHED CITY FIREWORKS!`, false);
+      }
+    });
+  }
+
+  if (btnWeather) {
+    const modes = ["day", "night", "rain"];
+    let mIdx = 0;
+    btnWeather.addEventListener("click", async () => {
+      if (!engine.isMayorUnlocked) return;
+      mIdx = (mIdx + 1) % modes.length;
+      const next = modes[mIdx];
+      if (next === "rain") {
+        await set(ref(db, "worldSettings/weather"), "rain");
+      } else {
+        await set(ref(db, "worldSettings/weather"), "clear");
+        await set(ref(db, "worldSettings/timeOfDay"), next);
+      }
+    });
+  }
+
+  const renderCandidates = () => {
+    if (!listEl) return;
+    listEl.innerHTML = "";
+    const cands = Array.isArray(mayorCfg?.candidates) ? mayorCfg.candidates : [];
+    const electionOpen = Boolean(mayorCfg?.electionOpen);
+    const roundId = String(mayorCfg?.electionRound || "1");
+    const hasVoted = localStorage.getItem(VOTE_STORAGE_KEY) === roundId;
+
+    if (badgeEl) {
+      badgeEl.textContent = electionOpen ? (hasVoted ? "VOTED ✅" : "VOTING OPEN") : "CLOSED";
+      badgeEl.style.color = electionOpen ? "#4ade80" : "#f87171";
+    }
+
+    if (cands.length === 0) {
+      listEl.innerHTML = `<p style="font-size:12px;color:#94a3b8;text-align:center;padding:8px;">No active candidates right now. Next Mayor election coming soon!</p>`;
+      return;
+    }
+
+    const totalVotes = cands.reduce((s, c) => s + (Number(c?.votes) || 0), 0);
+    cands.forEach((c, idx) => {
+      if (!c) return;
+      const votes = Number(c.votes) || 0;
+      const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+      const row = document.createElement("div");
+      row.className = "mayor-cand-card";
+      row.innerHTML = `
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:14px;font-weight:900;color:#ffffff;">${c.name || "@candidate"}</div>
+          <div style="font-size:11px;color:#94a3b8;">${c.slogan || "For a better Sheru Bhai City!"}</div>
+          <div style="font-size:11px;font-weight:800;color:#fde047;margin-top:3px;">🗳️ ${votes} Votes (${pct}%)</div>
+        </div>
+      `;
+      const btn = document.createElement("button");
+      btn.className = "mayor-vote-btn";
+      btn.textContent = hasVoted ? "Voted" : "🗳️ Vote";
+      btn.disabled = !electionOpen || hasVoted;
+      btn.addEventListener("click", async () => {
+        if (!electionOpen || localStorage.getItem(VOTE_STORAGE_KEY) === roundId) return;
+        try {
+          await runTransaction(ref(db, `worldSettings/mayor/candidates/${idx}/votes`), (cur) => (Number(cur) || 0) + 1);
+          localStorage.setItem(VOTE_STORAGE_KEY, roundId);
+          renderCandidates();
+        } catch (e) {
+          alert("Vote failed. Please try again.");
+        }
+      });
+      row.appendChild(btn);
+      listEl.appendChild(row);
+    });
+  };
+
+  onValue(ref(db, "worldSettings/mayor"), (snap) => {
+    mayorCfg = snap.val() || {};
+    engine.setMayorConfig(mayorCfg);
+    if (curNameEl) curNameEl.textContent = mayorCfg.mayorName || "Not Elected Yet";
+    if (curMsgEl) curMsgEl.textContent = mayorCfg.announcement || "Vote in the live Mayor Election below!";
+
+    // Re-check saved PIN automatically (if Admin changes PIN, old Mayor is immediately revoked!)
+    const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
+    if (savedPin) verifyMayorPin(savedPin);
+    renderCandidates();
   });
 })();

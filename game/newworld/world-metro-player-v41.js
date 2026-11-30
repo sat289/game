@@ -656,6 +656,7 @@ export const v41MetroPlayerMethods = {
     };
 
     this._attachAnimatedPlayerSheru();
+    if (typeof this._syncMayorVipCarVisuals === "function") this._syncMayorVipCarVisuals();
   },
 
   async _attachAnimatedPlayerSheru() {
