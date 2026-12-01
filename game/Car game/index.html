@@ -2716,7 +2716,11 @@ html, body {
 .screen {
   position: absolute;
   inset: 0;
-  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s ease;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+#playScreen {
+  transition: none !important;
+  transform: none !important;
 }
 
 .screen.hidden-screen {
@@ -3586,7 +3590,7 @@ const IMG_BIKE = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgc
 
 window.APEX_VEHICLES = [
   { id: 0,  name: '2025 Koenigsegg Gemera', cat: 'CAR',   modelType: 'car',         bodyStyle: 'gemera_hyper',     isRealFBX: true, glbPath: '', colorHex: 0xe11d48, accentHex: 0xfacc15, starter: true, price: 0,      img: IMG_STARTER_CAR, hue: 0,   speed: 78, accel: 76, handle: 82, nitro: 74 },
-  { id: 1,  name: 'Yamaha R15 V4 Racing',   cat: 'BIKE',  modelType: 'bike',        bodyStyle: 'r15_v4',           colorHex: 0x0f2557, accentHex: 0x38bdf8, price: 20000,  img: IMG_BIKE,        hue: 350, speed: 82, accel: 85, handle: 90, nitro: 78 },
+  { id: 1,  name: 'Yamaha R15 V4 Racing',   cat: 'BIKE',  modelType: 'bike',        bodyStyle: 'r15_v4',           colorHex: 0xf8fafc, accentHex: 0xef233c, price: 20000,  img: IMG_BIKE,        hue: 350, speed: 82, accel: 85, handle: 90, nitro: 78 },
   { id: 2,  name: 'F-150 Raptor SVT',       cat: 'TRUCK', modelType: 'truck',       bodyStyle: 'raptor_wide',      colorHex: 0x1e293b, accentHex: 0x38bdf8, price: 30000,  img: IMG_TRUCK,       hue: 210, speed: 78, accel: 79, handle: 76, nitro: 80 },
   { id: 3,  name: 'Ferrari SF90 Stradale',  cat: 'CAR',   modelType: 'car',         bodyStyle: 'italian_mid',      isRealGLB: true, glbPath: '', colorHex: 0x0284c7, accentHex: 0xfde047, price: 40000,  img: IMG_SUPER_CAR,   hue: 350, speed: 86, accel: 85, handle: 88, nitro: 82 },
   { id: 4,  name: 'Kawasaki Ninja H2R',     cat: 'BIKE',  modelType: 'bike',        bodyStyle: 'h2r_supercharged', colorHex: 0x064e3b, accentHex: 0x00f0ff, price: 50000,  img: IMG_BIKE,        hue: 155, speed: 88, accel: 90, handle: 91, nitro: 85 },
@@ -4600,7 +4604,7 @@ window.ApexCity3D = (function () {
         shroudL.position.set(-0.28, 0.80, -0.42); shroudL.rotation.y = 0.2;
         const shroudR = shroudL.clone(); shroudR.position.x = 0.28; shroudR.rotation.y = -0.2;
         chassis.add(mask, shroudL, shroudR);
-      } else {
+      } else if (!isR15) {
         // Full-Fairing Superbike Aero Nose + Side Fairings + Belly Pan + Racing Bubble Windscreen
         const nose = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.08, 14), bodyMat);
         nose.rotation.x = -Math.PI / 2.25; nose.position.set(0, 0.94, -0.88);
@@ -4614,20 +4618,115 @@ window.ApexCity3D = (function () {
         chassis.add(nose, sideFairL, sideFairR, bellyPan, visor);
       }
       if (isR15) {
-        // Authentic Yamaha R15 V4 Signature Styling: Central M-Duct Projector + Sharp Twin Eyebrow DRLs + Stepped Split-Seat + Sculpted Side Gill Fairing!
-        const mDuct = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.18, 12), glossyBlackMat);
-        mDuct.rotation.x = Math.PI / 2; mDuct.position.set(0, 0.94, -1.32);
-        const r15Eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), headMat);
-        r15Eye.position.set(0, 0.94, -1.38);
-        const drlBrowL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.08), drlMat);
-        drlBrowL.position.set(-0.18, 1.00, -1.24); drlBrowL.rotation.z = -0.26;
-        const drlBrowR = drlBrowL.clone(); drlBrowR.position.x = 0.18; drlBrowR.rotation.z = 0.26;
-        const r15GillL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.78), accentMat);
-        r15GillL.position.set(-0.27, 0.72, -0.32);
-        const r15GillR = r15GillL.clone(); r15GillR.position.x = 0.27;
-        const r15Tail = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.56), bodyMat);
-        r15Tail.position.set(0, 1.06, 0.86); r15Tail.rotation.x = 0.28;
-        chassis.add(mDuct, r15Eye, drlBrowL, drlBrowR, r15GillL, r15GillR, r15Tail);
+        // EXACT 360° YAMAHA R15 V4 INTENSITY WHITE EDITION (Matches 5299.mp4: Glossy Pearl White Fairing + Gold USD Forks + Red Wheels + Single Right Muffler + R15/YAMAHA Decals!)
+        const pearlWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.24, roughness: 0.14 });
+        const matteBlk = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.25, roughness: 0.62 });
+        const aluSilver = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.86, roughness: 0.22 });
+        const smokeVisor = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.08, transparent: true, opacity: 0.62 });
+        const amberMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+
+        // Aggressive R15 V4 Nose Cowl + Recessed Black M-Duct + Central Bi-LED Projector + Twin Sharp Eyebrow DRLs
+        const noseCowl = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 14), pearlWhite);
+        noseCowl.scale.set(0.95, 0.78, 1.65); noseCowl.position.set(0, 0.96, -0.88);
+        const mDuct = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.22), matteBlk);
+        mDuct.position.set(0, 0.92, -1.32);
+        const r15Eye = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), headMat);
+        r15Eye.position.set(0, 0.92, -1.42);
+        const drlBrowL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.032, 0.06), drlMat);
+        drlBrowL.position.set(-0.20, 0.98, -1.28); drlBrowL.rotation.z = -0.28; drlBrowL.rotation.y = 0.22;
+        const drlBrowR = drlBrowL.clone(); drlBrowR.position.x = 0.20; drlBrowR.rotation.z = 0.28; drlBrowR.rotation.y = -0.22;
+        // Smoke Aerodynamic Bubble Windscreen
+        const r15Wind = new THREE.Mesh(new THREE.SphereGeometry(0.30, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.44), smokeVisor);
+        r15Wind.scale.set(0.84, 1.05, 1.48); r15Wind.position.set(0, 1.12, -0.78); r15Wind.rotation.x = 0.24;
+
+        // Sculpted Pearl-White Layered Side Fairings + Black Air-Vent Accents + Lower Belly Pan with R15 / YAMAHA Decals!
+        const r15DecalCan = document.createElement('canvas'); r15DecalCan.width = 256; r15DecalCan.height = 128;
+        const dctx = r15DecalCan.getContext('2d');
+        dctx.fillStyle = '#f8fafc'; dctx.fillRect(0, 0, 256, 128);
+        dctx.fillStyle = '#94a3b8'; dctx.font = 'italic 900 44px Orbitron, sans-serif'; dctx.fillText('R15', 30, 56);
+        dctx.fillStyle = '#ef233c'; dctx.fillRect(30, 64, 105, 5);
+        dctx.fillStyle = '#0f172a'; dctx.font = '900 26px Inter, sans-serif'; dctx.fillText('YAMAHA', 58, 106);
+        const r15DecalMat = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(r15DecalCan), metalness: 0.2, roughness: 0.2 });
+
+        [-1, 1].forEach((sx) => {
+          const upperFair = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.42, 0.92), r15DecalMat);
+          upperFair.position.set(sx * 0.27, 0.72, -0.36); upperFair.rotation.y = sx * -0.06;
+          const midVent = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.42), matteBlk);
+          midVent.position.set(sx * 0.26, 0.64, -0.22); midVent.rotation.x = -0.22;
+          const lowerCowl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.22, 0.78), pearlWhite);
+          lowerCowl.position.set(sx * 0.22, 0.40, -0.18);
+          // Stalked Fairing Rear-View Mirrors
+          const mStalk = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.26, 6), matteBlk);
+          mStalk.position.set(sx * 0.34, 1.24, -0.82); mStalk.rotation.z = sx * -0.58;
+          const mHead = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.05), matteBlk);
+          mHead.position.set(sx * 0.46, 1.32, -0.82);
+          chassis.add(upperFair, midVent, lowerCowl, mStalk, mHead);
+        });
+
+        // Sculpted Muscular White Fuel Tank with Silver Fuel Cap + Split Matte-Black Sport Seat + Sharp White Tail Cowl
+        const tankCap = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 12), aluSilver);
+        tankCap.position.set(0, 1.22, -0.20);
+        const pillionSeat = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.10, 0.42), matteBlk);
+        pillionSeat.position.set(0, 1.04, 0.84); pillionSeat.rotation.x = 0.22;
+        const r15TailL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.62), pearlWhite);
+        r15TailL.position.set(-0.15, 1.04, 0.88); r15TailL.rotation.x = 0.24;
+        const r15TailR = r15TailL.clone(); r15TailR.position.x = 0.15;
+        // Rear License Plate Tail Tidy + Twin Amber Indicators
+        const tailTidy = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.06), matteBlk);
+        tailTidy.position.set(0, 0.88, 1.24); tailTidy.rotation.x = 0.45;
+        const numPlate = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.12, 0.02), pearlWhite);
+        numPlate.position.set(0, 0.84, 1.28); numPlate.rotation.x = 0.45;
+        const indL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.04), amberMat);
+        indL.position.set(-0.14, 0.94, 1.22);
+        const indR = indL.clone(); indR.position.x = 0.14;
+        // Brushed Aluminum Rear Swingarm + Sprocket
+        const aluSwingL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.78), aluSilver);
+        aluSwingL.position.set(-0.21, 0.44, wb - 0.34);
+        const aluSwingR = aluSwingL.clone(); aluSwingR.position.x = 0.21;
+        const sprocket = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.03, 16), aluSilver);
+        sprocket.rotation.z = Math.PI / 2; sprocket.position.set(-0.20, 0.42, wb);
+        // Authentic Single Right-Side Upswept Matte-Black Exhaust Muffler with Silver Heat Shield & End Cap!
+        const r15ExCan = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.095, 0.78, 12), matteBlk);
+        r15ExCan.rotation.x = Math.PI / 2.38; r15ExCan.position.set(0.27, 0.56, 0.66);
+        const r15ExShield = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.52), aluSilver);
+        r15ExShield.rotation.x = -0.28; r15ExShield.position.set(0.34, 0.57, 0.64);
+        const r15ExTip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.072, 0.12, 12), aluSilver);
+        r15ExTip.rotation.x = Math.PI / 2.38; r15ExTip.position.set(0.27, 0.66, 1.05);
+
+        // Hide generic cone tailCowl so R15 V4's authentic hollow twin-channel tail shines cleanly!
+        tailCowl.visible = false;
+        // Showroom-Grade R15 V4 Extra Details: Contoured Tank Pad + Side Emblems + Radiator + Red Mono-Shock + Fork Clamps + Footpegs!
+        const tankPad = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.04, 0.46), matteBlk);
+        tankPad.position.set(0, 1.21, -0.02); tankPad.rotation.x = -0.18;
+        const radiator = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.28, 0.08), matteBlk);
+        radiator.position.set(0, 0.62, -0.66); radiator.rotation.x = 0.25;
+        const monoShock = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.30, 10), new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.45, roughness: 0.3 }));
+        monoShock.position.set(0, 0.68, 0.36); monoShock.rotation.x = 0.48;
+        const tripleClamp = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.055, 0.14), matteBlk);
+        tripleClamp.position.set(0, 1.06, -0.72);
+        const bellyBase = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.88), pearlWhite);
+        bellyBase.position.set(0, 0.34, -0.18);
+        [-1, 1].forEach((sx) => {
+          // Sculpted aerodynamic side fairing cheek sweeping from nose to side panel
+          const aeroCheek = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), pearlWhite);
+          aeroCheek.scale.set(0.45, 0.92, 1.95);
+          aeroCheek.position.set(sx * 0.24, 0.78, -0.62);
+          aeroCheek.rotation.y = sx * -0.14;
+          // Chrome Yamaha tuning-fork badge on tank flanks + chrome lower USD stanchion + sport footpeg
+          const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 12), aluSilver);
+          badge.rotation.z = Math.PI / 2; badge.position.set(sx * 0.30, 1.02, -0.20);
+          const lowTube = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.34, 10), aluSilver);
+          lowTube.position.set(sx * 0.16, 0.48, -wb + 0.06); lowTube.rotation.x = -0.32;
+          const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.14, 8), aluSilver);
+          peg.rotation.z = Math.PI / 2; peg.position.set(sx * 0.30, 0.48, 0.24);
+          chassis.add(aeroCheek, badge, lowTube, peg);
+        });
+        chassis.add(
+          noseCowl, mDuct, r15Eye, drlBrowL, drlBrowR, r15Wind, tankCap, tankPad,
+          radiator, monoShock, tripleClamp, bellyBase,
+          pillionSeat, r15TailL, r15TailR, tailTidy, numPlate, indL, indR,
+          aluSwingL, aluSwingR, sprocket, r15ExCan, r15ExShield, r15ExTip
+        );
       }
       if (hasWings) {
         // MotoGP Dual Downforce Carbon Winglets
@@ -4649,43 +4748,32 @@ window.ApexCity3D = (function () {
         chassis.add(neonArc, ringF, ringR);
       }
 
-      // EXACT SAME STYLISH MALE PLAYER AVATAR SITTING ON THE BIKE (White-Black Shirt, Black Formal Pants, Swept Hair & Shades!)
+      // EXACT SAME 360° SHERU BHAI WHITE LION BOSS AVATAR RIDING THE BIKE (All-White 3-Piece Suit, Smooth Shoulder Mane, Golden Eyes & Shades!)
       const rider = new THREE.Group();
-      const rSkin = new THREE.MeshStandardMaterial({ color: 0xe0ac69, roughness: 0.62 });
-      const rHair = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.72 });
-      const rWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.48 });
-      const rBlack = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 });
-      const rCyan = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.35 });
       const upright = isCafe || isNaked;
-      const leanX = upright ? -0.18 : -0.40;
-
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.20, 0.58, 12), rWhite);
-      torso.scale.set(1.06, 1, 0.65); torso.position.set(0, upright ? 1.44 : 1.36, upright ? 0.30 : 0.24); torso.rotation.x = leanX;
-      const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.28), rBlack);
-      yoke.position.set(0, upright ? 1.62 : 1.50, upright ? 0.26 : 0.18); yoke.rotation.x = leanX;
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.05, 0.29), rCyan);
-      stripe.position.set(0, upright ? 1.50 : 1.40, upright ? 0.28 : 0.21); stripe.rotation.x = leanX;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 12), rSkin);
-      head.position.set(0, upright ? 1.94 : 1.80, upright ? 0.20 : 0.06);
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.54), rHair);
-      hair.position.set(0, upright ? 1.97 : 1.83, upright ? 0.20 : 0.06);
-      const shades = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.9, roughness: 0.1 }));
-      shades.position.set(0, upright ? 1.95 : 1.81, upright ? 0.02 : -0.12);
-      [-1, 1].forEach((s) => {
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.058, 0.66, 10), rWhite);
-        arm.position.set(s * 0.30, upright ? 1.44 : 1.34, -0.20);
-        arm.rotation.x = upright ? 1.10 : 1.25; arm.rotation.z = s * 0.18;
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), rSkin);
-        hand.position.set(s * 0.38, upright ? 1.20 : 1.10, -0.60);
-        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.085, 0.50, 10), rBlack);
-        thigh.position.set(s * 0.24, 0.94, 0.24); thigh.rotation.x = 0.85;
-        const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.46, 10), rBlack);
-        shin.position.set(s * 0.25, 0.64, 0.18); shin.rotation.x = -0.32;
-        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.10, 0.24), rWhite);
-        shoe.position.set(s * 0.26, 0.42, 0.14);
-        rider.add(arm, hand, thigh, shin, shoe);
-      });
-      rider.add(torso, yoke, stripe, head, hair, shades);
+      const sheruRider = createPlayerAvatar();
+      sheruRider.scale.setScalar(0.96);
+      // Bike forward is -Z, avatar forward is +Z -> rotate PI so Sheru Bhai faces forward!
+      sheruRider.rotation.y = Math.PI;
+      sheruRider.position.set(0, upright ? 0.26 : 0.22, upright ? 0.36 : 0.40);
+      const uR = sheruRider.userData;
+      if (uR) {
+        if (uR.bodyRoot) {
+          uR.bodyRoot.rotation.x = upright ? 0.18 : 0.38; // Sportbike forward lean!
+          uR.bodyRoot.position.y = 0.04;
+        }
+        // Hands reaching forward to grip clip-on handlebars
+        if (uR.armL) { uR.armL.rotation.x = upright ? -1.10 : -1.32; uR.armL.rotation.z = -0.22; }
+        if (uR.armR) { uR.armR.rotation.x = upright ? -1.10 : -1.32; uR.armR.rotation.z = 0.22; }
+        if (uR.elbowL) uR.elbowL.rotation.x = -0.26;
+        if (uR.elbowR) uR.elbowR.rotation.x = -0.26;
+        // Legs straddling fuel tank & resting cleanly on sportbike footpegs
+        if (uR.legL) { uR.legL.rotation.x = -0.86; uR.legL.rotation.z = -0.26; }
+        if (uR.legR) { uR.legR.rotation.x = -0.86; uR.legR.rotation.z = 0.26; }
+        if (uR.kneeL) uR.kneeL.rotation.x = 1.22;
+        if (uR.kneeR) uR.kneeR.rotation.x = 1.22;
+      }
+      rider.add(sheruRider);
       chassis.add(rider);
       group.userData.rider = rider;
 
@@ -4716,10 +4804,35 @@ window.ApexCity3D = (function () {
       const bMirL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.08), glossyBlackMat);
       bMirL.position.set(-0.46, 1.24, -0.68);
       const bMirR = bMirL.clone(); bMirR.position.x = 0.46;
-      chassis.add(exR, exL, hlL, hlR, tl, rimStripeF, rimStripeF2, rimStripeR, rimStripeR2, tankStripe, frontFender, bMirL, bMirR);
-
-      addWheel(0, 0.42, -wb, 0.42, 0.22, true);
-      addWheel(0, 0.42, wb, 0.42, 0.32, false);
+      if (isR15) {
+        // R15 V4 uses its own sculpted white fairing, single right muffler & full Vermilion Red alloy wheels (no cyan/duplicate pipes!)
+        chassis.add(tl, frontFender);
+        const addR15RedWheel = (wx, wy, wz, r, width, isFront) => {
+          const pivot = new THREE.Group(); pivot.position.set(wx, wy, wz);
+          const wg = new THREE.Group();
+          const redAlloyMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x4c0519, emissiveIntensity: 0.22, metalness: 0.62, roughness: 0.22 });
+          const tire = new THREE.Mesh(new THREE.CylinderGeometry(r, r, width, 24), tireMat); tire.rotation.z = Math.PI / 2;
+          const rimOuter = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.72, r * 0.72, width + 0.025, 22), redAlloyMat); rimOuter.rotation.z = Math.PI / 2;
+          const rimInner = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.60, r * 0.60, width + 0.032, 20), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 })); rimInner.rotation.z = Math.PI / 2;
+          const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.20, r * 0.20, width + 0.055, 14), redAlloyMat); hub.rotation.z = Math.PI / 2;
+          const disc = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.56, r * 0.56, 0.035, 20), chromeMat); disc.rotation.z = Math.PI / 2; disc.position.x = isFront ? -width * 0.46 : width * 0.46;
+          for (let sp = 0; sp < 5; sp++) {
+            const ang = (sp / 5) * Math.PI;
+            const s1 = new THREE.Mesh(new THREE.BoxGeometry(width + 0.044, r * 1.36, 0.042), redAlloyMat); s1.rotation.x = ang;
+            const s2 = new THREE.Mesh(new THREE.BoxGeometry(width + 0.038, r * 1.32, 0.034), redAlloyMat); s2.rotation.x = ang + 0.18;
+            wg.add(s1, s2);
+          }
+          wg.add(tire, rimOuter, rimInner, hub, disc);
+          pivot.add(wg); group.add(pivot); wheels.push(wg);
+          if (isFront) frontWheelPivots.push(pivot);
+        };
+        addR15RedWheel(0, 0.42, -wb, 0.42, 0.23, true);
+        addR15RedWheel(0, 0.42, wb, 0.42, 0.34, false);
+      } else {
+        chassis.add(exR, exL, hlL, hlR, tl, rimStripeF, rimStripeF2, rimStripeR, rimStripeR2, tankStripe, frontFender, bMirL, bMirR);
+        addWheel(0, 0.42, -wb, 0.42, 0.22, true);
+        addWheel(0, 0.42, wb, 0.42, 0.32, false);
+      }
       addFlame(0.25, isCafe ? 0.46 : 0.60, 1.48); addFlame(-0.25, isCafe ? 0.46 : 0.60, 1.48);
     } else if (style === 'jeep_open' || style === 'raptor_wide' || style === 'gwagon_box' || style === 'armored_6x6' || style === 'monster_giant') {
       // ALL 5 CUSTOM 3D JEEP / OFF-ROAD MODELS (Same iconic 3D Jeep build with distinct vibrant colors, unique tire models & trim!)
@@ -5771,7 +5884,8 @@ window.ApexCity3D = (function () {
         taskIndex: typeof parsed.taskIndex === 'number' ? parsed.taskIndex : 0,
         level: typeof parsed.level === 'number' ? parsed.level : 1,
         xp: typeof parsed.xp === 'number' ? parsed.xp : 0,
-        graphicsQuality: (parsed.graphicsQuality === 'LOW' || parsed.graphicsQuality === 'MED' || parsed.graphicsQuality === 'HIGH') ? parsed.graphicsQuality : 'HIGH'
+        graphicsQuality: (parsed.graphicsQuality === 'LOW' || parsed.graphicsQuality === 'MED' || parsed.graphicsQuality === 'HIGH') ? parsed.graphicsQuality : 'HIGH',
+        hasTrainTicket: Boolean(parsed.hasTrainTicket)
       };
     } catch (e) {
       return { ...defaultSave, ownedIds: new Set(defaultSave.ownedIds) };
@@ -5779,6 +5893,7 @@ window.ApexCity3D = (function () {
   }
 
   const state = loadSave();
+  if (state.hasTrainTicket) window._hasTrainTicket = true;
   let selectedId = state.equippedId;
   let activeCategory = 'ALL';
 
@@ -5810,10 +5925,14 @@ window.ApexCity3D = (function () {
         taskIndex: state.taskIndex,
         level: state.level,
         xp: state.xp,
-        graphicsQuality: state.graphicsQuality || 'HIGH'
+        graphicsQuality: state.graphicsQuality || 'HIGH',
+        hasTrainTicket: Boolean(window._hasTrainTicket || state.hasTrainTicket)
       }));
     } catch (e) {}
   }
+  window.addEventListener('pagehide', persistSave);
+  window.addEventListener('beforeunload', persistSave);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) persistSave(); });
 
   const vehicles = window.APEX_VEHICLES || [];
   const Audio = window.ApexAudio;
@@ -6984,14 +7103,16 @@ window.ApexCity3D = (function () {
   scrollRightBtn.addEventListener('click', () => vehicleCarousel.scrollBy({ left: 240, behavior: 'smooth' }));
 
   function openModal(html) {
+    window._modalOpenedAt = performance.now();
     modalBody.innerHTML = html;
     modalOverlay.classList.remove('hidden'); modalOverlay.classList.add('flex');
   }
   function closeModal() {
+    window._ticketModalOpen = false;
     modalOverlay.classList.add('hidden'); modalOverlay.classList.remove('flex');
   }
   closeModalBtn.addEventListener('click', closeModal);
-  modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+  modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay && (performance.now() - (window._modalOpenedAt || 0) > 350)) closeModal(); });
 
   const todayStr = () => new Date().toISOString().slice(0, 10);
 
@@ -8880,6 +9001,7 @@ window.ApexCity3D = (function () {
           });
 
           stGrp.add(stCanopy, platL, platR, yLineL, yLineR, endWalkL, endWalkR, railSolid, stSign, stSignB);
+          stGrp.children.forEach((ch) => { ch.matrixAutoUpdate = false; ch.updateMatrix(); });
           scene.add(stGrp);
 
           // Spawn 4 animated strolling passengers on BOTH side platforms of Central & key stations!
@@ -9214,7 +9336,18 @@ window.ApexCity3D = (function () {
       });
     }
 
-    driveState.x = 0; driveState.z = 0; driveState.heading = 0;
+    driveState.x = 0; driveState.z = 0; driveState.y = (typeof getGroundY === 'function') ? getGroundY(0, 0) : 0.06; driveState.heading = 0;
+    driveState.camOrbitYaw = 0; driveState.camTargetYaw = 0;
+    driveState.camOrbitPitch = 0.34; driveState.camTargetPitch = 0.34;
+    driveState.camDragging = false;
+    window._ridingTrain = false;
+    if (playerGroup) { playerGroup.position.set(0, driveState.y, 0); playerGroup.rotation.y = 0; }
+    if (camera) {
+      const initDist = (eq && eq.modelType === 'heavy_truck') ? 11.8 : 9.4;
+      camera.position.set(0, driveState.y + Math.sin(0.34) * initDist + 1.35, Math.cos(0.34) * initDist);
+      camera.lookAt(0, driveState.y + 1.3, 0);
+      if (renderer && scene) renderer.render(scene, camera);
+    }
     driveState.speed = 0; driveState.steerInput = 0; driveState.targetSteer = 0;
     driveState.nitro = 100; driveState.health = 100; driveState.fuel = 100; driveState.lowFuelWarned = false; driveState.wrecked = false; updateFuelHUD();
     updateHealthHUD();
@@ -11575,33 +11708,44 @@ window.ApexCity3D = (function () {
       }
     }
 
-    const smoothOrbitK = 1 - Math.exp(-16 * dt);
+    const smoothOrbitK = 1 - Math.exp(-18 * dt);
     const holdingGunCam = isOnFoot && window.ApexGuns && window.ApexGuns.Combat && window.ApexGuns.Combat.getEquippedId() !== 'fist';
+    const isScopedNow = Boolean(isOnFoot && window._sniperScoped);
     if (holdingGunCam) {
-      driveState.camTargetPitch = Math.max(0.08, Math.min(0.46, driveState.camTargetPitch));
+      // Full wide 360° horizontal + unrestricted vertical aiming range (NEVER gets stuck!)
+      driveState.camTargetPitch = Math.max(-0.78, Math.min(0.95, driveState.camTargetPitch));
     }
     driveState.camOrbitYaw += (driveState.camTargetYaw - driveState.camOrbitYaw) * smoothOrbitK;
     driveState.camOrbitPitch += (driveState.camTargetPitch - driveState.camOrbitPitch) * smoothOrbitK;
 
     const inTunnelNow = false;
     const camDist = isOnFoot
-      ? (window._ridingTrain ? (window._trainCamMode === 'window' ? 5.6 : 22.0) : (curShopInside ? 3.5 : (holdingGunCam ? 4.1 : 5.8)))
+      ? (window._ridingTrain ? (window._trainCamMode === 'window' ? 5.6 : 22.0) : (isScopedNow ? 0.0 : (curShopInside ? 3.5 : (holdingGunCam ? 3.8 : 5.8))))
       : (inTunnelNow ? 6.8 : (camModeIdx === 1 ? 1.8 : camModeIdx === 2 ? 0.6 : camModeIdx === 3 ? 14.5 : (eq.modelType === 'heavy_truck' ? 11.8 : 9.4)));
     const totalCamYaw = driveState.heading + driveState.camOrbitYaw;
     const camPitch = holdingGunCam
-      ? Math.max(0.08, Math.min(0.46, driveState.camOrbitPitch))
+      ? Math.max(-0.78, Math.min(0.95, driveState.camOrbitPitch))
       : Math.max(-0.85, Math.min(1.32, driveState.camOrbitPitch));
-    const horizDist = Math.cos(Math.max(0.05, camPitch)) * camDist;
+    const horizDist = Math.cos(Math.max(-0.75, Math.min(0.95, camPitch))) * camDist;
     const rCamX = Math.cos(totalCamYaw), rCamZ = -Math.sin(totalCamYaw);
-    const shoulderOff = holdingGunCam ? 0.88 : 0.0;
+    const shoulderOff = (holdingGunCam && !isScopedNow) ? 0.82 : 0.0;
     const baseFootY = isOnFoot ? (footState.y || 0) : (driveState.y || 0);
     let targetCamX = driveState.x + Math.sin(totalCamYaw) * horizDist + rCamX * shoulderOff;
     let targetCamZ = driveState.z + Math.cos(totalCamYaw) * horizDist + rCamZ * shoulderOff;
-    const rawCamY = holdingGunCam
-      ? (baseFootY + 1.82 + (camPitch - 0.22) * 1.6)
-      : (baseFootY + Math.sin(camPitch) * camDist + (isOnFoot ? 1.55 : 1.35));
-    const camMinFloor = (inTunnelNow ? (baseFootY + 1.2) : (Math.max(0.16, getGroundY(targetCamX, targetCamZ)) + 0.95));
-    let targetCamY = Math.max(camMinFloor, curShopInside ? Math.min(3.55, rawCamY) : (inTunnelNow ? Math.min(baseFootY + 2.6, rawCamY) : (holdingGunCam ? Math.min(baseFootY + 2.85, rawCamY) : rawCamY)));
+    const rawCamY = isScopedNow
+      ? (baseFootY + 1.68)
+      : (holdingGunCam
+          ? (baseFootY + 1.72 + Math.sin(camPitch) * 2.15)
+          : (baseFootY + Math.sin(camPitch) * camDist + (isOnFoot ? 1.55 : 1.35)));
+    const camMinFloor = (inTunnelNow ? (baseFootY + 1.2) : (Math.max(0.16, getGroundY(targetCamX, targetCamZ)) + 0.55));
+    let targetCamY = isScopedNow ? (baseFootY + 1.68) : Math.max(camMinFloor, curShopInside ? Math.min(3.55, rawCamY) : rawCamY);
+    // Hide avatar body ONLY while looking directly through AWM Sniper Scope so head never blocks 360° scope view!
+    if (playerAvatar && isOnFoot && !window._ridingTrain) {
+      playerAvatar.visible = !isScopedNow;
+      if (holdingGunCam && !isScopedNow) {
+        playerAvatar.rotation.y = totalCamYaw + Math.PI;
+      }
+    }
     if (curShopInside) {
       const activeShop = cityLandmarks.find((l) => l.title === curShopInside && l.isWalkInShop && driveState.x > l.minX && driveState.x < l.maxX && driveState.z > l.minZ && driveState.z < l.maxZ);
       if (activeShop) {
@@ -11649,12 +11793,27 @@ window.ApexCity3D = (function () {
         (driveState.y || 0) + eyeH - 0.08 + skyTiltUp,
         driveState.z - Math.cos(driveState.heading) * 34 + rZ * sideSeat
       );
-    } else if (holdingGunCam) {
-      const aimY = Math.max(baseFootY + 0.6, Math.min(baseFootY + 2.4, baseFootY + 1.52 - (camPitch - 0.24) * 3.8));
+    } else if (isScopedNow) {
+      // True 360° First-Person AWM Sniper Scope LookAt (zero lag, full 360° yaw & vertical pitch!)
+      camera.position.set(driveState.x, baseFootY + 1.68, driveState.z);
+      const lookPitch = -(camPitch - 0.12);
+      const cosP = Math.cos(lookPitch);
       camera.lookAt(
-        driveState.x + rCamX * shoulderOff - Math.sin(totalCamYaw) * 28,
-        aimY,
-        driveState.z + rCamZ * shoulderOff - Math.cos(totalCamYaw) * 28
+        driveState.x - Math.sin(totalCamYaw) * cosP * 60,
+        (baseFootY + 1.68) + Math.sin(lookPitch) * 60,
+        driveState.z - Math.cos(totalCamYaw) * cosP * 60
+      );
+    } else if (holdingGunCam) {
+      // Full 360° Free-Aim Over-the-Shoulder Camera (smoothly aims 360° left/right/up/down without getting stuck!)
+      const lookPitch = -(camPitch - 0.16);
+      const cosP = Math.cos(lookPitch);
+      const originX = driveState.x + rCamX * shoulderOff;
+      const originY = baseFootY + 1.62;
+      const originZ = driveState.z + rCamZ * shoulderOff;
+      camera.lookAt(
+        originX - Math.sin(totalCamYaw) * cosP * 36,
+        originY + Math.sin(lookPitch) * 36,
+        originZ - Math.cos(totalCamYaw) * cosP * 36
       );
     } else if (!window._ridingTrain) {
       camera.lookAt(driveState.x, lookY, driveState.z);
@@ -12785,42 +12944,32 @@ window.ApexCity3D = (function () {
       const stations = window._railStations;
       const onPlat = isOnFoot && (footState.y > 4.5);
 
-      // 2-SECOND SMART ARRIVAL: As soon as player climbs onto ANY station platform, summon train to ~2s before that station!
-      if (onPlat && !window._ridingTrain && (!window._trainStopTimer || window._trainStopTimer <= 0)) {
-        let nearSt = null, bestSD = 28;
-        for (let si = 0; si < stations.length; si++) {
-          const d = Math.hypot(driveState.x - stations[si].x, driveState.z - stations[si].z);
-          if (d < bestSD) { bestSD = d; nearSt = stations[si]; }
-        }
-        if (nearSt && window._summonedForStIdx !== nearSt.idx) {
-          const aheadDist = ((nearSt.arcS - (window._trainArcS || 0)) % totalL + totalL) % totalL;
-          if (aheadDist > 60) {
-            window._trainArcS = ((nearSt.arcS - 46) % totalL + totalL) % totalL;
-            window._lastStoppedIdx = -1;
-            showDriveAlert(`🚆 EXPRESS TRAIN ARRIVING AT ${nearSt.name} IN 2s!`, 'bg-cyan-400 text-slate-950');
-          }
-          window._summonedForStIdx = nearSt.idx;
-        }
-      } else if (!onPlat) {
-        window._summonedForStIdx = -1;
-      }
-
+      // SLOW, STEADY, ZERO-TELEPORT EXPRESS TRAIN (10.5 m/s smooth cruise — NEVER jumps backward or zooms fast!)
       if (window._trainStopTimer && window._trainStopTimer > 0) {
-        window._trainStopTimer = Math.max(0, window._trainStopTimer - dt); window._trainCurSpd = 0;
+        if (!window._ticketModalOpen) window._trainStopTimer = Math.max(0, window._trainStopTimer - Math.min(0.05, dt));
+        window._trainCurSpd = 0;
       } else {
         window._trainStoppedStation = null;
         const prevS = ((window._trainArcS || 0) % totalL + totalL) % totalL;
-        window._smoothTrainDt = window._smoothTrainDt ? (window._smoothTrainDt * 0.82 + dt * 0.18) : dt;
-        const sDt = Math.min(0.035, window._smoothTrainDt);
-        // Check distance to upcoming station for silky-smooth braking & gradual acceleration (ZERO sudden stuck/jerk!)
-        let minAhead = 999;
+        const sDt = Math.min(0.025, Math.max(0, dt));
+        let minAhead = 999, minBehind = 999;
         for (let si = 0; si < stations.length; si++) {
-          if (window._lastStoppedIdx === si) continue;
           const dA = ((stations[si].arcS - prevS) % totalL + totalL) % totalL;
-          if (dA < minAhead) minAhead = dA;
+          const dB = ((prevS - stations[si].arcS) % totalL + totalL) % totalL;
+          if (window._lastStoppedIdx !== si && dA < minAhead) minAhead = dA;
+          if (dB < minBehind) minBehind = dB;
         }
-        const desiredSpd = minAhead < 22 ? Math.max(4.5, (minAhead / 22) * 22.0) : 22.0;
-        window._trainCurSpd = (window._trainCurSpd || 0) + (desiredSpd - (window._trainCurSpd || 0)) * (1 - Math.exp(-3.2 * sDt));
+        const maxCruise = 24.0; // Fast smooth express speed between stations!
+        let desiredSpd = maxCruise;
+        if (minAhead < 34) {
+          // Smoothly slow down while approaching station platform
+          desiredSpd = Math.min(desiredSpd, Math.max(3.2, (minAhead / 34) * maxCruise));
+        }
+        if (minBehind < 24) {
+          // Smoothly roll slowly out of station, then accelerate fast after clearing platform!
+          desiredSpd = Math.min(desiredSpd, 5.5 + (minBehind / 24) * (maxCruise - 5.5));
+        }
+        window._trainCurSpd = (window._trainCurSpd || 0) + (desiredSpd - (window._trainCurSpd || 0)) * (1 - Math.exp(-1.6 * sDt));
         const nextS = (prevS + window._trainCurSpd * sDt) % totalL;
         let hitSt = null;
         for (let si = 0; si < stations.length; si++) {
@@ -12948,7 +13097,24 @@ window.ApexCity3D = (function () {
             camera.lookAt(midCar.position.x, midCar.position.y + 1.8, midCar.position.z);
           }
         }
-      } else if (isOnFoot && !window._ridingTrain && !isTrainStopped && (footState.y || 0) > 4.5) {
+      } else if (isOnFoot && !window._ridingTrain && (footState.y || 0) > 4.5 && playerAvatar) {
+        // SOLID TRAIN COACH WALLS: Sheru Bhai NEVER walks/glitches inside any train coach without tapping BOARD TRAIN!
+        for (let ci = 0; ci < window._expressTrainCars.length; ci++) {
+          const tm = window._expressTrainCars[ci].mesh;
+          const dxC = driveState.x - tm.position.x, dzC = driveState.z - tm.position.z;
+          const cYaw = tm.rotation.y;
+          const localZ = dxC * Math.sin(cYaw) + dzC * Math.cos(cYaw);
+          const localX = dxC * Math.cos(cYaw) - dzC * Math.sin(cYaw);
+          if (Math.abs(localZ) < 5.75 && Math.abs(localX) < 2.25) {
+            const pushSign = localX >= 0 ? 1 : -1;
+            const outX = pushSign * 2.38;
+            driveState.x = tm.position.x + outX * Math.cos(cYaw) + localZ * Math.sin(cYaw);
+            driveState.z = tm.position.z - outX * Math.sin(cYaw) + localZ * Math.cos(cYaw);
+            playerAvatar.position.set(driveState.x, footState.y, driveState.z);
+            break;
+          }
+        }
+        if (!isTrainStopped) {
         const normDistToOval = Math.abs(Math.hypot(driveState.x / ov.rx, driveState.z / ov.rz) - 1.0) * 145;
         if (normDistToOval < 1.95) {
           for (let ci = 0; ci < window._expressTrainCars.length; ci++) {
@@ -12966,6 +13132,7 @@ window.ApexCity3D = (function () {
               break;
             }
           }
+        }
         }
       }
     }
@@ -13029,7 +13196,7 @@ window.ApexCity3D = (function () {
       }
     }
     if (driveState._frame === 0) {
-      drawMiniMap();
+      if (driveState._frame % 3 === 0) drawMiniMap();
       for (let li = 0; li < cityLandmarks.length; li++) {
         const lm = cityLandmarks[li];
         if (lm.detailGroup) {
@@ -13118,8 +13285,10 @@ window.ApexCity3D = (function () {
     if (!driveState.camDragging || e.pointerId !== camDragId) return;
     const curX = isStageRotated() ? e.clientY : e.clientX;
     const curY = isStageRotated() ? -e.clientX : e.clientY;
-    driveState.camTargetYaw -= (curX - camLastX) * 0.013;
-    driveState.camTargetPitch = Math.max(-0.85, Math.min(1.32, driveState.camTargetPitch + (curY - camLastY) * 0.0095));
+    const yawSens = (isOnFoot && window._sniperScoped) ? 0.0062 : 0.013;
+    const pitchSens = (isOnFoot && window._sniperScoped) ? 0.0050 : 0.0095;
+    driveState.camTargetYaw -= (curX - camLastX) * yawSens;
+    driveState.camTargetPitch = Math.max(-0.85, Math.min(1.32, driveState.camTargetPitch + (curY - camLastY) * pitchSens));
     camLastX = curX; camLastY = curY;
   }, { passive: true });
   const stopCamDrag = (e) => {
@@ -13665,7 +13834,7 @@ window.ApexCity3D = (function () {
 
   const boardTrainBtn = document.getElementById('boardTrainBtn');
   if (boardTrainBtn) {
-    boardTrainBtn.addEventListener('pointerdown', (e) => {
+    boardTrainBtn.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
       const isStopped = Boolean(window._trainStopTimer && window._trainStopTimer > 0 && window._trainStoppedStation);
       if (window._ridingTrain) {
@@ -13685,6 +13854,7 @@ window.ApexCity3D = (function () {
       }
       // Show clear 500 Coin Ticket Purchase Confirmation Popup before boarding!
       if (!window._hasTrainTicket) {
+        window._ticketModalOpen = true;
         window._trainStopTimer = Math.max(window._trainStopTimer || 0, 8.0); // Hold train while buying ticket!
         openModal(`
           <h3 class="font-display text-lg font-black text-amber-300 mb-1">🎫 METRO EXPRESS TICKET</h3>
@@ -13774,6 +13944,7 @@ window.ApexCity3D = (function () {
     window._sniperScoped = Boolean(on);
     const scEl = document.getElementById('sniperScopeOverlay');
     if (scEl) scEl.classList.toggle('hidden', !window._sniperScoped);
+    if (playerAvatar && isOnFoot && !window._ridingTrain) playerAvatar.visible = !window._sniperScoped;
   };
 
   const syncGunHUD = (spec) => {
