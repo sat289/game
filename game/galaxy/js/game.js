@@ -144,7 +144,7 @@ const Game = {
   },
 
   toggleMute() {
-    AudioFX.muted = !AudioFX.muted;
+    AudioFX.setMuted(!AudioFX.muted);
     const icon = AudioFX.muted ? '🔇' : '🔊';
     document.getElementById('btn-mute-top').textContent = icon;
     document.getElementById('btn-mute-hud').textContent = icon;
@@ -733,11 +733,13 @@ const Game = {
   togglePause() {
     if (!this.running) return;
     this.paused = !this.paused;
+    AudioFX.setDuck(this.paused);
     document.getElementById('pause-modal').classList.toggle('hidden', !this.paused);
   },
 
   quitToMap(fromResult = false) {
     this.running = false;
+    AudioFX.setDuck(false);
     // Best placement #3: Vignette on returning to Map after completing/ending a level
     if (fromResult) AdManager.triggerVignette(false);
     this.showScreen('map');

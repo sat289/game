@@ -1,6 +1,51 @@
 const AudioFX = {
   ctx: null,
   muted: false,
+  bgm: null,
+  bgmReady: true,
+  bgmBaseVol: 0.45,
+  bgmStarted: false,
+
+  initBGM() {
+    if (this.bgm || !this.bgmReady) return;
+    try {
+      const a = new Audio('assets/bgm.mp3');
+      a.loop = true;
+      a.preload = 'auto';
+      a.volume = this.bgmBaseVol;
+      a.addEventListener('error', () => {
+        // Gracefully disable file BGM if assets/bgm.mp3 hasn't been added yet
+        this.bgmReady = false;
+        this.bgm = null;
+      });
+      this.bgm = a;
+    } catch {
+      this.bgmReady = false;
+    }
+  },
+
+  startBGM() {
+    if (!this.bgmReady) return;
+    this.initBGM();
+    if (!this.bgm || this.muted) return;
+    this.bgmStarted = true;
+    const p = this.bgm.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  },
+
+  setMuted(flag) {
+    this.muted = !!flag;
+    if (this.bgm) {
+      if (this.muted) this.bgm.pause();
+      else if (this.bgmStarted) this.bgm.play().catch(() => {});
+    }
+  },
+
+  setDuck(ducked) {
+    if (this.bgm) {
+      this.bgm.volume = ducked ? 0.16 : this.bgmBaseVol;
+    }
+  },
 
   unlock() {
     try {
@@ -10,6 +55,7 @@ const AudioFX = {
       }
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
     } catch {}
+    this.startBGM();
   },
 
   tone(freq, endFreq, type = 'triangle', dur = 0.08, vol = 0.05) {
@@ -61,3 +107,15 @@ const AudioFX = {
   },
   bomb() { this.tone(160, 28, 'sawtooth', 0.55, 0.14); }
 };
+
+// Auto-unlock audio & BGM on very first user gesture anywhere in the app
+['pointerdown', 'keydown'].forEach(ev => {
+  window.addEventListener(ev, () => AudioFX.unlock(), { once: true, passive: true });
+});
+
+// Pause BGM cleanly when switching tabs/apps on mobile, resume on return
+document.addEventListener('visibilitychange', () => {
+  if (!AudioFX.bgm) return;
+  if (document.hidden) AudioFX.bgm.pause();
+  else if (!AudioFX.muted && AudioFX.bgmStarted) AudioFX.bgm.play().catch(() => {});
+});
