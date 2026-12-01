@@ -7,9 +7,12 @@ SAVE_FILE = 'player_save.json'
 
 DEFAULT_SAVE = {
     "coins": 6209,
-    "gems": 200,
+    "gems": 250,
     "selectedShip": "cobra",
-    "shipLevels": {"cobra": 1, "emerald_wing": 1, "flame_cruiser": 1, "seraphim": 1, "azure": 1, "cryo": 1},
+    "shipLevels": {
+        "cobra": 1, "emerald_wing": 1, "flame_cruiser": 1, "thunderbolt": 1,
+        "cryo_pulse": 1, "seraphim": 1, "azure": 1, "nova_phantom": 1
+    },
     "unlockedLevel": 2,
     "stars": {"1-1": 3, "1-2": 3},
     "bestScores": {},
@@ -41,5 +44,5 @@ def post_save():
     return jsonify({"status": "saved"})
 
 if __name__ == '__main__':
-    print("🚀 Space Shooter 3D HD Server running at http://127.0.0.1:5000")
+    print("🚀 Space Shooter Pro HD Server running at http://127.0.0.1:5000")
     app.run(host='0.0.0.0', port=5000, debug=True)
