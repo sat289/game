@@ -1,4 +1,4 @@
-const CACHE_NAME = 'space-shooter-pro-v6';
+const CACHE_NAME = 'space-shooter-pro-v7';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

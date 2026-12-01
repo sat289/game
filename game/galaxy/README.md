@@ -17,3 +17,9 @@
    - Plus **Hyper Overdrive** (`⚡` bottom-right skill button).
 4. **High-Detail Enemy & Missile PNGs (`assets/`)**: 36 crisp 3D-shaded PNG sprites including 5 anatomical enemy types, 3 Sector Bosses, real 3D downward Enemy Warhead Missiles (`enemy_missile.png`), Bullseye Enemy Orbs (`enemy_orb.png`), Barbed Plasma Spikes (`enemy_plasma_needle.png`), and Golden Chevron Upgrades (`pickup_upgrade.png`).
 5. **RED ALERT Left/Right Flanks & Orbit-the-Screen Waves (`js/levels.js`, `js/game.js`)**: Flashing crimson side-edge Red Alert warnings + klaxon siren before enemies enter from the Left, Right, or Both Sides and circle around the screen (`orbit_screen`, `perimeter_loop`, `figure8_roam`, `flank_cross`).
+
+## Adding Your BGM Track
+`js/audio.js` is pre-wired for `assets/bgm.mp3`:
+1. Download the generated BGM track from the chat player and rename it to `bgm.mp3`.
+2. Drop it into `assets/bgm.mp3` and upload to your GitHub repository.
+3. The game automatically starts looping it on the first tap, ducks volume on pause, pauses when you switch apps, and syncs with the mute toggle.
