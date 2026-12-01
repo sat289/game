@@ -1,11 +1,12 @@
 const ENEMIES = {
-  wasp: { sprite: 'enemy_wasp', hp: 46, score: 100, radius: 19, size: 46, fireRate: 0.34 },
-  beetle: { sprite: 'enemy_beetle', hp: 105, score: 200, radius: 22, size: 52, fireRate: 0.48 },
-  cyberfly: { sprite: 'enemy_cyberfly', hp: 82, score: 180, radius: 20, size: 50, fireRate: 0.62 },
-  swooper: { sprite: 'enemy_swooper', hp: 130, score: 260, radius: 24, size: 56, fireRate: 0.78, agile: true },
-  boss_cryo: { name: 'FROST SENTINEL', sprite: 'boss_cryo', hp: 1550, score: 3000, radius: 58, size: 142, isBoss: true, fireRate: 1.7 },
-  boss_inferno: { name: 'SOLAR TITAN', sprite: 'boss_inferno', hp: 2100, score: 4200, radius: 62, size: 154, isBoss: true, fireRate: 1.9 },
-  boss_overlord: { name: 'BIO-MECH OVERLORD', sprite: 'boss_overlord', hp: 2900, score: 6000, radius: 68, size: 168, isBoss: true, fireRate: 2.2 }
+  wasp: { sprite: 'enemy_wasp', hp: 50, score: 100, radius: 19, size: 48, fireRate: 0.34, weapon: 'orb' },
+  beetle: { sprite: 'enemy_beetle', hp: 112, score: 200, radius: 22, size: 54, fireRate: 0.45, weapon: 'missile' },
+  cyberfly: { sprite: 'enemy_cyberfly', hp: 86, score: 180, radius: 20, size: 52, fireRate: 0.58, weapon: 'needle' },
+  swooper: { sprite: 'enemy_swooper', hp: 135, score: 280, radius: 24, size: 58, fireRate: 0.72, weapon: 'needle', agile: true },
+  turret: { sprite: 'enemy_turret', hp: 165, score: 340, radius: 25, size: 58, fireRate: 0.78, weapon: 'missile' },
+  boss_cryo: { name: 'FROST SENTINEL', sprite: 'boss_cryo', hp: 1700, score: 3200, radius: 58, size: 144, isBoss: true, fireRate: 1.7 },
+  boss_inferno: { name: 'SOLAR TITAN', sprite: 'boss_inferno', hp: 2300, score: 4500, radius: 62, size: 156, isBoss: true, fireRate: 1.9 },
+  boss_overlord: { name: 'BIO-MECH OVERLORD', sprite: 'boss_overlord', hp: 3100, score: 6500, radius: 68, size: 170, isBoss: true, fireRate: 2.2 }
 };
 
 function drawEnemySprite(ctx, e, t) {
@@ -14,8 +15,11 @@ function drawEnemySprite(ctx, e, t) {
   ctx.save();
   ctx.translate(e.x, e.y);
 
-  // Dynamic tilt & wing flutter
-  const tilt = def.agile ? Math.atan2(e.vy || 100, e.vx || 0) - Math.PI * 0.5 : Math.sin(t * 0.0045 + e.phase) * (def.isBoss ? 0.04 : 0.09);
+  // Dynamic tilt & directional banking for agile / orbiting enemies
+  let tilt = Math.sin(t * 0.0045 + e.phase) * (def.isBoss ? 0.04 : 0.08);
+  if (e.mode === 'orbit_screen' || e.mode === 'perimeter_loop' || e.mode === 'figure8_roam' || def.agile) {
+    tilt = Math.max(-0.45, Math.min(0.45, (e.vx || 0) / 380));
+  }
   ctx.rotate(tilt);
 
   if (e.hitFlash > 0) ctx.globalCompositeOperation = 'lighter';
@@ -33,7 +37,7 @@ function drawEnemySprite(ctx, e, t) {
   ctx.restore();
 
   if (!def.isBoss && e.hp < e.maxHp) {
-    const bw = 36;
+    const bw = 38;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
     ctx.fillRect(e.x - bw * 0.5, e.y - def.radius - 10, bw, 4);
     ctx.fillStyle = '#ef4444';
