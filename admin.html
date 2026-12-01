@@ -1,0 +1,3027 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#061820">
+  <title>ST Games - Advanced Admin Studio</title>
+  <link rel="icon" href="https://stgames.online/stgames-apk/launchericon-512x512.png" type="image/png">
+
+  <!-- Tailwind CSS (class-based dark mode) -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+
+  <!-- Firebase SDKs (App, Realtime Database, Analytics & Auth) -->
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-analytics-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+
+  <!-- Chart.js for Real-Time Telemetry Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Google Fonts & Font Awesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    :root {
+      --poki-cyan: #32ffdc;
+      --poki-teal: #1db9aa;
+      --poki-bg-dark: #061820;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+
+    /* LIGHT THEME */
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #3eead8 0%, #15b8a8 52%, #0d8d82 100%);
+      transition: background 0.3s ease, color 0.25s ease;
+      position: relative;
+      padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+      color: #0f172a !important;
+    }
+
+    /* MODERN DARK GAMING STUDIO THEME (DEFAULT) */
+    body.dark-theme {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(23, 195, 178, 0.16), transparent 36%),
+        linear-gradient(155deg, #08232f 0%, #05161f 55%, #030b11 100%);
+      color: #f1f5f9 !important;
+    }
+
+    .brand-font { font-family: 'Fredoka', sans-serif; }
+    .code-font { font-family: 'JetBrains Mono', monospace; }
+
+    :focus-visible { outline: 2px solid #32ffdc; outline-offset: 2px; }
+
+    .feature-hub {
+      border: 1px solid rgba(13, 148, 136, 0.3);
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+      box-shadow: 0 10px 28px rgba(7, 34, 45, 0.14);
+    }
+    body.dark-theme .feature-hub {
+      background: rgba(9, 28, 38, 0.96) !important;
+      color: #f1f5f9 !important;
+      border-color: rgba(50, 255, 220, 0.24);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+    }
+
+    .theme-heading { color: #07222d !important; }
+    body.dark-theme .theme-heading { color: #32ffdc !important; }
+
+    .theme-text { color: #0f172a !important; }
+    body.dark-theme .theme-text { color: #f8fafc !important; }
+
+    .theme-subtext { color: #475569 !important; }
+    body.dark-theme .theme-subtext { color: #94b5be !important; }
+
+    .theme-label { color: #0f766e !important; }
+    body.dark-theme .theme-label { color: #2dd4bf !important; }
+
+    .kpi-card {
+      border: 1px solid rgba(13, 148, 136, 0.28);
+      background: #f0fdfa;
+      color: #0f172a;
+      border-radius: 16px;
+      padding: 14px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .kpi-card:hover { transform: translateY(-2px); border-color: #32ffdc; }
+    body.dark-theme .kpi-card {
+      background: rgba(6, 22, 31, 0.92);
+      color: #f8fafc;
+      border-color: rgba(50, 255, 220, 0.22);
+    }
+
+    .sub-panel {
+      background: #f8fafc;
+      border: 1px solid rgba(13, 148, 136, 0.24);
+      color: #0f172a;
+    }
+    body.dark-theme .sub-panel {
+      background: rgba(5, 19, 27, 0.88);
+      border-color: rgba(50, 255, 220, 0.22);
+      color: #f8fafc;
+    }
+
+    .neon-input {
+      width: 100%;
+      border: 1px solid rgba(13, 148, 136, 0.42);
+      background: #ffffff;
+      color: #0f172a !important;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .neon-input::placeholder { color: #64748b; }
+    .neon-input:focus {
+      border-color: #32ffdc;
+      box-shadow: 0 0 0 3px rgba(50, 255, 220, 0.2);
+    }
+    body.dark-theme .neon-input {
+      background: #05161f;
+      color: #f8fafc !important;
+      border-color: rgba(50, 255, 220, 0.3);
+    }
+    body.dark-theme .neon-input::placeholder { color: #64828b; }
+
+    .code-textarea {
+      width: 100%;
+      min-height: 300px;
+      background: #030c12;
+      color: #32ffdc !important;
+      border: 1px solid rgba(50, 255, 220, 0.32);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 12px;
+      line-height: 1.55;
+      outline: none;
+      resize: vertical;
+    }
+
+    .neon-action {
+      border: 1px solid rgba(50, 255, 220, 0.48);
+      border-radius: 12px;
+      padding: 10px 16px;
+      background: linear-gradient(120deg, #0d9488, #0f766e);
+      color: #ffffff !important;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(13, 148, 136, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+    .neon-action:hover:not(:disabled) {
+      filter: brightness(1.06);
+      box-shadow: 0 0 20px rgba(50, 255, 220, 0.35);
+      transform: translateY(-1px);
+    }
+    .neon-action:active:not(:disabled) { transform: scale(0.98); }
+    .neon-action:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .chip-btn {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(13, 148, 136, 0.38);
+      background: rgba(13, 148, 136, 0.12);
+      color: #0f766e !important;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-decoration: none;
+    }
+    .chip-btn:hover { background: rgba(13, 148, 136, 0.22); }
+    .chip-btn.active-tab {
+      background: #0d9488 !important;
+      color: #ffffff !important;
+      border-color: #0d9488 !important;
+    }
+    body.dark-theme .chip-btn {
+      color: #32ffdc !important;
+      background: rgba(50, 255, 220, 0.1);
+      border-color: rgba(50, 255, 220, 0.28);
+    }
+    body.dark-theme .chip-btn:hover { background: rgba(50, 255, 220, 0.18); }
+    body.dark-theme .chip-btn.active-tab {
+      background: #32ffdc !important;
+      color: #05161f !important;
+      border-color: #32ffdc !important;
+    }
+
+    .main-nav-tab {
+      flex: 1 1 150px;
+      padding: 10px 14px;
+      border-radius: 13px;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      border: 1px solid transparent;
+      color: #334155 !important;
+      background: transparent;
+      white-space: nowrap;
+    }
+    .main-nav-tab:hover { background: rgba(13, 148, 136, 0.1); }
+    .main-nav-tab.active-main-tab {
+      background: linear-gradient(120deg, #0d9488, #0f766e) !important;
+      color: #ffffff !important;
+      border-color: rgba(50, 255, 220, 0.5);
+      box-shadow: 0 4px 16px rgba(13, 148, 136, 0.3);
+    }
+    body.dark-theme .main-nav-tab { color: #94b5be !important; }
+    body.dark-theme .main-nav-tab.active-main-tab {
+      background: linear-gradient(120deg, #32ffdc, #17c3b2) !important;
+      color: #04141c !important;
+      border-color: #32ffdc;
+      box-shadow: 0 0 18px rgba(50, 255, 220, 0.24);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.32); opacity: 0.5; }
+    }
+    .live-dot { animation: pulseDot 1.8s infinite ease-in-out; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .live-dot { animation: none !important; }
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+
+<body class="dark-theme min-h-screen flex flex-col justify-between">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[100001] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- MILESTONE COMPLETED CELEBRATION & SMS/EMAIL MODAL -->
+  <div id="milestoneModal" class="fixed inset-0 z-[100002] hidden bg-slate-950/85 flex items-center justify-center p-4">
+    <div class="feature-hub max-w-md w-full p-6 rounded-3xl border-2 border-emerald-400 shadow-2xl text-center">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 flex items-center justify-center text-3xl font-black shadow-lg">
+        <i class="fa-solid fa-bell"></i>
+      </div>
+      <h3 class="brand-font text-lg font-bold theme-heading mb-1">🎉 Target Milestone Completed!</h3>
+      <p id="milestoneModalText" class="text-xs theme-text font-semibold mb-4 leading-relaxed"></p>
+      <div class="sub-panel p-3 rounded-xl text-left text-[11px] space-y-1.5 mb-4">
+        <div><strong>📧 Email Status:</strong> <span id="modalEmailStatus" class="theme-label font-bold">Sent to satishkommana630@gmail.com</span></div>
+        <div><strong>📱 SMS Status:</strong> <span id="modalSmsStatus" class="theme-label font-bold">Dispatched to +91 9281267188</span></div>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <a id="modalDirectSmsBtn" href="#" class="neon-action !bg-gradient-to-r !from-amber-600 !to-orange-600 !py-2 !px-4">
+          <i class="fa-solid fa-comment-sms"></i> Send SMS via Phone App
+        </a>
+        <a id="modalDirectWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="neon-action !bg-gradient-to-r !from-emerald-600 !to-green-600 !py-2 !px-4">
+          <i class="fa-brands fa-whatsapp"></i> WhatsApp Alert
+        </a>
+        <button type="button" onclick="document.getElementById('milestoneModal').classList.add('hidden')" class="chip-btn !py-2 !px-4">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL -->
+  <div id="confirmModal" class="fixed inset-0 z-[100000] hidden bg-slate-950/85 flex items-center justify-center p-4">
+    <div class="feature-hub max-w-sm w-full p-5 rounded-2xl border border-teal-500/50 shadow-2xl">
+      <div class="flex items-center gap-2.5 mb-2">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-base font-bold">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 id="confirmModalTitle" class="brand-font text-base font-bold theme-heading">Confirm Action</h3>
+      </div>
+      <p id="confirmModalMessage" class="text-xs theme-subtext mb-4 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal(false)" class="chip-btn">Cancel</button>
+        <button type="button" onclick="closeConfirmModal(true)" class="neon-action !bg-gradient-to-r !from-rose-600 !to-red-600 !py-2 !px-4">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE ADMIN PASSWORD GATE (PRESERVED — ZERO HARDCODED PASSWORDS) -->
+  <div id="passwordModal" class="fixed inset-0 z-[99999] bg-slate-950/95 flex items-center justify-center p-4">
+    <div class="feature-hub max-w-sm w-full p-6 rounded-3xl text-center shadow-2xl border border-[#32ffdc]/50">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-tr from-teal-500 to-cyan-300 text-slate-950 flex items-center justify-center text-2xl shadow-lg">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <h2 class="brand-font text-xl font-bold theme-heading mb-1">ST GAMES Admin Studio</h2>
+      <p class="text-xs theme-subtext mb-4">Sign in with your Firebase admin password</p>
+
+      <input id="passcodeInput" type="password" autocomplete="current-password"
+        class="neon-input text-center text-base tracking-widest font-mono mb-3"
+        placeholder="Enter admin password"
+        onkeydown="if(event.key==='Enter') verifyAdminPassword()">
+
+      <p id="passcodeErrorMsg" class="hidden text-xs text-rose-400 font-semibold mb-3">
+        Incorrect password. Please try again.
+      </p>
+
+      <button id="unlockAdminBtn" type="button" onclick="verifyAdminPassword()" class="neon-action w-full py-2.5">
+        <i class="fa-solid fa-unlock"></i> Unlock Admin Console
+      </button>
+
+      <button type="button" onclick="togglePasscodeVisibility()" class="chip-btn w-full mt-2">
+        <i class="fa-solid fa-eye"></i> Show / Hide Password
+      </button>
+
+      <button type="button" onclick="sendAdminPasswordReset()" class="text-xs text-teal-400 hover:underline font-bold mt-4 inline-block">
+        Forgot Password? Send Gmail Reset Link
+      </button>
+
+      <p id="adminResetStatus" class="text-xs mt-3 theme-subtext"></p>
+    </div>
+  </div>
+
+  <main class="max-w-6xl w-full mx-auto px-3.5 sm:px-6 pt-4 pb-12 relative z-10">
+    <!-- HEADER -->
+    <header class="feature-hub rounded-2xl p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="./index.html" title="Open Homepage" class="w-11 h-11 rounded-xl bg-[#051822] border border-[#32ffdc]/40 flex items-center justify-center text-[#32ffdc] hover:scale-105 transition shrink-0">
+          <i class="fa-solid fa-gamepad text-lg"></i>
+        </a>
+        <div class="min-w-0">
+          <h1 class="brand-font text-base sm:text-xl font-bold uppercase theme-heading flex items-center gap-2 truncate">
+            <span>ST GAMES Admin Studio</span>
+          </h1>
+          <p class="text-[11px] theme-subtext font-medium truncate">Games catalog, developer profiles, About page, homepage settings &amp; live telemetry</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="adminSessionPill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Signed In
+        </span>
+        <a href="./index.html" target="_blank" rel="noopener" class="chip-btn" title="View Homepage">
+          <i class="fa-solid fa-house"></i> Site
+        </a>
+        <a href="./about-stgames.html" target="_blank" rel="noopener" class="chip-btn" title="View About Page">
+          <i class="fa-solid fa-circle-info"></i> About
+        </a>
+        <button type="button" onclick="lockAdminConsole()" class="chip-btn" title="Lock Admin Studio">
+          <i class="fa-solid fa-lock"></i> Lock
+        </button>
+        <button type="button" onclick="toggleTheme()" id="themeToggleBtn" class="w-9 h-9 rounded-xl border border-teal-500/40 flex items-center justify-center text-base bg-teal-500/10" title="Switch Dark / Light Theme">🌓</button>
+      </div>
+    </header>
+
+    <!-- DASHBOARD QUICK METRIC BAR -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+      <div class="kpi-card flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] font-extrabold uppercase theme-label">Catalog Games</div>
+          <div id="dashGamesCount" class="text-xl font-black theme-text code-font">0</div>
+        </div>
+        <span class="w-9 h-9 rounded-xl bg-teal-500/15 theme-label flex items-center justify-center"><i class="fa-solid fa-gamepad"></i></span>
+      </div>
+      <div class="kpi-card flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] font-extrabold uppercase theme-label">Visible Developers</div>
+          <div id="dashDevCount" class="text-xl font-black theme-text code-font">0</div>
+        </div>
+        <span class="w-9 h-9 rounded-xl bg-cyan-500/15 theme-label flex items-center justify-center"><i class="fa-solid fa-users-gear"></i></span>
+      </div>
+      <div class="kpi-card flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] font-extrabold uppercase theme-label">Total Reviews</div>
+          <div id="dashRatingsCount" class="text-xl font-black theme-text code-font">0</div>
+        </div>
+        <span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center"><i class="fa-solid fa-star"></i></span>
+      </div>
+      <div class="kpi-card flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] font-extrabold uppercase theme-label">Website Views</div>
+          <div id="dashViewsCount" class="text-xl font-black theme-text code-font">0</div>
+        </div>
+        <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-chart-line"></i></span>
+      </div>
+    </div>
+
+    <!-- TOP NAVIGATION TABS -->
+    <nav class="feature-hub rounded-2xl p-2 mb-5 flex flex-wrap items-center gap-2" aria-label="Admin sections">
+      <button type="button" id="navBtn_studio" onclick="switchAdminMainTab('studio')" class="main-nav-tab active-main-tab">
+        <i class="fa-solid fa-gamepad"></i> Games &amp; Studio
+      </button>
+      <button type="button" id="navBtn_about" onclick="switchAdminMainTab('about')" class="main-nav-tab">
+        <i class="fa-solid fa-users-gear"></i> Developers &amp; About
+      </button>
+      <button type="button" id="navBtn_settings" onclick="switchAdminMainTab('settings')" class="main-nav-tab">
+        <i class="fa-solid fa-sliders"></i> Homepage &amp; Security
+      </button>
+      <button type="button" id="navBtn_tracking" onclick="switchAdminMainTab('tracking')" class="main-nav-tab">
+        <i class="fa-solid fa-fire-flame-curved text-amber-400"></i> Tracking &amp; Alerts
+        <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+      </button>
+    </nav>
+
+    <!-- =====================================================================
+         TAB 1: GAMES & STUDIO MANAGER (GITHUB, NOTICE, GAMES, RATINGS, EDITOR)
+    ====================================================================== -->
+    <div id="tabPanel_studio">
+
+      <!-- SECTION 1: GITHUB CONFIGURATION -->
+      <section class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="brand-font text-base font-bold theme-heading">1. GitHub Credentials</h2>
+          <span id="ghConnBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+            <i class="fa-solid fa-circle-question"></i> Token Not Verified Yet
+          </span>
+        </div>
+
+        <div class="grid sm:grid-cols-4 gap-3 mb-3">
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Username</label>
+            <input id="ghOwner" class="neon-input" value="sat289">
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Repository</label>
+            <input id="ghRepo" class="neon-input" value="game">
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Branch</label>
+            <input id="ghBranch" class="neon-input" value="main">
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Personal Token</label>
+            <div class="relative flex items-center">
+              <input id="ghToken" type="password" class="neon-input pr-10" placeholder="ghp_... or github_pat_...">
+              <button type="button" id="toggleTokenVisBtn" onclick="toggleTokenVisibility()" class="absolute right-3 text-sm theme-subtext" title="Toggle token visibility" aria-label="Show or hide token">🙈</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="saveGitHubCreds()" class="neon-action">
+            <i class="fa-solid fa-floppy-disk"></i> Save &amp; Verify Token
+          </button>
+          <button type="button" onclick="verifyGitHubConnection(true)" class="chip-btn">
+            <i class="fa-solid fa-plug-circle-check"></i> Test GitHub Connection
+          </button>
+          <span id="credSaveStatus" class="text-xs font-bold theme-label"></span>
+        </div>
+      </section>
+
+      <!-- SECTION 2: NOTICE MANAGER -->
+      <section class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <h2 class="brand-font text-base font-bold theme-heading mb-3">2. Announcement Notice Manager</h2>
+        <textarea id="noticeInput" class="neon-input font-semibold mb-3" rows="2">📢 NOTICE: Welcome to ST GAMES — Enjoy playing and check back for new games and updates!</textarea>
+        <button type="button" onclick="publishNotice()" class="neon-action !bg-gradient-to-r !from-amber-600 !to-orange-600">
+          <i class="fa-solid fa-paper-plane"></i> Update Notice on All Phones
+        </button>
+      </section>
+
+      <!-- SECTION 3: ADD GAME PUBLISHER -->
+      <section class="feature-hub rounded-2xl p-5 mb-5">
+        <h2 class="brand-font text-base font-bold theme-heading mb-3">3. Add &amp; Publish Game to All Phones</h2>
+        <form id="addGameForm" onsubmit="handleAddGame(event)" class="space-y-3">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold theme-label mb-1">Game Title *</label>
+              <input id="gameTitle" required class="neon-input" placeholder="e.g., Salazar Alchemy">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold theme-label mb-1">Game URL Path *</label>
+              <input id="gamePath" required class="neon-input" placeholder="e.g., game/salazar.html">
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold theme-label mb-1">Upload Logo Image</label>
+              <input id="logoFile" type="file" accept="image/*" class="neon-input text-[11px]">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold theme-label mb-1">Upload Game HTML File (Optional)</label>
+              <input id="gameHtmlFile" type="file" accept=".html,.htm" class="neon-input text-[11px]">
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold theme-label mb-1">Category</label>
+              <select id="gameCategory" class="neon-input">
+                <option value="popular">Popular / Hot</option>
+                <option value="1v1">1v1 Battle</option>
+                <option value="classic">Classic</option>
+                <option value="racing">Racing</option>
+                <option value="sports">Sports</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold theme-label mb-1">Bento Box Size</label>
+              <select id="gameSize" class="neon-input">
+                <option value="normal">Normal Square</option>
+                <option value="large">Large Bento Box (2x2)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between pt-2 gap-3">
+            <span id="publishGameStatus" class="text-xs font-bold theme-label"></span>
+            <button id="publishGameBtn" type="submit" class="neon-action !bg-gradient-to-r !from-emerald-600 !to-teal-600">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Publish Game to All Phones
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- PUBLISHED GAMES LIST -->
+      <section class="feature-hub rounded-2xl p-5 mb-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="brand-font text-base font-bold theme-heading">Published Games (<span id="statCustom">0</span>)</h2>
+          <button type="button" onclick="wipeAllCustomGames()" class="text-xs font-bold text-rose-400 hover:underline">Clear All</button>
+        </div>
+        <div id="customGamesContainer" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+          <div class="text-xs theme-subtext py-4 text-center font-medium">No custom games published yet.</div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: ALL GAMES MANAGEMENT -->
+      <section class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="brand-font text-base font-bold theme-heading">
+              <i class="fa-solid fa-gamepad"></i> 4. All Games Management
+            </h2>
+            <p class="text-[11px] theme-subtext mt-0.5 font-medium">Edit game details, guides, and ratings across all games.</p>
+          </div>
+          <button type="button" onclick="loadAllGames()" class="chip-btn">
+            <i class="fa-solid fa-rotate"></i> Refresh
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div class="p-3 rounded-xl bg-teal-500/15 text-center border border-teal-500/25">
+            <div class="text-2xl font-black theme-heading" id="allGamesCount">0</div>
+            <div class="text-[10px] font-extrabold theme-text">TOTAL GAMES</div>
+          </div>
+          <div class="p-3 rounded-xl bg-cyan-500/15 text-center border border-cyan-500/25">
+            <div class="text-2xl font-black theme-heading" id="editedGamesCount">0</div>
+            <div class="text-[10px] font-extrabold theme-text">EDITED GAMES</div>
+          </div>
+        </div>
+
+        <input id="gameSearch" class="neon-input mb-3" placeholder="🔎 Search all games..." oninput="filterAllGames()">
+        <div id="allGamesStatus" class="text-xs text-center theme-subtext font-medium py-2">Press Refresh to load games from GitHub.</div>
+        <div id="allGamesList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+
+        <div id="gameEditPanel" class="hidden mt-4 p-4 rounded-2xl border border-teal-500/40 sub-panel">
+          <h3 class="font-black text-sm theme-heading mb-3"><i class="fa-solid fa-pen-to-square"></i> EDIT GAME</h3>
+          <p class="text-[10px] font-bold theme-subtext mb-3">1. Game Details · 2. Game Guide · 3. Game Ratings &amp; Reviews</p>
+          <h4 class="font-black text-xs theme-heading mb-2">1. GAME DETAILS</h4>
+
+          <input type="hidden" id="editGameIndex">
+
+          <div class="grid sm:grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="block text-xs font-bold theme-label mb-1">Game Name</label>
+              <input id="editGameTitle" class="neon-input">
+            </div>
+            <div>
+              <label class="block text-xs font-bold theme-label mb-1">Game URL</label>
+              <input id="editGameUrl" class="neon-input">
+            </div>
+          </div>
+
+          <label class="block text-xs font-bold theme-label mb-1">Change Game Logo</label>
+          <input id="editGameLogo" type="file" accept="image/*" class="neon-input mb-3">
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            <div>
+              <label class="block text-xs font-bold theme-label mb-1">Category</label>
+              <select id="editGameCategory" class="neon-input">
+                <option value="popular">Popular / Hot</option>
+                <option value="1v1">1v1 Battle</option>
+                <option value="classic">Classic</option>
+                <option value="racing">Racing</option>
+                <option value="sports">Sports</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold theme-label mb-1">Position</label>
+              <select id="editGamePosition" class="neon-input">
+                <option value="before-popular">Before Popular</option>
+                <option value="popular">Inside Popular</option>
+                <option value="after-popular">After Popular</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold theme-label mb-1">Card Size</label>
+              <select id="editGameSize" class="neon-input">
+                <option value="normal">Normal</option>
+                <option value="large">Large Bento (2x2)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold theme-label mb-1">Logo Size</label>
+              <select id="editLogoSize" class="neon-input">
+                <option value="small">Small Logo</option>
+                <option value="large">Large Logo</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mt-4 mb-3 border-t border-teal-500/30 pt-4">
+            <h4 class="font-black text-xs theme-heading mb-3">2. GAME GUIDE CONTENT <i class="fa-solid fa-book-open"></i></h4>
+            <label class="block text-xs font-bold theme-label mb-1">Game Creator</label>
+            <input id="editGuideCreator" class="neon-input mb-3" placeholder="Example: ST Games">
+            <label class="block text-xs font-bold theme-label mb-1">About the Game</label>
+            <textarea id="editGuideDescription" class="neon-input mb-3" rows="3" placeholder="Describe this game..."></textarea>
+            <label class="block text-xs font-bold theme-label mb-1">Objective</label>
+            <textarea id="editGuideObjective" class="neon-input mb-3" rows="2" placeholder="What is the player's goal?"></textarea>
+            <label class="block text-xs font-bold theme-label mb-1">How to Play</label>
+            <textarea id="editGuideHowToPlay" class="neon-input mb-3" rows="3" placeholder="Explain how to play..."></textarea>
+            <label class="block text-xs font-bold theme-label mb-1">Controls</label>
+            <textarea id="editGuideControls" class="neon-input mb-3" rows="2" placeholder="Touch, keyboard, buttons..."></textarea>
+            <label class="block text-xs font-bold theme-label mb-1">Rules &amp; Scoring</label>
+            <textarea id="editGuideRules" class="neon-input mb-3" rows="2" placeholder="Explain the rules and scoring..."></textarea>
+            <label class="block text-xs font-bold theme-label mb-1">Tips</label>
+            <textarea id="editGuideTips" class="neon-input mb-3" rows="2" placeholder="Helpful tips for players..."></textarea>
+          </div>
+
+          <div class="mt-4 mb-3 border-t border-teal-500/30 pt-4">
+            <h4 class="font-black text-xs theme-heading mb-2">3. GAME RATINGS &amp; REVIEWS <i class="fa-solid fa-star text-amber-400"></i></h4>
+            <p class="text-[10px] theme-subtext mb-3">Admin-managed display values saved to Firebase <code class="code-font">admin_game_ratings</code> &amp; <code class="code-font">games.json</code>.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold theme-label mb-1">Player Rating (0–5)</label>
+                <input id="editGameRating" type="number" min="0" max="5" step="0.1" value="0" class="neon-input">
+              </div>
+              <div>
+                <label class="block text-xs font-bold theme-label mb-1">Review Count</label>
+                <input id="editGameReviewCount" type="number" min="0" step="1" value="0" class="neon-input">
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="saveGameEdit()" class="neon-action flex-1">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Save to GitHub &amp; Firebase
+            </button>
+            <button type="button" onclick="closeGameEditor()" class="chip-btn">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: VISITOR GAME RATINGS OVERVIEW -->
+      <section class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="brand-font text-base font-bold theme-heading"><i class="fa-solid fa-star text-amber-400"></i> 5. Visitor Game Ratings</h2>
+            <p class="text-[11px] theme-subtext mt-0.5">Live ratings submitted by players on ST Games.</p>
+          </div>
+          <button type="button" onclick="refreshGameRatingsAdmin()" class="chip-btn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div class="p-3 rounded-xl bg-amber-500/15 text-center border border-amber-500/25">
+            <div class="text-2xl font-black theme-heading" id="ratingsTotalVotes">0</div>
+            <div class="text-[10px] font-extrabold theme-text">TOTAL REVIEWS</div>
+          </div>
+          <div class="p-3 rounded-xl bg-teal-500/15 text-center border border-teal-500/25">
+            <div class="text-2xl font-black theme-heading" id="ratingsGamesCount">0</div>
+            <div class="text-[10px] font-extrabold theme-text">GAMES RATED</div>
+          </div>
+        </div>
+        <div id="ratingsAdminStatus" class="text-xs theme-subtext text-center py-2">Connecting to ST Games ratings database…</div>
+        <div id="ratingsAdminList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+      </section>
+
+      <!-- SECTION 6: DIRECT GITHUB CODE EDITOR & LIVE PREVIEW -->
+      <section class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <div class="flex flex-wrap items-center justify-between mb-3 pb-2 border-b border-teal-500/25 gap-2">
+          <h2 class="brand-font text-base font-bold theme-heading">
+            <i class="fa-solid fa-code text-[#32ffdc]"></i> 6. Direct GitHub Code Editor
+          </h2>
+          <div class="flex items-center flex-wrap gap-2">
+            <button type="button" onclick="openLivePreview()" class="chip-btn"><i class="fa-solid fa-eye"></i> Live Preview</button>
+            <button type="button" onclick="browseRepoDirectory('')" class="chip-btn"><i class="fa-solid fa-folder-tree"></i> Browse Files</button>
+          </div>
+        </div>
+
+        <div id="repoBrowserPanel" class="hidden mb-3 p-3 rounded-xl border border-teal-500/30 sub-panel">
+          <div class="flex items-center justify-between text-xs font-extrabold theme-label mb-2">
+            <span id="browserCurrentDir" class="code-font">/root</span>
+            <button type="button" onclick="document.getElementById('repoBrowserPanel').classList.add('hidden')" class="text-rose-400 font-bold">Close ✕</button>
+          </div>
+          <div id="repoFilesList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto"></div>
+        </div>
+
+        <div class="grid sm:grid-cols-[1fr_auto] gap-2.5 mb-3">
+          <input id="ghFilePath" class="neon-input code-font" placeholder="File path (e.g., index.html)" value="index.html">
+          <button type="button" onclick="fetchFileFromGitHub()" class="neon-action"><i class="fa-solid fa-cloud-arrow-down"></i> Load File</button>
+        </div>
+
+        <textarea id="ghCodeEditor" class="code-textarea code-font mb-3" spellcheck="false" placeholder="Load a file to edit or create new code here..."></textarea>
+
+        <div class="grid sm:grid-cols-[1fr_auto] gap-2.5 items-center">
+          <input id="ghCommitMsg" class="neon-input" placeholder="Commit message (e.g., Update file)">
+          <button type="button" onclick="pushFileToGitHub()" class="neon-action !bg-gradient-to-r !from-teal-600 !to-cyan-600"><i class="fa-solid fa-cloud-arrow-up"></i> Commit &amp; Push</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         TAB 2: DEVELOPER PROFILES & ABOUT ST GAMES PAGE MANAGER
+    ====================================================================== -->
+    <div id="tabPanel_about" class="hidden">
+
+      <!-- DEVELOPER PROFILES MANAGER (about_page/developerProfiles) -->
+      <section id="developerProfilesManager" class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-teal-500/25">
+          <div>
+            <h2 class="brand-font text-lg font-bold theme-heading">
+              <i class="fa-solid fa-users-gear text-[#32ffdc]"></i> Developer Profiles Manager
+            </h2>
+            <p class="text-xs theme-subtext mt-0.5">
+              Connected live to Firebase <code class="code-font">about_page/developerProfiles</code>. Only profiles marked <strong>Visible</strong> appear on <code class="code-font">about-stgames.html</code>.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="loadDeveloperProfiles()" class="chip-btn">
+              <i class="fa-solid fa-rotate"></i> Reload
+            </button>
+            <button type="button" onclick="resetDevForm()" class="chip-btn">
+              <i class="fa-solid fa-user-plus"></i> New Developer
+            </button>
+            <a href="./about-stgames.html" target="_blank" rel="noopener" class="chip-btn">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> View About Page
+            </a>
+          </div>
+        </div>
+
+        <!-- Add / Edit Developer Form -->
+        <form id="devProfileForm" onsubmit="saveDeveloperProfile(event)" class="sub-panel rounded-2xl p-4 mb-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 id="devFormTitle" class="font-extrabold text-sm theme-heading">
+              <i class="fa-solid fa-user-plus"></i> Add Developer Profile
+            </h3>
+            <span id="devFormModeBadge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-teal-500/15 theme-label border border-teal-500/30">New Profile</span>
+          </div>
+
+          <input type="hidden" id="devEditId">
+
+          <div class="grid sm:grid-cols-3 gap-3 mb-3">
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Developer Name *</label>
+              <input id="devName" required maxlength="80" class="neon-input" placeholder="e.g., Satish Kommana">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Role *</label>
+              <input id="devRole" required maxlength="80" class="neon-input" placeholder="e.g., Founder &amp; Lead Developer">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">City</label>
+              <input id="devCity" maxlength="80" class="neon-input" placeholder="e.g., Visakhapatnam, India">
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-[1fr_1fr_auto] gap-3 items-end mb-3">
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Photo URL (https:// or logo/...)</label>
+              <input id="devPhotoUrl" maxlength="600" class="neon-input" placeholder="https://stgames.online/logo/dev.jpg" oninput="previewDevPhotoUrl(this.value)">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Or Upload Photo (Auto-Resized)</label>
+              <input id="devPhotoFile" type="file" accept="image/*" class="neon-input text-[11px]" onchange="handleDevPhotoUpload(event)">
+            </div>
+            <div class="flex items-center justify-center">
+              <div id="devPhotoPreviewWrap" class="w-12 h-12 rounded-xl overflow-hidden border border-teal-500/40 bg-slate-900 flex items-center justify-center text-teal-400 text-sm font-black shrink-0">
+                <i class="fa-solid fa-user"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Description / Bio</label>
+            <textarea id="devDescription" rows="3" maxlength="500" class="neon-input" placeholder="Short bio about what this developer builds at ST GAMES..."></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <label class="inline-flex items-center gap-2 text-xs font-bold theme-text cursor-pointer select-none">
+              <input id="devVisible" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded">
+              <span>Visible on public About page (<code class="code-font">about-stgames.html</code>)</span>
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="devCancelEditBtn" onclick="resetDevForm()" class="chip-btn hidden">Cancel Edit</button>
+              <button type="submit" id="devSaveBtn" class="neon-action">
+                <i class="fa-solid fa-floppy-disk"></i> Save Developer to Firebase
+              </button>
+            </div>
+          </div>
+          <p id="devStatusMsg" class="text-xs theme-subtext mt-2" role="status"></p>
+        </form>
+
+        <!-- Saved Developer Profiles List -->
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-extrabold text-xs uppercase tracking-wider theme-label">
+            Saved Developer Profiles (<span id="devTotalCount">0</span> total · <span id="devVisibleCount">0</span> visible)
+          </h3>
+        </div>
+        <div id="developerProfilesAdminList" class="space-y-2.5">
+          <div class="text-xs theme-subtext text-center py-5">Sign in to load developer profiles from Firebase.</div>
+        </div>
+      </section>
+
+      <!-- ABOUT ST GAMES PAGE MANAGER (about_page) -->
+      <section id="aboutPageManager" class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-teal-500/25">
+          <div>
+            <h2 class="brand-font text-lg font-bold theme-heading"><i class="fa-solid fa-circle-info text-[#32ffdc]"></i> About ST GAMES — Page Content</h2>
+            <p class="text-xs theme-subtext mt-1">Edit the About page story, collaboration text, social channels, and contact details.</p>
+          </div>
+          <a href="./about-stgames.html" target="_blank" rel="noopener" class="chip-btn"><i class="fa-solid fa-arrow-up-right-from-square"></i> Preview Page</a>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Main heading</label>
+            <input id="aboutTitle" class="neon-input" maxlength="100" value="More Than Games. A Journey Built With Smart Work.">
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Tagline</label>
+            <input id="aboutTagline" class="neon-input" maxlength="120" value="SKILL | STRATEGY | VICTORY">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Opening story</label>
+            <textarea id="aboutIntro" rows="3" class="neon-input">ST GAMES is our smart work, creativity and passion brought together in one place. What began as an idea is growing into a platform where players can discover games, creators can share ideas and future developers can learn by building real projects.</textarea>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Our developers / who we are</label>
+            <textarea id="aboutDevelopers" rows="3" class="neon-input">Behind ST GAMES is a team spirit powered by curiosity, persistence and hands-on learning. We plan, design, build, test and improve our website and games step by step. Every feature represents time, smart work, problem-solving and the excitement of turning an idea into something people can play.</textarea>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Collaboration invitation</label>
+            <textarea id="aboutCollab" rows="4" class="neon-input">Want to collaborate with ST GAMES? Join our journey! If you are interested in game development, web development, UI design, illustrations, animation, testing or creative ideas, we would love to hear from you. Build games with us, learn how websites and browser games are made, practise your skills, share your ideas and grow through real projects. Beginners with curiosity and a willingness to learn are welcome to reach out. Let's learn together, create together and make something awesome for players.</textarea>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Our vision</label>
+            <textarea id="aboutVision" rows="3" class="neon-input">Our vision is to grow ST GAMES into a creative space for gaming and learning: a place to explore new ideas, experiment with technology, publish original experiences, support upcoming creators and make gaming more fun and accessible across devices.</textarea>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="font-extrabold theme-heading text-sm"><i class="fa-solid fa-share-nodes text-pink-400"></i> Social Channels</h3>
+            <button type="button" onclick="addAboutSocialRow()" class="chip-btn"><i class="fa-solid fa-plus"></i> Add channel</button>
+          </div>
+          <div id="aboutSocialRows" class="space-y-2"></div>
+        </div>
+
+        <div class="mt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="font-extrabold theme-heading text-sm"><i class="fa-solid fa-address-book text-cyan-400"></i> Contact Details</h3>
+            <button type="button" onclick="addAboutContactRow()" class="chip-btn"><i class="fa-solid fa-plus"></i> Add contact</button>
+          </div>
+          <div id="aboutContactRows" class="space-y-2"></div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3 mt-4">
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Team highlights (one per line)</label>
+            <textarea id="aboutTeam" rows="4" class="neon-input">Game development
+Web development
+Creative design
+Testing and new ideas</textarea>
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Join us button label</label>
+            <input id="aboutJoinLabel" class="neon-input" maxlength="60" value="LET'S BUILD GAMES TOGETHER">
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1 mt-3">Join us message</label>
+            <input id="aboutJoinText" class="neon-input" maxlength="180" value="Have an idea or want to learn? Contact ST GAMES and start creating with us.">
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mt-4">
+          <button type="button" onclick="loadAboutPageSettings()" class="chip-btn"><i class="fa-solid fa-cloud-arrow-down"></i> Load saved content</button>
+          <button type="button" onclick="saveAboutPageSettings()" class="neon-action"><i class="fa-solid fa-floppy-disk"></i> Save About Page</button>
+          <span id="aboutPageStatus" class="text-xs theme-subtext self-center" role="status"></span>
+        </div>
+        <p class="text-[10px] theme-subtext mt-3">Saved using <code class="code-font">update()</code> at <code class="code-font">about_page</code> so <code class="code-font">about_page/developerProfiles</code> is preserved safely.</p>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         TAB 3: CONNECTED HOMEPAGE APPEARANCE & PERFORMANCE + SECURITY
+    ====================================================================== -->
+    <div id="tabPanel_settings" class="hidden">
+
+      <!-- CONNECTED HOMEPAGE APPEARANCE & PERFORMANCE SETTINGS (site_settings/homepage) -->
+      <section class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-teal-500/25">
+          <div>
+            <h2 class="brand-font text-lg font-bold theme-heading">
+              <i class="fa-solid fa-sliders text-[#32ffdc]"></i> Homepage Appearance &amp; Performance Settings
+            </h2>
+            <p class="text-xs theme-subtext mt-0.5">
+              Every option below is live-connected to <code class="code-font">index.html</code> via Firebase path <code class="code-font">site_settings/homepage</code>.
+            </p>
+          </div>
+          <button type="button" onclick="loadHomepageSettings()" class="chip-btn"><i class="fa-solid fa-rotate"></i> Reload</button>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-3 mb-3">
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Default Performance Mode</label>
+            <select id="hpDefaultPerfMode" class="neon-input">
+              <option value="auto">Auto (Smart Device Detection)</option>
+              <option value="performance">Performance (Low-RAM Priority)</option>
+              <option value="quality">Quality (Full Visual Effects)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Accent Glow Theme</label>
+            <select id="hpAccentTheme" class="neon-input">
+              <option value="cyan">ST Neon Cyan (Default)</option>
+              <option value="emerald">Cyber Emerald</option>
+              <option value="violet">Arcade Violet</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Default Game Launch SFX</label>
+            <select id="hpDefaultSfx" class="neon-input">
+              <option value="on">SFX ON by Default</option>
+              <option value="off">SFX OFF by Default</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Homepage Hero Subtitle</label>
+          <input id="hpHeroSubtitle" maxlength="200" class="neon-input" value="Fast HTML5 arcade hits, 1v1 duels, racing, sports &amp; retro classics — tuned for smooth play on Android and desktop.">
+        </div>
+
+        <div class="mb-4">
+          <label class="inline-flex items-center gap-2 text-xs font-bold theme-text cursor-pointer select-none">
+            <input id="hpShowApkBanner" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded">
+            <span>Show Android APK Download button on Homepage</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="saveHomepageSettings()" class="neon-action">
+            <i class="fa-solid fa-floppy-disk"></i> Save Homepage Settings
+          </button>
+          <span id="hpSettingsStatus" class="text-xs theme-subtext" role="status"></span>
+        </div>
+        <p class="text-[10px] theme-subtext mt-2">Note: Visitors who explicitly choose their own SFX or Performance mode on the homepage keep their local device choice.</p>
+      </section>
+
+      <!-- ADMIN ACCOUNT SECURITY -->
+      <section class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <h2 class="brand-font font-bold text-base theme-heading mb-2">
+          <i class="fa-solid fa-shield-halved"></i> Admin Account Security
+        </h2>
+        <p class="text-xs theme-subtext mb-3">Update your Firebase Authentication admin password.</p>
+        <div class="grid sm:grid-cols-3 gap-3 mb-3">
+          <input id="oldAdminPassword" type="password" class="neon-input" placeholder="Current password">
+          <input id="newAdminPassword" type="password" class="neon-input" placeholder="New password (8+ chars)">
+          <input id="confirmAdminPassword" type="password" class="neon-input" placeholder="Confirm new password">
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="changeAdminPassword()" class="neon-action">
+            <i class="fa-solid fa-key"></i> Update Admin Password
+          </button>
+          <button type="button" onclick="sendAdminPasswordReset()" class="chip-btn">
+            <i class="fa-solid fa-envelope"></i> Send Gmail Reset Link
+          </button>
+        </div>
+        <p id="changePasswordStatus" class="text-xs theme-subtext mt-3"></p>
+      </section>
+
+      <!-- VISUAL TOKEN REFERENCE CARD (PRESERVED) -->
+      <section class="feature-hub rounded-2xl p-4 text-center">
+        <h3 class="brand-font text-xs font-bold uppercase theme-label mb-2 flex items-center justify-center gap-1.5">
+          <i class="fa-regular fa-image"></i> Reference Token Card
+        </h3>
+        <div class="max-w-md mx-auto rounded-xl overflow-hidden border border-teal-500/30 shadow-md bg-slate-900 p-2">
+          <img id="tokenRefImg" src="https://stgames.online/logo/4833_2.jpg" alt="Token Reference Card" class="w-full h-auto max-h-48 rounded-lg object-contain">
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         TAB 4: TRACKING ANALYSIS & MILESTONE AUTO SMS/EMAIL ALERTS (PRESERVED)
+    ====================================================================== -->
+    <div id="tabPanel_tracking" class="hidden">
+      <section id="liveTrackingSection" class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-teal-500/25">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="brand-font text-base sm:text-lg font-bold theme-heading flex items-center gap-2">
+                <i class="fa-solid fa-fire-flame-curved text-amber-400"></i> Firebase Live Tracking Analysis
+              </h2>
+              <span id="liveConnStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-500/15 theme-label border border-teal-500/30">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span> Connecting to Firebase...
+              </span>
+            </div>
+            <p class="text-[11px] theme-subtext mt-0.5 font-medium">
+              Synced with Firebase Project <span class="code-font font-bold">friendsgame-872f5</span> (<span class="code-font">G-PW5H3G97QR</span>) + GitHub Traffic API
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="sendTestTelemetryEvent('views')" class="chip-btn"><i class="fa-solid fa-globe"></i> +1 View</button>
+            <button type="button" onclick="sendTestTelemetryEvent('apk_page_views')" class="chip-btn"><i class="fa-solid fa-mobile-screen"></i> +1 App View</button>
+            <button type="button" onclick="sendTestTelemetryEvent('member_logins')" class="chip-btn"><i class="fa-solid fa-user-check"></i> +1 Login</button>
+            <select id="autoRefreshSelect" onchange="changeRefreshInterval()" class="neon-input !w-auto !py-1.5 !px-2.5 text-[11px]">
+              <option value="15000">🔄 Auto: 15s</option>
+              <option value="30000">🔄 Auto: 30s</option>
+              <option value="60000">🔄 Auto: 60s</option>
+              <option value="0">⏸️ Off</option>
+            </select>
+            <button type="button" onclick="fetchAllRealTelemetry(true)" class="chip-btn"><i id="syncSpinnerIcon" class="fa-solid fa-rotate"></i> Refresh</button>
+          </div>
+        </div>
+
+        <!-- 1-CLICK TRACKER ACTIVATION -->
+        <div class="sub-panel p-3.5 rounded-2xl mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold theme-heading flex items-center gap-1.5">
+              <i class="fa-solid fa-bolt text-amber-400"></i> 1-Click Full Tracker Activation
+            </div>
+            <p class="text-[11px] theme-subtext font-medium">
+              Update <span class="code-font">index.html</span> or <span class="code-font">stgames-apk/index.html</span> on GitHub with live tracking.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="installTrackerBtn" onclick="autoInstallTrackerOnFile('index.html')" class="neon-action !py-2 !px-3 !text-[11px]">
+              <i class="fa-solid fa-globe"></i> Activate in index.html
+            </button>
+            <button type="button" id="installApkTrackerBtn" onclick="autoInstallTrackerOnFile('stgames-apk/index.html')" class="neon-action !py-2 !px-3 !text-[11px] !bg-gradient-to-r !from-cyan-600 !to-teal-600">
+              <i class="fa-brands fa-android"></i> Activate in stgames-apk/index.html
+            </button>
+          </div>
+        </div>
+
+        <!-- MILESTONE AUTO EMAIL & SMS ALERT MANAGER -->
+        <div class="sub-panel p-4 rounded-2xl mb-5 border-2 border-teal-500/35">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-teal-500/20">
+            <div>
+              <h3 class="brand-font text-sm sm:text-base font-bold theme-heading flex items-center gap-2">
+                <i class="fa-solid fa-bell text-amber-400"></i> Automatic Milestone SMS &amp; Email Alert Studio
+              </h3>
+              <p class="text-[11px] theme-subtext font-medium">Triggers Email &amp; SMS once your target Views and Member Logins are reached.</p>
+            </div>
+            <span id="milestoneStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+              ⏳ Waiting for Milestone Completion
+            </span>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3 mb-4">
+            <div class="p-3 rounded-xl bg-teal-500/10 border border-teal-500/25">
+              <div class="flex items-center justify-between text-xs font-extrabold mb-1.5">
+                <span class="theme-heading"><i class="fa-solid fa-globe mr-1"></i> Website Views Progress</span>
+                <span id="viewsMilestoneProgressText" class="code-font theme-label">0 / 10</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="viewsMilestoneBar" class="h-full bg-gradient-to-r from-teal-500 to-emerald-400 transition-all duration-300" style="width:0%"></div>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/25">
+              <div class="flex items-center justify-between text-xs font-extrabold mb-1.5">
+                <span class="theme-heading"><i class="fa-solid fa-user-check mr-1"></i> Member Logins Progress</span>
+                <span id="loginsMilestoneProgressText" class="code-font theme-label">0 / 10</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="loginsMilestoneBar" class="h-full bg-gradient-to-r from-cyan-500 to-teal-400 transition-all duration-300" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Alert Email Address</label>
+              <input id="alertEmailInput" type="email" class="neon-input" value="satishkommana630@gmail.com">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Alert Mobile Number</label>
+              <input id="alertPhoneInput" type="tel" class="neon-input code-font" value="9281267188">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Target Views</label>
+              <input id="alertTargetViews" type="number" min="1" class="neon-input code-font" value="10">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Target Logins</label>
+              <input id="alertTargetLogins" type="number" min="1" class="neon-input code-font" value="10">
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Trigger Condition</label>
+              <select id="alertConditionMode" class="neon-input">
+                <option value="both">Only after BOTH Target Views AND Target Logins complete</option>
+                <option value="either">As soon as EITHER Target Views OR Target Logins completes</option>
+                <option value="logins_only">Only after Target Member Logins completes</option>
+                <option value="views_only">Only after Target Website Views completes</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Fast2SMS API Key (Optional)</label>
+              <input id="alertFast2SmsKey" type="password" class="neon-input" placeholder="Optional Fast2SMS key">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Custom Completion Message</label>
+            <textarea id="alertCustomMessage" rows="2" class="neon-input font-semibold">🎉 Milestone Complete! ST Games has completed {logins} Member Logins and {views} Website Views (App Views: {apk_views})! Target of {target_logins} logins &amp; {target_views} views achieved.</textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="saveMilestoneAlertSettings()" class="neon-action"><i class="fa-solid fa-floppy-disk"></i> Save Milestone Settings</button>
+              <button type="button" onclick="resetMilestoneLock()" class="chip-btn"><i class="fa-solid fa-rotate-left"></i> Reset Lock</button>
+              <button type="button" onclick="verifyFormSubmitEmail()" class="chip-btn"><i class="fa-solid fa-envelope-circle-check"></i> Verify Email</button>
+            </div>
+            <span id="milestoneLastSentInfo" class="text-[11px] font-bold theme-subtext"></span>
+          </div>
+        </div>
+
+        <!-- 5 REAL KPI CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
+          <div class="kpi-card">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider theme-label">Website Views</span>
+              <span class="w-7 h-7 rounded-lg bg-teal-500/15 theme-label flex items-center justify-center"><i class="fa-solid fa-globe"></i></span>
+            </div>
+            <div id="realTotalViews" class="text-2xl font-black theme-text code-font">0</div>
+            <div class="mt-2 pt-2 border-t border-teal-500/20 flex items-center justify-between text-[10px] theme-subtext font-semibold">
+              <span>14d GH: <strong id="realGhViews" class="theme-text">0</strong></span>
+              <span>Uniques: <strong id="realGhUniques" class="theme-text">0</strong></span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider theme-label">App Views</span>
+              <span class="w-7 h-7 rounded-lg bg-cyan-500/15 theme-label flex items-center justify-center"><i class="fa-solid fa-mobile-screen"></i></span>
+            </div>
+            <div id="realApkPageViews" class="text-2xl font-black theme-text code-font">0</div>
+            <div class="mt-2 pt-2 border-t border-teal-500/20 text-[10px] theme-subtext font-semibold">APK Page + WebView</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider theme-label">App Downloads</span>
+              <span class="w-7 h-7 rounded-lg bg-teal-500/15 theme-label flex items-center justify-center"><i class="fa-brands fa-android text-base"></i></span>
+            </div>
+            <div id="realTotalDownloads" class="text-2xl font-black theme-text code-font">0</div>
+            <div class="mt-2 pt-2 border-t border-teal-500/20 flex items-center justify-between text-[10px] theme-subtext font-semibold">
+              <span>APK: <strong id="realApkDownloads" class="theme-text">0</strong></span>
+              <span>PWA: <strong id="realPwaInstalls" class="theme-text">0</strong></span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider theme-label">Member Logins</span>
+              <span class="w-7 h-7 rounded-lg bg-teal-500/15 theme-label flex items-center justify-center"><i class="fa-solid fa-user-check"></i></span>
+            </div>
+            <div id="realMemberLogins" class="text-2xl font-black theme-text code-font">0</div>
+            <div class="mt-2 pt-2 border-t border-teal-500/20 flex items-center justify-between text-[10px] theme-subtext font-semibold">
+              <span>App: <strong id="realAppLaunches" class="theme-text">0</strong></span>
+              <span>Logs: <strong id="realLoggedMembersCount" class="theme-text">0</strong></span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider theme-label">Game Plays</span>
+              <span class="w-7 h-7 rounded-lg bg-teal-500/15 theme-label flex items-center justify-center"><i class="fa-solid fa-gamepad"></i></span>
+            </div>
+            <div id="realGamePlays" class="text-2xl font-black theme-text code-font">0</div>
+            <div class="mt-2 pt-2 border-t border-teal-500/20 flex items-center justify-between text-[10px] theme-subtext font-semibold">
+              <span>Games: <strong id="realPublishedGamesCount" class="theme-text">0</strong></span>
+              <span>Stars: <strong id="realRepoStars" class="theme-text">0</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHARTS -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+          <div class="lg:col-span-2 sub-panel p-4 rounded-2xl">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider theme-heading mb-1">
+              <i class="fa-solid fa-chart-column mr-1"></i> Real Website &amp; App Tracking Overview
+            </h3>
+            <p class="text-[10px] theme-subtext font-medium mb-2">Live Firebase RTDB (<span class="code-font">friendsgame-872f5</span>) &amp; GitHub telemetry</p>
+            <div class="relative h-64"><canvas id="realTrafficChart"></canvas></div>
+          </div>
+
+          <div class="sub-panel p-4 rounded-2xl flex flex-col justify-between">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider theme-heading mb-1">
+                <i class="fa-solid fa-chart-pie mr-1"></i> Traffic &amp; App Share
+              </h3>
+              <p class="text-[10px] theme-subtext font-medium mb-2">Views, App Views, Downloads &amp; Member Logins</p>
+            </div>
+            <div class="relative h-56"><canvas id="realDistributionChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- REAL RECORDED EVENTS TABLE -->
+        <div class="sub-panel p-4 rounded-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider theme-heading">
+                <i class="fa-solid fa-list-ul mr-1"></i> Real Recorded Events
+              </h3>
+              <p id="lastSyncTimestamp" class="text-[10px] theme-subtext font-medium">Connecting to Firebase Realtime Database...</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="filterRealEvents('all')" id="evFilter_all" class="chip-btn active-tab !py-1 !px-2.5 !text-[10px]">All</button>
+              <button type="button" onclick="filterRealEvents('apk_view')" id="evFilter_apk_view" class="chip-btn !py-1 !px-2.5 !text-[10px]">App Views</button>
+              <button type="button" onclick="filterRealEvents('login')" id="evFilter_login" class="chip-btn !py-1 !px-2.5 !text-[10px]">Logins</button>
+              <button type="button" onclick="filterRealEvents('download')" id="evFilter_download" class="chip-btn !py-1 !px-2.5 !text-[10px]">Downloads</button>
+              <button type="button" onclick="filterRealEvents('view')" id="evFilter_view" class="chip-btn !py-1 !px-2.5 !text-[10px]">Views / Plays</button>
+              <button type="button" onclick="exportRealTelemetryCSV()" class="chip-btn !py-1 !px-2.5 !text-[10px]"><i class="fa-solid fa-file-csv"></i> CSV</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto max-h-64 overflow-y-auto rounded-xl border border-teal-500/25">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-teal-500/15 text-[10px] uppercase font-extrabold theme-heading sticky top-0">
+                <tr>
+                  <th class="py-2.5 px-3">Type</th>
+                  <th class="py-2.5 px-3">User / Detail</th>
+                  <th class="py-2.5 px-3">Device / Mode</th>
+                  <th class="py-2.5 px-3">Page / Action</th>
+                  <th class="py-2.5 px-3 text-right">Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="realEventsTableBody" class="divide-y divide-teal-500/15 text-[11px]">
+                <tr><td colspan="5" class="py-6 text-center theme-subtext font-medium">Listening for live events from Firebase Realtime Database...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- LIVE CODE PREVIEW MODAL -->
+  <div id="previewModal" class="fixed inset-0 z-[10000] hidden bg-slate-950/90 p-3 sm:p-6 flex flex-col">
+    <div class="bg-slate-900 text-white rounded-t-2xl px-4 py-3 flex items-center justify-between border border-b-0 border-[#32ffdc]/40">
+      <div class="flex items-center gap-2 text-xs font-extrabold text-[#32ffdc]">
+        <i class="fa-solid fa-display"></i><span>Live Sandbox Preview</span>
+      </div>
+      <button type="button" onclick="closeLivePreview()" class="px-3 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold hover:bg-rose-500/30">Close Preview ✕</button>
+    </div>
+    <iframe id="previewFrame" class="w-full flex-1 bg-white rounded-b-2xl border border-[#32ffdc]/40" sandbox="allow-scripts allow-same-origin"></iframe>
+  </div>
+
+  <script>
+    /* ==========================================================
+       EXISTING FIREBASE CONFIGURATIONS (PRESERVED EXACTLY)
+       1. friendsgame-872f5 -> Telemetry & Milestone Alerts
+       2. stgames-289 -> Admin Auth, Ratings, About Page, Developers, Site Settings
+       (Single initialization per project)
+    ========================================================== */
+    const ST_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBzLchy5M2fLne4c7Ghw1KNN8wVrlZdd8M",
+      authDomain: "friendsgame-872f5.firebaseapp.com",
+      databaseURL: "https://friendsgame-872f5-default-rtdb.firebaseio.com",
+      projectId: "friendsgame-872f5",
+      storageBucket: "friendsgame-872f5.firebasestorage.app",
+      messagingSenderId: "522534013233",
+      appId: "1:522534013233:web:f5faa6e6795023d0420810",
+      measurementId: "G-PW5H3G97QR"
+    };
+
+    const ST_ADMIN_EMAIL = "satishkommana630@gmail.com";
+    const ST_ADMIN_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDOFx0_vpPDRDCkUW-deQjMNK5msOsGSnI",
+      authDomain: "stgames-289.firebaseapp.com",
+      databaseURL: "https://stgames-289-default-rtdb.firebaseio.com",
+      projectId: "stgames-289",
+      storageBucket: "stgames-289.firebasestorage.app",
+      messagingSenderId: "916146081741",
+      appId: "1:916146081741:web:eb343c4dc0c6648388fe84",
+      measurementId: "G-P8RQ074PWX"
+    };
+
+    const FB_DB_URL = "https://friendsgame-872f5-default-rtdb.firebaseio.com";
+    let firebaseApp = null;
+    let firebaseDb = null;
+    let firebaseAnalytics = null;
+    let firebaseConnected = false;
+
+    let stMainApp = null;
+    let stMainDb = null;
+    let stAdminAuth = null;
+    let stAdminUser = null;
+
+    function getStMainApp() {
+      if (!stMainApp) {
+        stMainApp = firebase.apps.find(a => a.name === "stGamesAdminAuth")
+          || firebase.initializeApp(ST_ADMIN_FIREBASE_CONFIG, "stGamesAdminAuth");
+      }
+      return stMainApp;
+    }
+
+    function getStMainDb() {
+      if (!stMainDb) stMainDb = firebase.database(getStMainApp());
+      return stMainDb;
+    }
+
+    /* ==========================================================
+       SAFE STORAGE, TOASTS & CONFIRMATION DIALOGS
+    ========================================================== */
+    const FALLBACK_LOGO_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+        <rect width="120" height="120" rx="24" fill="#07222d"/>
+        <text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" fill="#32ffdc" font-family="sans-serif" font-weight="900" font-size="26">ST</text>
+      </svg>`
+    );
+
+    const FALLBACK_TOKEN_CARD_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="200" viewBox="0 0 600 200">
+        <rect width="600" height="200" rx="16" fill="#07222d" stroke="#17c3b2" stroke-width="2"/>
+        <text x="300" y="88" text-anchor="middle" fill="#32ffdc" font-family="sans-serif" font-weight="700" font-size="18">ST GAMES • GITHUB TOKEN REFERENCE</text>
+        <text x="300" y="122" text-anchor="middle" fill="#cbd5e1" font-family="monospace" font-size="13">Owner: sat289 | Repo: game | Branch: main</text>
+      </svg>`
+    );
+
+    function safeGetStorage(key, fallback = null) {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch (_) { return fallback; }
+    }
+    function safeSetStorage(key, value) {
+      try { localStorage.setItem(key, value); } catch (_) {}
+    }
+
+    function escapeGameText(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[ch]);
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const colors = {
+        success: 'border-emerald-500 bg-slate-900 text-emerald-300',
+        error: 'border-rose-500 bg-slate-900 text-rose-300',
+        info: 'border-cyan-500 bg-slate-900 text-cyan-300',
+        warn: 'border-amber-500 bg-slate-900 text-amber-300'
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-400',
+        error: 'fa-circle-xmark text-rose-400',
+        info: 'fa-circle-info text-cyan-400',
+        warn: 'fa-triangle-exclamation text-amber-400'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs font-bold transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm shrink-0"></i><span class="flex-1">${escapeGameText(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 260);
+      }, 3600);
+    }
+
+    let pendingConfirmResolver = null;
+    function askConfirm(title, message) {
+      return new Promise((resolve) => {
+        pendingConfirmResolver = resolve;
+        document.getElementById('confirmModalTitle').textContent = title || 'Confirm Action';
+        document.getElementById('confirmModalMessage').textContent = message || 'Are you sure?';
+        document.getElementById('confirmModal').classList.remove('hidden');
+      });
+    }
+    function closeConfirmModal(confirmed) {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (pendingConfirmResolver) {
+        const fn = pendingConfirmResolver;
+        pendingConfirmResolver = null;
+        fn(Boolean(confirmed));
+      }
+    }
+
+    function resolveLogoUrl(rawLogo) {
+      const str = String(rawLogo || '').trim();
+      if (!str) return FALLBACK_LOGO_SVG;
+      if (str.startsWith('data:') || str.startsWith('http://') || str.startsWith('https://')) return str;
+      return `https://stgames.online/${str.replace(/^\/+/, '')}`;
+    }
+
+    /* ==========================================================
+       TOP NAVIGATION TAB SWITCHER (4 CLEAN SECTIONS)
+    ========================================================== */
+    let currentMainTab = 'studio';
+    const ADMIN_TABS = ['studio', 'about', 'settings', 'tracking'];
+
+    function switchAdminMainTab(tabName) {
+      if (!ADMIN_TABS.includes(tabName)) tabName = 'studio';
+      currentMainTab = tabName;
+      ADMIN_TABS.forEach(t => {
+        document.getElementById('tabPanel_' + t)?.classList.toggle('hidden', t !== tabName);
+        document.getElementById('navBtn_' + t)?.classList.toggle('active-main-tab', t === tabName);
+      });
+
+      if (tabName === 'tracking') {
+        setTimeout(() => {
+          updateRealCharts();
+          fetchAllRealTelemetry(false);
+        }, 60);
+      } else if (tabName === 'about' && stAdminUser) {
+        loadDeveloperProfiles();
+      } else if (tabName === 'settings' && stAdminUser) {
+        loadHomepageSettings();
+      }
+    }
+
+    /* ==========================================================
+       FIREBASE ADMIN AUTHENTICATION (PRESERVED)
+    ========================================================== */
+    function initAdminFirebaseAuth() {
+      if (document.getElementById("aboutSocialRows") && !document.getElementById("aboutSocialRows").children.length) {
+        ABOUT_DEFAULTS.socials.forEach(x => addAboutSocialRow(x));
+        ABOUT_DEFAULTS.contacts.forEach(x => addAboutContactRow(x));
+      }
+
+      try {
+        const app = getStMainApp();
+        stAdminAuth = firebase.auth(app);
+        stAdminAuth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+
+        stAdminAuth.onAuthStateChanged(user => {
+          stAdminUser = user || null;
+          if (user && user.email === ST_ADMIN_EMAIL) {
+            document.getElementById("passwordModal").classList.add("hidden");
+            startAdminStudioAfterLogin();
+          } else {
+            document.getElementById("passwordModal").classList.remove("hidden");
+          }
+        });
+      } catch (error) {
+        console.error("Admin Firebase Auth:", error);
+        showToast("Firebase authentication error: " + error.message, "error");
+      }
+    }
+
+    async function verifyAdminPassword() {
+      const password = document.getElementById("passcodeInput").value;
+      const errorBox = document.getElementById("passcodeErrorMsg");
+      const btn = document.getElementById("unlockAdminBtn");
+
+      if (!password) {
+        errorBox.textContent = "Enter your password.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying...'; }
+
+      try {
+        const result = await stAdminAuth.signInWithEmailAndPassword(ST_ADMIN_EMAIL, password);
+        if (result.user.email !== ST_ADMIN_EMAIL) {
+          await stAdminAuth.signOut();
+          throw new Error("Unauthorized admin account.");
+        }
+        document.getElementById("passcodeInput").value = "";
+        errorBox.classList.add("hidden");
+        showToast("Welcome back to ST GAMES Admin Studio!", "success");
+      } catch (error) {
+        console.error("ST GAMES admin sign-in failed:", error);
+        const messages = {
+          "auth/invalid-credential": "Incorrect Firebase admin password. Use the password for " + ST_ADMIN_EMAIL + ".",
+          "auth/wrong-password": "Incorrect Firebase admin password.",
+          "auth/user-not-found": "Admin email was not found in Firebase Authentication.",
+          "auth/too-many-requests": "Too many attempts. Wait a while and try again.",
+          "auth/network-request-failed": "Network error. Check your internet connection and retry.",
+          "auth/operation-not-allowed": "Email/Password sign-in is disabled in Firebase Authentication."
+        };
+        errorBox.textContent = messages[error.code] || ("Sign-in failed: " + (error.message || "Unknown error"));
+        errorBox.classList.remove("hidden");
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-unlock"></i> Unlock Admin Console'; }
+      }
+    }
+
+    async function sendAdminPasswordReset() {
+      const statusEl = document.getElementById("adminResetStatus");
+      try {
+        if (!stAdminAuth) initAdminFirebaseAuth();
+        if (!stAdminAuth) throw new Error("Firebase Authentication is not initialized.");
+        await stAdminAuth.sendPasswordResetEmail(ST_ADMIN_EMAIL);
+        if (statusEl) statusEl.textContent = "Password reset link sent to " + ST_ADMIN_EMAIL + ".";
+        showToast("Password reset email sent! Check your Gmail.", "success");
+      } catch (error) {
+        if (statusEl) statusEl.textContent = "Reset failed: " + error.message;
+        showToast("Reset failed: " + error.message, "error");
+      }
+    }
+
+    async function changeAdminPassword() {
+      const oldPassword = document.getElementById("oldAdminPassword").value;
+      const newPassword = document.getElementById("newAdminPassword").value;
+      const confirmPassword = document.getElementById("confirmAdminPassword").value;
+      const status = document.getElementById("changePasswordStatus");
+
+      try {
+        if (!stAdminUser || stAdminUser.email !== ST_ADMIN_EMAIL) throw new Error("Admin session not available.");
+        if (newPassword.length < 8) throw new Error("New password must have at least 8 characters.");
+        if (newPassword !== confirmPassword) throw new Error("New passwords do not match.");
+
+        const credential = firebase.auth.EmailAuthProvider.credential(ST_ADMIN_EMAIL, oldPassword);
+        await stAdminUser.reauthenticateWithCredential(credential);
+        await stAdminUser.updatePassword(newPassword);
+
+        document.getElementById("oldAdminPassword").value = "";
+        document.getElementById("newAdminPassword").value = "";
+        document.getElementById("confirmAdminPassword").value = "";
+        status.textContent = "✅ Password updated successfully!";
+        showToast("Admin password updated!", "success");
+      } catch (error) {
+        status.textContent = "❌ " + error.message;
+        showToast(error.message, "error");
+      }
+    }
+
+    function togglePasscodeVisibility() {
+      const input = document.getElementById("passcodeInput");
+      input.type = input.type === "password" ? "text" : "password";
+    }
+
+    function toggleTokenVisibility() {
+      const input = document.getElementById("ghToken");
+      const btn = document.getElementById("toggleTokenVisBtn");
+      if (!input) return;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      if (btn) btn.textContent = show ? "👁️" : "🙈";
+    }
+
+    function lockAdminConsole() {
+      if (stAdminAuth) stAdminAuth.signOut();
+      stAdminUser = null;
+      document.getElementById("passcodeInput").value = "";
+      document.getElementById("passwordModal").classList.remove("hidden");
+    }
+
+    function startAdminStudioAfterLogin() {
+      if (!stAdminUser) return;
+      loadAllGames();
+      loadDeveloperProfiles();
+      loadAboutPageSettings(true);
+      loadHomepageSettings(true);
+      fetchAllRealTelemetry(false);
+    }
+
+    /* ==========================================================
+       DEVELOPER PROFILES MANAGER (about_page/developerProfiles)
+    ========================================================== */
+    let developerProfilesMap = {};
+    let uploadedDevPhotoDataUrl = "";
+
+    function requireAdminAuth() {
+      const user = stAdminAuth && stAdminAuth.currentUser;
+      if (!user || user.email !== ST_ADMIN_EMAIL) {
+        throw new Error("Admin sign-in required.");
+      }
+      return user;
+    }
+
+    function previewDevPhotoUrl(url) {
+      const wrap = document.getElementById("devPhotoPreviewWrap");
+      if (!wrap) return;
+      const clean = String(url || "").trim();
+      if (!clean) {
+        wrap.innerHTML = '<i class="fa-solid fa-user"></i>';
+        return;
+      }
+      const src = clean.startsWith("data:image/") || /^https?:\/\//i.test(clean)
+        ? clean
+        : ("https://stgames.online/" + clean.replace(/^\/+/, ""));
+      wrap.innerHTML = `<img src="${escapeGameText(src)}" alt="Preview" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<i class=\\'fa-solid fa-user\\'></i>'">`;
+    }
+
+    function compressImageToDataUrl(file, maxSize = 240, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read photo file."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid image file."));
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleDevPhotoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        showToast("Please select a valid image file.", "warn");
+        return;
+      }
+      try {
+        uploadedDevPhotoDataUrl = await compressImageToDataUrl(file, 260, 0.82);
+        document.getElementById("devPhotoUrl").value = uploadedDevPhotoDataUrl;
+        previewDevPhotoUrl(uploadedDevPhotoDataUrl);
+        showToast("Photo prepared & optimized for fast loading!", "info");
+      } catch (err) {
+        showToast("Photo error: " + err.message, "error");
+      }
+    }
+
+    function resetDevForm() {
+      document.getElementById("devEditId").value = "";
+      document.getElementById("devName").value = "";
+      document.getElementById("devRole").value = "";
+      document.getElementById("devCity").value = "";
+      document.getElementById("devPhotoUrl").value = "";
+      document.getElementById("devPhotoFile").value = "";
+      document.getElementById("devDescription").value = "";
+      document.getElementById("devVisible").checked = true;
+      uploadedDevPhotoDataUrl = "";
+      previewDevPhotoUrl("");
+      document.getElementById("devFormTitle").innerHTML = '<i class="fa-solid fa-user-plus"></i> Add Developer Profile';
+      document.getElementById("devFormModeBadge").textContent = "New Profile";
+      document.getElementById("devCancelEditBtn").classList.add("hidden");
+    }
+
+    async function loadDeveloperProfiles() {
+      const listEl = document.getElementById("developerProfilesAdminList");
+      const statusEl = document.getElementById("devStatusMsg");
+      try {
+        const snap = await getStMainDb().ref("about_page/developerProfiles").once("value");
+        const val = snap.val();
+        developerProfilesMap = {};
+        if (Array.isArray(val)) {
+          val.forEach((item, idx) => {
+            if (item && typeof item === "object") {
+              const id = String(item.id || ("dev_" + idx));
+              developerProfilesMap[id] = { ...item, id };
+            }
+          });
+        } else if (val && typeof val === "object") {
+          Object.entries(val).forEach(([key, item]) => {
+            if (item && typeof item === "object") {
+              developerProfilesMap[key] = { ...item, id: key };
+            }
+          });
+        }
+        renderDeveloperProfilesAdmin();
+        if (statusEl) statusEl.textContent = "Loaded from Firebase about_page/developerProfiles.";
+      } catch (err) {
+        if (listEl) listEl.innerHTML = `<div class="text-xs text-rose-400 text-center py-4">Failed to load developers: ${escapeGameText(err.message)}</div>`;
+      }
+    }
+
+    function renderDeveloperProfilesAdmin() {
+      const listEl = document.getElementById("developerProfilesAdminList");
+      const entries = Object.entries(developerProfilesMap)
+        .sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
+
+      const total = entries.length;
+      const visibleCount = entries.filter(([, d]) => d.visible === true).length;
+
+      document.getElementById("devTotalCount").textContent = String(total);
+      document.getElementById("devVisibleCount").textContent = String(visibleCount);
+      document.getElementById("dashDevCount").textContent = String(visibleCount);
+
+      if (!listEl) return;
+      if (!total) {
+        listEl.innerHTML = '<div class="text-xs theme-subtext text-center py-6 sub-panel rounded-xl">No developer profiles saved yet. Add your first developer above!</div>';
+        return;
+      }
+
+      listEl.innerHTML = entries.map(([key, dev]) => {
+        const isVis = dev.visible === true;
+        const avatarSrc = dev.photo ? resolveLogoUrl(dev.photo) : "";
+        const initials = String(dev.name || "ST").trim().slice(0, 2).toUpperCase();
+        return `
+          <div class="sub-panel rounded-xl p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-12 h-12 rounded-xl overflow-hidden border ${isVis ? 'border-[#32ffdc]' : 'border-slate-600'} bg-slate-900 flex items-center justify-center text-[#32ffdc] font-black shrink-0">
+                ${avatarSrc
+                  ? `<img src="${escapeGameText(avatarSrc)}" alt="${escapeGameText(dev.name)}" class="w-full h-full object-cover" onerror="this.remove()">`
+                  : escapeGameText(initials)}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-extrabold text-sm theme-text truncate">${escapeGameText(dev.name || 'Unnamed')}</span>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isVis ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-slate-600/20 text-slate-400 border border-slate-600/30'}">
+                    ${isVis ? '👁️ Visible' : '🙈 Hidden'}
+                  </span>
+                </div>
+                <div class="text-[11px] theme-label font-bold truncate">${escapeGameText(dev.role || '')}${dev.city ? ' · 📍 ' + escapeGameText(dev.city) : ''}</div>
+                ${dev.description ? `<p class="text-[11px] theme-subtext truncate mt-0.5">${escapeGameText(dev.description)}</p>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="toggleDeveloperVisibility('${escapeGameText(key)}')" class="chip-btn" title="${isVis ? 'Hide on About page' : 'Show on About page'}">
+                <i class="fa-solid fa-${isVis ? 'eye-slash' : 'eye'}"></i> ${isVis ? 'Hide' : 'Show'}
+              </button>
+              <button type="button" onclick="editDeveloperProfile('${escapeGameText(key)}')" class="chip-btn" title="Edit developer">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button type="button" onclick="deleteDeveloperProfile('${escapeGameText(key)}')" class="chip-btn !text-rose-400 !border-rose-500/35" title="Delete developer">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function editDeveloperProfile(key) {
+      const dev = developerProfilesMap[key];
+      if (!dev) return;
+      document.getElementById("devEditId").value = key;
+      document.getElementById("devName").value = dev.name || "";
+      document.getElementById("devRole").value = dev.role || "";
+      document.getElementById("devCity").value = dev.city || "";
+      document.getElementById("devPhotoUrl").value = dev.photo || "";
+      document.getElementById("devPhotoFile").value = "";
+      document.getElementById("devDescription").value = dev.description || "";
+      document.getElementById("devVisible").checked = dev.visible === true;
+      previewDevPhotoUrl(dev.photo || "");
+      document.getElementById("devFormTitle").innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Edit Developer Profile';
+      document.getElementById("devFormModeBadge").textContent = "Editing: " + (dev.name || key);
+      document.getElementById("devCancelEditBtn").classList.remove("hidden");
+      document.getElementById("devProfileForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    async function saveDeveloperProfile(event) {
+      event.preventDefault();
+      const btn = document.getElementById("devSaveBtn");
+      const statusEl = document.getElementById("devStatusMsg");
+      try {
+        const user = requireAdminAuth();
+        const name = document.getElementById("devName").value.trim();
+        const role = document.getElementById("devRole").value.trim();
+        const city = document.getElementById("devCity").value.trim();
+        const photo = document.getElementById("devPhotoUrl").value.trim();
+        const description = document.getElementById("devDescription").value.trim();
+        const visible = document.getElementById("devVisible").checked;
+
+        if (!name || !role) {
+          showToast("Developer Name and Role are required.", "warn");
+          return;
+        }
+
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...'; }
+
+        const editId = document.getElementById("devEditId").value.trim();
+        const key = editId || ("dev_" + Date.now().toString(36));
+
+        const payload = {
+          id: key,
+          name,
+          role,
+          city,
+          photo,
+          description,
+          visible,
+          updatedAt: firebase.database.ServerValue.TIMESTAMP,
+          updatedBy: user.email
+        };
+
+        await getStMainDb().ref("about_page/developerProfiles/" + key).set(payload);
+        developerProfilesMap[key] = { ...payload, updatedAt: Date.now() };
+        renderDeveloperProfilesAdmin();
+        resetDevForm();
+        if (statusEl) statusEl.textContent = "✅ Developer profile saved to Firebase!";
+        showToast(`Saved developer "${name}" to Firebase!`, "success");
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "❌ " + err.message;
+        showToast("Save failed: " + err.message, "error");
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Developer to Firebase'; }
+      }
+    }
+
+    async function toggleDeveloperVisibility(key) {
+      const dev = developerProfilesMap[key];
+      if (!dev) return;
+      try {
+        requireAdminAuth();
+        const nextVis = !(dev.visible === true);
+        await getStMainDb().ref("about_page/developerProfiles/" + key).update({
+          visible: nextVis,
+          updatedAt: firebase.database.ServerValue.TIMESTAMP
+        });
+        developerProfilesMap[key].visible = nextVis;
+        renderDeveloperProfilesAdmin();
+        showToast(`${dev.name} is now ${nextVis ? 'Visible' : 'Hidden'} on the About page.`, "success");
+      } catch (err) {
+        showToast("Toggle failed: " + err.message, "error");
+      }
+    }
+
+    async function deleteDeveloperProfile(key) {
+      const dev = developerProfilesMap[key];
+      if (!dev) return;
+      const ok = await askConfirm("Delete Developer", `Permanently delete "${dev.name}" from about_page/developerProfiles?`);
+      if (!ok) return;
+      try {
+        requireAdminAuth();
+        await getStMainDb().ref("about_page/developerProfiles/" + key).remove();
+        delete developerProfilesMap[key];
+        if (document.getElementById("devEditId").value === key) resetDevForm();
+        renderDeveloperProfilesAdmin();
+        showToast(`Deleted "${dev.name}" from Firebase.`, "success");
+      } catch (err) {
+        showToast("Delete failed: " + err.message, "error");
+      }
+    }
+
+    /* ==========================================================
+       CONNECTED HOMEPAGE APPEARANCE & PERFORMANCE SETTINGS
+       Firebase Path: site_settings/homepage (on stgames-289)
+    ========================================================== */
+    async function loadHomepageSettings(silent = false) {
+      const statusEl = document.getElementById("hpSettingsStatus");
+      try {
+        const snap = await getStMainDb().ref("site_settings/homepage").once("value");
+        const cfg = snap.val() || {};
+        if (cfg.defaultPerformanceMode) document.getElementById("hpDefaultPerfMode").value = cfg.defaultPerformanceMode;
+        if (cfg.accentTheme) document.getElementById("hpAccentTheme").value = cfg.accentTheme;
+        if (typeof cfg.defaultSfxEnabled === "boolean") document.getElementById("hpDefaultSfx").value = cfg.defaultSfxEnabled ? "on" : "off";
+        if (typeof cfg.heroSubtitle === "string" && cfg.heroSubtitle.trim()) document.getElementById("hpHeroSubtitle").value = cfg.heroSubtitle;
+        if (typeof cfg.showApkBanner === "boolean") document.getElementById("hpShowApkBanner").checked = cfg.showApkBanner;
+        if (!silent && statusEl) statusEl.textContent = "Loaded saved homepage settings.";
+      } catch (err) {
+        if (!silent && statusEl) statusEl.textContent = "Could not load homepage settings: " + err.message;
+      }
+    }
+
+    async function saveHomepageSettings() {
+      const statusEl = document.getElementById("hpSettingsStatus");
+      try {
+        const user = requireAdminAuth();
+        const payload = {
+          defaultPerformanceMode: document.getElementById("hpDefaultPerfMode").value,
+          accentTheme: document.getElementById("hpAccentTheme").value,
+          defaultSfxEnabled: document.getElementById("hpDefaultSfx").value === "on",
+          heroSubtitle: document.getElementById("hpHeroSubtitle").value.trim(),
+          showApkBanner: document.getElementById("hpShowApkBanner").checked,
+          updatedAt: firebase.database.ServerValue.TIMESTAMP,
+          updatedBy: user.email
+        };
+        await getStMainDb().ref("site_settings/homepage").update(payload);
+        if (statusEl) statusEl.textContent = "✅ Saved to site_settings/homepage! Homepage reflects changes immediately.";
+        showToast("Homepage appearance & performance settings saved!", "success");
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "❌ " + err.message;
+        showToast("Save failed: " + err.message, "error");
+      }
+    }
+
+    /* ==========================================================
+       ABOUT ST GAMES CONTENT MANAGER (PRESERVED)
+    ========================================================== */
+    const ABOUT_DEFAULTS = {
+      title: "More Than Games. A Journey Built With Smart Work.",
+      tagline: "SKILL | STRATEGY | VICTORY",
+      intro: "ST GAMES is our smart work, creativity and passion brought together in one place. What began as an idea is growing into a platform where players can discover games, creators can share ideas and future developers can learn by building real projects.",
+      developers: "Behind ST GAMES is a team spirit powered by curiosity, persistence and hands-on learning. We plan, design, build, test and improve our website and games step by step. Every feature represents time, smart work, problem-solving and the excitement of turning an idea into something people can play.",
+      collab: "Want to collaborate with ST GAMES? Join our journey! If you are interested in game development, web development, UI design, illustrations, animation, testing or creative ideas, we would love to hear from you. Build games with us, learn how websites and browser games are made, practise your skills, share your ideas and grow through real projects. Beginners with curiosity and a willingness to learn are welcome to reach out. Let's learn together, create together and make something awesome for players.",
+      vision: "Our vision is to grow ST GAMES into a creative space for gaming and learning: a place to explore new ideas, experiment with technology, publish original experiences, support upcoming creators and make gaming more fun and accessible across devices.",
+      socials: [
+        { type: "Instagram", name: "@_satish_official_16", url: "https://www.instagram.com/_satish_official_16", icon: "instagram" },
+        { type: "YouTube", name: "Tarun Bhai", url: "https://youtube.com/@nanu16-h3g", icon: "youtube" }
+      ],
+      contacts: [{ type: "Email", label: "ST GAMES Email", value: "satishkommana630@gmail.com" }],
+      team: ["Game development", "Web development", "Creative design", "Testing and new ideas"],
+      joinLabel: "LET'S BUILD GAMES TOGETHER",
+      joinText: "Have an idea or want to learn? Contact ST GAMES and start creating with us."
+    };
+
+    function addAboutSocialRow(item = { type: "Instagram", name: "", url: "", icon: "instagram" }) {
+      const host = document.getElementById("aboutSocialRows");
+      if (!host) return;
+      const row = document.createElement("div");
+      row.className = "grid grid-cols-1 sm:grid-cols-[130px_1fr_1.5fr_auto] gap-2 p-2 rounded-xl border border-teal-500/20";
+      row.innerHTML = `<select class="neon-input about-social-type"><option>Instagram</option><option>YouTube</option><option>Facebook</option><option>X</option><option>Telegram</option><option>Website</option><option>Other</option></select><input class="neon-input about-social-name" maxlength="80" placeholder="Display name"><input class="neon-input about-social-url" maxlength="500" placeholder="https://..."><button type="button" class="chip-btn" aria-label="Remove channel"><i class="fa-solid fa-trash"></i></button>`;
+      row.querySelector(".about-social-type").value = item.type || "Other";
+      row.querySelector(".about-social-name").value = item.name || "";
+      row.querySelector(".about-social-url").value = item.url || "";
+      row.querySelector("button").addEventListener("click", () => row.remove());
+      host.appendChild(row);
+    }
+
+    function addAboutContactRow(item = { type: "Email", label: "", value: "" }) {
+      const host = document.getElementById("aboutContactRows");
+      if (!host) return;
+      const row = document.createElement("div");
+      row.className = "grid grid-cols-1 sm:grid-cols-[130px_1fr_1.5fr_auto] gap-2 p-2 rounded-xl border border-teal-500/20";
+      row.innerHTML = `<select class="neon-input about-contact-type"><option>Email</option><option>WhatsApp</option><option>Mobile</option><option>Other</option></select><input class="neon-input about-contact-label" maxlength="80" placeholder="Label"><input class="neon-input about-contact-value" maxlength="250" placeholder="Email / phone / link"><button type="button" class="chip-btn" aria-label="Remove contact"><i class="fa-solid fa-trash"></i></button>`;
+      row.querySelector(".about-contact-type").value = item.type || "Other";
+      row.querySelector(".about-contact-label").value = item.label || "";
+      row.querySelector(".about-contact-value").value = item.value || "";
+      row.querySelector("button").addEventListener("click", () => row.remove());
+      host.appendChild(row);
+    }
+
+    function aboutReadRows(container, selectors) {
+      return [...document.querySelectorAll(`#${container} .grid`)].map(row => {
+        const obj = {};
+        selectors.forEach(([key, cls]) => obj[key] = row.querySelector(cls)?.value.trim() || "");
+        return obj;
+      }).filter(obj => Object.values(obj).some(Boolean));
+    }
+
+    function aboutSetStatus(message, isError = false) {
+      const el = document.getElementById("aboutPageStatus");
+      if (el) {
+        el.textContent = message;
+        el.className = "text-xs self-center " + (isError ? "text-rose-400" : "text-emerald-400");
+      }
+    }
+
+    async function loadAboutPageSettings(silent = false) {
+      try {
+        requireAdminAuth();
+        const snap = await getStMainDb().ref("about_page").once("value");
+        const d = { ...ABOUT_DEFAULTS, ...(snap.val() || {}) };
+        ["title", "tagline", "intro", "developers", "collab", "vision", "joinLabel", "joinText"].forEach(k => {
+          const el = document.getElementById("about" + k.charAt(0).toUpperCase() + k.slice(1));
+          if (el) el.value = d[k] || "";
+        });
+        document.getElementById("aboutTeam").value = (Array.isArray(d.team) ? d.team : []).join("\n");
+        document.getElementById("aboutSocialRows").innerHTML = "";
+        document.getElementById("aboutContactRows").innerHTML = "";
+        (Array.isArray(d.socials) ? d.socials : []).forEach(x => addAboutSocialRow(x));
+        (Array.isArray(d.contacts) ? d.contacts : []).forEach(x => addAboutContactRow(x));
+        if (!silent) aboutSetStatus("Saved About page content loaded.");
+      } catch (e) {
+        if (!silent) aboutSetStatus(e.message, true);
+      }
+    }
+
+    async function saveAboutPageSettings() {
+      try {
+        const user = requireAdminAuth();
+        const socials = aboutReadRows("aboutSocialRows", [["type", ".about-social-type"], ["name", ".about-social-name"], ["url", ".about-social-url"]]);
+        const contacts = aboutReadRows("aboutContactRows", [["type", ".about-contact-type"], ["label", ".about-contact-label"], ["value", ".about-contact-value"]]);
+        for (const s of socials) {
+          if (s.url && !/^https:\/\//i.test(s.url)) throw new Error("Social links must start with https://");
+        }
+        const payload = {
+          title: document.getElementById("aboutTitle").value.trim(),
+          tagline: document.getElementById("aboutTagline").value.trim(),
+          intro: document.getElementById("aboutIntro").value.trim(),
+          developers: document.getElementById("aboutDevelopers").value.trim(),
+          collab: document.getElementById("aboutCollab").value.trim(),
+          vision: document.getElementById("aboutVision").value.trim(),
+          socials,
+          contacts,
+          team: document.getElementById("aboutTeam").value.split("\n").map(x => x.trim()).filter(Boolean),
+          joinLabel: document.getElementById("aboutJoinLabel").value.trim(),
+          joinText: document.getElementById("aboutJoinText").value.trim(),
+          updatedAt: firebase.database.ServerValue.TIMESTAMP,
+          updatedBy: user.email
+        };
+        await getStMainDb().ref("about_page").update(payload);
+        aboutSetStatus("About page saved successfully!");
+        showToast("About page saved to Firebase!", "success");
+      } catch (e) {
+        aboutSetStatus(e.message, true);
+        showToast(e.message, "error");
+      }
+    }
+
+    /* ==========================================================
+       MILESTONE ALERT CONFIGURATION & TELEMETRY (PRESERVED)
+    ========================================================== */
+    let milestoneConfig = {
+      email: "satishkommana630@gmail.com",
+      phone: "9281267188",
+      targetViews: 10,
+      targetLogins: 10,
+      conditionMode: "both",
+      customMessage: "🎉 Milestone Complete! ST Games has completed {logins} Member Logins and {views} Website Views (App Views: {apk_views})! Target of {target_logins} logins & {target_views} views achieved.",
+      fast2smsKey: "",
+      completedSignature: "",
+      lastSentAt: ""
+    };
+    let milestoneDispatchInProgress = false;
+
+    function getMilestoneSignature(cfg) {
+      return `mode_${cfg.conditionMode}_v_${cfg.targetViews}_l_${cfg.targetLogins}`;
+    }
+
+    function loadMilestoneSettingsFromLocal() {
+      try {
+        const saved = JSON.parse(safeGetStorage('st_milestone_config', '{}'));
+        if (saved && typeof saved === 'object') milestoneConfig = { ...milestoneConfig, ...saved };
+      } catch (_) {}
+      syncMilestoneInputsToUI();
+    }
+
+    function syncMilestoneInputsToUI() {
+      const map = {
+        alertEmailInput: milestoneConfig.email || 'satishkommana630@gmail.com',
+        alertPhoneInput: milestoneConfig.phone || '9281267188',
+        alertTargetViews: Number(milestoneConfig.targetViews) || 10,
+        alertTargetLogins: Number(milestoneConfig.targetLogins) || 10,
+        alertConditionMode: milestoneConfig.conditionMode || 'both',
+        alertCustomMessage: milestoneConfig.customMessage || '',
+        alertFast2SmsKey: milestoneConfig.fast2smsKey || ''
+      };
+      Object.entries(map).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      });
+      const lastSentEl = document.getElementById('milestoneLastSentInfo');
+      if (lastSentEl) {
+        lastSentEl.textContent = milestoneConfig.lastSentAt
+          ? `Last alert sent: ${milestoneConfig.lastSentAt}`
+          : 'No milestone alert sent for this target yet.';
+      }
+    }
+
+    async function saveMilestoneAlertSettings() {
+      const newTargetViews = Math.max(1, Number(document.getElementById('alertTargetViews').value) || 10);
+      const newTargetLogins = Math.max(1, Number(document.getElementById('alertTargetLogins').value) || 10);
+      const newMode = document.getElementById('alertConditionMode').value || 'both';
+      const prevSig = getMilestoneSignature(milestoneConfig);
+
+      milestoneConfig.email = (document.getElementById('alertEmailInput').value || '').trim() || 'satishkommana630@gmail.com';
+      milestoneConfig.phone = (document.getElementById('alertPhoneInput').value || '').trim() || '9281267188';
+      milestoneConfig.targetViews = newTargetViews;
+      milestoneConfig.targetLogins = newTargetLogins;
+      milestoneConfig.conditionMode = newMode;
+      milestoneConfig.customMessage = (document.getElementById('alertCustomMessage').value || '').trim();
+      milestoneConfig.fast2smsKey = (document.getElementById('alertFast2SmsKey').value || '').trim();
+
+      if (prevSig !== getMilestoneSignature(milestoneConfig)) milestoneConfig.completedSignature = "";
+      safeSetStorage('st_milestone_config', JSON.stringify(milestoneConfig));
+
+      try {
+        if (firebaseDb) await firebaseDb.ref('stgames_telemetry/alert_config').set(milestoneConfig);
+        else await fetch(`${FB_DB_URL}/stgames_telemetry/alert_config.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(milestoneConfig) });
+        showToast(`Milestone alert saved! (${newTargetViews} Views / ${newTargetLogins} Logins)`, 'success');
+      } catch (err) {
+        showToast('Saved locally (Firebase sync error: ' + err.message + ')', 'warn');
+      }
+      evaluateMilestoneProgressAndTrigger();
+    }
+
+    async function resetMilestoneLock() {
+      milestoneConfig.completedSignature = "";
+      milestoneConfig.lastSentAt = "";
+      safeSetStorage('st_milestone_config', JSON.stringify(milestoneConfig));
+      syncMilestoneInputsToUI();
+      try {
+        if (firebaseDb) await firebaseDb.ref('stgames_telemetry/alert_config').update({ completedSignature: "", lastSentAt: "" });
+      } catch (_) {}
+      showToast('Milestone lock reset!', 'info');
+      evaluateMilestoneProgressAndTrigger();
+    }
+
+    function formatMilestoneMessage(m) {
+      const raw = milestoneConfig.customMessage || "🎉 Milestone Complete! ST Games has completed {logins} Member Logins and {views} Website Views!";
+      return raw
+        .replace(/\{views\}/gi, m.webViews)
+        .replace(/\{logins\}/gi, m.memberLogins)
+        .replace(/\{apk_views\}/gi, m.apkViews)
+        .replace(/\{downloads\}/gi, m.totalDownloads)
+        .replace(/\{target_views\}/gi, milestoneConfig.targetViews)
+        .replace(/\{target_logins\}/gi, milestoneConfig.targetLogins);
+    }
+
+    function isMilestoneTargetCompleted(m) {
+      const tv = Math.max(1, Number(milestoneConfig.targetViews) || 10);
+      const tl = Math.max(1, Number(milestoneConfig.targetLogins) || 10);
+      const mode = milestoneConfig.conditionMode || 'both';
+      if (mode === 'both') return m.webViews >= tv && m.memberLogins >= tl;
+      if (mode === 'either') return m.webViews >= tv || m.memberLogins >= tl;
+      if (mode === 'logins_only') return m.memberLogins >= tl;
+      if (mode === 'views_only') return m.webViews >= tv;
+      return m.webViews >= tv && m.memberLogins >= tl;
+    }
+
+    async function evaluateMilestoneProgressAndTrigger() {
+      const m = getEffectiveMetrics();
+      const tv = Math.max(1, Number(milestoneConfig.targetViews) || 10);
+      const tl = Math.max(1, Number(milestoneConfig.targetLogins) || 10);
+      const viewsPct = Math.min(100, Math.round((m.webViews / tv) * 100));
+      const loginsPct = Math.min(100, Math.round((m.memberLogins / tl) * 100));
+
+      const vText = document.getElementById('viewsMilestoneProgressText');
+      const lText = document.getElementById('loginsMilestoneProgressText');
+      const vBar = document.getElementById('viewsMilestoneBar');
+      const lBar = document.getElementById('loginsMilestoneBar');
+      const badge = document.getElementById('milestoneStatusBadge');
+
+      if (vText) vText.textContent = `${m.webViews} / ${tv} (${viewsPct}%)`;
+      if (lText) lText.textContent = `${m.memberLogins} / ${tl} (${loginsPct}%)`;
+      if (vBar) vBar.style.width = `${viewsPct}%`;
+      if (lBar) lBar.style.width = `${loginsPct}%`;
+
+      const currentSig = getMilestoneSignature(milestoneConfig);
+      if (!isMilestoneTargetCompleted(m)) {
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/15 text-amber-400 border border-amber-500/30';
+          badge.innerHTML = `⏳ In Progress (Needs ${tv} Views &amp; ${tl} Logins)`;
+        }
+        return;
+      }
+
+      if (milestoneConfig.completedSignature === currentSig) {
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+          badge.innerHTML = `✅ Completed &amp; Alert Dispatched`;
+        }
+        return;
+      }
+
+      if (milestoneDispatchInProgress) return;
+      milestoneDispatchInProgress = true;
+      try {
+        const sentTime = new Date().toLocaleString();
+        milestoneConfig.completedSignature = currentSig;
+        milestoneConfig.lastSentAt = sentTime;
+        safeSetStorage('st_milestone_config', JSON.stringify(milestoneConfig));
+        syncMilestoneInputsToUI();
+        if (firebaseDb) await firebaseDb.ref('stgames_telemetry/alert_config').update({ completedSignature: currentSig, lastSentAt: sentTime });
+        await dispatchMilestoneEmailAndSms(m);
+      } finally {
+        milestoneDispatchInProgress = false;
+      }
+    }
+
+    async function dispatchMilestoneEmailAndSms(m) {
+      const finalMsg = formatMilestoneMessage(m);
+      const emailAddr = (milestoneConfig.email || 'satishkommana630@gmail.com').trim();
+      const rawPhone = (milestoneConfig.phone || '9281267188').replace(/\D/g, '');
+      const phoneWithCountry = rawPhone.length === 10 ? `+91${rawPhone}` : `+${rawPhone}`;
+      let emailStatusText = `Sent to ${emailAddr}`;
+      let smsStatusText = `Ready for ${phoneWithCountry}`;
+
+      try {
+        const emailRes = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(emailAddr)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            _subject: `🎉 ST Games Milestone Completed (${m.memberLogins} Logins & ${m.webViews} Views)`,
+            _template: 'table',
+            Milestone_Message: finalMsg,
+            Website_Views: m.webViews,
+            App_Views: m.apkViews,
+            Member_Logins: m.memberLogins,
+            App_Downloads: m.totalDownloads,
+            Game_Plays: m.gamePlays,
+            Completed_At: new Date().toLocaleString()
+          })
+        });
+        emailStatusText = emailRes.ok ? `✅ Dispatched to ${emailAddr}` : `⚠️ Confirm FormSubmit activation in ${emailAddr}`;
+      } catch (_) { emailStatusText = `⚠️ Network error; use Verify Email`; }
+
+      if (milestoneConfig.fast2smsKey) {
+        try {
+          const smsNumber = rawPhone.slice(-10);
+          const f2sRes = await fetch(`https://www.fast2sms.com/dev/bulkV2?authorization=${encodeURIComponent(milestoneConfig.fast2smsKey)}&route=q&message=${encodeURIComponent(finalMsg)}&language=english&flash=0&numbers=${encodeURIComponent(smsNumber)}`);
+          if (f2sRes.ok) smsStatusText = `✅ Sent via Fast2SMS to ${phoneWithCountry}`;
+        } catch (_) {}
+      }
+
+      document.getElementById('milestoneModalText').textContent = finalMsg;
+      document.getElementById('modalEmailStatus').textContent = emailStatusText;
+      document.getElementById('modalSmsStatus').textContent = smsStatusText;
+      document.getElementById('modalDirectSmsBtn').href = `sms:${phoneWithCountry}?body=${encodeURIComponent(finalMsg)}`;
+      document.getElementById('modalDirectWaBtn').href = `https://wa.me/${phoneWithCountry.replace('+', '')}?text=${encodeURIComponent(finalMsg)}`;
+      document.getElementById('milestoneModal').classList.remove('hidden');
+    }
+
+    async function verifyFormSubmitEmail() {
+      const emailAddr = (document.getElementById('alertEmailInput').value || 'satishkommana630@gmail.com').trim();
+      try {
+        showToast(`Sending verification email to ${emailAddr}...`, 'info');
+        await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(emailAddr)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ _subject: 'ST Games Admin Studio - Email Alert Verification', Message: 'Your automatic milestone email alerts for ST Games are active!' })
+        });
+        showToast(`Check ${emailAddr} inbox to confirm FormSubmit activation.`, 'success');
+      } catch (err) {
+        showToast('Verification error: ' + err.message, 'error');
+      }
+    }
+
+    /* ==========================================================
+       FIREBASE TELEMETRY SYNC (friendsgame-872f5)
+    ========================================================== */
+    function initFirebaseLiveSync() {
+      try {
+        if (typeof firebase !== 'undefined') {
+          const existing = firebase.apps.find(a => a.name === 'stAdminStudioApp');
+          firebaseApp = existing || firebase.initializeApp(ST_FIREBASE_CONFIG, 'stAdminStudioApp');
+          try { if (typeof firebase.analytics === 'function') firebaseAnalytics = firebase.analytics(firebaseApp); } catch (_) {}
+          if (typeof firebase.database === 'function') {
+            firebaseDb = firebase.database(firebaseApp);
+            firebaseDb.ref('stgames_telemetry').on('value', (snapshot) => {
+              firebaseConnected = true;
+              applyFirebaseSnapshot(snapshot.val() || {});
+            }, () => fetchFirebaseRestSnapshot());
+          }
+        }
+      } catch (_) { fetchFirebaseRestSnapshot(); }
+    }
+
+    function applyFirebaseSnapshot(data) {
+      if (!data || typeof data !== 'object') data = {};
+      const counters = data.counters || data;
+      if (typeof counters.views === 'number') realMetrics.fbViews = counters.views;
+      if (typeof counters.apk_page_views === 'number') realMetrics.fbApkPageViews = counters.apk_page_views;
+      if (typeof counters.apk_downloads === 'number') realMetrics.fbApkDownloads = counters.apk_downloads;
+      if (typeof counters.pwa_installs === 'number') realMetrics.fbPwaInstalls = counters.pwa_installs;
+      if (typeof counters.member_logins === 'number') realMetrics.fbMemberLogins = counters.member_logins;
+      if (typeof counters.app_launches === 'number') realMetrics.fbAppLaunches = counters.app_launches;
+      if (typeof counters.game_plays === 'number') realMetrics.fbGamePlays = counters.game_plays;
+
+      if (data.alert_config && typeof data.alert_config === 'object') {
+        milestoneConfig = { ...milestoneConfig, ...data.alert_config };
+        safeSetStorage('st_milestone_config', JSON.stringify(milestoneConfig));
+        syncMilestoneInputsToUI();
+      }
+      if (data.events && typeof data.events === 'object') {
+        realMetrics.recordedEvents = Object.values(data.events)
+          .filter(Boolean)
+          .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+          .slice(0, 100);
+      }
+
+      const nowStr = new Date().toLocaleTimeString();
+      const badge = document.getElementById('liveConnStatusBadge');
+      if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span> Firebase Live (${nowStr})`;
+      const tsEl = document.getElementById('lastSyncTimestamp');
+      if (tsEl) tsEl.textContent = `Real-time Firebase RTDB connected • Last update: ${nowStr}`;
+      renderRealTelemetryUI();
+    }
+
+    async function fetchFirebaseRestSnapshot() {
+      try {
+        const res = await fetch(`${FB_DB_URL}/stgames_telemetry.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          firebaseConnected = true;
+          applyFirebaseSnapshot((await res.json()) || {});
+        }
+      } catch (_) {}
+    }
+
+    async function sendTestTelemetryEvent(counterKey = 'views') {
+      const typeMap = {
+        views: { type: 'view', user: 'Website Visitor', detail: 'Website View (/index.html)' },
+        apk_page_views: { type: 'apk_view', user: 'App User', detail: 'App View (stgames-apk / WebView)' },
+        member_logins: { type: 'login', user: 'Member Login', detail: 'Verified Member Sign-In' }
+      };
+      const meta = typeMap[counterKey] || typeMap.views;
+      const testEvent = { type: meta.type, user: meta.user, mode: counterKey === 'apk_page_views' ? 'PWA / APK App' : 'Admin Verification', detail: meta.detail, time: new Date().toLocaleString(), ts: Date.now() };
+      try {
+        if (firebaseDb) {
+          await firebaseDb.ref(`stgames_telemetry/counters/${counterKey}`).transaction(cur => (cur || 0) + 1);
+          await firebaseDb.ref('stgames_telemetry/events').push(testEvent);
+        }
+        await fetchFirebaseRestSnapshot();
+        showToast(`Recorded +1 ${counterKey.replace(/_/g, ' ')}!`, 'success');
+      } catch (err) {
+        showToast('Firebase write failed: ' + err.message, 'error');
+      }
+    }
+
+    /* ==========================================================
+       THEME SWITCHER (DARK GAMING DEFAULT)
+    ========================================================== */
+    function applyTheme(isDark) {
+      document.body.classList.toggle('dark-theme', isDark);
+      document.documentElement.classList.toggle('dark', isDark);
+      safeSetStorage('st_theme', isDark ? 'dark' : 'light');
+      updateChartThemeColors();
+    }
+    function toggleTheme() { applyTheme(!document.body.classList.contains('dark-theme')); }
+
+    /* ==========================================================
+       GITHUB CREDENTIALS, GAMES & CODE EDITOR (PRESERVED)
+    ========================================================== */
+    function getCreds() {
+      return {
+        owner: (document.getElementById('ghOwner').value || '').trim() || 'sat289',
+        repo: (document.getElementById('ghRepo').value || '').trim() || 'game',
+        branch: (document.getElementById('ghBranch').value || '').trim() || 'main',
+        token: (document.getElementById('ghToken').value || '').replace(/\s+/g, '')
+      };
+    }
+
+    function buildGitHubHeaders(token, includeJson = false) {
+      const headers = { 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      if (includeJson) headers['Content-Type'] = 'application/json';
+      return headers;
+    }
+
+    async function verifyGitHubConnection(showUserToast = false) {
+      const c = getCreds();
+      const badge = document.getElementById('ghConnBadge');
+      if (!c.token) {
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-500/15 text-rose-400 border border-rose-500/30';
+          badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Missing Personal Token';
+        }
+        if (showUserToast) showToast('Paste your GitHub Personal Access Token first!', 'warn');
+        return false;
+      }
+      try {
+        const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`, { cache: 'no-store', headers: buildGitHubHeaders(c.token) });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `HTTP ${res.status}`);
+        const repoData = await res.json();
+        const canPush = repoData.permissions && (repoData.permissions.push || repoData.permissions.admin);
+        if (badge) {
+          badge.className = canPush
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-400 border border-amber-500/30';
+          badge.innerHTML = canPush
+            ? `<i class="fa-solid fa-circle-check"></i> Connected (${escapeGameText(c.owner)}/${escapeGameText(c.repo)})`
+            : `<i class="fa-solid fa-lock"></i> Read-Only Token`;
+        }
+        if (showUserToast) showToast(canPush ? 'GitHub connected with write access!' : 'Connected, but token lacks write access.', canPush ? 'success' : 'warn');
+        return canPush;
+      } catch (err) {
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-500/15 text-rose-400 border border-rose-500/30';
+          badge.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> ${escapeGameText(err.message)}`;
+        }
+        if (showUserToast) showToast('GitHub error: ' + err.message, 'error');
+        return false;
+      }
+    }
+
+    async function saveGitHubCreds() {
+      const c = getCreds();
+      safeSetStorage('st_github_config', JSON.stringify(c));
+      document.getElementById('credSaveStatus').textContent = '✅ Saved!';
+      await verifyGitHubConnection(true);
+      loadAllGames();
+      fetchAllRealTelemetry(false);
+    }
+
+    function encodeRepoPath(path) {
+      return String(path || '').replace(/^\/+/, '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+    }
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
+    function base64ToUtf8(base64) {
+      const binary = atob(String(base64 || '').replace(/\s/g, ''));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    let realMetrics = {
+      views: 0, fbViews: 0, apkPageViews: 0, fbApkPageViews: 0, ghViews14d: 0, ghUniques14d: 0,
+      apkDownloads: 0, fbApkDownloads: 0, releaseApkDownloads: 0, pwaInstalls: 0, fbPwaInstalls: 0,
+      memberLogins: 0, fbMemberLogins: 0, appLaunches: 0, fbAppLaunches: 0, gamePlays: 0, fbGamePlays: 0,
+      repoStars: 0, trafficHistory: [], recordedEvents: []
+    };
+    let realTrafficChartInstance = null;
+    let realDistChartInstance = null;
+    let currentEventFilter = 'all';
+    let autoRefreshTimer = null;
+
+    async function readCounterApiValue(namespace, key) {
+      try {
+        const res = await fetch(`https://api.counterapi.dev/v1/${encodeURIComponent(namespace)}/${encodeURIComponent(key)}`, { cache: 'no-store' });
+        if (!res.ok) return 0;
+        const data = await res.json();
+        return typeof data.count === 'number' ? data.count : 0;
+      } catch (_) { return 0; }
+    }
+
+    async function fetchAllRealTelemetry(manual = false) {
+      const c = getCreds();
+      const ns = `stgames_${c.owner}_${c.repo}`.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      const spinner = document.getElementById('syncSpinnerIcon');
+      if (spinner) spinner.classList.add('fa-spin');
+      try {
+        await fetchFirebaseRestSnapshot();
+        const [v, av, ad, pw, ml, al, gp] = await Promise.all([
+          readCounterApiValue(ns, 'views'), readCounterApiValue(ns, 'apk_page_views'),
+          readCounterApiValue(ns, 'apk_downloads'), readCounterApiValue(ns, 'pwa_installs'),
+          readCounterApiValue(ns, 'member_logins'), readCounterApiValue(ns, 'app_launches'),
+          readCounterApiValue(ns, 'game_plays')
+        ]);
+        realMetrics.views = v; realMetrics.apkPageViews = av; realMetrics.apkDownloads = ad;
+        realMetrics.pwaInstalls = pw; realMetrics.memberLogins = ml; realMetrics.appLaunches = al; realMetrics.gamePlays = gp;
+
+        const ghHeaders = buildGitHubHeaders(c.token);
+        try {
+          const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`, { cache: 'no-store', headers: ghHeaders });
+          if (r.ok) realMetrics.repoStars = (await r.json()).stargazers_count || 0;
+        } catch (_) {}
+        if (c.token) {
+          try {
+            const tr = await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/traffic/views`, { cache: 'no-store', headers: ghHeaders });
+            if (tr.ok) {
+              const td = await tr.json();
+              realMetrics.ghViews14d = td.count || 0;
+              realMetrics.ghUniques14d = td.uniques || 0;
+              if (Array.isArray(td.views)) realMetrics.trafficHistory = td.views.map(x => ({ date: String(x.timestamp || '').slice(5, 10), count: x.count || 0, uniques: x.uniques || 0 }));
+            }
+          } catch (_) {}
+        }
+        renderRealTelemetryUI();
+        if (manual) showToast('Telemetry synced!', 'success');
+      } finally {
+        if (spinner) spinner.classList.remove('fa-spin');
+      }
+    }
+
+    function getEffectiveMetrics() {
+      const events = realMetrics.recordedEvents || [];
+      const webViews = Math.max(realMetrics.fbViews || 0, realMetrics.views || 0, realMetrics.ghViews14d || 0, events.filter(e => e.type === 'view').length);
+      const appLaunches = Math.max(realMetrics.fbAppLaunches || 0, realMetrics.appLaunches || 0);
+      const apkViews = Math.max(realMetrics.fbApkPageViews || 0, realMetrics.apkPageViews || 0, appLaunches, events.filter(e => e.type === 'apk_view').length);
+      const apkDownloads = Math.max(realMetrics.fbApkDownloads || 0, realMetrics.apkDownloads || 0) + (realMetrics.releaseApkDownloads || 0);
+      const pwaInstalls = Math.max(realMetrics.fbPwaInstalls || 0, realMetrics.pwaInstalls || 0);
+      const memberLogins = Math.max(realMetrics.fbMemberLogins || 0, realMetrics.memberLogins || 0, events.filter(e => e.type === 'login').length);
+      const gamePlays = Math.max(realMetrics.fbGamePlays || 0, realMetrics.gamePlays || 0);
+      return { webViews, apkViews, apkDownloads, pwaInstalls, totalDownloads: apkDownloads + pwaInstalls, memberLogins, appLaunches, gamePlays };
+    }
+
+    function renderRealTelemetryUI() {
+      const m = getEffectiveMetrics();
+      document.getElementById('realTotalViews').textContent = m.webViews.toLocaleString();
+      document.getElementById('dashViewsCount').textContent = m.webViews.toLocaleString();
+      document.getElementById('realGhViews').textContent = realMetrics.ghViews14d.toLocaleString();
+      document.getElementById('realGhUniques').textContent = realMetrics.ghUniques14d.toLocaleString();
+      document.getElementById('realApkPageViews').textContent = m.apkViews.toLocaleString();
+      document.getElementById('realTotalDownloads').textContent = m.totalDownloads.toLocaleString();
+      document.getElementById('realApkDownloads').textContent = m.apkDownloads.toLocaleString();
+      document.getElementById('realPwaInstalls').textContent = m.pwaInstalls.toLocaleString();
+      document.getElementById('realMemberLogins').textContent = m.memberLogins.toLocaleString();
+      document.getElementById('realAppLaunches').textContent = m.appLaunches.toLocaleString();
+      document.getElementById('realLoggedMembersCount').textContent = realMetrics.recordedEvents.filter(e => e.type === 'login').length.toLocaleString();
+      document.getElementById('realGamePlays').textContent = m.gamePlays.toLocaleString();
+      document.getElementById('realPublishedGamesCount').textContent = allGamesData.length.toLocaleString();
+      document.getElementById('realRepoStars').textContent = realMetrics.repoStars.toLocaleString();
+
+      evaluateMilestoneProgressAndTrigger();
+      if (currentMainTab === 'tracking') updateRealCharts();
+      renderRealEventsTable();
+    }
+
+    function getChartColors() {
+      const isDark = document.body.classList.contains('dark-theme');
+      return { textColor: isDark ? '#cbd5e1' : '#1e293b', gridColor: isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.1)' };
+    }
+
+    function updateRealCharts() {
+      if (typeof Chart === 'undefined') return;
+      const { textColor, gridColor } = getChartColors();
+      const m = getEffectiveMetrics();
+      const trafficCtx = document.getElementById('realTrafficChart');
+      if (trafficCtx) {
+        if (realTrafficChartInstance) realTrafficChartInstance.destroy();
+        const hasGh = realMetrics.trafficHistory && realMetrics.trafficHistory.length > 0;
+        realTrafficChartInstance = new Chart(trafficCtx, {
+          type: hasGh ? 'line' : 'bar',
+          data: {
+            labels: hasGh ? realMetrics.trafficHistory.map(i => i.date) : ['Website Views', 'App Views', 'APK DLs', 'PWA', 'Logins', 'Plays'],
+            datasets: hasGh
+              ? [{ label: 'Daily Views', data: realMetrics.trafficHistory.map(i => i.count), borderColor: '#32ffdc', backgroundColor: 'rgba(50,255,220,0.2)', fill: true, tension: 0.3 }]
+              : [{ label: 'Firebase Live Totals', data: [m.webViews, m.apkViews, m.apkDownloads, m.pwaInstalls, m.memberLogins, m.gamePlays], backgroundColor: ['#14b8a6', '#06b6d4', '#0284c7', '#10b981', '#f59e0b', '#a855f7'], borderRadius: 8 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: textColor, font: { size: 11, weight: '700' } } } },
+            scales: {
+              x: { ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } },
+              y: { beginAtZero: true, ticks: { color: textColor, font: { size: 10 }, precision: 0 }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+      const distCtx = document.getElementById('realDistributionChart');
+      if (distCtx) {
+        if (realDistChartInstance) realDistChartInstance.destroy();
+        const vals = [m.webViews, m.apkViews, m.apkDownloads, m.pwaInstalls, m.memberLogins, m.gamePlays];
+        const sum = vals.reduce((a, b) => a + b, 0);
+        realDistChartInstance = new Chart(distCtx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Views', 'App Views', 'APK', 'PWA', 'Logins', 'Plays'],
+            datasets: [{ data: sum > 0 ? vals : [1, 1, 1, 1, 1, 1], backgroundColor: ['#14b8a6', '#06b6d4', '#0284c7', '#10b981', '#f59e0b', '#a855f7'], borderWidth: 2 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { size: 10 }, boxWidth: 10 } } } }
+        });
+      }
+    }
+
+    function updateChartThemeColors() { if (currentMainTab === 'tracking') updateRealCharts(); }
+
+    function filterRealEvents(type) {
+      currentEventFilter = type;
+      ['all', 'apk_view', 'login', 'download', 'view'].forEach(t => document.getElementById(`evFilter_${t}`)?.classList.toggle('active-tab', t === type));
+      renderRealEventsTable();
+    }
+
+    function renderRealEventsTable() {
+      const tbody = document.getElementById('realEventsTableBody');
+      if (!tbody) return;
+      const filtered = (realMetrics.recordedEvents || []).filter(ev => currentEventFilter === 'all' || ev.type === currentEventFilter);
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center theme-subtext">No recorded events for this filter yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(ev => `
+        <tr class="hover:bg-teal-500/10">
+          <td class="py-2 px-3 font-extrabold uppercase theme-label">${escapeGameText(ev.type || 'event')}</td>
+          <td class="py-2 px-3 font-bold theme-text">${escapeGameText(ev.user || 'Visitor')}</td>
+          <td class="py-2 px-3 theme-subtext">${escapeGameText(ev.mode || 'Browser')}</td>
+          <td class="py-2 px-3 theme-text">${escapeGameText(ev.detail || '/')}</td>
+          <td class="py-2 px-3 text-right theme-subtext code-font">${escapeGameText(ev.time || '')}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportRealTelemetryCSV() {
+      const m = getEffectiveMetrics();
+      const rows = [['Metric', 'Count'], ['Website Views', m.webViews], ['App Views', m.apkViews], ['APK Downloads', m.apkDownloads], ['PWA Installs', m.pwaInstalls], ['Member Logins', m.memberLogins], ['Game Plays', m.gamePlays]];
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `stgames-telemetry-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      showToast('Exported CSV!', 'success');
+    }
+
+    function changeRefreshInterval() {
+      const ms = Number(document.getElementById('autoRefreshSelect').value);
+      if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+      if (ms > 0) autoRefreshTimer = setInterval(() => fetchAllRealTelemetry(false), ms);
+    }
+
+    async function autoInstallTrackerOnFile(targetFilePath) {
+      const c = getCreds();
+      if (!c.token) {
+        showToast('Enter and save your GitHub Personal Token in Games & Studio -> Section 1 first!', 'warn');
+        switchAdminMainTab('studio');
+        return;
+      }
+      showToast(`Use the updated index.html from the release package to keep consolidated tracking intact, or load ${targetFilePath} in Section 6.`, 'info');
+    }
+
+    /* ==========================================================
+       GITHUB GAMES & FILE OPERATIONS (PRESERVED)
+    ========================================================== */
+    function safeSaveLocalGames(list) {
+      try {
+        safeSetStorage('st_custom_games', JSON.stringify(list.map(g => ({ ...g, logo: (g.logo && g.logo.startsWith('data:')) ? 'logo/game.jpg' : g.logo }))));
+      } catch (_) {}
+    }
+    function readFileAsDataURL(file) {
+      return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Could not read file.')); r.readAsDataURL(file); });
+    }
+    function readFileAsText(file) {
+      return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Could not read HTML file.')); r.readAsText(file); });
+    }
+    async function getLatestFileSha(owner, repo, branch, cleanPath, token) {
+      const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${cleanPath}?ref=${encodeURIComponent(branch)}`, { cache: 'no-store', headers: buildGitHubHeaders(token) });
+      if (r.ok) return (await r.json()).sha || null;
+      return null;
+    }
+    async function pushFileDirect(path, content, message) {
+      const c = getCreds();
+      if (!c.token) throw new Error('GitHub Personal Token is missing. Enter it in Section 1.');
+      const cleanPath = encodeRepoPath(path);
+      const sha = await getLatestFileSha(c.owner, c.repo, c.branch, cleanPath, c.token);
+      const bodyPayload = { message, content: utf8ToBase64(content), branch: c.branch };
+      if (sha) bodyPayload.sha = sha;
+      const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${cleanPath}`, {
+        method: 'PUT', headers: buildGitHubHeaders(c.token, true), body: JSON.stringify(bodyPayload)
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `HTTP ${res.status}`);
+    }
+    async function pushImageDirect(path, dataURL, message) {
+      const c = getCreds();
+      if (!c.token) throw new Error('GitHub Personal Token is missing.');
+      const cleanPath = encodeRepoPath(path);
+      const sha = await getLatestFileSha(c.owner, c.repo, c.branch, cleanPath, c.token);
+      const payload = { message, content: dataURL.slice(dataURL.indexOf(',') + 1), branch: c.branch };
+      if (sha) payload.sha = sha;
+      const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${cleanPath}`, {
+        method: 'PUT', headers: buildGitHubHeaders(c.token, true), body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `Logo upload failed`);
+    }
+
+    async function fetchGamesListFromGitHub() {
+      const c = getCreds();
+      try {
+        const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/games.json?ref=${encodeURIComponent(c.branch)}`, { cache: 'no-store', headers: buildGitHubHeaders(c.token) });
+        if (res.ok) {
+          const d = await res.json();
+          if (d.content) { const p = JSON.parse(base64ToUtf8(d.content)); if (Array.isArray(p)) return p; }
+        }
+      } catch (_) {}
+      try {
+        const raw = await fetch(`https://raw.githubusercontent.com/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/${encodeURIComponent(c.branch)}/games.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (raw.ok) { const p = await raw.json(); if (Array.isArray(p)) return p; }
+      } catch (_) {}
+      try { return JSON.parse(safeGetStorage('st_custom_games', '[]')); } catch (_) { return []; }
+    }
+
+    async function publishNotice() {
+      const txt = document.getElementById('noticeInput').value.trim();
+      try {
+        await pushFileDirect('notice.txt', txt, 'Update website notice');
+        showToast('Notice updated across all phones!', 'success');
+      } catch (err) { showToast('Error updating notice: ' + err.message, 'error'); }
+    }
+
+    let allGamesData = [];
+    let editedGamesTotal = 0;
+
+    async function handleAddGame(e) {
+      e.preventDefault();
+      const btn = document.getElementById('publishGameBtn');
+      const statusEl = document.getElementById('publishGameStatus');
+      const title = document.getElementById('gameTitle').value.trim();
+      const url = document.getElementById('gamePath').value.trim().replace(/^\/+/, '');
+      const category = document.getElementById('gameCategory').value;
+      const size = document.getElementById('gameSize').value;
+      const logoFile = document.getElementById('logoFile').files[0];
+      const htmlFile = document.getElementById('gameHtmlFile').files[0];
+
+      const c = getCreds();
+      if (!c.token) { showToast('Enter and save your GitHub Personal Token in Section 1 first!', 'warn'); return; }
+      btn.disabled = true;
+      statusEl.textContent = '⏳ Publishing game...';
+      try {
+        if (htmlFile) await pushFileDirect(url, await readFileAsText(htmlFile), `Upload game file ${url}`);
+        let logoPath = 'logo/game.jpg';
+        if (logoFile) {
+          logoPath = `logo/game-${Date.now()}-${logoFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+          await pushImageDirect(logoPath, await readFileAsDataURL(logoFile), `Upload logo for ${title}`);
+        }
+        let currentGames = await fetchGamesListFromGitHub().catch(() => []);
+        currentGames.unshift({ id: 'game-' + Date.now().toString(36), title, url, logo: logoPath, size, position: 'before-popular', categories: [category, 'popular'], badge: '✨ NEW' });
+        await pushFileDirect('games.json', JSON.stringify(currentGames, null, 2), `Add game "${title}"`);
+        allGamesData = currentGames;
+        safeSaveLocalGames(currentGames);
+        document.getElementById('addGameForm').reset();
+        renderCustomGames();
+        filterAllGames();
+        updateGameCounters();
+        statusEl.textContent = '✅ Published!';
+        showToast(`"${title}" published!`, 'success');
+      } catch (err) {
+        statusEl.textContent = '❌ Publish failed';
+        showToast('Publish error: ' + err.message, 'error');
+      } finally { btn.disabled = false; }
+    }
+
+    function updateGameCounters() {
+      document.getElementById('allGamesCount').textContent = String(allGamesData.length);
+      document.getElementById('dashGamesCount').textContent = String(allGamesData.length);
+      document.getElementById('realPublishedGamesCount').textContent = String(allGamesData.length);
+      document.getElementById('statCustom').textContent = String(allGamesData.length);
+    }
+
+    function renderCustomGames() {
+      const list = allGamesData.length ? allGamesData : JSON.parse(safeGetStorage('st_custom_games', '[]'));
+      document.getElementById('statCustom').textContent = list.length;
+      const container = document.getElementById('customGamesContainer');
+      if (!list.length) {
+        container.innerHTML = '<div class="text-xs theme-subtext py-4 text-center">No games published yet.</div>';
+        return;
+      }
+      container.innerHTML = list.map(g => `
+        <div class="flex items-center justify-between p-3 rounded-xl border border-teal-500/25 sub-panel gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${escapeGameText(resolveLogoUrl(g.logo))}" alt="${escapeGameText(g.title)}" class="w-10 h-10 rounded-lg object-cover bg-slate-800 shrink-0" onerror="this.onerror=null;this.src=FALLBACK_LOGO_SVG;">
+            <div class="min-w-0">
+              <div class="font-extrabold text-sm theme-text truncate">${escapeGameText(g.title || 'Untitled')}</div>
+              <div class="text-[10px] theme-subtext truncate">${escapeGameText(g.url || '')}</div>
+            </div>
+          </div>
+          <button type="button" onclick="removeGame('${escapeGameText(g.id)}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-400 hover:bg-rose-500/10">Delete</button>
+        </div>
+      `).join('');
+    }
+
+    async function removeGame(id) {
+      if (!(await askConfirm('Remove Game', 'Remove this game from games.json across all phones?'))) return;
+      try {
+        let list = (allGamesData.length ? [...allGamesData] : await fetchGamesListFromGitHub()).filter(g => g.id !== id);
+        await pushFileDirect('games.json', JSON.stringify(list, null, 2), 'Remove game');
+        allGamesData = list;
+        safeSaveLocalGames(list);
+        renderCustomGames(); filterAllGames(); updateGameCounters();
+        showToast('Game removed!', 'success');
+      } catch (err) { showToast('Delete failed: ' + err.message, 'error'); }
+    }
+
+    async function wipeAllCustomGames() {
+      if (!(await askConfirm('Clear All Games', 'Clear all games in games.json?'))) return;
+      try {
+        await pushFileDirect('games.json', '[]', 'Wipe all games');
+        allGamesData = []; safeSaveLocalGames([]);
+        renderCustomGames(); filterAllGames(); updateGameCounters();
+        showToast('All games cleared.', 'success');
+      } catch (err) { showToast('Failed: ' + err.message, 'error'); }
+    }
+
+    async function loadAllGames() {
+      const status = document.getElementById("allGamesStatus");
+      if (status) status.textContent = "Loading games from GitHub...";
+      try {
+        allGamesData = await fetchGamesListFromGitHub();
+        if (!Array.isArray(allGamesData)) allGamesData = [];
+        safeSaveLocalGames(allGamesData);
+        updateGameCounters();
+        document.getElementById("editedGamesCount").textContent = String(editedGamesTotal);
+        if (status) status.textContent = allGamesData.length ? `Loaded ${allGamesData.length} games from repository.` : "No games found in games.json yet.";
+        renderCustomGames();
+        filterAllGames();
+        renderGameRatingsAdmin();
+      } catch (err) { if (status) status.textContent = "Error: " + err.message; }
+    }
+
+    function filterAllGames() {
+      const search = (document.getElementById("gameSearch")?.value || "").toLowerCase();
+      const container = document.getElementById("allGamesList");
+      const filtered = allGamesData
+        .map((game, index) => ({ game, index }))
+        .filter(item => String(item.game.title || "").toLowerCase().includes(search) || String(item.game.url || "").toLowerCase().includes(search));
+      if (!filtered.length) {
+        container.innerHTML = '<div class="text-center text-xs theme-subtext py-5">No games found.</div>';
+        return;
+      }
+      container.innerHTML = filtered.map(({ game, index }) => `
+        <div class="flex items-center gap-3 p-3 rounded-xl border border-teal-500/25 sub-panel">
+          <img src="${escapeGameText(resolveLogoUrl(game.logo))}" alt="${escapeGameText(game.title)}" onerror="this.onerror=null;this.src=FALLBACK_LOGO_SVG;" class="w-12 h-12 rounded-xl object-cover bg-slate-800 shrink-0">
+          <div class="flex-1 min-w-0">
+            <div class="font-extrabold text-sm theme-text truncate">${escapeGameText(game.title || 'Untitled')}</div>
+            <div class="text-[10px] theme-subtext truncate">${escapeGameText(game.url || '')}</div>
+            <div class="text-[10px] font-bold theme-label mt-0.5">${escapeGameText(game.position || 'popular')} · ${escapeGameText(game.size || 'normal')}</div>
+          </div>
+          <button type="button" onclick="editGame(${index})" class="chip-btn"><i class="fa-solid fa-pen"></i> Edit</button>
+        </div>
+      `).join("");
+    }
+
+    function editGame(index) {
+      const game = allGamesData[index];
+      if (!game) return;
+      document.getElementById("editGameIndex").value = index;
+      document.getElementById("editGameTitle").value = game.title || "";
+      document.getElementById("editGameUrl").value = game.url || "";
+      const cats = Array.isArray(game.categories) ? game.categories : [game.category || "popular"];
+      document.getElementById("editGameCategory").value = cats.find(x => ["popular", "1v1", "classic", "racing", "sports"].includes(x)) || "popular";
+      document.getElementById("editGamePosition").value = ["before-popular", "popular", "after-popular"].includes(game.position) ? game.position : "popular";
+      document.getElementById("editGameSize").value = game.size === "large" ? "large" : "normal";
+      document.getElementById("editLogoSize").value = game.logoSize === "large" ? "large" : "small";
+      document.getElementById("editGameLogo").value = "";
+      const g = game.details || {};
+      document.getElementById("editGuideCreator").value = g.creator || "";
+      document.getElementById("editGuideDescription").value = g.description || "";
+      document.getElementById("editGuideObjective").value = g.objective || "";
+      document.getElementById("editGuideHowToPlay").value = g.howToPlay || "";
+      document.getElementById("editGuideControls").value = g.controls || "";
+      document.getElementById("editGuideRules").value = g.rules || "";
+      document.getElementById("editGuideTips").value = g.tips || "";
+      document.getElementById("editGameRating").value = Number.isFinite(Number(game.rating)) ? Math.max(0, Math.min(5, Number(game.rating))) : 0;
+      document.getElementById("editGameReviewCount").value = Number.isFinite(Number(game.reviewCount)) ? Math.max(0, Math.floor(Number(game.reviewCount))) : 0;
+      document.getElementById("gameEditPanel").classList.remove("hidden");
+      document.getElementById("gameEditPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    function closeGameEditor() { document.getElementById("gameEditPanel").classList.add("hidden"); }
+
+    async function saveGameEdit() {
+      const index = Number(document.getElementById("editGameIndex").value);
+      if (!Number.isInteger(index) || !allGamesData[index]) { showToast("Invalid game selected.", "error"); return; }
+      const game = { ...allGamesData[index] };
+      const title = document.getElementById("editGameTitle").value.trim();
+      const url = document.getElementById("editGameUrl").value.trim().replace(/^\/+/, '');
+      if (!title || !url) { showToast("Game name and URL are required.", "warn"); return; }
+
+      game.details = {
+        creator: document.getElementById("editGuideCreator").value.trim(),
+        description: document.getElementById("editGuideDescription").value.trim(),
+        objective: document.getElementById("editGuideObjective").value.trim(),
+        howToPlay: document.getElementById("editGuideHowToPlay").value.trim(),
+        controls: document.getElementById("editGuideControls").value.trim(),
+        rules: document.getElementById("editGuideRules").value.trim(),
+        tips: document.getElementById("editGuideTips").value.trim()
+      };
+
+      const ratingValue = Number(document.getElementById("editGameRating").value || 0);
+      const reviewCountValue = Number(document.getElementById("editGameReviewCount").value || 0);
+      if (!Number.isFinite(ratingValue) || ratingValue < 0 || ratingValue > 5) { showToast("Rating must be 0–5.", "warn"); return; }
+      if (!Number.isFinite(reviewCountValue) || reviewCountValue < 0 || !Number.isInteger(reviewCountValue)) { showToast("Review count must be a whole number.", "warn"); return; }
+
+      game.rating = Math.round(ratingValue * 10) / 10;
+      game.reviewCount = reviewCountValue;
+      game.title = title;
+      game.url = url;
+      game.position = document.getElementById("editGamePosition").value;
+      game.size = document.getElementById("editGameSize").value;
+      game.logoSize = document.getElementById("editLogoSize").value;
+      const category = document.getElementById("editGameCategory").value;
+      game.categories = [category, ...((game.categories || []).filter(x => !["popular", "1v1", "classic", "racing", "sports"].includes(x)))];
+
+      const logoFile = document.getElementById("editGameLogo").files[0];
+      try {
+        requireAdminAuth();
+        if (logoFile) {
+          const logoPath = `logo/game-${Date.now()}-${logoFile.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+          await pushImageDirect(logoPath, await readFileAsDataURL(logoFile), "Update game logo");
+          game.logo = logoPath;
+        }
+        if (game.id) {
+          await getStMainDb().ref("admin_game_ratings/" + game.id).set({
+            rating: game.rating,
+            reviewCount: game.reviewCount,
+            updatedAt: firebase.database.ServerValue.TIMESTAMP
+          });
+        }
+        allGamesData[index] = game;
+        await pushFileDirect("games.json", JSON.stringify(allGamesData, null, 2), `Edit game: ${title}`);
+        safeSaveLocalGames(allGamesData);
+        editedGamesTotal++;
+        document.getElementById("editedGamesCount").textContent = String(editedGamesTotal);
+        closeGameEditor(); renderCustomGames(); filterAllGames();
+        showToast("Game updated on GitHub & Firebase!", "success");
+      } catch (err) { showToast("Update failed: " + err.message, "error"); }
+    }
+
+    async function browseRepoDirectory(path = '') {
+      const c = getCreds();
+      document.getElementById('repoBrowserPanel').classList.remove('hidden');
+      document.getElementById('browserCurrentDir').textContent = '/' + (path || 'root');
+      const list = document.getElementById('repoFilesList');
+      list.innerHTML = '<div class="text-xs theme-subtext p-2">Loading files...</div>';
+      try {
+        const cleanPath = encodeRepoPath(path);
+        const url = cleanPath
+          ? `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${cleanPath}?ref=${encodeURIComponent(c.branch)}`
+          : `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents?ref=${encodeURIComponent(c.branch)}`;
+        const res = await fetch(url, { cache: 'no-store', headers: buildGitHubHeaders(c.token) });
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          list.innerHTML = data.map(i => `
+            <button type="button" onclick="${i.type === 'dir' ? `browseRepoDirectory('${escapeGameText(i.path)}')` : `quickLoad('${escapeGameText(i.path)}')`}" class="flex items-center gap-2 p-2.5 rounded-lg text-xs font-bold theme-text sub-panel hover:border-teal-500 truncate text-left">
+              <i class="${i.type === 'dir' ? 'fa-solid fa-folder text-amber-400' : 'fa-regular fa-file-code text-teal-400'} shrink-0"></i>
+              <span class="truncate">${escapeGameText(i.name)}</span>
+            </button>
+          `).join('');
+        } else list.innerHTML = `<span class="text-xs text-rose-400 p-2">${escapeGameText(data.message || 'Check token')}</span>`;
+      } catch (err) { list.innerHTML = `<span class="text-xs text-rose-400 p-2">${escapeGameText(err.message)}</span>`; }
+    }
+
+    function quickLoad(p) {
+      document.getElementById('ghFilePath').value = p;
+      fetchFileFromGitHub();
+      document.getElementById('repoBrowserPanel').classList.add('hidden');
+    }
+
+    async function fetchFileFromGitHub() {
+      const c = getCreds();
+      const rawPath = document.getElementById('ghFilePath').value.trim();
+      try {
+        const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${encodeRepoPath(rawPath)}?ref=${encodeURIComponent(c.branch)}`, { cache: 'no-store', headers: buildGitHubHeaders(c.token) });
+        const d = await res.json();
+        if (res.ok && typeof d.content === 'string') {
+          document.getElementById('ghCodeEditor').value = base64ToUtf8(d.content);
+          showToast(`Loaded ${rawPath}!`, 'success');
+        } else showToast('Error: ' + (d.message || 'Not found'), 'error');
+      } catch (err) { showToast('Error: ' + err.message, 'error'); }
+    }
+
+    async function pushFileToGitHub() {
+      const path = document.getElementById('ghFilePath').value.trim();
+      const code = document.getElementById('ghCodeEditor').value;
+      const msg = document.getElementById('ghCommitMsg').value.trim() || `Update ${path} via Admin Studio`;
+      try {
+        await pushFileDirect(path, code, msg);
+        showToast(`Committed & pushed ${path}!`, 'success');
+      } catch (err) { showToast('Push failed: ' + err.message, 'error'); }
+    }
+
+    function openLivePreview() {
+      document.getElementById('previewModal').classList.remove('hidden');
+      document.getElementById('previewFrame').srcdoc = document.getElementById('ghCodeEditor').value || '<h3 style="font-family:sans-serif;padding:20px;">Editor is empty.</h3>';
+    }
+    function closeLivePreview() {
+      document.getElementById('previewFrame').srcdoc = '';
+      document.getElementById('previewModal').classList.add('hidden');
+    }
+
+    /* ==========================================================
+       VISITOR RATINGS (REUSES SINGLE stgames-289 APP INSTANCE)
+    ========================================================== */
+    let stGamesRatingsSnapshot = {};
+    function initGameRatingsAdmin() {
+      const status = document.getElementById('ratingsAdminStatus');
+      try {
+        getStMainDb().ref('game_ratings').on('value', snap => {
+          stGamesRatingsSnapshot = snap.val() || {};
+          renderGameRatingsAdmin();
+          if (status) status.textContent = 'Live ratings connected to stgames-289.';
+        }, err => { if (status) status.textContent = 'Ratings read failed: ' + err.message; });
+      } catch (err) { if (status) status.textContent = 'Ratings unavailable: ' + err.message; }
+    }
+
+    function refreshGameRatingsAdmin() {
+      getStMainDb().ref('game_ratings').once('value').then(snap => {
+        stGamesRatingsSnapshot = snap.val() || {};
+        renderGameRatingsAdmin();
+        showToast('Ratings refreshed!', 'info');
+      }).catch(err => showToast('Refresh failed: ' + err.message, 'error'));
+    }
+
+    function renderGameRatingsAdmin() {
+      const list = document.getElementById('ratingsAdminList');
+      if (!list) return;
+      const games = Array.isArray(allGamesData) ? allGamesData : [];
+      const rated = games.map(game => {
+        const rows = stGamesRatingsSnapshot[game.id] ? Object.values(stGamesRatingsSnapshot[game.id]) : [];
+        const scores = rows.map(x => Number(x && x.score)).filter(x => Number.isFinite(x) && x >= 1 && x <= 5);
+        const count = scores.length;
+        return { game, count, avg: count ? scores.reduce((a, b) => a + b, 0) / count : 0 };
+      }).sort((a, b) => b.count - a.count || b.avg - a.avg);
+
+      const total = rated.reduce((n, x) => n + x.count, 0);
+      const gamesRated = rated.filter(x => x.count > 0).length;
+      document.getElementById('ratingsTotalVotes').textContent = String(total);
+      document.getElementById('dashRatingsCount').textContent = String(total);
+      document.getElementById('ratingsGamesCount').textContent = String(gamesRated);
+
+      if (!games.length) {
+        list.innerHTML = '<div class="text-xs theme-subtext text-center py-4">Load games in Section 4 to view ratings.</div>';
+        return;
+      }
+      list.innerHTML = rated.map(x => `
+        <div class="flex items-center gap-3 p-3 rounded-xl border border-amber-500/20 sub-panel">
+          <div class="min-w-0 flex-1">
+            <div class="font-extrabold text-sm theme-text truncate">${escapeGameText(x.game.title || 'Untitled')}</div>
+            <div class="text-[10px] theme-subtext">${x.count} review${x.count === 1 ? '' : 's'}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-black text-amber-400">${x.count ? x.avg.toFixed(1) : '—'} ★</div>
+            <div class="text-[10px] theme-subtext">${x.count ? 'out of 5' : 'Not rated'}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* ==========================================================
+       INIT ON DOM READY
+    ========================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      const refImg = document.getElementById('tokenRefImg');
+      if (refImg) refImg.onerror = function () { this.onerror = null; this.src = FALLBACK_TOKEN_CARD_SVG; };
+
+      // Modern Dark Gaming Admin Studio by default unless user explicitly chose light
+      const isDark = safeGetStorage('st_theme', 'dark') !== 'light';
+      applyTheme(isDark);
+
+      try {
+        const s = JSON.parse(safeGetStorage('st_github_config', '{}'));
+        if (s.owner) document.getElementById('ghOwner').value = s.owner;
+        if (s.repo) document.getElementById('ghRepo').value = s.repo;
+        if (s.branch) document.getElementById('ghBranch').value = s.branch;
+        if (s.token) document.getElementById('ghToken').value = s.token;
+      } catch (_) {}
+
+      initAdminFirebaseAuth();
+      loadMilestoneSettingsFromLocal();
+      initFirebaseLiveSync();
+      renderRealTelemetryUI();
+      verifyGitHubConnection(false);
+      loadAllGames();
+      initGameRatingsAdmin();
+      fetchAllRealTelemetry(false);
+
+      autoRefreshTimer = setInterval(() => fetchAllRealTelemetry(false), 15000);
+    });
+  </script>
+</body>
+</html>
+
