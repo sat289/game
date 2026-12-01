@@ -258,4 +258,3 @@
 
   global.STSFX = STSFX;
 })(window);
-
