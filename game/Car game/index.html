@@ -9714,10 +9714,14 @@ window.ApexCity3D = (function () {
         if (Math.abs(rx - rs.x) > 38 || Math.abs(rz - rs.z) > 38) continue;
         v.set(rx, 0, rz).applyMatrix4(rs.invMat);
         let lx = v.x, lz = v.z;
-        const sMinX = rs.stairLocalX - rs.stairHalfW - 0.9 - rad, sMaxX = rs.stairLocalX + rs.stairHalfW + 0.9 + rad;
-        const sMinZ = Math.min(rs.stairStartZ, rs.stairEndZ) - 0.8 - rad, sMaxZ = Math.max(rs.stairStartZ, rs.stairEndZ) + 0.8 + rad;
+        // Exact tight ground-level lower steps ONLY (cars drive freely under high elevated stairs, zero invisible air wall, ZERO crash damage!)
+        const sSide = rs.stairSide || 1;
+        const lowZ0 = rs.stairStartZ;
+        const lowZ1 = rs.stairStartZ - sSide * 4.6;
+        const sMinX = rs.stairLocalX - rs.stairHalfW - 0.15, sMaxX = rs.stairLocalX + rs.stairHalfW + 0.15;
+        const sMinZ = Math.min(lowZ0, lowZ1), sMaxZ = Math.max(lowZ0, lowZ1);
         if (lx > sMinX && lx < sMaxX && lz > sMinZ && lz < sMaxZ) {
-          hit = true;
+          // Smooth stop/slide right at actual physical step contact — NEVER set hit=true so ZERO damage!
           const pL = Math.abs(lx - sMinX), pR = Math.abs(sMaxX - lx);
           const pT = Math.abs(lz - sMinZ), pB = Math.abs(sMaxZ - lz);
           const mP = Math.min(pL, pR, pT, pB);
