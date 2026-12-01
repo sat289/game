@@ -1,1 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Stack 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="sky-backdrop" aria-hidden="true">
+  <div class="sky-sun"></div>
+  <div class="sky-orb o1"></div>
+  <div class="sky-orb o2"></div>
+  <div class="sky-orb o3"></div>
+  <div class="sky-orb o4"></div>
+  <div class="sky-cloud c1"></div>
+  <div class="sky-cloud c2"></div>
+  <div class="sky-cloud c3"></div>
+  <div class="sky-horizon"></div>
+</div>
+<div class="bg-glow"></div>
 
+<div id="game-container">
+  <canvas id="game-canvas"></canvas>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hud-hidden">
+  <div>
+    <div class="top-bar">
+      <div class="icon-group">
+        <button id="btn-home" class="hud-btn" title="Home Menu" aria-label="Home Menu">
+          <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+        </button>
+        <button id="btn-settings" class="hud-btn" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button id="btn-sound" class="hud-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      </div>
+      <div class="right-hud">
+        <button id="btn-diamonds" class="diamond-pill" title="Diamonds">💎 <span id="diamond-count">50</span></button>
+      </div>
+    </div>
+
+    <div class="center-hud">
+      <div class="level-progress-wrap" id="btn-levels" title="Select Level (1–200)">
+        <div class="lvl-circle" id="lvl-cur">1</div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="lvl-circle next" id="lvl-next">2</div>
+      </div>
+      <div class="score-display" id="score-display">0</div>
+      <div class="mode-pill" id="mode-pill">⚡ DAILY SPEEDRUN</div>
+    </div>
+  </div>
+</div>
+
+<!-- Elapsed Time Pill -->
+<div class="timer-pill" id="timer-pill">
+  <div class="timer-label">Time Elapsed</div>
+  <div class="timer-val" id="timer-val">00.00</div>
+</div>
+
+<!-- Combo Bar -->
+<div id="combo-ring-wrap">
+  <svg class="combo-svg" viewBox="0 0 72 72">
+    <circle class="combo-bg" cx="36" cy="36" r="30"></circle>
+    <circle class="combo-fg" id="combo-fg" cx="36" cy="36" r="30"></circle>
+  </svg>
+  <div class="combo-text" id="combo-text">Combo Bar</div>
+</div>
+
+<!-- Entrance / Home Screen -->
+<div id="home-screen">
+  <div class="home-header">
+    <div class="home-logo">STACK<br>3D</div>
+    <div class="home-lvl-chip"><span class="dot"></span><span id="home-lvl-text">LEVEL 1</span></div>
+  </div>
+
+  <div class="home-actions">
+    <button id="btn-home-play" class="btn-play-main">
+      <svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>
+      <span>PLAY</span>
+    </button>
+    <div class="home-dock">
+      <button id="btn-home-levels" class="dock-btn">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Levels</span>
+      </button>
+      <button id="btn-skins" class="dock-btn">
+        <svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".9" fill="#fff"/><circle cx="17.5" cy="10.5" r=".9" fill="#fff"/><circle cx="8.5" cy="7.5" r=".9" fill="#fff"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.68 0-.43-.16-.83-.43-1.12-.29-.3-.43-.68-.43-1.12a1.64 1.64 0 0 1 1.66-1.66h2c3.05 0 5.55-2.5 5.55-5.55C22 6.01 17.5 2 12 2z"/></svg>
+        <span>Skins</span>
+      </button>
+      <button id="btn-daily" class="dock-btn" style="position:relative;">
+        <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        <span>Daily</span>
+        <span class="badge-dot" id="daily-dot" style="top:6px;right:10px;"></span>
+      </button>
+      <button id="btn-home-settings" class="dock-btn">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Level Intro Animation Banner -->
+<div id="level-intro">
+  <div class="intro-badge" id="intro-badge">LEVEL 1</div>
+  <div class="intro-meta" id="intro-meta">32 BLOCKS</div>
+</div>
+
+<!-- Ready Hold Prompt -->
+<div id="title-overlay" class="hidden">
+  <div class="bottom-prompt">
+    <div class="tap-hint">HOLD TO SMASH</div>
+    <div class="level-banner" id="start-level-label">LEVEL 1 • 32 BLOCKS</div>
+    <div class="controls-hint">Touch & Hold • Mouse • Spacebar</div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Level Complete Modal -->
+<div class="modal-backdrop" id="modal-win">
+  <div class="modal-card">
+    <div class="modal-title" id="win-title">Level 1<br>COMPLETE!</div>
+    <div class="modal-sub" id="win-sub">Awesome Run!</div>
+
+    <div class="stat-row">
+      <div class="stat-box"><div class="lbl">Score</div><div class="val" id="win-score">0</div></div>
+      <div class="stat-box"><div class="lbl">Time</div><div class="val" id="win-time">0.0s</div></div>
+      <div class="stat-box"><div class="lbl">Base 💎</div><div class="val" id="win-base-gems">+50</div></div>
+    </div>
+
+    <div class="skin-meter-wrap">
+      <div class="skin-meter-top">
+        <span>Next Free Skin Unlock</span>
+        <span id="skin-pct-text">20%</span>
+      </div>
+      <div class="skin-meter-bar"><div class="skin-meter-fill" id="skin-meter-fill"></div></div>
+    </div>
+
+    <div class="multiplier-section" id="mult-section">
+      <div class="multiplier-label">🎯 SKILL BONUS MULTIPLIER</div>
+      <div class="mult-wrap">
+        <div class="mult-pointer" id="mult-pointer"></div>
+        <div class="mult-track">
+          <div class="mult-seg m2">2x</div>
+          <div class="mult-seg m3">3x</div>
+          <div class="mult-seg m4">4x</div>
+          <div class="mult-seg m5">5x</div>
+          <div class="mult-seg m4">4x</div>
+          <div class="mult-seg m3">3x</div>
+          <div class="mult-seg m2">2x</div>
+        </div>
+      </div>
+    </div>
+
+    <button id="btn-claim-mult" class="btn-primary">STOP & CLAIM 💎 <span id="mult-preview">100</span></button>
+    <button id="btn-next-level" class="btn-ghost">Tap To Continue →</button>
+  </div>
+</div>
+
+<!-- Game Over Modal -->
+<div class="modal-backdrop" id="modal-gameover">
+  <div class="modal-card gameover-card">
+    <div class="go-emblem">💥</div>
+    <div class="go-title-fx">GAME OVER</div>
+    <div class="modal-sub" id="go-sub" style="margin-bottom:12px;color:#fda4af;">Watch out for dark blocks!</div>
+
+    <div class="go-progress-box">
+      <div class="go-prog-top">
+        <span id="go-lvl-name">LEVEL 1</span>
+        <span id="go-pct-text">0% REACHED</span>
+      </div>
+      <div class="go-prog-bar"><div class="go-prog-fill" id="go-prog-fill"></div></div>
+    </div>
+
+    <div class="go-stat-grid">
+      <div class="go-stat-card">
+        <div class="go-stat-lbl">SCORE</div>
+        <div class="go-stat-val" id="go-score">0</div>
+      </div>
+      <div class="go-stat-card best-card">
+        <span class="go-new-best" id="go-new-best">NEW BEST!</span>
+        <div class="go-stat-lbl">BEST SCORE</div>
+        <div class="go-stat-val" id="go-best">0</div>
+      </div>
+    </div>
+
+    <div class="go-actions">
+      <button id="btn-free-revive" class="btn-go-revive">⚡ CONTINUE</button>
+      <button id="btn-gem-revive" class="btn-go-revive gem-mode" style="display:none;">💎 CONTINUE • 25</button>
+      <div class="go-btn-row">
+        <button id="btn-retry" class="btn-go-sub restart-btn">↻ PLAY AGAIN</button>
+        <button id="btn-go-home" class="btn-go-sub">🏠 HOME</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Skins Modal -->
+<div class="modal-backdrop" id="modal-skins">
+  <div class="modal-card shop-card">
+    <div class="modal-title" style="font-size:28px;">🎨 BALL SKINS</div>
+    <div class="modal-sub">Unlock with Diamonds or Level Progress</div>
+    <div class="skins-grid" id="skins-grid"></div>
+    <button id="btn-close-skins" class="btn-ghost">Back to Game</button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-backdrop" id="modal-settings">
+  <div class="modal-card shop-card">
+    <div class="modal-title" style="font-size:28px;">⚙️ SETTINGS</div>
+    <div class="modal-sub">Game Preferences & Progress</div>
+
+    <div class="setting-row">
+      <span>🔊 Sound Effects</span>
+      <button id="set-sound-btn" class="toggle-pill">ON</button>
+    </div>
+    <div class="setting-row">
+      <span>📳 Screen Shake</span>
+      <button id="set-shake-btn" class="toggle-pill">ON</button>
+    </div>
+    <div class="setting-row">
+      <span>🏆 Best Score</span>
+      <span id="set-best-score" style="color:#ffd166;">0</span>
+    </div>
+    <div class="setting-row">
+      <span>⚡ Best Daily Time</span>
+      <span id="set-daily-best" style="color:#34d399;">--</span>
+    </div>
+
+    <button id="btn-open-levels-from-set" class="btn-primary btn-green" style="margin-top:8px;">🗺️ 200 Levels Map</button>
+    <button id="btn-reset-level" class="btn-primary">Restart Current Level</button>
+    <button id="btn-close-settings" class="btn-ghost">Close</button>
+  </div>
+</div>
+
+<!-- 200 Levels Selector Modal -->
+<div class="modal-backdrop" id="modal-levels">
+  <div class="modal-card shop-card">
+    <div class="modal-title" style="font-size:26px;">🗺️ 200 LEVELS MAP</div>
+    <div class="modal-sub" id="levels-sub">Unlocked: 1 / 200 • Boss Every 10 Levels</div>
+    <div class="level-tabs" id="level-tabs">
+      <button class="level-tab active" data-range="0">1–50</button>
+      <button class="level-tab" data-range="1">51–100</button>
+      <button class="level-tab" data-range="2">101–150</button>
+      <button class="level-tab" data-range="3">151–200</button>
+    </div>
+    <div class="levels-grid" id="levels-grid"></div>
+    <button id="btn-close-levels" class="btn-ghost">Back to Game</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
