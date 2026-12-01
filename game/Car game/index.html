@@ -6739,6 +6739,8 @@ window.ApexCity3D = (function () {
     gCam.aspect = w / h;
     gCam.updateProjectionMatrix();
     gRen.setSize(w, h);
+    if (window._restartGarage3D) window._restartGarage3D();
+    if (gScene && gCam) gRen.render(gScene, gCam);
   }
 
   function initGarage3D() {
@@ -6869,6 +6871,9 @@ window.ApexCity3D = (function () {
       }
       gRen.render(gScene, gCam);
     }
+    window._restartGarage3D = () => {
+      if (!gRafId && gRen) gRafId = requestAnimationFrame(animateGarage3D);
+    };
     gRafId = requestAnimationFrame(animateGarage3D);
   }
 
@@ -6980,6 +6985,7 @@ window.ApexCity3D = (function () {
   }
 
   function renderGarage() {
+    if (window._restartGarage3D) window._restartGarage3D();
     if (!vehicles.length) return;
     coinsCountEl.textContent = state.coins.toLocaleString();
     if (homeCoinsEl) homeCoinsEl.textContent = state.coins.toLocaleString();
