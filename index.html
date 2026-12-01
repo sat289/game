@@ -42,11 +42,11 @@
   </script>
 
   <!-- Adaptive Performance Controller (runs before paint to prevent FOUC/jank) -->
-  <script src="./assets/js/st-perf.js"></script>
+  <script src="./assets/js/st-perf.js?v=2"></script>
   <!-- Original Game-Launch SFX Engine (lazy-loaded WAV + Web Audio fallback) -->
-  <script src="./assets/js/st-sfx.js" defer></script>
+  <script src="./assets/js/st-sfx.js?v=2" defer></script>
   <!-- High-Quality Background FX Engine (auto-disabled on low-RAM / Performance Mode) -->
-  <script src="./assets/js/st-bg-fx.js" defer></script>
+  <script src="./assets/js/st-bg-fx.js?v=2" defer></script>
 
   <!-- Google Fonts & Font Awesome -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -255,16 +255,7 @@
       from { transform: translate3d(0, 0, 0); }
       to { transform: translate3d(-50%, 0, 0); }
     }
-    html[data-perf-tier="performance"] .single-notice-track {
-      animation: none;
-      width: 100%;
-      justify-content: center;
-      white-space: normal;
-      text-align: center;
-      padding: 0 12px;
-      will-change: auto;
-    }
-    html[data-perf-tier="performance"] #noticeTextDuplicate { display: none; }
+    .single-notice-track { flex-wrap: nowrap; align-items: center; }
 
     /* ================= MAIN CONTAINER ================= */
     .page-main {
@@ -1065,10 +1056,7 @@
       color: #fcd34d;
     }
     .dock-btn-sfx.is-off { opacity: 0.65; color: #94a3b8; border-color: rgba(148, 163, 184, 0.35); }
-    .dock-btn-music {
-      border: 1px solid rgba(34, 211, 238, 0.45);
-      color: #22d3ee;
-    }
+
 
     /* ================= LAUNCH TOAST ================= */
     .launch-toast {
@@ -1225,7 +1213,7 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
       }
-      .single-notice-track, .bg-fx-layer { animation: none !important; display: none !important; }
+      .bg-fx-layer { animation: none !important; display: none !important; }
     }
   </style>
 </head>
@@ -1499,20 +1487,11 @@
     </div>
   </div>
 
-  <!-- Background Music (preload="none" so zero bandwidth/RAM is used on startup!) -->
-  <audio id="bgMusic" loop preload="none">
-    <source src="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf756.mp3?filename=8-bit-arcade-138828.mp3" type="audio/mpeg">
-  </audio>
-
-  <!-- EXACT FLOATING AUDIO DOCK -->
+  <!-- FLOATING SFX TOGGLE DOCK (Music button removed) -->
   <div class="audio-dock">
     <button type="button" onclick="handleSfxToggle(event)" id="sfxToggleBtn" title="Toggle Game Launch SFX" class="dock-btn dock-btn-sfx" aria-pressed="true">
       <i class="fa-solid fa-wand-magic-sparkles" id="sfxIcon" aria-hidden="true"></i>
       <span id="sfxText">SFX ON</span>
-    </button>
-    <button type="button" onclick="toggleAudio()" id="soundToggleBtn" title="Toggle Background Music" class="dock-btn dock-btn-music">
-      <i class="fa-solid fa-volume-high" id="soundIcon" aria-hidden="true"></i>
-      <span id="soundText">Play Music 🎵</span>
     </button>
   </div>
 
@@ -1604,28 +1583,7 @@
       showLaunchToast(next ? 'Game Launch SFX ON' : 'Game Launch SFX OFF', false, 1400);
     }
 
-    /* ================= OPTIONAL MUSIC BUTTON (USER-GESTURE ONLY) ================= */
-    const music = document.getElementById('bgMusic');
-    let isPlayingMusic = false;
-    function updateMusicButton(playing) {
-      isPlayingMusic = playing;
-      const icon = document.getElementById('soundIcon');
-      const txt = document.getElementById('soundText');
-      if (icon) icon.className = playing ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
-      if (txt) txt.textContent = playing ? 'Music ON 🔊' : 'Play Music 🎵';
-    }
-    function toggleAudio() {
-      if (!music) return;
-      if (isPlayingMusic) {
-        music.pause();
-        updateMusicButton(false);
-        safeStorageSet('hub_sound', 'off');
-      } else {
-        music.volume = 0.32;
-        safeStorageSet('hub_sound', 'on');
-        music.play().then(() => updateMusicButton(true)).catch(() => updateMusicButton(false));
-      }
-    }
+
 
     /* ================= PERFORMANCE & BACKGROUND FX MODE ================= */
     function updatePerfUI() {
@@ -1682,9 +1640,17 @@
     }
 
     /* ================= EXACT THEME TOGGLE (LIGHT TEAL DEFAULT + DARK TOGGLE) ================= */
+    function applyThemeClass(isDark) {
+      document.body.classList.toggle('dark-theme', isDark);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#061820' : '#0d9488');
+      if (window.STBgFX && typeof window.STBgFX.sync === 'function') {
+        window.STBgFX.sync();
+      }
+    }
     function toggleTheme() {
       const isDark = !document.body.classList.contains('dark-theme');
-      document.body.classList.toggle('dark-theme', isDark);
+      applyThemeClass(isDark);
       safeStorageSet('st_theme', isDark ? 'dark' : 'light');
     }
 
@@ -2139,7 +2105,7 @@
       const sel = document.getElementById('sortGamesSelect');
       if (sel) sel.value = 'featured';
       document.getElementById('favFilterBtn')?.classList.remove('is-fav-active');
-      document.getElementById('favFilterText').textContent = 'Favourites';
+      const favTxtEl = document.getElementById('favFilterText'); if (favTxtEl) favTxtEl.textContent = 'Favourites';
       document.querySelectorAll('.cat-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
       renderGames();
     }
@@ -2162,15 +2128,28 @@
       if (rnd) launchGame(rnd.id, rnd.title, rnd.url, null);
     }
 
+    function setNoticeMessage(rawText) {
+      const txt = String(rawText || '').replace(/\s+/g, ' ').trim();
+      if (!txt) return;
+      const n1 = document.getElementById('noticeText');
+      const n2 = document.getElementById('noticeTextDuplicate');
+      const track = document.querySelector('.single-notice-track');
+      if (n1) n1.textContent = txt;
+      if (n2) n2.textContent = txt;
+      if (track) {
+        const durationSec = Math.max(14, Math.min(40, Math.round(txt.length * 0.26)));
+        track.style.animation = 'none';
+        void track.offsetWidth;
+        track.style.animation = `singleNoticeScroll ${durationSec}s linear infinite`;
+      }
+    }
+
     async function loadNotice() {
       try {
         const res = await fetch(`notice.txt?t=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           const txt = (await res.text()).trim();
-          if (txt) {
-            document.getElementById('noticeText').textContent = txt;
-            document.getElementById('noticeTextDuplicate').textContent = txt;
-          }
+          if (txt) setNoticeMessage(txt);
         }
       } catch (_) {}
     }
@@ -2245,9 +2224,7 @@
     });
 
     window.addEventListener('offline', () => {
-      const msg = '📴 Offline Mode — Playing cached ST Games offline!';
-      document.getElementById('noticeText').textContent = msg;
-      document.getElementById('noticeTextDuplicate').textContent = msg;
+      setNoticeMessage('📴 Offline Mode — Playing cached ST Games offline!');
     });
     window.addEventListener('online', () => { loadNotice(); loadSharedGamesCatalog(); });
 
@@ -2256,7 +2233,7 @@
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
       // Preserve exact screenshot Light Cyan/Teal default; honor Dark Theme if user toggled it
-      if (safeStorageGet('st_theme') === 'dark') document.body.classList.add('dark-theme');
+      applyThemeClass(safeStorageGet('st_theme') === 'dark');
 
       updateSFXButtonUI();
       updatePerfUI();
@@ -2371,4 +2348,3 @@
   </script>
 </body>
 </html>
-
