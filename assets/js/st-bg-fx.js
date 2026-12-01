@@ -1,8 +1,9 @@
 /*!
  * ST GAMES — Adaptive High-Quality Background FX Engine
- * Renders crisp floating bokeh, arcade diamond glints & soft aurora pulses
- * ONLY in Quality tier. Automatically frees canvas & stops RAF in Performance tier,
- * when tab is hidden, or briefly during active touch scroll for 60fps smoothness.
+ * Renders crisp floating bokeh, arcade diamond glints & soft rings
+ * ONLY in Quality tier. Uses standard alpha-transparent 2D canvas
+ * (never desynchronized:true, which renders opaque black on Android GPUs).
+ * Automatically frees canvas & stops RAF in Performance tier or hidden tabs.
  */
 (function (global) {
   'use strict';
@@ -20,7 +21,7 @@
   let resizeTimer = 0;
   let boundListeners = false;
 
-  const FRAME_INTERVAL = 33; // ~30 FPS for ultra-smooth, low-battery ambient FX
+  const FRAME_INTERVAL = 33; // ~30 FPS for crisp, low-battery ambient FX
 
   function isQualityTier() {
     if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -31,7 +32,7 @@
   }
 
   function isDarkTheme() {
-    return global.document.body && global.document.body.classList.contains('dark-theme');
+    return Boolean(global.document.body && global.document.body.classList.contains('dark-theme'));
   }
 
   function ensureCanvas() {
@@ -41,20 +42,21 @@
       canvas = global.document.createElement('canvas');
       canvas.id = 'stBgCanvas';
       canvas.setAttribute('aria-hidden', 'true');
-      canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:block;';
+      canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:block;background:transparent !important;';
       global.document.body.insertBefore(canvas, global.document.body.firstChild);
     }
-    ctx = canvas.getContext('2d', { alpha: true, desynchronized: true }) || canvas.getContext('2d');
+    // IMPORTANT: Do NOT pass { desynchronized: true } — it breaks alpha compositing on Android Chrome!
+    ctx = canvas.getContext('2d', { alpha: true });
     return canvas;
   }
 
   function createParticle(randomY) {
     const mobile = width < 640;
     const kindRoll = Math.random();
-    // 0: soft glowing orb, 1: crisp arcade diamond sparkle, 2: floating ring
-    const kind = kindRoll < 0.58 ? 0 : (kindRoll < 0.86 ? 1 : 2);
+    // 0: soft glowing bokeh orb, 1: crisp 4-point arcade sparkle, 2: translucent neon ring
+    const kind = kindRoll < 0.56 ? 0 : (kindRoll < 0.86 ? 1 : 2);
     const baseRadius = kind === 0
-      ? (mobile ? 10 + Math.random() * 24 : 14 + Math.random() * 34)
+      ? (mobile ? 10 + Math.random() * 22 : 14 + Math.random() * 34)
       : kind === 1
         ? (3 + Math.random() * 5)
         : (8 + Math.random() * 14);
@@ -63,12 +65,12 @@
       x: Math.random() * width,
       y: randomY ? Math.random() * height : height + baseRadius + Math.random() * 40,
       vx: (Math.random() - 0.5) * 0.28,
-      vy: -(0.16 + Math.random() * 0.36),
+      vy: -(0.18 + Math.random() * 0.36),
       r: baseRadius,
       kind: kind,
       phase: Math.random() * Math.PI * 2,
-      phaseSpeed: 0.014 + Math.random() * 0.022,
-      alpha: kind === 0 ? (0.09 + Math.random() * 0.14) : (0.22 + Math.random() * 0.34),
+      phaseSpeed: 0.015 + Math.random() * 0.022,
+      alpha: kind === 0 ? (0.12 + Math.random() * 0.16) : (0.24 + Math.random() * 0.34),
       tint: Math.random()
     };
   }
@@ -91,17 +93,8 @@
     }
   }
 
-  function drawFrame(now) {
-    if (!running) return;
-    rafId = global.requestAnimationFrame(drawFrame);
-
-    if (global.document.hidden) return;
-    if (now < scrollPauseUntil) return;
-    if (now - lastDraw < FRAME_INTERVAL) return;
-    lastDraw = now;
-
+  function renderOnce() {
     if (!ctx || width <= 0 || height <= 0) return;
-
     ctx.clearRect(0, 0, width, height);
 
     const dark = isDarkTheme();
@@ -123,15 +116,14 @@
       const a = p.alpha * pulse;
 
       if (p.kind === 0) {
-        // Soft glowing bokeh orb
         const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
         if (dark) {
           const rgb = p.tint > 0.45 ? '50, 255, 220' : '56, 189, 248';
           grad.addColorStop(0, 'rgba(' + rgb + ',' + (a * 1.15).toFixed(3) + ')');
           grad.addColorStop(1, 'rgba(' + rgb + ',0)');
         } else {
-          const rgb = p.tint > 0.35 ? '255, 255, 255' : '165, 255, 248';
-          grad.addColorStop(0, 'rgba(' + rgb + ',' + (a * 1.45).toFixed(3) + ')');
+          const rgb = p.tint > 0.35 ? '255, 255, 255' : '185, 255, 248';
+          grad.addColorStop(0, 'rgba(' + rgb + ',' + (a * 1.55).toFixed(3) + ')');
           grad.addColorStop(1, 'rgba(' + rgb + ',0)');
         }
         ctx.fillStyle = grad;
@@ -139,13 +131,12 @@
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
       } else if (p.kind === 1) {
-        // Crisp 4-point arcade diamond sparkle
         const s = p.r * (0.85 + 0.25 * pulse);
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.fillStyle = dark
           ? 'rgba(50, 255, 220,' + a.toFixed(3) + ')'
-          : 'rgba(255, 255, 255,' + Math.min(0.65, a * 1.3).toFixed(3) + ')';
+          : 'rgba(255, 255, 255,' + Math.min(0.75, a * 1.35).toFixed(3) + ')';
         ctx.beginPath();
         ctx.moveTo(0, -s);
         ctx.quadraticCurveTo(0, 0, s, 0);
@@ -155,10 +146,9 @@
         ctx.fill();
         ctx.restore();
       } else {
-        // Floating translucent neon ring
         ctx.strokeStyle = dark
           ? 'rgba(50, 255, 220,' + (a * 0.65).toFixed(3) + ')'
-          : 'rgba(255, 255, 255,' + (a * 0.8).toFixed(3) + ')';
+          : 'rgba(255, 255, 255,' + Math.min(0.7, a * 0.9).toFixed(3) + ')';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -167,9 +157,18 @@
     }
   }
 
+  function drawFrame(now) {
+    if (!running) return;
+    rafId = global.requestAnimationFrame(drawFrame);
+    if (global.document.hidden) return;
+    if (now < scrollPauseUntil) return;
+    if (now - lastDraw < FRAME_INTERVAL) return;
+    lastDraw = now;
+    renderOnce();
+  }
+
   function onScroll() {
-    // Pause canvas repaint briefly during active fast scroll so low/mid phones stay locked at 60fps
-    scrollPauseUntil = global.performance ? global.performance.now() + 130 : Date.now() + 130;
+    scrollPauseUntil = global.performance ? global.performance.now() + 120 : Date.now() + 120;
   }
 
   function onResize() {
@@ -178,9 +177,7 @@
   }
 
   function onVisibility() {
-    if (!global.document.hidden && running) {
-      lastDraw = 0;
-    }
+    if (!global.document.hidden && running) lastDraw = 0;
   }
 
   function bindEvents() {
@@ -231,8 +228,12 @@
   }
 
   function sync() {
-    if (isQualityTier()) start();
-    else stop();
+    if (isQualityTier()) {
+      if (running) { lastDraw = 0; renderOnce(); }
+      else start();
+    } else {
+      stop();
+    }
   }
 
   global.STBgFX = { start: start, stop: stop, sync: sync };
