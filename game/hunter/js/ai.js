@@ -172,4 +172,3 @@ window.HDAI = (function () {
 
   return { updateBotSurvivor, updateHunter };
 })();
-

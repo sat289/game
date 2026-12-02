@@ -1,0 +1,116 @@
+/**
+ * HAUNTED DORM — ST GAMES (stgames.online)
+ * Configuration, Progression Curves (3D Beds, 3D Doors, 3D Guns) & Firebase Setup
+ */
+window.HDConfig = {
+  SITE_NAME: "ST GAMES",
+  SITE_URL: "stgames.online",
+  TILE_SIZE: 64,
+  COUNTDOWN_SECONDS: 30,
+  REPAIR_SKILL_COOLDOWN: 20,
+  REPAIR_SKILL_DURATION: 4.0,
+
+  /**
+   * PASTE YOUR FIREBASE REALTIME DATABASE CONFIG HERE
+   * (Or enter it anytime inside the in-game Settings ⚙️ menu!)
+   */
+  FIREBASE_CONFIG: {
+    apiKey: "",
+    authDomain: "",
+    databaseURL: "",
+    projectId: "",
+    storageBucket: "",
+    messagingSenderId: "",
+    appId: ""
+  },
+
+  CHARACTERS: [
+    { id: 0, name: "Luna",   sprite: "survivor_1", perk: "Balanced Survivor" },
+    { id: 1, name: "Aday",   sprite: "survivor_2", perk: "+10 Starting Gold" },
+    { id: 2, name: "Randy",  sprite: "survivor_3", perk: "+10% Door HP" },
+    { id: 3, name: "Satish", sprite: "survivor_4", perk: "+12% Gun Fire Rate" },
+    { id: 4, name: "Jojo",   sprite: "survivor_5", perk: "Faster Repair Skill" },
+    { id: 5, name: "Tarun",  sprite: "survivor_6", perk: "+15% Gold Bonus" }
+  ],
+
+  BOT_NAMES: ["Aday Fraser", "Le Randy", "Gaffer Jojo", "Jack Vicky", "Trinesh", "Tarun", "Raja", "Balaji"],
+  HUNTER_NAMES: ["Allaire Pete", "Dr. Hollow", "Night Warden", "Shadow Reaper"],
+
+  // 3D Bed Tiers (mapped to separate assets/beds/bed_lvX.png)
+  BEDS: [
+    { lv: 1, name: "Shabby Bed",   income: 1,   gold: 0,    power: 0,   reqDoor: 1, img: "bed_lv1" },
+    { lv: 2, name: "Wood Bed",     income: 2,   gold: 25,   power: 0,   reqDoor: 1, img: "bed_lv1" },
+    { lv: 3, name: "Warm Bed",     income: 4,   gold: 50,   power: 0,   reqDoor: 2, img: "bed_lv2" },
+    { lv: 4, name: "Standard Bed", income: 8,   gold: 100,  power: 0,   reqDoor: 3, img: "bed_lv3" },
+    { lv: 5, name: "Cozy Bed",     income: 16,  gold: 200,  power: 0,   reqDoor: 4, img: "bed_lv3" },
+    { lv: 6, name: "Luxury Bed",   income: 32,  gold: 400,  power: 0,   reqDoor: 5, img: "bed_lv4" },
+    { lv: 7, name: "Cyber Bed",    income: 64,  gold: 800,  power: 16,  reqDoor: 6, img: "bed_lv5" },
+    { lv: 8, name: "Royal Bed",    income: 128, gold: 1600, power: 32,  reqDoor: 7, img: "bed_lv6" },
+    { lv: 9, name: "Quantum Bed",  income: 256, gold: 3200, power: 64,  reqDoor: 8, img: "bed_lv6" }
+  ],
+
+  // 3D Door Tiers (mapped to separate assets/doors/door_lvX.png)
+  DOORS: [
+    { lv: 1, name: "Wood Door",        hp: 85,    gold: 0,    power: 0,   img: "door_lv1" },
+    { lv: 2, name: "Reinforced Wood",  hp: 170,   gold: 16,   power: 0,   img: "door_lv1" },
+    { lv: 3, name: "Iron Door Lv1",    hp: 340,   gold: 32,   power: 0,   img: "door_lv2" },
+    { lv: 4, name: "Iron Door Lv3",    hp: 680,   gold: 64,   power: 0,   img: "door_lv2" },
+    { lv: 5, name: "Steel Door Lv1",   hp: 1360,  gold: 128,  power: 0,   img: "door_lv3" },
+    { lv: 6, name: "Steel Door Lv5",   hp: 2720,  gold: 256,  power: 0,   img: "door_lv4" },
+    { lv: 7, name: "Fortress Gate",    hp: 5440,  gold: 512,  power: 16,  img: "door_lv5" },
+    { lv: 8, name: "Titanium Gate",    hp: 10880, gold: 1024, power: 32,  img: "door_lv5" },
+    { lv: 9, name: "Quantum Barrier",  hp: 21760, gold: 2048, power: 64,  img: "door_lv6" }
+  ],
+
+  // 3D Rotating Gun Turrets (separate base + rotating 3D gun head PNGs + bullet style + SFX!)
+  TURRETS: [
+    { lv: 1, name: "Broom Turret",    dmg: 7,   range: 270, rate: 1.0,  gold: 8,    power: 0,   img: "gun_lv1", base: "gun_base_1", bullet: "bullet_gold",   sfx: "turret_shoot", tracer: "#ffd166" },
+    { lv: 2, name: "Twin Machine Gun",dmg: 15,  range: 290, rate: 1.2,  gold: 16,   power: 0,   img: "gun_lv2", base: "gun_base_1", bullet: "bullet_gold",   sfx: "turret_shoot", tracer: "#ffde7d" },
+    { lv: 3, name: "Tri-Gatling Gun", dmg: 30,  range: 310, rate: 1.35, gold: 32,   power: 0,   img: "gun_lv3", base: "gun_base_2", bullet: "bullet_gold",   sfx: "gun_cannon",   tracer: "#ffaa33" },
+    { lv: 4, name: "Gold Autocannon", dmg: 62,  range: 330, rate: 1.5,  gold: 64,   power: 0,   img: "gun_lv4", base: "gun_base_2", bullet: "bullet_gold",   sfx: "gun_cannon",   tracer: "#ff8822" },
+    { lv: 5, name: "Plasma Cannon",   dmg: 125, range: 355, rate: 1.7,  gold: 128,  power: 0,   img: "gun_lv5", base: "gun_base_2", bullet: "bullet_cyan",   sfx: "gun_laser",    tracer: "#2ef2ff" },
+    { lv: 6, name: "Laser Railgun",   dmg: 250, range: 385, rate: 1.95, gold: 256,  power: 16,  img: "gun_lv6", base: "gun_base_3", bullet: "bullet_cyan",   sfx: "gun_laser",    tracer: "#00f5ff" },
+    { lv: 7, name: "Crimson Hypergun",dmg: 500, range: 415, rate: 2.2,  gold: 512,  power: 32,  img: "gun_lv7", base: "gun_base_3", bullet: "bullet_plasma", sfx: "gun_laser",    tracer: "#ff44cc" },
+    { lv: 8, name: "ST Omega Quadgun",dmg: 980, range: 455, rate: 2.5,  gold: 1024, power: 64,  img: "gun_lv8", base: "gun_base_3", bullet: "bullet_plasma", sfx: "gun_laser",    tracer: "#ff3388" }
+  ],
+
+  CONSOLES: [
+    { lv: 1, name: "Moldy Game Console", powerRate: 1,  gold: 200,  power: 0  },
+    { lv: 2, name: "Retro Arcade",       powerRate: 2,  gold: 400,  power: 8  },
+    { lv: 3, name: "Pro Gaming Rig",     powerRate: 4,  gold: 800,  power: 16 },
+    { lv: 4, name: "Quantum Server",     powerRate: 8,  gold: 1600, power: 32 }
+  ],
+
+  BUILDINGS: {
+    turret:         { id: "turret",         tab: "basics",   name: "Broom Turret",       img: "assets/guns/gun_lv1.png",             desc: "Attack: 7 | Auto-aiming 3D Gun Turret", gold: 8,   power: 0,   maxCount: 18 },
+    console:        { id: "console",        tab: "basics",   name: "Moldy Game Console", img: "assets/buildings/console.png",        desc: "Generates +1 Lightning Power/s",        gold: 200, power: 0,   maxCount: 6 },
+    repair_bench:   { id: "repair_bench",   tab: "basics",   name: "Repair Bench",       img: "assets/buildings/repair_bench.png",   desc: "Restores 2.5% Door HP every second",    gold: 64,  power: 0,   maxCount: 4 },
+    copper_mine:    { id: "copper_mine",    tab: "coins",    name: "Copper Mine",        img: "assets/buildings/copper_mine.png",    desc: "Produces +6 Gold Coins/s",              gold: 128, power: 0,   maxCount: 4 },
+    gold_mine:      { id: "gold_mine",      tab: "coins",    name: "Gold Mine",          img: "assets/buildings/gold_mine.png",      desc: "Produces +24 Gold Coins/s",             gold: 512, power: 16,  maxCount: 3 },
+    spell_catapult: { id: "spell_catapult", tab: "hightech", name: "Spell Catapult",     img: "assets/buildings/spell_catapult.png", desc: "Stuns Dream Hunter for 2.5s",           gold: 0,   power: 32,  maxCount: 1 },
+    energy_shield:  { id: "energy_shield",  tab: "hightech", name: "Energy Shield",      img: "assets/buildings/energy_shield.png",  desc: "3.8s invincible barrier at <35% HP",    gold: 0,   power: 32,  maxCount: 1 },
+    atm:            { id: "atm",            tab: "hightech", name: "ATM",                img: "assets/buildings/atm.png",            desc: "Guns steal Gold Coins on every shot",   gold: 0,   power: 64,  maxCount: 1 },
+    fridge:         { id: "fridge",         tab: "hightech", name: "Refrigerator",       img: "assets/buildings/fridge.png",         desc: "Slows Dream Hunter attack speed -30%",  gold: 0,   power: 64,  maxCount: 1 },
+    watchtower:     { id: "watchtower",     tab: "cooltech", name: "Watchtower",         img: "assets/buildings/watchtower.png",     desc: "Boosts all 3D Gun range +30%",          gold: 0,   power: 128, maxCount: 1 },
+    accelerator:    { id: "accelerator",    tab: "cooltech", name: "Particle Accelerator",img:"assets/buildings/accelerator.png",    desc: "Boosts all 3D Gun fire speed +35%",     gold: 0,   power: 256, maxCount: 1 },
+    thorns:         { id: "thorns",         tab: "cooltech", name: "Thorn Armor",        img: "assets/buildings/thorns.png",         desc: "Reflects 25% of Hunter damage back",    gold: 0,   power: 96,  maxCount: 1 }
+  },
+
+  STORE_ITEMS: [
+    { id: "perk_gold",   name: "Golden Pillow",     desc: "Start every match with +40 Gold",   cost: 40, img: "assets/ui/coin_icon.png" },
+    { id: "perk_power",  name: "Pocket Generator",  desc: "Start every match with +16 Power",  cost: 50, img: "assets/ui/power_icon.png" },
+    { id: "perk_door",   name: "Reinforced Hinges", desc: "All your 3D doors gain +25% HP",    cost: 60, img: "assets/doors/door_lv3.png" },
+    { id: "perk_turret", name: "Turbo Barrels",     desc: "All your 3D guns deal +20% damage", cost: 80, img: "assets/guns/gun_lv4.png" }
+  ],
+
+  MISSIONS: [
+    { id: 1, text: "1. Enter an empty room and go to bed" },
+    { id: 2, text: '2. Upgrade "Wood Door"' },
+    { id: 3, text: '3. Upgrade "Shabby Bed"' },
+    { id: 4, text: '4. Build 2 "Broom Turret"' },
+    { id: 5, text: '5. Upgrade "Standard Bed"' },
+    { id: 6, text: '6. Build "Moldy Game Console"' },
+    { id: 7, text: '7. Build "Repair Bench"' },
+    { id: 8, text: "8. Defeat the Dream Hunter!" }
+  ]
+};
