@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1519" />
+  <meta name="description" content="Haunted Dorm by ST GAMES (stgames.online) - Real 2.5D survival tower defense with 3D doors, 3D guns, VFX, and Firebase online multiplayer." />
+  <title>Haunted Dorm | ST GAMES (stgames.online)</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/modals.css" />
+  <!-- Firebase Compat SDK v10 for Online Co-op Rooms -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== 1. HOME SCREEN ==================== -->
+    <section id="screen-home" class="screen active">
+      <div class="home-bg"></div>
+      <div class="home-vignette"></div>
+
+      <header class="home-topbar">
+        <div class="currency-group">
+          <div class="currency-pill">
+            <img src="assets/ui/badger_coin.png" alt="Coins" />
+            <span id="home-badger-coins">75</span>
+            <button class="plus-btn" id="btn-free-badger" title="Bonus Coins">+</button>
+          </div>
+          <div class="currency-pill">
+            <img src="assets/characters/hunter.png" alt="Wins" class="mini-hunter-ic" />
+            <span id="home-wins">0</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="btn-sound-toggle" title="Toggle Audio">🔊</button>
+          <button class="icon-btn" id="btn-settings" title="Settings & Firebase">⚙️</button>
+        </div>
+      </header>
+
+      <div class="home-brand">
+        <div class="site-badge">ST GAMES • stgames.online</div>
+        <h1 class="game-title">HAUNTED DORM</h1>
+        <p class="game-subtitle">Real 3D Doors &amp; Guns • Solo &amp; Online Co-op</p>
+      </div>
+
+      <div class="home-stage">
+        <img id="home-preview-char" class="stage-character" src="assets/characters/survivor_1.png" alt="Survivor" />
+        <button id="btn-open-store" class="store-booth-btn" title="Honey Badger Store">
+          <span class="store-tag">Store</span>
+          <img src="assets/ui/badger_coin.png" alt="Store" />
+        </button>
+      </div>
+
+      <div class="home-actions">
+        <button id="btn-start-solo" class="btn-spooky-start">START GAME</button>
+        <button id="btn-open-online" class="btn-online-mode">🌐 ONLINE WITH FRIENDS</button>
+      </div>
+
+      <div class="char-selector-panel">
+        <div id="char-grid" class="char-grid"></div>
+        <div class="home-footer-links">
+          <span>Powered by <strong>ST GAMES</strong></span>
+          <a href="https://stgames.online" target="_blank" rel="noopener">stgames.online</a>
+          <a href="https://instagram.com/_satish_official_16" target="_blank" rel="noopener">@_satish_official_16</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. LOBBY SCREEN ==================== -->
+    <section id="screen-lobby" class="screen">
+      <div class="lobby-bg"></div>
+      <header class="lobby-header">
+        <button class="back-arrow-btn" id="btn-lobby-back">❮</button>
+        <div>
+          <h2 id="lobby-mode-title">NORMAL MODE</h2>
+          <p id="lobby-timer-text">Matching 1s</p>
+        </div>
+        <div id="lobby-room-pill" class="room-code-pill hidden">
+          <span>ROOM: <strong id="lobby-room-code">-----</strong></span>
+          <button id="btn-copy-room" class="mini-copy-btn">COPY</button>
+        </div>
+      </header>
+
+      <div class="lobby-arena">
+        <div class="hunter-slot-wrap">
+          <div class="hunter-label">Dream Hunter</div>
+          <div class="lobby-card hunter-card" id="lobby-hunter-card">
+            <span class="q-mark">?</span>
+          </div>
+          <div class="hunter-name" id="lobby-hunter-name">????</div>
+        </div>
+
+        <div class="vs-badge">VS</div>
+
+        <div id="lobby-survivors-grid" class="lobby-survivors-grid"></div>
+      </div>
+
+      <div class="lobby-bottom">
+        <button id="btn-lobby-ready" class="btn-ready">Ready</button>
+        <p class="lobby-hint">Find an empty room, lock the 3D door, upgrade your bed &amp; build guns!</p>
+      </div>
+    </section>
+
+    <!-- ==================== 3. GAMEPLAY SCREEN ==================== -->
+    <section id="screen-game" class="screen">
+      <canvas id="game-canvas"></canvas>
+      <!-- Red Horror Danger Vignette Flash when Hunter hits your door -->
+      <div id="danger-vignette" class="danger-vignette"></div>
+
+      <!-- Top HUD -->
+      <div class="game-hud-top">
+        <div class="hud-row-1">
+          <button class="back-arrow-btn small" id="btn-game-exit" title="Leave">❮</button>
+          <div class="hud-res">
+            <img src="assets/ui/coin_icon.png" alt="Gold" />
+            <span id="hud-gold">25</span>
+          </div>
+          <div class="hud-res">
+            <img src="assets/ui/power_icon.png" alt="Power" />
+            <span id="hud-power">0</span>
+          </div>
+          <div class="hud-res muted-res">
+            <span id="hud-hunter-lv">LV.1</span>
+          </div>
+          <button class="hud-tool-btn" id="btn-speed-toggle" title="Toggle 1x/2x Speed">1x</button>
+          <button class="hud-tool-btn" id="btn-snap-room" title="Focus My Room">🏠</button>
+        </div>
+
+        <div id="hud-survivors-bar" class="hud-survivors-bar"></div>
+
+        <div class="hud-mission-bar">
+          <span id="hud-mission-text">1. Enter an empty room and go to bed</span>
+          <span id="hud-mission-status" class="mission-undone">Undone</span>
+        </div>
+      </div>
+
+      <div id="center-countdown" class="center-countdown hidden">30</div>
+      <div id="event-toast" class="event-toast hidden">The Dream Hunter entered the building</div>
+
+      <button id="btn-sleep-action" class="btn-sleep-action hidden">🛏️ GO TO BED</button>
+
+      <!-- Mobile Virtual Joystick -->
+      <div id="joystick-zone" class="joystick-zone hidden">
+        <div id="joystick-base" class="joystick-base">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Emergency Repair Skill (Real PNG Icon) -->
+      <button id="btn-repair-skill" class="repair-skill-btn hidden" title="Emergency Door Repair">
+        <img src="assets/ui/repair_skill.png" alt="Repair" />
+        <div id="repair-cd-overlay" class="repair-cd-overlay hidden"></div>
+        <span id="repair-cd-text" class="repair-cd-text"></span>
+      </button>
+
+      <div class="desktop-hint">WASD / Arrows: Move • Drag Map: Pan • Tap Bed / Door / '+' Tile: Build &amp; Upgrade</div>
+    </section>
+
+    <!-- ==================== 4. MODALS ==================== -->
+    <div id="modal-backdrop" class="modal-backdrop hidden">
+      <!-- Architecture Modal -->
+      <div id="modal-architecture" class="game-modal hidden">
+        <div class="modal-header">
+          <h3>Architecture</h3>
+          <button class="modal-close" data-close="true">✕</button>
+        </div>
+        <div class="modal-tabs" id="arch-tabs">
+          <button class="tab-btn active" data-tab="basics">Basics</button>
+          <button class="tab-btn" data-tab="coins">Earn Gold</button>
+          <button class="tab-btn" data-tab="hightech">High Tech</button>
+          <button class="tab-btn" data-tab="cooltech">Cool Tech</button>
+        </div>
+        <div id="arch-list" class="modal-list"></div>
+      </div>
+
+      <!-- Upgrade / Sell Modal -->
+      <div id="modal-upgrade" class="game-modal hidden">
+        <div class="modal-header">
+          <h3 id="upgrade-modal-title">Upgrade</h3>
+          <button class="modal-close" data-close="true">✕</button>
+        </div>
+        <div id="upgrade-modal-body" class="upgrade-body"></div>
+      </div>
+
+      <!-- Honey Badger Store Modal -->
+      <div id="modal-store" class="game-modal store-modal hidden">
+        <div class="modal-header">
+          <div class="store-title-wrap">
+            <img src="assets/ui/badger_coin.png" alt="" class="mini-icon" />
+            <h3>Honey Badger Store</h3>
+          </div>
+          <button class="modal-close" data-close="true">✕</button>
+        </div>
+        <div class="store-balance">Balance: <strong id="store-badger-balance">75</strong> Coins</div>
+        <div id="store-list" class="modal-list"></div>
+      </div>
+
+      <!-- Online Multiplayer Modal -->
+      <div id="modal-online" class="game-modal online-modal hidden">
+        <div class="modal-header">
+          <h3>🌐 Online With Friends</h3>
+          <button class="modal-close" data-close="true">✕</button>
+        </div>
+        <div class="online-body">
+          <div id="firebase-status-banner" class="fb-status">Checking Firebase connection...</div>
+          <label class="field-label">Your Display Name</label>
+          <input id="input-player-name" type="text" maxlength="16" placeholder="Satish" value="Satish" />
+          <button id="btn-create-room" class="btn-primary-cyan">CREATE ONLINE ROOM</button>
+          <div class="divider-or">OR JOIN FRIEND'S ROOM</div>
+          <div class="join-row">
+            <input id="input-room-code" type="text" maxlength="6" placeholder="ROOM CODE" />
+            <button id="btn-join-room" class="btn-primary-gold">JOIN</button>
+          </div>
+          <p class="online-note">Empty slots auto-fill with smart AI bots so 2–6 friends can play together smoothly on stgames.online!</p>
+        </div>
+      </div>
+
+      <!-- Settings & Firebase Modal -->
+      <div id="modal-settings" class="game-modal hidden">
+        <div class="modal-header">
+          <h3>⚙️ Settings &amp; Firebase</h3>
+          <button class="modal-close" data-close="true">✕</button>
+        </div>
+        <div class="settings-body">
+          <div class="setting-row">
+            <span>Sound Effects (19 WAV Files)</span>
+            <input type="checkbox" id="chk-sfx" checked />
+          </div>
+          <div class="setting-row">
+            <span>Spooky Background Music</span>
+            <input type="checkbox" id="chk-bgm" checked />
+          </div>
+          <hr class="modal-hr" />
+          <label class="field-label">Firebase Realtime Database Config (JSON)</label>
+          <textarea id="input-firebase-json" rows="5" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"https://your-app-default-rtdb.firebaseio.com","projectId":"..."}'></textarea>
+          <div class="settings-btn-row">
+            <button id="btn-save-firebase" class="btn-primary-cyan">Save &amp; Connect Firebase</button>
+            <button id="btn-reset-save" class="btn-danger-sm">Reset Save</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Victory / Defeat Modal -->
+      <div id="modal-result" class="game-modal result-modal hidden">
+        <h2 id="result-title" class="result-title win">Successfully evaded the dream hunter</h2>
+        <img id="result-char-img" src="assets/characters/survivor_1.png" alt="" class="result-char" />
+        <p id="result-subtitle" class="result-subtitle">Dream Hunter Defeated!</p>
+        <div class="result-reward-box">
+          <span>Won</span>
+          <div class="reward-amount">
+            <img src="assets/ui/badger_coin.png" alt="" />
+            <strong id="result-coins">+40</strong>
+          </div>
+        </div>
+        <div class="result-buttons">
+          <button id="btn-result-claim" class="btn-claim">CLAIM</button>
+          <button id="btn-result-triple" class="btn-triple">⚡ TRIPLE REWARD (ST GAMES BONUS)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular High-Performance Engine -->
+  <script src="js/config.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/firebase-multiplayer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
