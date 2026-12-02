@@ -1,0 +1,2734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tower Atagadu — 60 FPS Tactical Conquest</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Firebase is optional: Solo campaign works without it; configure your own project for online PVP. -->
+  <!-- Firebase Compat SDK (App + Realtime Database) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <!-- Crisp UI & Cartoon Game Display Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1120;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: none;
+    }
+
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .font-game {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* ZERO backdrop-filter for ultra-smooth 60 FPS on low-RAM mobile devices */
+    .ui-card {
+      background: #0f172a;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .ui-pill {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .top-bar {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      border-bottom: 2px solid #0f172a;
+    }
+
+    .play-btn {
+      background: linear-gradient(180deg, #4ade80 0%, #22c55e 55%, #16a34a 100%);
+      border: 3px solid #dcfce7;
+      box-shadow: 0 5px 0 #14532d;
+      text-shadow: 0 2px 0 #14532d;
+    }
+    .play-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #14532d;
+    }
+
+    .side-blue {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: 2px solid #e0f2fe;
+      box-shadow: 0 4px 0 #075985;
+    }
+
+    .side-gold {
+      background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+      border: 2px solid #fef9c3;
+      box-shadow: 0 4px 0 #92400e;
+    }
+
+    .side-red {
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+      border: 2px solid #ffe4e6;
+      box-shadow: 0 4px 0 #881337;
+    }
+
+    .side-purple {
+      background: linear-gradient(180deg, #c084fc 0%, #7e22ce 100%);
+      border: 2px solid #f3e8ff;
+      box-shadow: 0 4px 0 #4c1d95;
+    }
+
+    .btn-tap {
+      transition: transform 0.12s ease;
+    }
+    .btn-tap:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .overlay {
+      transition: opacity 0.2s ease;
+    }
+    .overlay-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .level-stroke {
+      text-shadow: 0 3px 0 #0f172a, 0 0 8px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Simple Locked Shake */
+    @keyframes lockShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    .shake-locked { animation: lockShake 0.28s ease-in-out; }
+
+    /* Simple Pop Animation for Victory & S-RANK */
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      75% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popIn 0.35s ease-out forwards; }
+
+    /* Exact Medal Rows: #1 Gold, #2 Bronze, #3 Silver */
+    .medal-gold {
+      background: rgba(255, 215, 0, 0.2);
+      border: 1.5px solid #FFD700;
+    }
+    .medal-bronze {
+      background: rgba(205, 127, 50, 0.22);
+      border: 1.5px solid #CD7F32;
+    }
+    .medal-silver {
+      background: rgba(192, 192, 192, 0.2);
+      border: 1.5px solid #C0C0C0;
+    }
+
+    .slim-scroll::-webkit-scrollbar { width: 5px; }
+    .slim-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 99px; }
+
+    /* TOWER ATAGADU UI reliability + mobile readability pass */
+    button { cursor: pointer; touch-action: manipulation; -webkit-appearance: none; }
+    button:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.35); }
+    button:focus-visible, input:focus-visible { outline: 3px solid #67e8f9; outline-offset: 3px; }
+    .overlay { visibility: visible; pointer-events: auto; }
+    .overlay.overlay-hidden { visibility: hidden; pointer-events: none; }
+    #menuScreen { z-index: 30; }
+    #hudLayer { z-index: 35; }
+    #toastBox { z-index: 120; }
+    .ui-card { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+    @media (max-width: 420px) {
+      #menuScreen .top-bar { padding-top: max(8px, env(safe-area-inset-top)); }
+      #menuScreen .flex-1.flex.items-center.justify-between { padding-left: 10px; padding-right: 10px; }
+      #menuScreen .side-blue, #menuScreen .side-gold, #menuScreen .side-red, #menuScreen .side-purple { min-height: 52px; }
+      #menuScreen #playMainBtn { width: min(88vw, 320px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Single High-Performance 2.5D Isometric HTML5 Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Non-blocking Toast Notifications -->
+  <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-sm"></div>
+
+  <!-- =========================================================================
+       SCREEN 0: FAST DOWNLOAD & INSTALLATION INTRO (2.2s + SKIP)
+       ========================================================================= -->
+  <div id="installScreen" class="overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/95">
+    <div class="ui-card w-full max-w-sm rounded-3xl p-6 text-center text-white">
+      <div class="logo-slot mx-auto w-24 h-24 rounded-2xl overflow-hidden shadow-lg border-2 border-amber-400/70 mb-4"></div>
+
+      <h1 class="font-game text-3xl font-bold tracking-wide text-white">TOWER ATAGADU</h1>
+      <p class="text-[11px] uppercase tracking-[0.2em] text-sky-300 font-semibold mt-1">
+        60 FPS Tactical Conquest
+      </p>
+
+      <div class="mt-6 text-left">
+        <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+          <span id="installPhase" class="text-sky-200">Downloading Assets...</span>
+          <span id="installPct" class="font-mono text-amber-300">0%</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-slate-900 border border-white/15 overflow-hidden p-0.5">
+          <div id="installBar" class="h-full rounded-full bg-gradient-to-r from-orange-500 via-amber-400 to-sky-400" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <button type="button" id="skipInstallBtn" class="mt-5 text-xs text-slate-400 hover:text-sky-300 underline">
+        Skip Intro →
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       SCREEN 1: SIGN-IN CARD
+       ========================================================================= -->
+  <div id="loginScreen" class="overlay overlay-hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/92">
+    <div class="ui-card w-full max-w-sm rounded-3xl p-6 text-center text-white">
+      <div class="logo-slot mx-auto w-20 h-20 rounded-2xl overflow-hidden shadow-lg border-2 border-sky-400/70 mb-3"></div>
+      <h1 class="font-game text-3xl font-bold tracking-wide text-white">TOWER ATAGADU</h1>
+      <p class="text-xs text-sky-200 mt-1">Conquer all 100 Levels &amp; Claim S-Rank!</p>
+
+      <div class="mt-5 text-left">
+        <label for="usernameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+          Player Name
+        </label>
+        <input
+          id="usernameInput"
+          type="text"
+          maxlength="14"
+          placeholder="e.g. Abhi"
+          autocomplete="off"
+          class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-white/20 text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 text-base"
+        />
+        <div class="mt-2 flex items-center justify-between text-xs">
+          <span class="text-slate-400">Your Tag:</span>
+          <span id="atagaduPreview" class="font-game text-amber-300 text-sm">Commander Atagadu</span>
+        </div>
+      </div>
+
+      <button type="button" id="enterGameBtn" class="btn-tap play-btn mt-5 w-full py-3 rounded-2xl font-game text-xl tracking-wide text-white">
+        ENTER ARENA
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       SCREEN 2: CLEAN MOBILE LOBBY OVER LIVE CACHED MAP
+       ========================================================================= -->
+  <div id="menuScreen" class="overlay overlay-hidden fixed inset-0 z-30 flex flex-col justify-between pointer-events-none text-white">
+    <!-- Top Header -->
+    <div class="pointer-events-auto">
+      <div class="top-bar px-3 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="logo-slot w-10 h-10 shrink-0 rounded-xl overflow-hidden border-2 border-amber-400/80"></div>
+          <div class="min-w-0">
+            <div id="menuName" class="font-game text-sm font-bold truncate max-w-[140px] sm:max-w-[200px]">Commander Atagadu</div>
+            <div class="text-[11px] font-bold text-amber-300">Score: <span id="menuScore">0</span></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="px-2.5 py-1 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-sky-300">
+            Lvl <span id="menuUnlocked">1</span>/100
+          </div>
+          <button type="button" id="openSettingsBtn" title="Board & Settings" class="btn-tap side-blue w-10 h-10 rounded-xl flex items-center justify-center text-lg">
+            ⚙️
+          </button>
+        </div>
+      </div>
+
+      <!-- Current Level Banner -->
+      <div class="mt-2 text-center px-3">
+        <div id="homeLevelBanner" class="font-game text-2xl sm:text-3xl font-extrabold text-white level-stroke">
+          LEVEL 1
+        </div>
+        <div id="homeRealmSub" class="inline-block text-[11px] font-bold px-3 py-0.5 rounded-full bg-slate-950/90 border border-white/20 text-sky-200 mt-0.5">
+          ☁️ Sky Meadow • EASY
+        </div>
+      </div>
+    </div>
+
+    <!-- Middle Side Buttons (4 Realms on Left, Levels/Top20/PVP on Right) -->
+    <div class="flex-1 flex items-center justify-between px-3 max-w-xl w-full mx-auto">
+      <div class="pointer-events-auto flex flex-col gap-2">
+        <button type="button" data-qtheme="sky"     class="qtheme-btn btn-tap side-gold w-12 py-1.5 rounded-xl flex flex-col items-center text-slate-950">
+          <span class="text-base leading-none">☁️</span><span class="text-[9px] font-extrabold uppercase mt-0.5">Sky</span>
+        </button>
+        <button type="button" data-qtheme="volcano" class="qtheme-btn btn-tap side-red w-12 py-1.5 rounded-xl flex flex-col items-center">
+          <span class="text-base leading-none">🌋</span><span class="text-[9px] font-extrabold uppercase mt-0.5">Volc</span>
+        </button>
+        <button type="button" data-qtheme="ice"     class="qtheme-btn btn-tap side-blue w-12 py-1.5 rounded-xl flex flex-col items-center">
+          <span class="text-base leading-none">❄️</span><span class="text-[9px] font-extrabold uppercase mt-0.5">Ice</span>
+        </button>
+        <button type="button" data-qtheme="space"   class="qtheme-btn btn-tap side-purple w-12 py-1.5 rounded-xl flex flex-col items-center">
+          <span class="text-base leading-none">🌌</span><span class="text-[9px] font-extrabold uppercase mt-0.5">Space</span>
+        </button>
+      </div>
+
+      <div class="pointer-events-auto flex flex-col gap-1.5">
+        <button type="button" id="openLevelsBtn" class="btn-tap side-red w-14 py-1.5 rounded-2xl flex flex-col items-center">
+          <span class="text-base leading-none">🏰</span><span class="text-[9px] font-extrabold uppercase mt-0.5">100 LVL</span>
+        </button>
+        <button type="button" id="openLeaderboardBtn" class="btn-tap side-gold w-14 py-1.5 rounded-2xl flex flex-col items-center text-slate-950">
+          <span class="text-base leading-none">🏆</span><span class="text-[9px] font-extrabold uppercase mt-0.5">TOP 20</span>
+        </button>
+        <button type="button" id="openOnlineBtn" class="btn-tap side-blue w-14 py-1.5 rounded-2xl flex flex-col items-center">
+          <span class="text-base leading-none">⚔️</span><span class="text-[9px] font-extrabold uppercase mt-0.5">PVP</span>
+        </button>
+        <button type="button" id="openAdminBtn" class="btn-tap side-purple w-14 py-1.5 rounded-2xl flex flex-col items-center">
+          <span class="text-base leading-none">🔒</span><span class="text-[8px] font-extrabold uppercase mt-0.5 leading-tight text-center">ADMIN ONLY</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Big Green PLAY Button -->
+    <div class="pointer-events-auto pb-5 px-4 flex flex-col items-center">
+      <button type="button" id="playMainBtn" class="btn-tap play-btn w-60 py-3.5 rounded-2xl font-game text-2xl font-extrabold tracking-wide text-white">
+        PLAY LEVEL 1
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: 100-LEVEL CAMPAIGN (STRICT LOCK/UNLOCK)
+       ========================================================================= -->
+  <div id="levelsModal" class="overlay overlay-hidden fixed inset-0 z-40 flex items-center justify-center p-3 bg-slate-950/90">
+    <div class="ui-card w-full max-w-lg rounded-3xl p-4 sm:p-5 text-white max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-white/12">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-sky-300">Strict Progression</span>
+          <h2 class="font-game text-2xl font-bold">🏰 100-Level Campaign</h2>
+        </div>
+        <button type="button" id="closeLevelsBtn" class="btn-tap w-9 h-9 rounded-xl bg-white/10 font-bold">✕</button>
+      </div>
+
+      <div class="mt-3 grid grid-cols-4 gap-1.5">
+        <button type="button" data-zone="0" class="zone-btn btn-tap py-2 rounded-xl text-xs font-bold border">1 – 25</button>
+        <button type="button" data-zone="1" class="zone-btn btn-tap py-2 rounded-xl text-xs font-bold border">26 – 50</button>
+        <button type="button" data-zone="2" class="zone-btn btn-tap py-2 rounded-xl text-xs font-bold border">51 – 75</button>
+        <button type="button" data-zone="3" class="zone-btn btn-tap py-2 rounded-xl text-xs font-bold border">76 – 100</button>
+      </div>
+
+      <div id="campaignGrid" class="mt-3 grid grid-cols-5 gap-1.5 overflow-y-auto slim-scroll pr-1"></div>
+    </div>
+  </div>
+  <!-- =========================================================================
+       MODAL: ADMIN ONLY (CODE GATE + 1–100 LEVEL TESTER)
+       ========================================================================= -->
+  <div id="adminModal" class="overlay overlay-hidden fixed inset-0 z-40 flex items-center justify-center p-3 bg-slate-950/90">
+    <div class="ui-card w-full max-w-lg rounded-3xl p-4 sm:p-5 text-white max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-white/12">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-purple-300">Restricted</span>
+          <h2 class="font-game text-2xl font-bold">🔒 Admin Only</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="lockAdminBtn" class="hidden btn-tap px-2.5 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-bold">
+            Lock
+          </button>
+          <button type="button" id="closeAdminBtn" class="btn-tap w-9 h-9 rounded-xl bg-white/10 font-bold">✕</button>
+        </div>
+      </div>
+
+      <!-- Passcode Gate (No hints or digits shown) -->
+      <div id="adminGateView" class="py-6 px-2 text-center">
+        <div class="mx-auto w-14 h-14 rounded-2xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-2xl mb-3">
+          🔐
+        </div>
+        <div class="font-game text-lg font-bold text-white">Admin Only</div>
+        <p class="text-xs text-slate-400 mt-1">Authorized access only</p>
+
+        <div class="mt-4 max-w-xs mx-auto">
+          <input
+            id="adminCodeInput"
+            type="password"
+            inputmode="numeric"
+            maxlength="12"
+            placeholder="••••••"
+            autocomplete="off"
+            class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-white/20 text-center font-mono text-xl tracking-[0.3em] text-white placeholder-slate-500 focus:outline-none focus:border-purple-400"
+          />
+          <button type="button" id="verifyAdminBtn" class="btn-tap side-purple mt-3 w-full py-3 rounded-2xl font-game text-base font-bold text-white">
+            ENTER
+          </button>
+        </div>
+      </div>
+
+      <!-- Unlocked 1-100 Level Inspector & Direct Tester -->
+      <div id="adminPanelView" class="hidden flex-1 flex flex-col min-h-0">
+        <div class="mt-3 flex items-center justify-between gap-2 text-xs">
+          <span class="text-emerald-300 font-semibold">All 100 Levels Unlocked for Testing</span>
+          <div class="flex items-center gap-1.5">
+            <input
+              id="adminJumpInput"
+              type="number"
+              min="1"
+              max="100"
+              placeholder="1-100"
+              class="w-20 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/20 text-center font-mono text-xs text-white focus:outline-none focus:border-purple-400"
+            />
+            <button type="button" id="adminJumpBtn" class="btn-tap px-3 py-1.5 rounded-xl bg-purple-500 font-bold text-white">
+              Test
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-2.5 grid grid-cols-4 gap-1.5">
+          <button type="button" data-azone="0" class="azone-btn btn-tap py-1.5 rounded-xl text-xs font-bold border">1 – 25</button>
+          <button type="button" data-azone="1" class="azone-btn btn-tap py-1.5 rounded-xl text-xs font-bold border">26 – 50</button>
+          <button type="button" data-azone="2" class="azone-btn btn-tap py-1.5 rounded-xl text-xs font-bold border">51 – 75</button>
+          <button type="button" data-azone="3" class="azone-btn btn-tap py-1.5 rounded-xl text-xs font-bold border">76 – 100</button>
+        </div>
+
+        <div id="adminLevelsList" class="mt-3 space-y-2 overflow-y-auto slim-scroll pr-1 flex-1"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =========================================================================
+       MODAL: TOP 20 "ATAGADU" LEADERBOARD
+       ========================================================================= -->
+  <div id="leaderboardModal" class="overlay overlay-hidden fixed inset-0 z-40 flex items-center justify-center p-3 bg-slate-950/90">
+    <div class="ui-card w-full max-w-lg rounded-3xl p-4 sm:p-5 text-white max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-white/12">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300">#1 Gold • #2 Bronze • #3 Silver</span>
+          <h2 class="font-game text-2xl font-bold">🏆 Top 20 Atagadu</h2>
+        </div>
+        <button type="button" id="closeLeaderboardBtn" class="btn-tap w-9 h-9 rounded-xl bg-white/10 font-bold">✕</button>
+      </div>
+      <div id="leaderboardList" class="mt-3 space-y-2 overflow-y-auto slim-scroll pr-1"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: BOARD & SETTINGS PANEL
+       ========================================================================= -->
+  <div id="settingsModal" class="overlay overlay-hidden fixed inset-0 z-40 flex items-center justify-center p-3 bg-slate-950/90">
+    <div class="ui-card w-full max-w-md rounded-3xl p-5 text-white max-h-[88vh] overflow-y-auto slim-scroll">
+      <div class="flex items-center justify-between pb-3 border-b border-white/12">
+        <h2 class="font-game text-2xl font-bold">⚙️ Board &amp; Settings</h2>
+        <button type="button" id="closeSettingsBtn" class="btn-tap w-9 h-9 rounded-xl bg-white/10 font-bold">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-4 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold uppercase mb-1.5">Edit Player Name</label>
+          <div class="flex gap-2">
+            <input id="setNameInput" type="text" maxlength="14" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-white/20 text-white focus:outline-none focus:border-sky-400" />
+            <button type="button" id="saveNameBtn" class="btn-tap px-4 py-2 rounded-xl bg-sky-500 font-bold text-slate-950">Save</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold uppercase mb-1.5">Theme Override</label>
+          <div class="grid grid-cols-5 gap-1.5">
+            <button type="button" data-stheme="auto"    class="stheme-btn btn-tap py-2 rounded-xl border font-semibold">Auto</button>
+            <button type="button" data-stheme="sky"     class="stheme-btn btn-tap py-2 rounded-xl border font-semibold">☁️</button>
+            <button type="button" data-stheme="volcano" class="stheme-btn btn-tap py-2 rounded-xl border font-semibold">🌋</button>
+            <button type="button" data-stheme="ice"     class="stheme-btn btn-tap py-2 rounded-xl border font-semibold">❄️</button>
+            <button type="button" data-stheme="space"   class="stheme-btn btn-tap py-2 rounded-xl border font-semibold">🌌</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold uppercase mb-1.5">Game Speed</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-spd="0.75" class="spd-btn btn-tap py-2 rounded-xl border font-semibold">0.75x</button>
+            <button type="button" data-spd="1"    class="spd-btn btn-tap py-2 rounded-xl border font-semibold">1.0x</button>
+            <button type="button" data-spd="1.5"  class="spd-btn btn-tap py-2 rounded-xl border font-semibold">1.5x</button>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 bg-slate-900 rounded-2xl p-3 border border-white/10">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>Watchtower Range Rings</span>
+            <input id="togRange" type="checkbox" class="w-4 h-4 accent-sky-400" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>Sound Effects (SFX)</span>
+            <input id="togSfx" type="checkbox" class="w-4 h-4 accent-sky-400" />
+          </label>
+        </div>
+
+        <div class="pt-2 border-t border-white/10 flex items-center justify-between">
+          <span class="text-slate-400">Campaign Progress</span>
+          <button type="button" id="resetProgBtn" class="btn-tap px-3.5 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 font-bold">
+            Reset Progress
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: ONLINE MULTIPLAYER (2–3 PLAYERS VIA FIREBASE RTDB)
+       ========================================================================= -->
+  <div id="onlineModal" class="overlay overlay-hidden fixed inset-0 z-40 flex items-center justify-center p-3 bg-slate-950/90">
+    <div class="ui-card w-full max-w-md rounded-3xl p-5 text-white">
+      <div class="flex items-center justify-between pb-3 border-b border-white/12">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-300">Firebase Live PVP</span>
+          <h2 class="font-game text-2xl font-bold">⚔️ Online 2–3P Room</h2>
+        </div>
+        <button type="button" id="closeOnlineBtn" class="btn-tap w-9 h-9 rounded-xl bg-white/10 font-bold">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-3">
+        <div class="rounded-2xl p-4 bg-slate-900 border border-white/10">
+          <h3 class="font-game text-base font-bold">Create Room (Host)</h3>
+          <p class="text-xs text-slate-300 mt-0.5">Generates a 5-character code to invite 1–2 friends.</p>
+          <button type="button" id="createRoomBtn" class="btn-tap mt-3 w-full py-2.5 rounded-xl bg-sky-500 font-bold text-sm text-slate-950">
+            Create 2–3P Room
+          </button>
+        </div>
+
+        <div class="rounded-2xl p-4 bg-slate-900 border border-white/10">
+          <h3 class="font-game text-base font-bold">Join Room</h3>
+          <div class="mt-2 flex gap-2">
+            <input
+              id="joinCodeInput"
+              type="text"
+              maxlength="5"
+              placeholder="AT7K9"
+              class="flex-1 px-3 py-2 rounded-xl bg-black/60 border border-slate-600 text-center font-mono text-lg font-bold tracking-[0.2em] uppercase text-white focus:outline-none focus:border-emerald-400"
+            />
+            <button type="button" id="joinRoomBtn" class="btn-tap px-5 py-2 rounded-xl bg-emerald-500 font-bold text-sm text-slate-950">
+              Join
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: MULTIPLAYER LOBBY
+       ========================================================================= -->
+  <div id="lobbyScreen" class="overlay overlay-hidden fixed inset-0 z-40 flex items-center justify-center p-3 bg-slate-950/90">
+    <div class="ui-card w-full max-w-md rounded-3xl p-5 text-white">
+      <div class="flex items-center justify-between">
+        <h2 class="font-game text-2xl font-bold">🌐 Match Lobby</h2>
+        <button type="button" id="leaveLobbyBtn" class="btn-tap px-3 py-1.5 rounded-xl bg-white/10 text-xs font-semibold">Leave</button>
+      </div>
+
+      <div class="mt-3 p-3.5 rounded-2xl bg-slate-900 border border-sky-400/40 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] uppercase text-slate-400">Room Code</div>
+          <div id="lobbyCodeText" class="font-mono text-2xl font-extrabold tracking-[0.2em] text-sky-300">-----</div>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="copyCodeBtn" class="btn-tap px-3 py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-semibold">Copy Code</button>
+          <button type="button" id="shareLinkBtn" class="btn-tap px-3 py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/40 text-xs font-semibold">Share Link</button>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <div class="flex justify-between text-xs text-slate-300 mb-1.5">
+          <span>Players</span><span id="lobbyCount" class="font-mono text-sky-200">1 / 3</span>
+        </div>
+        <div id="lobbyPlayers" class="space-y-1.5"></div>
+      </div>
+
+      <div id="hostSettings" class="mt-4 pt-3 border-t border-white/10 space-y-2.5">
+        <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+          <input id="fillAiCheck" type="checkbox" checked class="w-4 h-4 accent-sky-400" />
+          <span>Fill empty slot with AI</span>
+        </label>
+        <button type="button" id="hostStartBtn" class="btn-tap play-btn w-full py-3 rounded-2xl font-game text-lg text-white">
+          START BATTLE
+        </button>
+      </div>
+
+      <p id="guestWaitMsg" class="hidden mt-4 text-center text-xs text-slate-300 py-3 rounded-2xl bg-white/5">
+        Waiting for Host to start...
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       IN-GAME HUD
+       ========================================================================= -->
+  <div id="hudLayer" class="hidden fixed inset-x-0 top-0 z-20 pointer-events-none">
+    <div class="p-2.5 max-w-3xl mx-auto flex flex-col gap-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="ui-pill pointer-events-auto rounded-2xl px-3 py-1.5 flex items-center gap-2 text-xs font-bold">
+          <span id="hudLevel" class="font-game text-sky-300">LVL 1/100</span>
+          <span class="text-white/25">|</span>
+          <span id="hudTimer" class="font-mono text-amber-300">0:00</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 pointer-events-auto">
+          <button type="button" id="hudAdminBackBtn" class="hidden btn-tap px-2.5 h-9 rounded-xl bg-purple-600 border border-purple-300/60 text-xs font-bold text-white">← Admin Only</button>
+          <button type="button" id="hudSettingsBtn" title="Settings" class="btn-tap ui-pill w-9 h-9 rounded-xl flex items-center justify-center text-sm text-white">⚙️</button>
+          <button type="button" id="hudRestartBtn" title="Restart" class="btn-tap ui-pill w-9 h-9 rounded-xl flex items-center justify-center text-sm text-white">↻</button>
+          <button type="button" id="hudMenuBtn" title="Menu" class="btn-tap ui-pill w-9 h-9 rounded-xl flex items-center justify-center text-sm text-white">☰</button>
+        </div>
+      </div>
+
+      <!-- Territory Bar -->
+      <div class="ui-pill rounded-full p-1 max-w-xs w-full mx-auto">
+        <div class="w-full h-2 rounded-full overflow-hidden flex bg-slate-800">
+          <div id="barBlue"  class="h-full bg-sky-400" style="width:25%"></div>
+          <div id="barRed"   class="h-full bg-rose-500" style="width:25%"></div>
+          <div id="barGreen" class="h-full bg-emerald-500" style="width:25%"></div>
+          <div id="barGray"  class="h-full bg-slate-500" style="width:25%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="gestureTip" class="fixed bottom-3 left-1/2 -translate-x-1/2 pointer-events-auto ui-pill px-3.5 py-1.5 rounded-full text-[11px] font-medium text-white flex items-center gap-2">
+      <span>Drag tower → target • Swipe lane to cut</span>
+      <button type="button" id="dismissTipBtn" class="text-slate-300 font-bold">✕</button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       SIMPLE, SNAPPY VICTORY / DEFEAT MODAL (+ LEVEL 100 MEERU TOP!)
+       ========================================================================= -->
+  <div id="resultModal" class="overlay overlay-hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/90">
+    <div class="ui-card pop-in w-full max-w-sm rounded-3xl p-6 text-center text-white">
+      <div id="resMeeruTop" class="hidden mb-2 inline-block px-3.5 py-1 rounded-full bg-amber-400 text-slate-950 font-game text-xs font-extrabold tracking-wider">
+        🏆 MEERU TOP! (100/100) 🏆
+      </div>
+
+      <div id="resSRankBadge" class="hidden mb-1">
+        <span class="inline-block px-4 py-1 rounded-xl bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-500 text-slate-950 font-game text-xl font-extrabold shadow">
+          ★ S-RANK ★
+        </span>
+      </div>
+
+      <div id="resIcon" class="text-5xl my-1">🏆</div>
+      <h2 id="resTitle" class="font-game text-3xl font-bold text-amber-300">YOU WIN!</h2>
+      <div id="resPlayerTag" class="text-xs font-game text-sky-300 mt-0.5">COMMANDER ATAGADU</div>
+
+      <div id="starRow" class="mt-2.5 flex items-center justify-center gap-2 text-3xl"></div>
+
+      <div id="unlockBadge" class="hidden mt-2.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-bold">
+        🔓 LEVEL 2 UNLOCKED!
+      </div>
+
+      <div class="mt-4 grid grid-cols-2 gap-2 text-xs">
+        <div class="p-2.5 rounded-xl bg-slate-900 border border-white/10">
+          <div class="text-slate-400">Present Score</div>
+          <div id="statScore" class="font-game text-lg text-amber-300">0</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-900 border border-white/10">
+          <div class="text-slate-400">Clear Time</div>
+          <div id="statTime" class="font-game text-lg text-sky-300">0:00</div>
+        </div>
+      </div>
+
+      <div class="mt-5 flex flex-col gap-2">
+        <button type="button" id="resPrimaryBtn" class="btn-tap play-btn w-full py-3 rounded-2xl font-game text-lg text-white">
+          Next Level →
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="resLbBtn" class="btn-tap py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-xs font-bold text-amber-200">
+            🏆 Top 20
+          </button>
+          <button type="button" id="resMenuBtn" class="btn-tap py-2.5 rounded-xl bg-white/10 text-xs font-semibold text-slate-200">
+            Main Hub
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       JAVASCRIPT: ZERO-LAG 60 FPS ENGINE + CUSTOM SVG LOGO + FIREBASE COMPAT
+       ========================================================================= -->
+  <script>
+    /* =========================================================================
+       1. CUSTOM FIRE-AND-ICE CROWNED STONE TOWER LOGO (logo.png + SVG FALLBACK)
+       ========================================================================= */
+    const LOGO_SVG = `
+      <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full block">
+        <defs>
+          <linearGradient id="bgSplit" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#3b0d06"/>
+            <stop offset="50%" stop-color="#0f172a"/>
+            <stop offset="100%" stop-color="#062147"/>
+          </linearGradient>
+          <linearGradient id="moonGlow" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#f97316"/>
+            <stop offset="50%" stop-color="#475569"/>
+            <stop offset="100%" stop-color="#38bdf8"/>
+          </linearGradient>
+          <linearGradient id="goldCrown" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="55%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#b45309"/>
+          </linearGradient>
+          <linearGradient id="stoneSplit" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#92400e"/>
+            <stop offset="48%" stop-color="#475569"/>
+            <stop offset="52%" stop-color="#334155"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+          </linearGradient>
+        </defs>
+        <rect width="120" height="120" rx="22" fill="url(#bgSplit)"/>
+        <circle cx="60" cy="54" r="38" fill="url(#moonGlow)" opacity="0.28"/>
+        <circle cx="60" cy="54" r="38" fill="none" stroke="url(#moonGlow)" stroke-width="2" opacity="0.65"/>
+
+        <!-- Fiery Left & Icy Right Energy Ribbons (Behind) -->
+        <path d="M16 74 Q42 54 60 66 Q78 78 104 54" fill="none" stroke="#f97316" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+        <path d="M16 86 Q44 96 60 80 Q76 64 104 82" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+
+        <!-- Stone Castle Tower Body -->
+        <path d="M34 42 H44 V49 H54 V42 H66 V49 H76 V42 H86 V56 L82 60 V98 H88 V106 H32 V98 H38 V60 L34 56 Z"
+              fill="url(#stoneSplit)" stroke="#0f172a" stroke-width="2"/>
+        <!-- Glowing Left Fire Rim & Right Ice Rim -->
+        <path d="M34 42 V56 L38 60 V98 H32 V106" fill="none" stroke="#fb923c" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M86 42 V56 L82 60 V98 H88 V106" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round"/>
+
+        <!-- Stone Cracks -->
+        <path d="M44 57 L52 61 M68 57 L62 63 M41 78 L47 82 M79 76 L72 80" stroke="#0f172a" stroke-width="1.5" opacity="0.7"/>
+
+        <!-- Two Dark Arched Doorways -->
+        <path d="M51 74 V67 A9 9 0 0 1 69 67 V74 Z" fill="#090d16" stroke="#fbbf24" stroke-width="1.4"/>
+        <path d="M49 102 V89 A11 11 0 0 1 71 89 V102 Z" fill="#090d16" stroke="#38bdf8" stroke-width="1.5"/>
+
+        <!-- Front Swirling Energy Ribbon -->
+        <path d="M22 68 Q60 88 98 66" fill="none" stroke="#fde047" stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>
+        <path d="M24 88 Q60 100 96 76" fill="none" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/>
+
+        <!-- Gleaming Gold Crown with Red Ruby Diamonds -->
+        <path d="M38 40 L34 20 L48 30 L60 12 L72 30 L86 20 L82 40 Z"
+              fill="url(#goldCrown)" stroke="#78350f" stroke-width="1.8" stroke-linejoin="round"/>
+        <rect x="38" y="37" width="44" height="5" rx="2" fill="#fbbf24" stroke="#78350f" stroke-width="1.2"/>
+        <!-- Ruby Diamonds -->
+        <polygon points="60,21 64,27 60,33 56,27" fill="#ef4444" stroke="#fef08a" stroke-width="0.9"/>
+        <polygon points="44,29 47,33 44,36 41,33" fill="#ef4444"/>
+        <polygon points="76,29 79,33 76,36 73,33" fill="#ef4444"/>
+      </svg>
+    `;
+
+    function hydrateLogos() {
+      document.querySelectorAll('.logo-slot').forEach((slot) => {
+        const img = document.createElement('img');
+        img.src = 'logo.png';
+        img.alt = 'Tower Atagadu Logo';
+        img.className = 'w-full h-full object-cover block';
+        img.onerror = () => { slot.innerHTML = LOGO_SVG; };
+        slot.innerHTML = '';
+        slot.appendChild(img);
+      });
+    }
+
+    /* =========================================================================
+       2. FIREBASE COMPAT CONFIGURATION (EXACT CREDENTIALS)
+       ========================================================================= */
+    // Paste a NEW Firebase Web App config here only if you enable online PVP.
+    // The credentials from the original uploaded file were exposed, so they are
+    // intentionally not copied into this cleaned version.
+    const firebaseConfig = {
+      apiKey: "PASTE_NEW_FIREBASE_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.firebasestorage.app",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_FIREBASE_APP_ID"
+    };
+
+    let rtdb = null;
+    try {
+      if (typeof firebase !== 'undefined' && firebaseConfig.apiKey !== 'PASTE_NEW_FIREBASE_API_KEY') {
+        firebase.initializeApp(firebaseConfig);
+        rtdb = firebase.database();
+      }
+    } catch (_) {
+      rtdb = null;
+    }
+
+    /* =========================================================================
+       3. CONSTANTS, 4 BRIGHT THEMES & 100-LEVEL GENERATOR
+       ========================================================================= */
+    const MAX_CAP = 65;
+    const WORLD_W = 540;
+    const WORLD_H = 800;
+
+    const TEAM_COLORS = {
+      '-1': { main: '#78909c', roof: '#90a4ae', dark: '#546e7a', road: 'rgba(144,164,174,0.36)', edge: '#546e7a' },
+      '0':  { main: '#1e88e5', roof: '#29b6f6', dark: '#0d47a1', road: 'rgba(41,182,246,0.42)',  edge: '#0288d1' },
+      '1':  { main: '#e53935', roof: '#ff5252', dark: '#b71c1c', road: 'rgba(255,82,82,0.42)',   edge: '#c62828' },
+      '2':  { main: '#43a047', roof: '#66bb6a', dark: '#1b5e20', road: 'rgba(102,187,106,0.42)', edge: '#2e7d32' },
+      '3':  { main: '#fb8c00', roof: '#ffa726', dark: '#e65100', road: 'rgba(255,167,38,0.42)',  edge: '#ef6c00' }
+    };
+    function getTeamCol(t) { return TEAM_COLORS[String(t)] || TEAM_COLORS['-1']; }
+
+    const REALMS = {
+      sky:     { name: 'Sky Meadow',   icon: '☁️', bgOuter: '#f5d0a9', groundA: '#9be12b', groundB: '#7ac719', border: '#ffffff' },
+      volcano: { name: 'Volcano Sand', icon: '🌋', bgOuter: '#e69d45', groundA: '#ffe082', groundB: '#ffca4b', border: '#c2410c' },
+      ice:     { name: 'Ice Tundra',   icon: '❄️', bgOuter: '#f8fafc', groundA: '#a6e5ff', groundB: '#7ad1f7', border: '#ffffff' },
+      space:   { name: 'Space Arena',  icon: '🌌', bgOuter: '#070614', groundA: '#17153b', groundB: '#0f0e29', border: '#22d3ee' }
+    };
+    const THEME_ORDER = ['sky', 'volcano', 'ice', 'space'];
+
+    function formatAtagaduName(raw) {
+      const clean = (raw || 'Commander').trim().replace(/\s+atagadu$/i, '').trim() || 'Commander';
+      return `${clean} Atagadu`;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function getLevelMeta(lvl) {
+      const theme = THEME_ORDER[(lvl - 1) % 4];
+      if (lvl === 100) {
+        return { num: 100, theme, diff: 'FINAL BOSS 👑', aiInterval: 0.48, aiRegen: 1.28, aiSmart: 3, parTime: 105, factions: 2 };
+      }
+      if (lvl <= 20) {
+        return { num: lvl, theme, diff: 'EASY', aiInterval: 2.1 - lvl * 0.03, aiRegen: 0.7 + lvl * 0.01, aiSmart: 0, parTime: 48, factions: 1 };
+      }
+      if (lvl <= 50) {
+        return { num: lvl, theme, diff: 'MEDIUM', aiInterval: 1.4 - (lvl - 20) * 0.015, aiRegen: 0.9 + (lvl - 20) * 0.006, aiSmart: 1, parTime: 65, factions: 1 };
+      }
+      if (lvl <= 80) {
+        return { num: lvl, theme, diff: 'HARD', aiInterval: 0.95 - (lvl - 50) * 0.01, aiRegen: 1.05 + (lvl - 50) * 0.005, aiSmart: 2, parTime: 82, factions: 2 };
+      }
+      return { num: lvl, theme, diff: 'VERY HARD', aiInterval: 0.65 - (lvl - 80) * 0.008, aiRegen: 1.18 + (lvl - 80) * 0.004, aiSmart: 3, parTime: 96, factions: 2 };
+    }
+
+    function buildLevelLayout(lvl, isOnline = false) {
+      if (isOnline) {
+        return {
+          buildings: [
+            { type: 'barracks',   x: 105, y: 165, team: 1,  count: 16 },
+            { type: 'barracks',   x: 435, y: 165, team: 2,  count: 16 },
+            { type: 'barracks',   x: 270, y: 255, team: -1, count: 10 },
+            { type: 'watchtower', x: 95,  y: 365, team: -1, count: 8  },
+            { type: 'watchtower', x: 445, y: 365, team: -1, count: 8  },
+            { type: 'gold',       x: 160, y: 475, team: -1, count: 20 },
+            { type: 'gold',       x: 380, y: 475, team: -1, count: 20 },
+            { type: 'factory',    x: 270, y: 440, team: -1, count: 14 },
+            { type: 'barracks',   x: 270, y: 660, team: 0,  count: 16 },
+            { type: 'barracks',   x: 110, y: 625, team: -1, count: 8  },
+            { type: 'barracks',   x: 430, y: 625, team: -1, count: 8  }
+          ],
+          obstacles: [
+            { x: 215, y: 330, w: 110, h: 26 },
+            { x: 215, y: 545, w: 110, h: 26 }
+          ]
+        };
+      }
+
+      if (lvl === 100) {
+        return {
+          buildings: [
+            { type: 'factory',    x: 95,  y: 145, team: 2,  count: 28 },
+            { type: 'factory',    x: 445, y: 145, team: 1,  count: 28 },
+            { type: 'artillery',  x: 270, y: 195, team: 1,  count: 22 },
+            { type: 'watchtower', x: 95,  y: 330, team: 2,  count: 16 },
+            { type: 'watchtower', x: 445, y: 330, team: 1,  count: 16 },
+            { type: 'gold',       x: 145, y: 465, team: -1, count: 24 },
+            { type: 'barracks',   x: 270, y: 435, team: -1, count: 18 },
+            { type: 'gold',       x: 395, y: 465, team: -1, count: 24 },
+            { type: 'barracks',   x: 95,  y: 625, team: 0,  count: 22 },
+            { type: 'artillery',  x: 270, y: 675, team: 0,  count: 18 },
+            { type: 'factory',    x: 445, y: 635, team: 0,  count: 20 }
+          ],
+          obstacles: [
+            { x: 160, y: 270, w: 78, h: 26 },
+            { x: 302, y: 270, w: 78, h: 26 },
+            { x: 165, y: 555, w: 76, h: 26 },
+            { x: 300, y: 555, w: 76, h: 26 }
+          ]
+        };
+      }
+
+      const rng = mulberry32(lvl * 7919 + 1337);
+      const meta = getLevelMeta(lvl);
+      const buildings = [];
+      const obstacles = [];
+      const canPlace = (x, y, minDist = 94) => buildings.every((b) => Math.hypot(b.x - x, b.y - y) >= minDist);
+
+      buildings.push({ type: lvl >= 18 ? 'factory' : 'barracks', x: 140 + rng() * 60, y: 650 + rng() * 28, team: 0, count: lvl <= 20 ? 16 : 19 });
+      if (lvl <= 20 || lvl >= 55) {
+        buildings.push({ type: 'barracks', x: 345 + rng() * 60, y: 645 + rng() * 28, team: 0, count: 12 });
+      }
+
+      const eCnt = Math.min(26, 8 + Math.floor(lvl * 0.18));
+      if (meta.factions === 1) {
+        buildings.push({ type: lvl >= 25 ? 'factory' : 'barracks', x: 210 + rng() * 120, y: 155 + rng() * 24, team: 1, count: eCnt });
+        if (lvl >= 21) buildings.push({ type: 'barracks', x: 100 + rng() * 35, y: 175 + rng() * 25, team: 1, count: Math.max(8, eCnt - 4) });
+      } else {
+        buildings.push({ type: 'factory', x: 100 + rng() * 35, y: 155 + rng() * 24, team: 2, count: eCnt });
+        buildings.push({ type: 'factory', x: 405 + rng() * 35, y: 155 + rng() * 24, team: 1, count: eCnt });
+        if (lvl >= 75) buildings.push({ type: 'artillery', x: 270, y: 205, team: 1, count: 14 });
+      }
+
+      const totalNeutral = Math.min(7, 3 + Math.floor(lvl / 16));
+      let attempts = 0;
+      while (buildings.length < totalNeutral + (meta.factions === 2 ? 3 : 2) && attempts < 140) {
+        attempts++;
+        const x = 88 + rng() * 364, y = 240 + rng() * 340;
+        if (!canPlace(x, y, 92)) continue;
+        let type = 'barracks';
+        const roll = rng();
+        if (lvl >= 45 && roll < 0.15) type = 'artillery';
+        else if (lvl >= 25 && roll < 0.33) type = 'gold';
+        else if (lvl >= 12 && roll < 0.54) type = 'watchtower';
+        else if (lvl >= 15 && roll < 0.72) type = 'factory';
+        const cnt = type === 'gold' ? 20 : (4 + Math.floor(rng() * (6 + Math.min(10, lvl / 9))));
+        buildings.push({ type, x: Math.round(x), y: Math.round(y), team: -1, count: cnt });
+      }
+
+      const obsTarget = lvl <= 10 ? 1 : (lvl <= 45 ? 2 : 3);
+      for (let i = 0; i < obsTarget * 12 && obstacles.length < obsTarget; i++) {
+        const w = 74 + Math.floor(rng() * 38), h = 26;
+        const x = 90 + rng() * (WORLD_W - 180 - w), y = 250 + rng() * 290;
+        const hitsB = buildings.some((b) => b.x > x - 44 && b.x < x + w + 44 && b.y > y - 44 && b.y < y + h + 44);
+        const hitsO = obstacles.some((o) => !(x + w + 20 < o.x || x > o.x + o.w + 20 || y + h + 20 < o.y || y > o.y + o.h + 20));
+        if (!hitsB && !hitsO) obstacles.push({ x: Math.round(x), y: Math.round(y), w, h });
+      }
+      return { buildings, obstacles };
+    }
+
+    function segIntersectsSeg(ax, ay, bx, by, cx, cy, dx, dy) {
+      const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) => (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
+      return ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy) &&
+             ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy);
+    }
+
+    function segIntersectsRect(x1, y1, x2, y2, r, pad = 5) {
+      const rx = r.x - pad, ry = r.y - pad, rw = r.w + pad * 2, rh = r.h + pad * 2;
+      if (Math.max(x1, x2) < rx || Math.min(x1, x2) > rx + rw) return false;
+      if (Math.max(y1, y2) < ry || Math.min(y1, y2) > ry + rh) return false;
+      if (x1 >= rx && x1 <= rx + rw && y1 >= ry && y1 <= ry + rh) return true;
+      if (x2 >= rx && x2 <= rx + rw && y2 >= ry && y2 <= ry + rh) return true;
+      return (
+        segIntersectsSeg(x1, y1, x2, y2, rx, ry, rx + rw, ry) ||
+        segIntersectsSeg(x1, y1, x2, y2, rx + rw, ry, rx + rw, ry + rh) ||
+        segIntersectsSeg(x1, y1, x2, y2, rx + rw, ry + rh, rx, ry + rh) ||
+        segIntersectsSeg(x1, y1, x2, y2, rx, ry + rh, rx, ry)
+      );
+    }
+
+    function roundRectPath(c, x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      c.beginPath();
+      c.moveTo(x + rad, y);
+      c.arcTo(x + w, y, x + w, y + h, rad);
+      c.arcTo(x + w, y + h, x, y + h, rad);
+      c.arcTo(x, y + h, x, y, rad);
+      c.arcTo(x, y, x + w, y, rad);
+      c.closePath();
+    }
+
+    /* =========================================================================
+       4. LIGHTWEIGHT WEB AUDIO SFX
+       ========================================================================= */
+    const sfx = {
+      ctx: null,
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      },
+      tone(freq, dur, type = 'sine', vol = 0.07, delay = 0, slideTo = null) {
+        if (!settings.sfx) return;
+        try {
+          this.unlock();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        } catch (_) {}
+      },
+      connect() { this.tone(460, 0.09, 'triangle', 0.07, 0, 700); },
+      cut()     { this.tone(640, 0.08, 'sine', 0.07, 0, 240); },
+      locked()  { this.tone(170, 0.12, 'sawtooth', 0.05, 0, 110); },
+      pew()     { this.tone(860, 0.05, 'sine', 0.04, 0, 380); },
+      boom()    { this.tone(120, 0.2, 'triangle', 0.08, 0, 48); },
+      gold()    { this.tone(784, 0.12, 'sine', 0.08, 0); this.tone(1046, 0.18, 'sine', 0.08, 0.06); },
+      capture(mine) {
+        if (mine) { this.tone(523, 0.12, 'triangle', 0.07, 0); this.tone(659, 0.16, 'triangle', 0.07, 0.05); }
+        else this.tone(200, 0.12, 'sawtooth', 0.03, 0, 140);
+      },
+      win() {
+        [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.08, i * 0.08));
+      }
+    };
+
+    /* =========================================================================
+       5. SETTINGS, PROGRESS & TOP 20 LEADERBOARD
+       ========================================================================= */
+    const defaultSettings = { themeOverride: 'auto', speed: 1, rangeRings: true, sfx: true };
+    let settings = { ...defaultSettings };
+    try { settings = { ...defaultSettings, ...JSON.parse(localStorage.getItem('ta_settings_v2') || '{}') }; } catch (_) { settings = { ...defaultSettings }; }
+    function saveSettings() { localStorage.setItem('ta_settings_v2', JSON.stringify(settings)); }
+
+    const app = {
+      rawName: localStorage.getItem('ta_username') || '',
+      playerId: localStorage.getItem('ta_pid') || ('p_' + Math.random().toString(36).slice(2, 10)),
+      unlockedLevel: Math.max(1, Math.min(100, parseInt(localStorage.getItem('tower_atagadu_unlocked') || '1', 10) || 1)),
+      completedLevels: Math.max(0, Math.min(100, parseInt(localStorage.getItem('tower_atagadu_completed') || '0', 10) || 0)),
+      score: parseInt(localStorage.getItem('ta_score') || '0', 10) || 0,
+      totalTime: parseInt(localStorage.getItem('ta_total_time') || '0', 10) || 0,
+      selectedLevel: 1,
+      activeZone: 0,
+      mode: 'solo',
+      myTeam: 0,
+      roomCode: null,
+      isHost: false,
+      roomData: null,
+      roomRef: null,
+      stateRef: null,
+      actionsRef: null,
+      resetConfirm: false,
+      adminUnlocked: false,
+      adminTesting: false,
+      adminZone: 0
+    };
+    localStorage.setItem('ta_pid', app.playerId);
+    app.selectedLevel = app.unlockedLevel;
+    app.activeZone = Math.floor((app.selectedLevel - 1) / 25);
+
+    const SEEDED_TOP20 = [
+      { id: 's1',  name: 'Vikram Atagadu',  levels: 100, score: 128500, time: 3120 },
+      { id: 's2',  name: 'Kiran Atagadu',   levels: 100, score: 119200, time: 3410 },
+      { id: 's3',  name: 'Teja Atagadu',    levels: 100, score: 112800, time: 3690 },
+      { id: 's4',  name: 'Arjun Atagadu',   levels: 94,  score: 98400,  time: 3100 },
+      { id: 's5',  name: 'Sai Atagadu',     levels: 88,  score: 91200,  time: 2890 },
+      { id: 's6',  name: 'Rohan Atagadu',   levels: 82,  score: 84500,  time: 2650 },
+      { id: 's7',  name: 'Karthik Atagadu', levels: 76,  score: 77900,  time: 2420 },
+      { id: 's8',  name: 'Nikhil Atagadu',  levels: 70,  score: 71400,  time: 2210 },
+      { id: 's9',  name: 'Varun Atagadu',   levels: 64,  score: 64800,  time: 2050 },
+      { id: 's10', name: 'Pranav Atagadu',  levels: 58,  score: 58200,  time: 1840 },
+      { id: 's11', name: 'Tarun Atagadu',   levels: 52,  score: 52100,  time: 1680 },
+      { id: 's12', name: 'Charan Atagadu',  levels: 46,  score: 46300,  time: 1510 },
+      { id: 's13', name: 'Harsha Atagadu',  levels: 40,  score: 40100,  time: 1320 },
+      { id: 's14', name: 'Naveen Atagadu',  levels: 34,  score: 34200,  time: 1120 },
+      { id: 's15', name: 'Surya Atagadu',   levels: 28,  score: 28400,  time: 940  },
+      { id: 's16', name: 'Mahesh Atagadu',  levels: 22,  score: 22100,  time: 750  },
+      { id: 's17', name: 'Ravi Atagadu',    levels: 16,  score: 16200,  time: 540  },
+      { id: 's18', name: 'Deepak Atagadu',  levels: 12,  score: 12400,  time: 410  },
+      { id: 's19', name: 'Manoj Atagadu',   levels: 7,   score: 7500,   time: 250  },
+      { id: 's20', name: 'Vamsi Atagadu',   levels: 3,   score: 3200,   time: 120  }
+    ];
+
+    function syncLeaderboardEntry() {
+      if (!rtdb || !app.rawName) return;
+      rtdb.ref(`leaderboard/${app.playerId}`).set({
+        id: app.playerId,
+        name: formatAtagaduName(app.rawName),
+        levels: app.completedLevels,
+        score: app.score,
+        time: Math.round(app.totalTime)
+      }).catch(() => {});
+    }
+
+    function saveProgress() {
+      localStorage.setItem('tower_atagadu_unlocked', String(app.unlockedLevel));
+      localStorage.setItem('tower_atagadu_completed', String(app.completedLevels));
+      localStorage.setItem('ta_score', String(app.score));
+      localStorage.setItem('ta_total_time', String(Math.round(app.totalTime)));
+      document.getElementById('menuScore').textContent = app.score.toLocaleString();
+      document.getElementById('menuUnlocked').textContent = app.unlockedLevel;
+      syncLeaderboardEntry();
+    }
+
+    async function renderLeaderboard() {
+      const listEl = document.getElementById('leaderboardList');
+      listEl.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">Loading Top 20...</div>';
+
+      const map = new Map();
+      SEEDED_TOP20.forEach((p) => map.set(p.id, { ...p }));
+
+      if (rtdb) {
+        try {
+          const snap = await rtdb.ref('leaderboard').once('value');
+          if (snap.exists()) {
+            Object.values(snap.val()).forEach((p) => {
+              if (p && p.id) map.set(p.id, { id: p.id, name: formatAtagaduName(p.name), levels: p.levels || 0, score: p.score || 0, time: p.time || 0 });
+            });
+          }
+        } catch (_) {}
+      }
+
+      map.set(app.playerId, {
+        id: app.playerId,
+        name: formatAtagaduName(app.rawName || 'Commander'),
+        levels: app.completedLevels,
+        score: app.score,
+        time: Math.round(app.totalTime)
+      });
+
+      const sorted = Array.from(map.values())
+        .sort((a, b) => (b.levels - a.levels) || (b.score - a.score) || (a.time - b.time))
+        .slice(0, 20);
+
+      listEl.innerHTML = sorted.map((p, idx) => {
+        const rank = idx + 1;
+        const isMe = p.id === app.playerId;
+        let rowCls = 'bg-slate-900 border border-white/10';
+        let badge = `<span class="font-mono text-xs font-bold text-slate-400 w-7 text-center">#${rank}</span>`;
+        let scoreCol = 'text-sky-300';
+
+        if (rank === 1) {
+          rowCls = 'medal-gold';
+          badge = '<span class="text-lg w-7 text-center">👑</span>';
+          scoreCol = 'text-[#FFD700]';
+        } else if (rank === 2) {
+          rowCls = 'medal-bronze';
+          badge = '<span class="font-game text-sm font-bold text-[#CD7F32] w-7 text-center">#2</span>';
+          scoreCol = 'text-[#CD7F32]';
+        } else if (rank === 3) {
+          rowCls = 'medal-silver';
+          badge = '<span class="font-game text-sm font-bold text-[#C0C0C0] w-7 text-center">#3</span>';
+          scoreCol = 'text-[#C0C0C0]';
+        }
+        if (isMe && rank > 3) rowCls = 'bg-sky-500/20 border-2 border-cyan-400';
+
+        const crownTag = rank === 1
+          ? '<span class="ml-1.5 text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#FFD700] text-slate-950">ATAGADU #1</span>'
+          : '';
+
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl ${rowCls}">
+            <div class="flex items-center gap-2 min-w-0">
+              ${badge}
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold truncate flex items-center">
+                  <span>${p.name}</span>${crownTag}
+                </div>
+                <div class="text-[10px] text-slate-300">Levels: ${p.levels}/100 • Time: ${formatTime(p.time)}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-game text-sm font-bold ${scoreCol}">${p.score.toLocaleString()}</div>
+              <div class="text-[9px] uppercase text-slate-400">Score</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toast(msg, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      const ring = type === 'error' ? 'border-rose-400 text-rose-100' : (type === 'success' ? 'border-emerald-400 text-emerald-100' : 'border-sky-400 text-white');
+      el.className = `ui-pill px-4 py-2 rounded-2xl text-xs font-semibold ${ring} text-center`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2200);
+    }
+
+    function copyText(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); toast(successMsg, 'success'); }
+      catch (_) { toast(text); }
+      document.body.removeChild(ta);
+    }
+
+    // Screen manager: remembers where a modal was opened from, so Back returns
+    // to the exact previous screen (menu OR live match), not always to the menu.
+    const OVERLAY_IDS = ['installScreen', 'loginScreen', 'menuScreen', 'levelsModal', 'adminModal', 'leaderboardModal', 'settingsModal', 'onlineModal', 'lobbyScreen', 'resultModal'];
+    let activeOverlayId = 'installScreen';
+    const overlayHistory = [];
+
+    function paintOverlay(id) {
+      OVERLAY_IDS.forEach((screenId) => {
+        const el = document.getElementById(screenId);
+        if (!el) return;
+        const active = screenId === id;
+        el.classList.toggle('overlay-hidden', !active);
+        el.setAttribute('aria-hidden', active ? 'false' : 'true');
+        if (active) el.removeAttribute('inert');
+        else el.setAttribute('inert', '');
+      });
+      activeOverlayId = id || null;
+    }
+
+    function showOverlay(id, options = {}) {
+      const next = id || null;
+      if (!options.replace && next !== activeOverlayId) overlayHistory.push(activeOverlayId);
+      if (options.replace) overlayHistory.length = 0;
+      paintOverlay(next);
+    }
+
+    function goBackOverlay(fallback = null) {
+      const previous = overlayHistory.length ? overlayHistory.pop() : fallback;
+      paintOverlay(previous);
+    }
+
+    /* =========================================================================
+       6. ULTRA-SMOOTH 60 FPS ENGINE (ZERO shadowBlur, OFFSCREEN CACHE, <=25 PARTICLES)
+       ========================================================================= */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+
+    class TowerWarEngine {
+      constructor() {
+        this.running = false;
+        this.ended = false;
+        this.theme = 'sky';
+        this.level = 1;
+        this.myTeam = 0;
+        this.humanTeams = new Set([0]);
+
+        this.buildings = [];
+        this.obstacles = [];
+        this.lanes = [];
+        this.units = [];
+        this.bolts = [];
+        this.rockets = [];
+        this.particles = []; // STRICTLY CAPPED AT 25 SIMPLE CIRCLES
+        this.confetti = [];  // LIGHTWEIGHT LEVEL 100 CONFETTI (MAX 25)
+        this.cutFlash = null;
+
+        this.scale = 1;
+        this.offsetX = 0;
+        this.offsetY = 0;
+        this.dpr = 1;
+
+        this.bgCache = document.createElement('canvas');
+        this.bgCtx = this.bgCache.getContext('2d', { alpha: false });
+        this.bgDirty = true;
+
+        this.pointerDown = false;
+        this.dragSource = null;
+        this.dragHover = null;
+        this.dragBlocked = false;
+        this.dragPos = { x: 0, y: 0 };
+        this.cutPrev = { x: 0, y: 0 };
+
+        this.time = 0;
+        this.elapsed = 0;
+        this.aiTimer = 0;
+        this.hudTimer = 0;
+        this.syncTimer = 0;
+
+        this.resize();
+        this.bindInput();
+      }
+
+      resize() {
+        this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const vw = window.innerWidth, vh = window.innerHeight;
+        canvas.width = Math.floor(vw * this.dpr);
+        canvas.height = Math.floor(vh * this.dpr);
+        canvas.style.width = vw + 'px';
+        canvas.style.height = vh + 'px';
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+        const padTop = 66, padBot = 24;
+        const availW = vw - 14, availH = Math.max(240, vh - padTop - padBot);
+        this.scale = Math.min(availW / WORLD_W, availH / WORLD_H);
+        this.offsetX = (vw - WORLD_W * this.scale) / 2;
+        this.offsetY = padTop + (availH - WORLD_H * this.scale) / 2;
+
+        this.bgCache.width = canvas.width;
+        this.bgCache.height = canvas.height;
+        this.bgDirty = true;
+      }
+
+      toWorld(sx, sy) {
+        return { x: (sx - this.offsetX) / this.scale, y: (sy - this.offsetY) / this.scale };
+      }
+
+      rebuildStaticCache() {
+        const b = this.bgCtx;
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const r = REALMS[this.theme] || REALMS.sky;
+
+        b.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        b.fillStyle = r.bgOuter;
+        b.fillRect(0, 0, vw, vh);
+
+        b.save();
+        b.translate(this.offsetX, this.offsetY);
+        b.scale(this.scale, this.scale);
+
+        // Main arena ground
+        const g = b.createLinearGradient(0, 64, 0, WORLD_H - 20);
+        g.addColorStop(0, r.groundA);
+        g.addColorStop(1, r.groundB);
+        b.fillStyle = g;
+        roundRectPath(b, 12, 64, WORLD_W - 24, WORLD_H - 84, 26);
+        b.fill();
+        b.strokeStyle = r.border;
+        b.lineWidth = 4;
+        b.stroke();
+
+        // Theme-specific static decorative props (baked ONCE into bgCache!)
+        if (this.theme === 'ice') {
+          const sx = 435, sy = 38;
+          b.fillStyle = '#ffffff';
+          b.beginPath(); b.arc(sx, sy, 12, 0, Math.PI * 2); b.fill();
+          b.beginPath(); b.arc(sx, sy - 14, 8, 0, Math.PI * 2); b.fill();
+          b.fillStyle = '#334155'; b.fillRect(sx - 7, sy - 24, 14, 3); b.fillRect(sx - 4, sy - 30, 8, 6);
+        } else if (this.theme === 'space') {
+          b.strokeStyle = 'rgba(34,211,238,0.14)';
+          b.lineWidth = 1;
+          for (let x = 44; x < WORLD_W - 20; x += 48) {
+            b.beginPath(); b.moveTo(x, 68); b.lineTo(x, WORLD_H - 24); b.stroke();
+          }
+          for (let y = 96; y < WORLD_H - 24; y += 48) {
+            b.beginPath(); b.moveTo(16, y); b.lineTo(WORLD_W - 16, y); b.stroke();
+          }
+        } else if (this.theme === 'volcano') {
+          b.strokeStyle = '#78350f'; b.lineWidth = 4;
+          b.beginPath(); b.moveTo(14, 52); b.lineTo(WORLD_W - 14, 52); b.stroke();
+          b.beginPath(); b.moveTo(14, WORLD_H - 10); b.lineTo(WORLD_W - 14, WORLD_H - 10); b.stroke();
+        }
+
+        // Watchtower translucent white range rings (baked into static cache!)
+        if (settings.rangeRings) {
+          for (const bl of this.buildings) {
+            if (bl.type !== 'watchtower' || bl.claimed) continue;
+            b.beginPath();
+            b.arc(bl.x, bl.y + 4, 122, 0, Math.PI * 2);
+            b.fillStyle = 'rgba(255,255,255,0.15)';
+            b.fill();
+            b.lineWidth = 2.5;
+            b.strokeStyle = 'rgba(255,255,255,0.72)';
+            b.stroke();
+          }
+        }
+
+        // Static obstacles (baked into static cache!)
+        for (const o of this.obstacles) this.drawObstacle(o, b);
+
+        b.restore();
+        this.bgDirty = false;
+      }
+
+      startLevel({ level = 1, theme = 'sky', myTeam = 0, humanTeams = [0], fillAi = true, isOnline = false }) {
+        this.level = level;
+        this.theme = theme;
+        this.myTeam = myTeam;
+        this.humanTeams = new Set(humanTeams);
+
+        const layout = buildLevelLayout(level, isOnline);
+        this.buildings = layout.buildings.map((b, idx) => ({
+          id: idx, type: b.type, x: b.x, y: b.y, team: b.team, count: b.count,
+          claimed: false, pop: 1, smokeCd: 0.5, fireCd: 0.5
+        }));
+
+        if (!fillAi && app.mode === 'online') {
+          for (const b of this.buildings) {
+            if (b.team >= 0 && !this.humanTeams.has(b.team)) { b.team = -1; b.count = 8; }
+          }
+        }
+
+        this.obstacles = layout.obstacles.map((o) => ({ ...o }));
+        this.lanes = [];
+        this.units = [];
+        this.bolts = [];
+        this.rockets = [];
+        this.particles = [];
+        this.confetti = [];
+        this.dragSource = null;
+
+        this.running = true;
+        this.ended = false;
+        this.elapsed = 0;
+        this.aiTimer = 1.0;
+        this.syncTimer = 0;
+        this.bgDirty = true;
+        this.updateHUD();
+      }
+
+      getMaxLanes(b) { return b.type === 'gold' ? 0 : (b.count >= 35 ? 3 : (b.count >= 15 ? 2 : 1)); }
+      getStories(b)  { return b.count >= 35 ? 3 : (b.count >= 15 ? 2 : 1); }
+
+      isPathBlocked(a, b) {
+        for (let i = 0; i < this.obstacles.length; i++) {
+          if (segIntersectsRect(a.x, a.y, b.x, b.y, this.obstacles[i], 4)) return true;
+        }
+        return false;
+      }
+
+      addParticle(x, y, vx, vy, r, color, life = 0.45) {
+        if (this.particles.length >= 25) this.particles.shift();
+        this.particles.push({ x, y, vx, vy, r, color, life, maxLife: life });
+      }
+
+      connectLane(fromId, toId, team, sendNet = true) {
+        if (fromId === toId) return false;
+        const src = this.buildings[fromId], dst = this.buildings[toId];
+        if (!src || !dst || src.team !== team || src.type === 'gold' || dst.claimed) return false;
+        if (this.isPathBlocked(src, dst)) return false;
+
+        if (sendNet && app.mode === 'online' && !app.isHost) {
+          pushClientAction({ type: 'connect', fromId, toId, team });
+          sfx.connect();
+          return true;
+        }
+        if (this.lanes.some((l) => l.fromId === fromId && l.toId === toId)) return false;
+
+        const out = this.lanes.filter((l) => l.fromId === fromId);
+        if (out.length >= this.getMaxLanes(src)) {
+          const idx = this.lanes.indexOf(out[0]);
+          if (idx !== -1) this.lanes.splice(idx, 1);
+        }
+        // progress: 0 -> 1 cleanly extends the straight road formation
+        this.lanes.push({ fromId, toId, team, progress: 0, spawnTimer: 0.15 });
+        src.pop = 1.14;
+        if (team === this.myTeam) sfx.connect();
+        return true;
+      }
+
+      cutLane(fromId, toId, team, sendNet = true) {
+        if (sendNet && app.mode === 'online' && !app.isHost) {
+          pushClientAction({ type: 'cut', fromId, toId, team });
+          sfx.cut();
+          return true;
+        }
+        const idx = this.lanes.findIndex((l) => l.fromId === fromId && l.toId === toId && l.team === team);
+        if (idx === -1) return false;
+        this.lanes.splice(idx, 1);
+        if (team === this.myTeam) sfx.cut();
+        return true;
+      }
+
+      spawnUnit(lane, src, dst) {
+        if (this.units.length >= 140) return;
+        const isTank = src.type === 'factory';
+        const dx = dst.x - src.x, dy = dst.y - src.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        this.units.push({
+          toId: dst.id, team: lane.team,
+          kind: isTank ? 'tank' : 'soldier',
+          hp: isTank ? 2.5 : 1,
+          x: src.x + (dx / dist) * 24, y: src.y + (dy / dist) * 24,
+          vx: dx / dist, vy: dy / dist,
+          speed: isTank ? 70 : 94
+        });
+      }
+
+      updateAI(dt) {
+        if (app.mode === 'online' && !app.isHost) return;
+        const meta = getLevelMeta(this.level);
+        this.aiTimer -= dt;
+        if (this.aiTimer > 0) return;
+        this.aiTimer = app.mode === 'online' ? 0.95 : meta.aiInterval;
+        const smart = app.mode === 'online' ? 1 : meta.aiSmart;
+
+        for (let team = 0; team < 3; team++) {
+          if (this.humanTeams.has(team)) continue;
+          const mine = this.buildings.filter((b) => b.team === team && b.type !== 'gold');
+          if (!mine.length) continue;
+
+          const src = mine[Math.floor(Math.random() * mine.length)];
+          const out = this.lanes.filter((l) => l.fromId === src.id);
+          const cap = this.getMaxLanes(src);
+
+          for (const l of out) {
+            const dst = this.buildings[l.toId];
+            if (dst && dst.team === team && dst.count >= MAX_CAP - 3) this.cutLane(l.fromId, l.toId, team, false);
+          }
+          if (src.count < (smart === 0 ? 10 : 5) && out.length > 0) continue;
+
+          let best = null, bestScore = -Infinity;
+          for (const t of this.buildings) {
+            if (t.id === src.id || t.claimed) continue;
+            if (out.some((l) => l.toId === t.id)) continue;
+            if (this.isPathBlocked(src, t)) continue;
+            const dist = Math.hypot(t.x - src.x, t.y - src.y);
+            let sc = -dist * 0.14;
+            if (t.type === 'gold') sc += 65 - t.count * 1.2;
+            else if (t.team === -1) sc += 48 - t.count * 1.7;
+            else if (t.team !== team) sc += (smart >= 2 ? 60 : 42) - t.count * 1.3;
+            else sc += (smart >= 2 && t.count < 12 && src.count > 22) ? 28 : -90;
+            if (sc > bestScore) { bestScore = sc; best = t; }
+          }
+          if (best && (out.length < cap || bestScore > 22)) {
+            this.connectLane(src.id, best.id, team, false);
+          }
+        }
+      }
+
+      update(rawDt) {
+        const dt = rawDt * (app.mode === 'online' ? 1 : settings.speed);
+        this.time += dt;
+
+        // Lightweight Level 100 confetti update (max 25 simple circles)
+        for (const c of this.confetti) {
+          c.x += c.vx * rawDt; c.y += c.vy * rawDt;
+          if (c.y > window.innerHeight + 12) { c.y = -10; c.x = Math.random() * window.innerWidth; }
+        }
+
+        if (!this.running || this.ended) return;
+        this.elapsed += rawDt;
+        const meta = getLevelMeta(this.level);
+
+        for (const b of this.buildings) {
+          if (b.claimed) continue;
+          if (b.pop > 1) b.pop = Math.max(1, b.pop - dt * 2.4);
+
+          if (b.team >= 0 && b.type !== 'gold' && b.count < MAX_CAP) {
+            let rate = b.type === 'factory' ? 0.85 : (b.type === 'watchtower' ? 0.45 : (b.type === 'artillery' ? 0.55 : 1.05));
+            if (app.mode === 'solo' && !this.humanTeams.has(b.team)) rate *= meta.aiRegen;
+            b.count = Math.min(MAX_CAP, b.count + rate * dt);
+          }
+
+          if (b.type === 'factory') {
+            b.smokeCd -= dt;
+            if (b.smokeCd <= 0) {
+              b.smokeCd = 0.9;
+              this.addParticle(b.x + 12, b.y - 36, 0, -18, 4, '#ffffff', 0.65);
+            }
+          }
+
+          if (b.type === 'watchtower' && b.team >= 0) {
+            b.fireCd -= dt;
+            if (b.fireCd <= 0) {
+              let target = null, bestD = 122;
+              for (const u of this.units) {
+                if (u.team === b.team || u.hp <= 0) continue;
+                const d = Math.hypot(u.x - b.x, u.y - b.y);
+                if (d < bestD) { bestD = d; target = u; }
+              }
+              if (target) {
+                b.fireCd = 0.55;
+                this.bolts.push({ x: b.x, y: b.y - 26, tx: target.x, ty: target.y, target, team: b.team });
+                if (b.team === this.myTeam) sfx.pew();
+              }
+            }
+          }
+
+          if (b.type === 'artillery' && b.team >= 0) {
+            b.fireCd -= dt;
+            if (b.fireCd <= 0) {
+              let target = null, bestD = 220;
+              for (const t of this.buildings) {
+                if (t.team === b.team || t.team < 0 || t.claimed) continue;
+                const d = Math.hypot(t.x - b.x, t.y - b.y);
+                if (d < bestD) { bestD = d; target = t; }
+              }
+              if (target) {
+                b.fireCd = 3.5;
+                this.rockets.push({ sx: b.x, sy: b.y - 24, tx: target.x, ty: target.y, target, team: b.team, t: 0 });
+              }
+            }
+          }
+        }
+
+        // Lanes extend cleanly & spawn orderly troops
+        for (let i = this.lanes.length - 1; i >= 0; i--) {
+          const lane = this.lanes[i];
+          const src = this.buildings[lane.fromId], dst = this.buildings[lane.toId];
+          if (!src || !dst || src.team !== lane.team || dst.claimed) { this.lanes.splice(i, 1); continue; }
+          if (lane.progress < 1) {
+            lane.progress = Math.min(1, lane.progress + dt * 5.5);
+            continue;
+          }
+          lane.spawnTimer -= dt;
+          if (lane.spawnTimer <= 0) {
+            const isTank = src.type === 'factory';
+            const cost = isTank ? 2 : 1;
+            if (src.count >= cost + 0.2) {
+              if (src.count < MAX_CAP - 0.5) src.count = Math.max(0, src.count - cost);
+              this.spawnUnit(lane, src, dst);
+              lane.spawnTimer = isTank ? 1.15 : 0.62;
+            } else lane.spawnTimer = 0.25;
+          }
+        }
+
+        // Units march straight along road center
+        for (let i = this.units.length - 1; i >= 0; i--) {
+          const u = this.units[i];
+          if (u.hp <= 0) { this.units.splice(i, 1); continue; }
+          const dst = this.buildings[u.toId];
+          if (!dst || dst.claimed) { this.units.splice(i, 1); continue; }
+          const dx = dst.x - u.x, dy = dst.y - u.y;
+          const dist = Math.hypot(dx, dy), step = u.speed * dt;
+          if (dist <= 22 + step) {
+            this.applyArrival(u, dst);
+            this.units.splice(i, 1);
+          } else {
+            u.vx = dx / dist; u.vy = dy / dist;
+            u.x += u.vx * step; u.y += u.vy * step;
+          }
+        }
+
+        // Fast squared-distance mid-road clashes
+        for (let i = 0; i < this.units.length; i++) {
+          const a = this.units[i]; if (a.hp <= 0) continue;
+          for (let j = i + 1; j < this.units.length; j++) {
+            const b = this.units[j];
+            if (b.hp <= 0 || a.team === b.team) continue;
+            const dx = a.x - b.x; if (dx > 14 || dx < -14) continue;
+            const dy = a.y - b.y; if (dy > 14 || dy < -14) continue;
+            if (dx * dx + dy * dy < 196) {
+              const dmg = Math.min(a.hp, b.hp);
+              a.hp -= dmg; b.hp -= dmg;
+              this.addParticle((a.x + b.x) / 2, (a.y + b.y) / 2, 0, -10, 4, '#fde047', 0.22);
+              if (a.hp <= 0) break;
+            }
+          }
+        }
+        for (let i = this.units.length - 1; i >= 0; i--) if (this.units[i].hp <= 0) this.units.splice(i, 1);
+
+        // Watchtower bolts
+        for (let i = this.bolts.length - 1; i >= 0; i--) {
+          const p = this.bolts[i];
+          if (p.target && p.target.hp > 0) { p.tx = p.target.x; p.ty = p.target.y; }
+          const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), step = 360 * dt;
+          if (d <= step + 6) {
+            if (p.target && p.target.hp > 0) p.target.hp -= 1.05;
+            this.bolts.splice(i, 1);
+          } else { p.x += (dx / d) * step; p.y += (dy / d) * step; }
+        }
+
+        // Artillery arcing shells
+        for (let i = this.rockets.length - 1; i >= 0; i--) {
+          const r = this.rockets[i];
+          r.t += dt * 1.25;
+          if (r.t >= 1) {
+            sfx.boom();
+            this.addParticle(r.tx, r.ty, 0, 0, 14, '#fb923c', 0.25);
+            if (r.target && !r.target.claimed && r.target.team !== r.team) {
+              r.target.count = Math.max(0, r.target.count - 4);
+              r.target.pop = 1.15;
+            }
+            this.rockets.splice(i, 1);
+          }
+        }
+
+        // Simple particle updates
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const pt = this.particles[i];
+          pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+          if (pt.life <= 0) this.particles.splice(i, 1);
+        }
+
+        if (this.cutFlash) {
+          this.cutFlash.life -= dt * 4;
+          if (this.cutFlash.life <= 0) this.cutFlash = null;
+        }
+
+        this.updateAI(dt);
+        if (app.mode === 'online' && app.isHost) {
+          this.syncTimer += rawDt;
+          if (this.syncTimer >= 0.12) { this.syncTimer = 0; broadcastHostSnapshot(); }
+        }
+
+        this.hudTimer += rawDt;
+        if (this.hudTimer >= 0.25) {
+          this.hudTimer = 0;
+          this.updateHUD();
+          if (app.mode === 'solo' || app.isHost) this.checkVictory();
+        }
+      }
+
+      applyArrival(u, target) {
+        if (target.type === 'gold') {
+          target.count -= u.hp; target.pop = 1.1;
+          if (target.count <= 0) {
+            target.claimed = true;
+            this.lanes = this.lanes.filter((l) => l.toId !== target.id);
+            for (const b of this.buildings) {
+              if (b.team === u.team && !b.claimed) { b.count = Math.min(MAX_CAP, b.count + 12); b.pop = 1.2; }
+            }
+            if (u.team === this.myTeam) { sfx.gold(); toast('💰 Gold Vault! +12 Troops!', 'success'); }
+          }
+          return;
+        }
+        if (target.team === u.team) {
+          target.count = Math.min(MAX_CAP, target.count + u.hp);
+        } else {
+          target.count -= u.hp; target.pop = 1.08;
+          if (target.count <= 0) {
+            target.team = u.team;
+            target.count = Math.max(1, Math.round(Math.abs(target.count)));
+            target.pop = 1.22;
+            this.lanes = this.lanes.filter((l) => l.fromId !== target.id);
+            sfx.capture(u.team === this.myTeam);
+          }
+        }
+      }
+
+      checkVictory() {
+        const counts = [0, 0, 0];
+        for (const b of this.buildings) if (b.team >= 0 && !b.claimed) counts[b.team]++;
+        const active = [];
+        for (let t = 0; t < 3; t++) if (counts[t] > 0 || this.units.some((u) => u.team === t)) active.push(t);
+
+        if (active.length === 1) {
+          const wt = active[0];
+          this.ended = true;
+          if (app.mode === 'online' && app.isHost) {
+            const wp = app.roomData?.players && Object.values(app.roomData.players).find((p) => p.team === wt);
+            rtdb.ref(`rooms/${app.roomCode}`).update({ status: 'finished', winnerTeam: wt, winnerName: wp ? wp.name : 'AI Atagadu' });
+          } else {
+            this.handleMatchEnd(wt === this.myTeam, formatAtagaduName(app.rawName));
+          }
+        } else if (app.mode === 'solo' && counts[this.myTeam] === 0 && !this.units.some((u) => u.team === this.myTeam)) {
+          this.ended = true;
+          this.handleMatchEnd(false, 'Enemy AI');
+        }
+      }
+
+      handleMatchEnd(won, winnerName) {
+        const meta = getLevelMeta(this.level);
+        const sBadge = document.getElementById('resSRankBadge');
+        const mTop = document.getElementById('resMeeruTop');
+        const uBadge = document.getElementById('unlockBadge');
+        const starRow = document.getElementById('starRow');
+
+        if (won) {
+          sfx.win();
+          const speedBonus = Math.max(0, Math.round((meta.parTime - this.elapsed) * 18));
+          const earned = 500 + this.level * 120 + speedBonus;
+          let newlyUnlocked = null;
+          if (!app.adminTesting) {
+            app.score += earned;
+            app.totalTime += this.elapsed;
+            if (app.mode === 'solo') {
+              if (this.level > app.completedLevels) app.completedLevels = this.level;
+              if (this.level >= app.unlockedLevel && this.level < 100) {
+                app.unlockedLevel = this.level + 1;
+                newlyUnlocked = app.unlockedLevel;
+                app.selectedLevel = newlyUnlocked;
+                app.activeZone = Math.floor((newlyUnlocked - 1) / 25);
+              }
+            }
+            saveProgress();
+            renderCampaignGrid();
+          }
+
+          const isBoss100 = app.mode === 'solo' && this.level >= 100;
+          const isFastS = this.elapsed <= meta.parTime * 0.72 || isBoss100;
+          const stars = this.elapsed <= meta.parTime ? 3 : (this.elapsed <= meta.parTime * 1.45 ? 2 : 1);
+
+          mTop.classList.toggle('hidden', !isBoss100);
+          sBadge.classList.toggle('hidden', !isFastS);
+          uBadge.classList.toggle('hidden', !newlyUnlocked);
+          if (newlyUnlocked) uBadge.textContent = `🔓 LEVEL ${newlyUnlocked} UNLOCKED!`;
+
+          document.getElementById('resIcon').textContent = isBoss100 ? '👑' : '🏆';
+          document.getElementById('resTitle').textContent = isBoss100 ? 'MEERU TOP!' : 'YOU WIN!';
+          document.getElementById('resPlayerTag').textContent = formatAtagaduName(app.rawName).toUpperCase();
+          starRow.innerHTML = [1, 2, 3].map((i) => `<span>${i <= stars ? '⭐' : '☆'}</span>`).join('');
+          document.getElementById('statScore').textContent = app.score.toLocaleString();
+          document.getElementById('statTime').textContent = formatTime(this.elapsed);
+
+          // Lightweight confetti (max 25 circles) for Level 100
+          if (isBoss100) {
+            this.confetti = [];
+            const cols = ['#FFD700', '#38bdf8', '#fb7185', '#4ade80', '#ffffff'];
+            for (let i = 0; i < 25; i++) {
+              this.confetti.push({
+                x: Math.random() * window.innerWidth, y: -Math.random() * 200,
+                vx: (Math.random() - 0.5) * 60, vy: 80 + Math.random() * 90,
+                r: 4 + Math.random() * 3, color: cols[i % cols.length]
+              });
+            }
+          }
+
+          const btn = document.getElementById('resPrimaryBtn');
+          if (app.adminTesting) {
+            btn.textContent = isBoss100 ? '← Back to Admin Only' : `Test Level ${Math.min(100, this.level + 1)} →`;
+            btn.dataset.act = isBoss100 ? 'admin' : 'next';
+          } else {
+            btn.textContent = (app.mode === 'online' || isBoss100) ? 'Main Hub' : `Play Level ${Math.min(100, this.level + 1)} →`;
+            btn.dataset.act = (app.mode === 'online' || isBoss100) ? 'menu' : 'next';
+          }
+        } else {
+          mTop.classList.add('hidden');
+          sBadge.classList.add('hidden');
+          uBadge.classList.add('hidden');
+          starRow.innerHTML = '';
+          document.getElementById('resIcon').textContent = '⚔️';
+          document.getElementById('resTitle').textContent = 'DEFEATED';
+          document.getElementById('resPlayerTag').textContent = `${winnerName} conquered the arena`;
+          document.getElementById('statScore').textContent = app.score.toLocaleString();
+          document.getElementById('statTime').textContent = formatTime(this.elapsed);
+          const btn = document.getElementById('resPrimaryBtn');
+          btn.textContent = `Retry Level ${this.level}`;
+          btn.dataset.act = 'retry';
+        }
+        showOverlay('resultModal');
+      }
+
+      updateHUD() {
+        document.getElementById('hudLevel').textContent = app.mode === 'online' ? 'ONLINE PVP' : `LVL ${this.level}/100`;
+        document.getElementById('hudTimer').textContent = formatTime(this.elapsed);
+        const active = this.buildings.filter((b) => b.type !== 'gold' && !b.claimed);
+        const tot = Math.max(1, active.length);
+        const c = { 0: 0, 1: 0, 2: 0, '-1': 0 };
+        for (const b of active) c[b.team] = (c[b.team] || 0) + 1;
+        document.getElementById('barBlue').style.width  = `${(c[0] / tot) * 100}%`;
+        document.getElementById('barRed').style.width   = `${(c[1] / tot) * 100}%`;
+        document.getElementById('barGreen').style.width = `${(c[2] / tot) * 100}%`;
+        document.getElementById('barGray').style.width  = `${(c['-1'] / tot) * 100}%`;
+      }
+
+      /* =====================================================================
+         7. ZERO-SHADOWBLUR 2.5D ISOMETRIC RENDERER
+         ===================================================================== */
+      render() {
+        if (this.bgDirty) this.rebuildStaticCache();
+
+        // 1. Single drawImage for entire cached background + obstacles + range rings
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(this.bgCache, 0, 0);
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+        ctx.save();
+        ctx.translate(this.offsetX, this.offsetY);
+        ctx.scale(this.scale, this.scale);
+
+        // 2. Clean Straight-Road Connected Lanes
+        for (const lane of this.lanes) {
+          const src = this.buildings[lane.fromId], dst = this.buildings[lane.toId];
+          if (src && dst && !dst.claimed) this.drawRoadLane(src, dst, lane.team, lane.progress);
+        }
+
+        // 3. Clean Straight Drag Preview Road (snaps onto target tower)
+        if (this.dragSource) {
+          const tx = this.dragHover ? this.dragHover.x : this.dragPos.x;
+          const ty = this.dragHover ? this.dragHover.y : this.dragPos.y;
+          const dx = tx - this.dragSource.x, dy = ty - this.dragSource.y;
+          const len = Math.hypot(dx, dy);
+          if (len > 14) {
+            ctx.save();
+            ctx.translate(this.dragSource.x, this.dragSource.y);
+            ctx.rotate(Math.atan2(dy, dx));
+            ctx.fillStyle = this.dragBlocked ? 'rgba(220,38,38,0.35)' : getTeamCol(this.myTeam).road;
+            ctx.fillRect(14, -9, Math.max(0, len - 14), 18);
+            ctx.strokeStyle = this.dragBlocked ? '#ef4444' : getTeamCol(this.myTeam).edge;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(14, -9); ctx.lineTo(len, -9);
+            ctx.moveTo(14, 9);  ctx.lineTo(len, 9);
+            ctx.stroke();
+            ctx.restore();
+          }
+          if (this.dragHover && !this.dragBlocked) {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(this.dragHover.x, this.dragHover.y + 2, 34, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // 4. Clean Cut Flash
+        if (this.cutFlash) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, this.cutFlash.life);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(this.cutFlash.x1, this.cutFlash.y1);
+          ctx.lineTo(this.cutFlash.x2, this.cutFlash.y2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 5. Buildings (2.5D Isometric Cartoon Style)
+        for (const b of this.buildings) if (!b.claimed) this.drawBuilding(b);
+
+        // 6. Marching Units (Soldiers & Mini Tanks)
+        for (const u of this.units) this.drawUnit(u);
+
+        // 7. Defense Bolts & Artillery Shells
+        for (const p of this.bolts) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = getTeamCol(p.team).roof; ctx.lineWidth = 2; ctx.stroke();
+        }
+        for (const r of this.rockets) {
+          const x = r.sx + (r.tx - r.sx) * r.t;
+          const y = r.sy + (r.ty - r.sy) * r.t - Math.sin(r.t * Math.PI) * 65;
+          ctx.fillStyle = '#fb923c';
+          ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 8. Simple Capped Particles (Max 25)
+        for (const pt of this.particles) {
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+
+        // 9. Lightweight Level 100 Confetti (Max 25 circles)
+        for (const c of this.confetti) {
+          ctx.fillStyle = c.color;
+          ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      drawRoadLane(src, dst, team, progress) {
+        const col = getTeamCol(team);
+        const dx = dst.x - src.x, dy = dst.y - src.y;
+        const fullLen = Math.hypot(dx, dy) || 1;
+        const drawLen = Math.max(16, (fullLen - 16) * progress);
+
+        ctx.save();
+        ctx.translate(src.x, src.y);
+        ctx.rotate(Math.atan2(dy, dx));
+
+        // Uniform straight translucent colored road
+        ctx.fillStyle = col.road;
+        ctx.fillRect(16, -9, Math.max(0, drawLen - 16), 18);
+
+        // Crisp darker parallel side borders
+        ctx.strokeStyle = col.edge;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(16, -9); ctx.lineTo(drawLen, -9);
+        ctx.moveTo(16, 9);  ctx.lineTo(drawLen, 9);
+        ctx.stroke();
+
+        // Neatly spaced marching directional chevrons
+        const spacing = 26;
+        const offset = (this.time * 48) % spacing;
+        ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        for (let px = 22 + offset; px < drawLen - 10; px += spacing) {
+          ctx.beginPath();
+          ctx.moveTo(px - 4, -4);
+          ctx.lineTo(px + 2, 0);
+          ctx.lineTo(px - 4, 4);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      drawObstacle(o, c) {
+        const cols = Math.max(1, Math.round(o.w / 26));
+        const cw = o.w / cols;
+        for (let i = 0; i < cols; i++) {
+          const x = o.x + i * cw + 1, y = o.y + 1, s = 24;
+          if (this.theme === 'sky') {
+            // Bright cartoon pine tree
+            c.fillStyle = 'rgba(0,0,0,0.18)';
+            c.beginPath(); c.ellipse(x + 12, y + 22, 11, 5, 0, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#15803d';
+            c.beginPath(); c.moveTo(x + 12, y - 8); c.lineTo(x + 23, y + 18); c.lineTo(x + 1, y + 18); c.closePath(); c.fill();
+            c.fillStyle = '#22c55e';
+            c.beginPath(); c.moveTo(x + 12, y - 10); c.lineTo(x + 20, y + 8); c.lineTo(x + 4, y + 8); c.closePath(); c.fill();
+          } else if (this.theme === 'ice') {
+            c.fillStyle = '#0288d1'; roundRectPath(c, x, y + 4, s, s, 5); c.fill();
+            c.fillStyle = '#4fc3f7'; roundRectPath(c, x, y - 2, s, s, 5); c.fill();
+            c.strokeStyle = '#e0f2fe'; c.lineWidth = 1.8; c.stroke();
+          } else if (this.theme === 'volcano') {
+            c.fillStyle = '#78350f'; roundRectPath(c, x, y + 4, s, s, 4); c.fill();
+            c.fillStyle = '#b45309'; roundRectPath(c, x, y - 2, s, s, 4); c.fill();
+            c.strokeStyle = '#fde68a'; c.lineWidth = 1.5; c.stroke();
+          } else {
+            c.fillStyle = '#312e81'; roundRectPath(c, x, y + 4, s, s, 6); c.fill();
+            c.fillStyle = '#4f46e5'; roundRectPath(c, x, y - 2, s, s, 6); c.fill();
+            c.strokeStyle = '#22d3ee'; c.lineWidth = 1.6; c.stroke();
+          }
+        }
+      }
+
+      drawBuilding(b) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.scale(b.pop, b.pop);
+        if (b.type === 'barracks') this.drawBarracks(b);
+        else if (b.type === 'factory') this.drawFactory(b);
+        else if (b.type === 'watchtower') this.drawWatchtower(b);
+        else if (b.type === 'artillery') this.drawArtillery(b);
+        else if (b.type === 'gold') this.drawGoldVault(b);
+        ctx.restore();
+      }
+
+      drawBarracks(b) {
+        const col = getTeamCol(b.team), stories = this.getStories(b), w = 46, sh = 13, totalH = stories * sh + 10;
+        // Flat crisp ground shadow (ZERO shadowBlur)
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath(); ctx.ellipse(2, 13, 28, 12, 0, 0, Math.PI * 2); ctx.fill();
+        // Base plinth
+        ctx.fillStyle = col.dark; roundRectPath(ctx, -w / 2 - 2, -6, w + 4, 21, 8); ctx.fill();
+        // Stacked crisp white 3D tiers
+        for (let s = 0; s < stories; s++) {
+          const sy = -s * sh - 12;
+          ctx.fillStyle = '#f8fafc'; roundRectPath(ctx, -w / 2, sy, w, sh + 8, 7); ctx.fill();
+          ctx.fillStyle = col.main; ctx.fillRect(-w / 2 + 2, sy + sh + 2, w - 4, 3);
+          ctx.fillStyle = '#334155'; roundRectPath(ctx, -12, sy + 4.5, 24, 3.8, 2); ctx.fill();
+        }
+        // Dark arched doorway at base
+        ctx.fillStyle = '#1e293b'; roundRectPath(ctx, -6, 3, 12, 11, 4); ctx.fill();
+        // Vibrant beveled colored roof cap
+        const ry = -totalH - 8;
+        ctx.fillStyle = col.dark; roundRectPath(ctx, -w / 2 - 1, ry + 5, w + 2, 24, 9); ctx.fill();
+        ctx.fillStyle = col.roof; roundRectPath(ctx, -w / 2 - 1, ry, w + 2, 23, 9); ctx.fill();
+        this.drawRoofBadge(b, 0, ry + 9, ry + 18, false);
+      }
+
+      drawFactory(b) {
+        const col = getTeamCol(b.team), w = 52;
+        ctx.fillStyle = 'rgba(0,0,0,0.24)';
+        ctx.beginPath(); ctx.ellipse(3, 14, 32, 13, 0, 0, Math.PI * 2); ctx.fill();
+        // Twin dark smokestacks
+        ctx.fillStyle = '#475569'; ctx.fillRect(8, -42, 8, 22); ctx.fillRect(18, -38, 7, 18);
+        // White bunker body & dark garage door
+        ctx.fillStyle = '#f1f5f9'; roundRectPath(ctx, -w / 2, -16, w, 30, 7); ctx.fill();
+        ctx.fillStyle = '#1e293b'; roundRectPath(ctx, -15, -2, 30, 16, 4); ctx.fill();
+        // Colored sloped roof + two small vents
+        ctx.fillStyle = col.dark; roundRectPath(ctx, -w / 2 - 2, -26, w + 4, 22, 8); ctx.fill();
+        ctx.fillStyle = col.roof; roundRectPath(ctx, -w / 2 - 2, -31, w + 4, 22, 8); ctx.fill();
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(-16, -28, 6, 4); ctx.fillRect(-7, -28, 6, 4);
+        this.drawRoofBadge(b, 0, -21, -12, true);
+      }
+
+      drawWatchtower(b) {
+        const col = getTeamCol(b.team);
+        ctx.fillStyle = 'rgba(0,0,0,0.2)';
+        ctx.beginPath(); ctx.ellipse(2, 14, 22, 9, 0, 0, Math.PI * 2); ctx.fill();
+        // 4-legged A-frame + horizontal crossbar
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-15, 12); ctx.lineTo(-10, -22); ctx.moveTo(15, 12); ctx.lineTo(10, -22);
+        ctx.moveTo(-7, 16);  ctx.lineTo(-4, -20);  ctx.moveTo(7, 16);  ctx.lineTo(4, -20);
+        ctx.moveTo(-12, -2); ctx.lineTo(12, -2);
+        ctx.stroke();
+        // Pointed colored pyramid roof
+        ctx.fillStyle = col.dark;
+        ctx.beginPath(); ctx.moveTo(0, -47); ctx.lineTo(24, -21); ctx.lineTo(0, -13); ctx.lineTo(-24, -21); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = col.roof;
+        ctx.beginPath(); ctx.moveTo(0, -49); ctx.lineTo(22, -23); ctx.lineTo(0, -16); ctx.lineTo(-22, -23); ctx.closePath(); ctx.fill();
+        const label = b.count >= MAX_CAP ? 'Max' : Math.floor(b.count).toString();
+        ctx.font = '700 13px "Fredoka", Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.strokeText(label, 0, -28); ctx.fillStyle = '#fff'; ctx.fillText(label, 0, -28);
+      }
+
+      drawArtillery(b) {
+        const col = getTeamCol(b.team);
+        ctx.fillStyle = 'rgba(0,0,0,0.24)';
+        ctx.beginPath(); ctx.ellipse(2, 14, 29, 13, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e2e8f0'; roundRectPath(ctx, -24, -8, 48, 22, 10); ctx.fill();
+        ctx.save(); ctx.rotate(-0.2);
+        ctx.fillStyle = col.roof; roundRectPath(ctx, -20, -36, 18, 23, 5); ctx.fill();
+        ctx.fillStyle = col.roof; roundRectPath(ctx, 2, -36, 18, 23, 5); ctx.fill();
+        ctx.restore();
+        this.drawRoofBadge(b, 0, -10, 0, false);
+      }
+
+      drawGoldVault(b) {
+        ctx.fillStyle = 'rgba(0,0,0,0.2)';
+        ctx.beginPath(); ctx.ellipse(2, 12, 30, 12, 0, 0, Math.PI * 2); ctx.fill();
+        [[-20, 0], [-6, 0], [8, 0], [-14, -9], [0, -9], [-7, -18]].forEach(([bx, by]) => {
+          ctx.fillStyle = '#d97706'; roundRectPath(ctx, bx, by + 3, 14, 9, 2); ctx.fill();
+          ctx.fillStyle = '#facc15'; roundRectPath(ctx, bx, by, 14, 9, 2); ctx.fill();
+        });
+        const label = Math.ceil(b.count).toString();
+        ctx.font = '700 14px "Fredoka", Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(120,53,15,0.85)'; ctx.strokeText(label, 0, -6); ctx.fillStyle = '#fff'; ctx.fillText(label, 0, -6);
+      }
+
+      drawRoofBadge(b, cx, textY, dotsY, isFactory) {
+        const str = b.count >= MAX_CAP ? 'Max' : Math.floor(b.count).toString();
+        const label = isFactory ? `↑${str}` : str;
+        ctx.font = '700 13px "Fredoka", Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.strokeText(label, cx, textY); ctx.fillStyle = '#fff'; ctx.fillText(label, cx, textY);
+        const dots = this.getMaxLanes(b), gap = 8, startX = cx - ((dots - 1) * gap) / 2;
+        ctx.fillStyle = '#ffffff';
+        for (let i = 0; i < dots; i++) { ctx.beginPath(); ctx.arc(startX + i * gap, dotsY, 2.3, 0, Math.PI * 2); ctx.fill(); }
+      }
+
+      drawUnit(u) {
+        const col = getTeamCol(u.team);
+        ctx.save();
+        ctx.translate(u.x, u.y);
+        if (u.kind === 'tank') {
+          ctx.rotate(Math.atan2(u.vy, u.vx));
+          ctx.fillStyle = '#334155'; roundRectPath(ctx, -11, -8.5, 22, 4.5, 2); ctx.fill(); roundRectPath(ctx, -11, 4, 22, 4.5, 2); ctx.fill();
+          ctx.fillStyle = col.roof; roundRectPath(ctx, -9.5, -6.5, 19, 13, 4); ctx.fill();
+          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(2, -1.6, 11, 3.2);
+        } else {
+          ctx.fillStyle = col.main; roundRectPath(ctx, -4.5, -7, 9, 8, 3); ctx.fill();
+          ctx.fillStyle = col.roof; ctx.beginPath(); ctx.arc(0, -9.5, 4.8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      findBuildingAt(wx, wy, rad = 40) {
+        let best = null, bestD = rad;
+        for (const b of this.buildings) {
+          if (b.claimed) continue;
+          const d = Math.hypot(b.x - wx, b.y - wy);
+          if (d < bestD) { bestD = d; best = b; }
+        }
+        return best;
+      }
+
+      bindInput() {
+        canvas.addEventListener('pointerdown', (e) => {
+          canvas.setPointerCapture(e.pointerId);
+          if (!this.running || this.ended) return;
+          sfx.unlock();
+          const wp = this.toWorld(e.clientX, e.clientY);
+          this.pointerDown = true; this.dragPos = wp; this.cutPrev = wp;
+          const hit = this.findBuildingAt(wp.x, wp.y);
+          if (hit && hit.team === this.myTeam && hit.type !== 'gold') {
+            this.dragSource = hit; this.dragHover = null; this.dragBlocked = false;
+          } else {
+            this.dragSource = null;
+          }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!this.pointerDown || !this.running || this.ended) return;
+          const wp = this.toWorld(e.clientX, e.clientY);
+          this.dragPos = wp;
+          if (this.dragSource) {
+            const hit = this.findBuildingAt(wp.x, wp.y);
+            this.dragHover = (hit && hit.id !== this.dragSource.id) ? hit : null;
+            this.dragBlocked = this.isPathBlocked(this.dragSource, this.dragHover || wp);
+          } else {
+            for (let i = this.lanes.length - 1; i >= 0; i--) {
+              const l = this.lanes[i];
+              if (l.team !== this.myTeam) continue;
+              const a = this.buildings[l.fromId], b = this.buildings[l.toId];
+              if (a && b && segIntersectsSeg(this.cutPrev.x, this.cutPrev.y, wp.x, wp.y, a.x, a.y, b.x, b.y)) {
+                this.cutLane(l.fromId, l.toId, this.myTeam, true);
+                this.cutFlash = { x1: this.cutPrev.x, y1: this.cutPrev.y, x2: wp.x, y2: wp.y, life: 1 };
+              }
+            }
+            this.cutPrev = wp;
+          }
+        });
+
+        const endPtr = () => {
+          if (!this.pointerDown) return;
+          if (this.dragSource && this.dragHover && !this.dragBlocked) {
+            this.connectLane(this.dragSource.id, this.dragHover.id, this.myTeam, true);
+          }
+          this.pointerDown = false; this.dragSource = null; this.dragHover = null;
+        };
+        canvas.addEventListener('pointerup', endPtr);
+        canvas.addEventListener('pointercancel', endPtr);
+      }
+    }
+    const game = new TowerWarEngine();
+
+    /* =========================================================================
+       8. CAMPAIGN GRID & HOME PREVIEW
+       ========================================================================= */
+    function renderCampaignGrid() {
+      const grid = document.getElementById('campaignGrid');
+      grid.innerHTML = '';
+
+      document.querySelectorAll('.zone-btn').forEach((btn) => {
+        const z = parseInt(btn.dataset.zone, 10);
+        btn.className = `zone-btn btn-tap py-2 rounded-xl text-xs font-bold border ${
+          z === app.activeZone ? 'border-sky-400 bg-sky-500/25 text-white' : 'border-white/10 bg-slate-900 text-slate-400'
+        }`;
+      });
+
+      const start = app.activeZone * 25 + 1;
+      for (let i = start; i <= start + 24; i++) {
+        const meta = getLevelMeta(i);
+        const unlocked = i <= app.unlockedLevel;
+        const completed = i <= app.completedLevels;
+        const selected = i === app.selectedLevel;
+
+        const btn = document.createElement('button');
+        btn.className = `btn-tap rounded-xl py-2 px-1 text-center border flex flex-col items-center justify-center ${
+          !unlocked ? 'bg-slate-900/60 border-white/10 text-slate-500 opacity-60'
+          : selected ? 'bg-sky-500/30 border-sky-400 text-white'
+          : completed ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-100'
+          : 'bg-slate-900 border-white/15 text-slate-200'
+        }`;
+        btn.innerHTML = `
+          <span class="text-xs leading-none">${!unlocked ? '🔒' : (i === 100 ? '👑' : (completed ? '✅' : REALMS[meta.theme].icon))}</span>
+          <span class="font-game text-xs font-bold mt-0.5">${i}</span>
+        `;
+        btn.addEventListener('click', () => {
+          if (!unlocked) {
+            sfx.locked();
+            btn.classList.remove('shake-locked');
+            void btn.offsetWidth;
+            btn.classList.add('shake-locked');
+            toast(`🔒 Complete Level ${i - 1} first!`, 'error');
+            return;
+          }
+          app.selectedLevel = i;
+          startSoloLevel(i);
+        });
+        grid.appendChild(btn);
+      }
+
+      const sel = getLevelMeta(app.selectedLevel);
+      const effTheme = settings.themeOverride === 'auto' ? sel.theme : settings.themeOverride;
+      document.getElementById('homeLevelBanner').textContent = `LEVEL ${sel.num}`;
+      document.getElementById('homeRealmSub').textContent = `${REALMS[effTheme].icon} ${REALMS[effTheme].name} • ${sel.diff}`;
+      document.getElementById('playMainBtn').textContent = `PLAY LEVEL ${sel.num}`;
+    }
+
+    function previewHomeMap() {
+      const sel = getLevelMeta(app.selectedLevel);
+      const effTheme = settings.themeOverride === 'auto' ? sel.theme : settings.themeOverride;
+      game.startLevel({ level: sel.num, theme: effTheme, myTeam: 0, humanTeams: [0], fillAi: true, isOnline: false });
+      game.running = false;
+      game.render();
+    }
+
+    function startSoloLevel(lvl, fromAdmin = false) {
+      if (!fromAdmin && lvl > app.unlockedLevel) { sfx.locked(); toast(`🔒 Complete Level ${lvl - 1} first!`, 'error'); return; }
+      app.mode = 'solo';
+      app.adminTesting = !!fromAdmin;
+      if (!fromAdmin) app.selectedLevel = lvl;
+      const meta = getLevelMeta(lvl);
+      const effTheme = settings.themeOverride === 'auto' ? meta.theme : settings.themeOverride;
+      document.getElementById('hudLayer').classList.remove('hidden');
+      document.getElementById('hudAdminBackBtn').classList.toggle('hidden', !app.adminTesting);
+      showOverlay(null);
+      game.startLevel({ level: lvl, theme: effTheme, myTeam: 0, humanTeams: [0], fillAi: true, isOnline: false });
+    }
+
+    function openAdminModal() {
+      document.getElementById('adminCodeInput').value = '';
+      syncAdminView();
+      showOverlay('adminModal');
+      if (!app.adminUnlocked) {
+        setTimeout(() => document.getElementById('adminCodeInput').focus(), 60);
+      }
+    }
+
+    function syncAdminView() {
+      document.getElementById('adminGateView').classList.toggle('hidden', app.adminUnlocked);
+      document.getElementById('adminPanelView').classList.toggle('hidden', !app.adminUnlocked);
+      document.getElementById('lockAdminBtn').classList.toggle('hidden', !app.adminUnlocked);
+      if (app.adminUnlocked) renderAdminLevels();
+    }
+
+    function verifyAdminPasscode() {
+      const inp = document.getElementById('adminCodeInput');
+      const val = (inp.value || '').trim();
+      if (val === '202010') {
+        app.adminUnlocked = true;
+        inp.value = '';
+        sfx.gold();
+        syncAdminView();
+      } else {
+        sfx.locked();
+        inp.value = '';
+        inp.classList.remove('shake-locked');
+        void inp.offsetWidth;
+        inp.classList.add('shake-locked');
+        toast('Access Denied', 'error');
+      }
+    }
+
+    function renderAdminLevels() {
+      const list = document.getElementById('adminLevelsList');
+      if (!list) return;
+      document.querySelectorAll('.azone-btn').forEach((btn) => {
+        const z = parseInt(btn.dataset.azone, 10);
+        btn.className = `azone-btn btn-tap py-1.5 rounded-xl text-xs font-bold border ${
+          z === app.adminZone ? 'border-purple-400 bg-purple-500/30 text-white' : 'border-white/10 bg-slate-900 text-slate-400'
+        }`;
+      });
+
+      const start = app.adminZone * 25 + 1;
+      const rows = [];
+      for (let i = start; i <= start + 24; i++) {
+        const meta = getLevelMeta(i);
+        const realm = REALMS[meta.theme];
+        const layout = buildLevelLayout(i, false);
+        const bCount = layout.buildings.length;
+        const oCount = layout.obstacles.length;
+        const playerCount = layout.buildings.filter((b) => b.team === 0).length;
+        const enemyCount = layout.buildings.filter((b) => b.team > 0).length;
+
+        rows.push(`
+          <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-900 border border-white/12">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-game text-sm font-bold text-white">Level ${i}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-sky-200">${realm.icon} ${realm.name}</span>
+                <span class="text-[10px] font-bold text-amber-300">${meta.diff}</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">
+                Towers: ${bCount} (You ${playerCount} • Enemy ${enemyCount}) • Boxes: ${oCount}
+              </div>
+            </div>
+            <button type="button" data-atest="${i}" class="admin-test-btn btn-tap shrink-0 px-3.5 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 font-game text-xs font-bold text-white">
+              Test ▶
+            </button>
+          </div>
+        `);
+      }
+      list.innerHTML = rows.join('');
+      list.querySelectorAll('.admin-test-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const lvl = parseInt(btn.dataset.atest, 10);
+          app.adminZone = Math.floor((lvl - 1) / 25);
+          startSoloLevel(lvl, true);
+        });
+      });
+    }
+
+    /* =========================================================================
+       9. FIREBASE 2–3 PLAYER ONLINE MULTIPLAYER (COMPAT SDK)
+       ========================================================================= */
+    function genRoomCode() {
+      const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 5; i++) out += abc[Math.floor(Math.random() * abc.length)];
+      return out;
+    }
+
+    function detachRoomListeners() {
+      if (app.roomRef) { app.roomRef.off(); app.roomRef = null; }
+      if (app.stateRef) { app.stateRef.off(); app.stateRef = null; }
+      if (app.actionsRef) { app.actionsRef.off(); app.actionsRef = null; }
+      app.roomCode = null; app.roomData = null;
+    }
+
+    async function createOnlineRoom() {
+      if (!rtdb) { toast('Firebase unavailable.', 'error'); return; }
+      const code = genRoomCode();
+      const payload = {
+        code, hostId: app.playerId, status: 'lobby', theme: 'sky', fillAi: true,
+        players: { [app.playerId]: { id: app.playerId, name: formatAtagaduName(app.rawName), team: 0 } },
+        createdAt: Date.now()
+      };
+      try {
+        await rtdb.ref(`rooms/${code}`).set(payload);
+        app.mode = 'online'; app.roomCode = code; app.isHost = true; app.myTeam = 0;
+        subscribeToRoom(code);
+        showOverlay('lobbyScreen');
+        toast(`Room ${code} created!`, 'success');
+      } catch (_) { toast('Check Firebase RTDB rules for /rooms.', 'error'); }
+    }
+
+    async function joinOnlineRoom(rawCode) {
+      if (!rtdb) { toast('Firebase unavailable.', 'error'); return; }
+      const code = rawCode.trim().toUpperCase();
+      if (code.length !== 5) { toast('Enter a 5-character Room Code.', 'error'); return; }
+      try {
+        const snap = await rtdb.ref(`rooms/${code}`).once('value');
+        if (!snap.exists()) { toast(`Room "${code}" not found.`, 'error'); return; }
+        const data = snap.val();
+        if (data.status !== 'lobby') { toast('Match already started.', 'error'); return; }
+        const playersObj = data.players || {};
+        let me = playersObj[app.playerId];
+        if (!me) {
+          const used = new Set(Object.values(playersObj).map((p) => p.team));
+          const free = [0, 1, 2].find((t) => !used.has(t));
+          if (free === undefined) { toast('Room is full (3/3).', 'error'); return; }
+          me = { id: app.playerId, name: formatAtagaduName(app.rawName), team: free };
+          await rtdb.ref(`rooms/${code}/players/${app.playerId}`).set(me);
+        }
+        app.mode = 'online'; app.roomCode = code; app.isHost = data.hostId === app.playerId; app.myTeam = me.team;
+        subscribeToRoom(code);
+        showOverlay('lobbyScreen');
+        toast(`Joined Room ${code}!`, 'success');
+      } catch (_) { toast('Failed to join room.', 'error'); }
+    }
+
+    function subscribeToRoom(code) {
+      detachRoomListeners();
+      app.roomCode = code;
+      app.roomRef = rtdb.ref(`rooms/${code}`);
+      app.stateRef = rtdb.ref(`rooms/${code}/state`);
+      app.actionsRef = rtdb.ref(`rooms/${code}/actions`);
+
+      app.roomRef.on('value', (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.val();
+        const prev = app.roomData?.status;
+        app.roomData = data;
+        app.isHost = data.hostId === app.playerId;
+        renderLobby(data);
+
+        if (data.status === 'playing' && prev !== 'playing') {
+          const humanTeams = Object.values(data.players || {}).map((p) => p.team);
+          document.getElementById('hudLayer').classList.remove('hidden');
+          showOverlay(null);
+          game.startLevel({ level: 50, theme: data.theme || 'sky', myTeam: app.myTeam, humanTeams, fillAi: data.fillAi !== false, isOnline: true });
+        } else if (data.status === 'finished' && prev !== 'finished') {
+          game.ended = true;
+          game.handleMatchEnd(data.winnerTeam === app.myTeam, data.winnerName || 'Champion Atagadu');
+        }
+      });
+
+      app.actionsRef.on('value', (snap) => {
+        if (!app.isHost || !game.running || !snap.exists()) return;
+        for (const [k, act] of Object.entries(snap.val())) {
+          if (act.type === 'connect') game.connectLane(act.fromId, act.toId, act.team, false);
+          else if (act.type === 'cut') game.cutLane(act.fromId, act.toId, act.team, false);
+          rtdb.ref(`rooms/${code}/actions/${k}`).remove().catch(() => {});
+        }
+      });
+
+      app.stateRef.on('value', (snap) => {
+        if (app.isHost || !game.running || !snap.exists()) return;
+        const st = snap.val();
+        if (Array.isArray(st.t)) {
+          for (let i = 0; i < st.t.length && i < game.buildings.length; i++) {
+            const [tm, cnt, clm] = st.t[i];
+            const b = game.buildings[i];
+            b.team = tm; b.claimed = !!clm;
+            if (Math.abs(b.count - cnt) > 1.5) b.count = cnt;
+          }
+        }
+        if (Array.isArray(st.l)) {
+          const keys = new Set(st.l.map((x) => `${x[0]}_${x[1]}_${x[2]}`));
+          game.lanes = game.lanes.filter((l) => keys.has(`${l.fromId}_${l.toId}_${l.team}`));
+          for (const [f, to, tm] of st.l) {
+            if (!game.lanes.some((l) => l.fromId === f && l.toId === to && l.team === tm)) {
+              game.lanes.push({ fromId: f, toId: to, team: tm, progress: 1, spawnTimer: 0.15 });
+            }
+          }
+        } else game.lanes = [];
+      });
+    }
+
+    function broadcastHostSnapshot() {
+      if (!rtdb || !app.roomCode || !app.isHost) return;
+      const t = game.buildings.map((b) => [b.team, Math.round(b.count), b.claimed ? 1 : 0]);
+      const l = game.lanes.map((ln) => [ln.fromId, ln.toId, ln.team]);
+      rtdb.ref(`rooms/${app.roomCode}/state`).set({ t, l, ts: Date.now() }).catch(() => {});
+    }
+
+    function pushClientAction(act) {
+      if (!rtdb || !app.roomCode) return;
+      rtdb.ref(`rooms/${app.roomCode}/actions`).push({ ...act, ts: Date.now() }).catch(() => {});
+    }
+
+    function renderLobby(data) {
+      document.getElementById('lobbyCodeText').textContent = data.code;
+      const players = Object.values(data.players || {}).sort((a, b) => a.team - b.team);
+      document.getElementById('lobbyCount').textContent = `${players.length} / 3`;
+      document.getElementById('lobbyPlayers').innerHTML = players.map((p) => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900 border border-white/10">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full" style="background:${getTeamCol(p.team).roof}"></span>
+            <span class="text-sm font-semibold">${p.name}</span>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/25 text-sky-200">${p.id === data.hostId ? 'HOST' : 'READY'}</span>
+        </div>
+      `).join('');
+      document.getElementById('hostSettings').classList.toggle('hidden', !app.isHost);
+      document.getElementById('guestWaitMsg').classList.toggle('hidden', app.isHost);
+    }
+
+    /* =========================================================================
+       10. STARTUP INSTALL SEQUENCE (2.2s) & UI WIRING
+       ========================================================================= */
+    let installDone = false;
+    function finishInstall() {
+      if (installDone) return;
+      installDone = true;
+      if (app.rawName) enterMainHub();
+      else showOverlay('loginScreen');
+    }
+
+    function runInstallSequence() {
+      const bar = document.getElementById('installBar');
+      const pct = document.getElementById('installPct');
+      const phase = document.getElementById('installPhase');
+      const start = performance.now();
+      function step(now) {
+        if (installDone) return;
+        const p = Math.min(1, (now - start) / 2200);
+        const v = Math.round(p * 100);
+        bar.style.width = v + '%';
+        pct.textContent = v + '%';
+        phase.textContent = v < 50 ? 'Downloading Assets...' : (v < 95 ? 'Installing 100 Arenas...' : 'Ready!');
+        if (p < 1) requestAnimationFrame(step);
+        else setTimeout(finishInstall, 150);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function enterMainHub() {
+      document.getElementById('menuName').textContent = formatAtagaduName(app.rawName || 'Commander');
+      saveProgress();
+      renderCampaignGrid();
+      previewHomeMap();
+      showOverlay('menuScreen', { replace: true });
+
+      const urlRoom = new URLSearchParams(window.location.search).get('room');
+      if (urlRoom && urlRoom.length === 5) {
+        showOverlay('onlineModal');
+        document.getElementById('joinCodeInput').value = urlRoom.toUpperCase();
+        toast(`Room ${urlRoom.toUpperCase()} ready to join!`);
+      }
+    }
+
+    function syncSettingsUI() {
+      document.getElementById('setNameInput').value = app.rawName;
+      document.getElementById('togRange').checked = settings.rangeRings;
+      document.getElementById('togSfx').checked = settings.sfx;
+      document.querySelectorAll('.stheme-btn').forEach((b) => {
+        const act = b.dataset.stheme === settings.themeOverride;
+        b.className = `stheme-btn btn-tap py-2 rounded-xl border font-semibold ${act ? 'border-sky-400 bg-sky-500/25 text-white' : 'border-white/10 bg-slate-900 text-slate-400'}`;
+      });
+      document.querySelectorAll('.spd-btn').forEach((b) => {
+        const act = parseFloat(b.dataset.spd) === settings.speed;
+        b.className = `spd-btn btn-tap py-2 rounded-xl border font-semibold ${act ? 'border-sky-400 bg-sky-500/25 text-white' : 'border-white/10 bg-slate-900 text-slate-400'}`;
+      });
+    }
+
+    // Event Listeners
+    document.getElementById('skipInstallBtn').addEventListener('click', finishInstall);
+    const nameInput = document.getElementById('usernameInput');
+    nameInput.addEventListener('input', () => {
+      document.getElementById('atagaduPreview').textContent = formatAtagaduName(nameInput.value);
+    });
+    document.getElementById('enterGameBtn').addEventListener('click', () => {
+      sfx.unlock();
+      app.rawName = nameInput.value.trim() || 'Commander';
+      localStorage.setItem('ta_username', app.rawName);
+      enterMainHub();
+    });
+    nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('enterGameBtn').click(); });
+
+    document.getElementById('playMainBtn').addEventListener('click', () => { sfx.unlock(); startSoloLevel(app.selectedLevel, false); });
+    document.getElementById('openLevelsBtn').addEventListener('click', () => { renderCampaignGrid(); showOverlay('levelsModal'); });
+    document.getElementById('closeLevelsBtn').addEventListener('click', () => goBackOverlay('menuScreen'));
+    document.getElementById('openAdminBtn').addEventListener('click', () => openAdminModal());
+    document.getElementById('closeAdminBtn').addEventListener('click', () => goBackOverlay('menuScreen'));
+    document.getElementById('verifyAdminBtn').addEventListener('click', () => verifyAdminPasscode());
+    document.getElementById('adminCodeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') verifyAdminPasscode(); });
+    document.getElementById('lockAdminBtn').addEventListener('click', () => { app.adminUnlocked = false; syncAdminView(); toast('Locked'); });
+    document.querySelectorAll('.azone-btn').forEach((btn) => {
+      btn.addEventListener('click', () => { app.adminZone = parseInt(btn.dataset.azone, 10); renderAdminLevels(); });
+    });
+    document.getElementById('adminJumpBtn').addEventListener('click', () => {
+      const n = parseInt(document.getElementById('adminJumpInput').value, 10);
+      if (!n || n < 1 || n > 100) { toast('Enter 1 - 100', 'error'); return; }
+      app.adminZone = Math.floor((n - 1) / 25);
+      startSoloLevel(n, true);
+    });
+    document.getElementById('adminJumpInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('adminJumpBtn').click(); });
+    document.getElementById('openLeaderboardBtn').addEventListener('click', () => { renderLeaderboard(); showOverlay('leaderboardModal'); });
+    document.getElementById('resLbBtn').addEventListener('click', () => { renderLeaderboard(); showOverlay('leaderboardModal'); });
+    document.getElementById('closeLeaderboardBtn').addEventListener('click', () => goBackOverlay(game.running ? null : 'menuScreen'));
+    document.getElementById('openSettingsBtn').addEventListener('click', () => { syncSettingsUI(); showOverlay('settingsModal'); });
+    document.getElementById('hudSettingsBtn').addEventListener('click', () => { syncSettingsUI(); showOverlay('settingsModal'); });
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => goBackOverlay(game.running ? null : 'menuScreen'));
+    document.getElementById('openOnlineBtn').addEventListener('click', () => showOverlay('onlineModal'));
+    document.getElementById('closeOnlineBtn').addEventListener('click', () => goBackOverlay('menuScreen'));
+
+    document.querySelectorAll('.qtheme-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        settings.themeOverride = btn.dataset.qtheme;
+        saveSettings(); renderCampaignGrid(); previewHomeMap();
+      });
+    });
+
+    document.querySelectorAll('.zone-btn').forEach((btn) => {
+      btn.addEventListener('click', () => { app.activeZone = parseInt(btn.dataset.zone, 10); renderCampaignGrid(); });
+    });
+
+    document.getElementById('saveNameBtn').addEventListener('click', () => {
+      app.rawName = document.getElementById('setNameInput').value.trim() || 'Commander';
+      localStorage.setItem('ta_username', app.rawName);
+      document.getElementById('menuName').textContent = formatAtagaduName(app.rawName);
+      syncLeaderboardEntry();
+      toast(`Saved as ${formatAtagaduName(app.rawName)}!`, 'success');
+    });
+
+    document.querySelectorAll('.stheme-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        settings.themeOverride = b.dataset.stheme;
+        saveSettings(); syncSettingsUI(); renderCampaignGrid();
+        if (settings.themeOverride !== 'auto') { game.theme = settings.themeOverride; game.bgDirty = true; }
+        if (!game.running) previewHomeMap();
+      });
+    });
+    document.querySelectorAll('.spd-btn').forEach((b) => {
+      b.addEventListener('click', () => { settings.speed = parseFloat(b.dataset.spd); saveSettings(); syncSettingsUI(); });
+    });
+    document.getElementById('togRange').addEventListener('change', (e) => {
+      settings.rangeRings = e.target.checked; saveSettings(); game.bgDirty = true;
+      if (!game.running) game.render();
+    });
+    document.getElementById('togSfx').addEventListener('change', (e) => { settings.sfx = e.target.checked; saveSettings(); });
+
+    document.getElementById('resetProgBtn').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      if (!app.resetConfirm) {
+        app.resetConfirm = true; btn.textContent = 'Tap again to confirm';
+        setTimeout(() => { app.resetConfirm = false; btn.textContent = 'Reset Progress'; }, 3000);
+      } else {
+        app.resetConfirm = false; btn.textContent = 'Reset Progress';
+        app.unlockedLevel = 1; app.completedLevels = 0; app.selectedLevel = 1; app.activeZone = 0; app.score = 0; app.totalTime = 0;
+        saveProgress(); renderCampaignGrid(); previewHomeMap();
+        toast('Progress reset to Level 1!');
+      }
+    });
+
+    document.getElementById('createRoomBtn').addEventListener('click', () => { sfx.unlock(); createOnlineRoom(); });
+    document.getElementById('joinRoomBtn').addEventListener('click', () => { sfx.unlock(); joinOnlineRoom(document.getElementById('joinCodeInput').value); });
+    document.getElementById('copyCodeBtn').addEventListener('click', () => { if (app.roomCode) copyText(app.roomCode, `Room ${app.roomCode} copied!`); });
+    document.getElementById('shareLinkBtn').addEventListener('click', () => { if (app.roomCode) copyText(`${window.location.href.split('?')[0]}?room=${app.roomCode}`, 'Share Link copied!'); });
+    document.getElementById('leaveLobbyBtn').addEventListener('click', () => { detachRoomListeners(); showOverlay('menuScreen'); });
+    document.getElementById('fillAiCheck').addEventListener('change', (e) => {
+      if (app.isHost && app.roomCode) rtdb.ref(`rooms/${app.roomCode}`).update({ fillAi: e.target.checked });
+    });
+    document.getElementById('hostStartBtn').addEventListener('click', () => {
+      if (app.isHost && app.roomCode) rtdb.ref(`rooms/${app.roomCode}`).update({ status: 'playing' });
+    });
+
+    document.getElementById('dismissTipBtn').addEventListener('click', () => document.getElementById('gestureTip').classList.add('hidden'));
+    document.getElementById('hudAdminBackBtn').addEventListener('click', () => {
+      game.running = false;
+      document.getElementById('hudLayer').classList.add('hidden');
+      previewHomeMap();
+      openAdminModal();
+    });
+    document.getElementById('hudRestartBtn').addEventListener('click', () => {
+      if (app.mode === 'solo') startSoloLevel(game.level, app.adminTesting);
+    });
+    document.getElementById('hudMenuBtn').addEventListener('click', () => {
+      const wasAdmin = app.adminTesting;
+      app.adminTesting = false;
+      game.running = false; detachRoomListeners();
+      document.getElementById('hudLayer').classList.add('hidden');
+      renderCampaignGrid(); previewHomeMap();
+      if (wasAdmin) openAdminModal();
+      else showOverlay('menuScreen');
+    });
+    document.getElementById('resPrimaryBtn').addEventListener('click', () => {
+      const act = document.getElementById('resPrimaryBtn').dataset.act;
+      if (act === 'admin') {
+        game.running = false; document.getElementById('hudLayer').classList.add('hidden');
+        previewHomeMap(); openAdminModal(); return;
+      }
+      if (act === 'menu') {
+        app.adminTesting = false;
+        game.running = false; document.getElementById('hudLayer').classList.add('hidden');
+        renderCampaignGrid(); previewHomeMap(); showOverlay('menuScreen'); return;
+      }
+      startSoloLevel(act === 'next' ? Math.min(100, game.level + 1) : game.level, app.adminTesting);
+    });
+    document.getElementById('resMenuBtn').addEventListener('click', () => {
+      const wasAdmin = app.adminTesting;
+      app.adminTesting = false;
+      game.running = false; detachRoomListeners();
+      document.getElementById('hudLayer').classList.add('hidden');
+      renderCampaignGrid(); previewHomeMap();
+      if (wasAdmin) openAdminModal();
+      else showOverlay('menuScreen');
+    });
+
+
+    // Escape / browser Back closes the current panel and restores its caller.
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' && event.key !== 'Backspace') return;
+      const tag = (event.target && event.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || event.target?.isContentEditable) return;
+      if (activeOverlayId && !['installScreen', 'loginScreen', 'menuScreen'].includes(activeOverlayId)) {
+        event.preventDefault();
+        goBackOverlay(game.running ? null : 'menuScreen');
+      }
+    });
+
+    window.addEventListener('popstate', () => {
+      if (activeOverlayId && !['installScreen', 'loginScreen', 'menuScreen'].includes(activeOverlayId)) {
+        goBackOverlay(game.running ? null : 'menuScreen');
+      }
+    });
+
+    /* =========================================================================
+       11. 60 FPS MAIN LOOP (CAPPED DELTA-TIME = 0.05s)
+       ========================================================================= */
+    let lastTs = 0;
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min((ts - lastTs) / 1000, 0.05);
+      lastTs = ts;
+      if (game.running || game.confetti.length > 0) {
+        game.update(dt);
+        game.render();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', () => {
+      game.resize();
+      if (!game.running) game.render();
+    });
+
+    window.onload = () => {
+      hydrateLogos();
+      game.startLevel({ level: 1, theme: 'sky', myTeam: 0, humanTeams: [0], fillAi: true, isOnline: false });
+      game.running = false;
+      game.render();
+      requestAnimationFrame(loop);
+      runInstallSequence();
+    };
+  </script>
+</body>
+</html>
