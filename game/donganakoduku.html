@@ -1,0 +1,3856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Subway Surf 3D — Banti & Crew</title>
+  <style>
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #233378;
+  touch-action: none;
+}
+
+#gameCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ==================== START / HOME OVERLAY ==================== */
+#startOverlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px;
+  z-index: 20;
+  pointer-events: auto;
+  background: linear-gradient(180deg, rgba(16, 24, 64, 0.35) 0%, rgba(16, 24, 64, 0) 35%, rgba(16, 24, 64, 0.55) 100%);
+}
+
+.top-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.top-menu-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.currency-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  background: rgba(15, 23, 52, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 255, 255, 0.32);
+  color: #fff;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.rupee-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffe566, #f59e0b);
+  color: #5c2d00;
+  font-weight: 900;
+  font-size: 13px;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,0.7), 0 1px 3px rgba(0,0,0,0.4);
+}
+
+.crore-goal-card {
+  max-width: 360px;
+  background: rgba(15, 23, 52, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 215, 0, 0.45);
+  border-radius: 16px;
+  padding: 8px 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+.crore-goal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef08a;
+  margin-bottom: 5px;
+  gap: 8px;
+}
+
+.crore-value {
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.crore-progress-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.crore-progress-fill {
+  height: 100%;
+  width: 0%;
+  min-width: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fbbf24, #fde047, #38bdf8);
+  transition: width 0.35s ease;
+}
+
+/* Side Badges */
+.side-badges-left {
+  position: absolute;
+  top: 126px;
+  left: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.side-badges-right {
+  position: absolute;
+  top: 126px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.side-badge-btn {
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(180deg, #60c5f1 0%, #2589c7 100%);
+  border: 2.5px solid #ffffff;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  cursor: pointer;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255,255,255,0.45);
+  transition: transform 0.15s ease;
+}
+
+.side-badge-btn:active {
+  transform: scale(0.92);
+}
+
+/* Center Play Area */
+.center-intro-content {
+  text-align: center;
+  margin-top: auto;
+  margin-bottom: auto;
+  cursor: pointer;
+  padding: 12px;
+}
+
+.high-score-display {
+  background: rgba(15, 23, 52, 0.65);
+  backdrop-filter: blur(8px);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  display: inline-flex;
+  flex-direction: column;
+  padding: 7px 22px;
+  border-radius: 18px;
+  color: #e2e8f0;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+}
+
+.hs-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: #93c5fd;
+}
+
+.hs-value {
+  font-size: 26px;
+  font-weight: 900;
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+}
+
+.tap-to-play-banner {
+  display: inline-block;
+  padding: 12px 34px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff5e7e 0%, #e11d48 100%);
+  border: 3px solid #ffffff;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 24px rgba(225, 29, 72, 0.5), 0 4px 0 #9f1239;
+  animation: pulsePlay 1.4s infinite ease-in-out;
+}
+
+@keyframes pulsePlay {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+/* Bottom Dock: 4-Character Selector + Nav */
+.bottom-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.char-selector-wrap {
+  background: rgba(15, 23, 52, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  border-radius: 18px;
+  padding: 8px 10px 10px;
+}
+
+.char-selector-title {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  color: #bae6fd;
+  margin-bottom: 7px;
+}
+
+.char-selector-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.char-card {
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  padding: 8px 4px;
+  text-align: center;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.char-card:hover {
+  transform: translateY(-2px);
+}
+
+.char-card.selected {
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.38) 0%, rgba(37, 99, 235, 0.45) 100%);
+  border-color: #fde047;
+  box-shadow: 0 0 14px rgba(253, 224, 71, 0.45);
+}
+
+.char-avatar-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+
+.char-card-name {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+}
+
+.bottom-nav-bar {
+  display: flex;
+  justify-content: space-around;
+  gap: 8px;
+  background: rgba(15, 23, 52, 0.78);
+  backdrop-filter: blur(12px);
+  padding: 8px;
+  border-radius: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+}
+
+.nav-tab {
+  flex: 1;
+  background: linear-gradient(180deg, #56b9f0 0%, #1d75b8 100%);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  color: #fff;
+  padding: 10px 4px;
+  border-radius: 12px;
+  font-weight: 900;
+  font-size: 11px;
+  cursor: pointer;
+  text-align: center;
+  box-shadow: 0 3px 0 #104978;
+  transition: transform 0.12s ease;
+}
+
+.nav-tab:active {
+  transform: translateY(2px);
+}
+
+.shop-active-tab {
+  background: linear-gradient(180deg, #ffaa22 0%, #d96b00 100%);
+  box-shadow: 0 3px 0 #8a4200;
+}
+
+/* ==================== IN-GAME HUD (MATCHING PHOTO) ==================== */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 14px;
+}
+
+.pause-btn {
+  pointer-events: auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #6dc8f2 0%, #2b8cc4 100%);
+  border: 3px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255,255,255,0.45);
+  transition: transform 0.12s ease;
+}
+
+.pause-btn:active {
+  transform: scale(0.92);
+}
+
+.pause-bars {
+  display: flex;
+  gap: 5px;
+}
+
+.pause-bars i {
+  display: block;
+  width: 6px;
+  height: 20px;
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: 0 2px 0 rgba(16, 65, 102, 0.6);
+}
+
+.score-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.score-box {
+  background: rgba(16, 22, 48, 0.84);
+  backdrop-filter: blur(8px);
+  border-radius: 14px;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+}
+
+.multiplier-badge {
+  color: #fde047;
+  font-size: 18px;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+.star-icon {
+  font-size: 18px;
+}
+
+.coin-box {
+  background: rgba(16, 22, 48, 0.84);
+  backdrop-filter: blur(8px);
+  border-radius: 14px;
+  padding: 5px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  border: 2px solid rgba(255, 215, 0, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.hud-rupee-coin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3a1, #fbbf24 55%, #d97706 100%);
+  border: 2px solid #fef08a;
+  color: #5c2d00;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+}
+
+.hud-sub-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.mini-pill {
+  background: rgba(16, 22, 48, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  color: #e2e8f0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.mini-crore {
+  color: #fde047;
+  border-color: rgba(253, 224, 71, 0.35);
+}
+
+.police-badge {
+  background: linear-gradient(90deg, #e11d48, #be123c);
+  border: 2px solid #ffffff;
+  color: #fff;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  display: none;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.5);
+  animation: pulsePlay 0.55s infinite alternate;
+}
+
+.hud-bottom {
+  position: absolute;
+  bottom: 18px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.board-fab {
+  pointer-events: auto;
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  border: 3px solid #ffffff;
+  color: #fff;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  transition: transform 0.12s ease;
+}
+
+.board-fab:active {
+  transform: scale(0.9);
+}
+
+.board-fab-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f59e0b;
+  border: 2px solid #fff;
+  color: #111;
+  font-size: 11px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.powerup-bars {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.p-bar {
+  background: rgba(16, 22, 48, 0.8);
+  backdrop-filter: blur(8px);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 14px;
+  padding: 6px 10px;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.p-fill-wrap {
+  width: 72px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.p-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #4ade80, #fde047);
+  transition: width 0.08s linear;
+}
+
+.p-fill-jet {
+  background: linear-gradient(90deg, #fb923c, #ef4444);
+}
+
+.p-fill-mag {
+  background: linear-gradient(90deg, #38bdf8, #818cf8);
+}
+
+#calloutText {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  font-size: 28px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 94, 126, 0.85);
+  transition: transform 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+  text-align: center;
+  white-space: nowrap;
+}
+
+#calloutText.show {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* ==================== CLEAN SOFT MODALS ==================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 18, 44, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  padding: 16px;
+}
+
+.modal-box {
+  background: linear-gradient(180deg, #1e335c 0%, #12203d 100%);
+  border: 3px solid rgba(255, 255, 255, 0.78);
+  border-radius: 24px;
+  width: 100%;
+  max-width: 450px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 20px;
+  color: #ffffff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.16);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 20px;
+  color: #fde047;
+  letter-spacing: 0.5px;
+}
+
+.modal-note {
+  text-align: center;
+  color: #67e8f9;
+  font-size: 12px;
+  font-weight: 800;
+  margin: 0 0 12px;
+}
+
+.modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.close-btn {
+  background: linear-gradient(180deg, #f87171, #dc2626);
+  border: 2px solid #fff;
+  color: #fff;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+/* Pause Modal */
+.pause-box {
+  max-width: 360px;
+}
+
+.pause-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Account Modal */
+.account-avatar-badge {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #2563eb, #7c3aed);
+  border: 3px solid #38bdf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  margin: 0 auto 10px;
+}
+
+.account-card {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 12px;
+  border-radius: 14px;
+  text-align: left;
+  margin-bottom: 14px;
+}
+
+.account-label {
+  font-size: 12px;
+  color: #93c5fd;
+  font-weight: 800;
+  display: block;
+}
+
+.account-input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  font-size: 14px;
+  margin-top: 5px;
+  margin-bottom: 12px;
+  outline: none;
+}
+
+/* Revive Modal */
+.revive-box {
+  text-align: center;
+  max-width: 350px;
+  background: radial-gradient(circle at top, #2e1f5e 0%, #111936 100%);
+}
+
+.revive-title {
+  margin: 0;
+  font-size: 30px;
+  color: #38bdf8;
+}
+
+.revive-sub {
+  margin: 6px 0 14px;
+  color: #dbeafe;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.revive-ring-container {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  margin: 10px auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.revive-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.revive-ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 10;
+}
+
+.revive-ring-progress {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 364.4;
+  stroke-dashoffset: 0;
+}
+
+.revive-spinner-glow {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 3px dashed rgba(56, 189, 248, 0.65);
+  animation: spinRing 2.5s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes spinRing {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.revive-center-btn {
+  position: relative;
+  z-index: 2;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.revive-gem { font-size: 20px; font-weight: 900; }
+.revive-label { font-size: 14px; font-weight: 900; letter-spacing: 0.5px; }
+.revive-sec { font-size: 12px; color: #fef08a; font-weight: 800; margin-top: 2px; }
+
+.no-thanks-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  padding: 10px 26px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Game Over Modal */
+.gameover-box { max-width: 440px; }
+
+.gameover-banner {
+  background: linear-gradient(180deg, #ff7b00 0%, #e11d48 100%);
+  text-align: center;
+  padding: 12px;
+  border-radius: 16px;
+  margin-bottom: 14px;
+  border: 2.5px solid #fff;
+}
+
+.gameover-banner h2 {
+  margin: 0;
+  font-size: 23px;
+  text-shadow: 0 2px 0 rgba(0,0,0,0.4);
+}
+
+.gameover-content-grid {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.gameover-avatar-preview {
+  width: 132px;
+  height: 196px;
+  background: rgba(10, 16, 36, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 16px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.gameover-stats-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stats-row {
+  display: flex;
+  justify-content: space-between;
+  background: rgba(0, 0, 0, 0.32);
+  padding: 7px 11px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.action-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.action-row button { flex: 1; }
+
+/* Shop */
+.shop-section-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: #7dd3fc;
+  margin: 14px 0 7px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.shop-item {
+  background: rgba(0, 0, 0, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  padding: 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.shop-item.active {
+  border-color: #4ade80;
+  background: rgba(74, 222, 128, 0.16);
+}
+
+.shop-btn {
+  background: linear-gradient(180deg, #fde047, #f59e0b);
+  border: 2px solid #fff;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-weight: 900;
+  font-size: 12px;
+  color: #1f2937;
+  cursor: pointer;
+}
+
+.shop-btn.equipped {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: #fff;
+}
+
+/* Primary Buttons */
+.btn-green, .btn-home, .btn-amber {
+  color: #fff;
+  border: 2.5px solid #fff;
+  border-radius: 14px;
+  padding: 12px 18px;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.btn-green {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  box-shadow: 0 4px 0 #15803d;
+}
+
+.btn-amber {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  box-shadow: 0 4px 0 #92400e;
+}
+
+.btn-home {
+  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%);
+  box-shadow: 0 4px 0 #1d4ed8;
+}
+
+.btn-green:active, .btn-home:active, .btn-amber:active {
+  transform: translateY(2px);
+}
+
+.red-dot {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 11px;
+  height: 11px;
+  background: #ff0055;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  animation: pulseDot 1s infinite alternate;
+}
+
+@keyframes pulseDot {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.25); }
+}
+
+@media (max-width: 420px) {
+  .gameover-content-grid {
+    flex-direction: column;
+  }
+  .gameover-avatar-preview {
+    width: 110px;
+    height: 150px;
+  }
+  .char-card-name {
+    font-size: 11px;
+  }
+}
+  </style>
+</head>
+<body>
+
+  <!-- HOME / START SCREEN OVERLAY -->
+  <div id="startOverlay">
+    <div class="top-section" onclick="event.stopPropagation()">
+      <div class="top-menu-bar">
+        <div class="currency-pills">
+          <div class="pill pill-diamond">💎 <span id="menuDiamonds">25</span></div>
+          <div class="pill pill-coin"><span class="rupee-badge">₹</span> <span id="menuCoins">300</span></div>
+          <div class="pill pill-board">🛹 <span id="menuBoards">5</span></div>
+        </div>
+        <div class="pill pill-sync" id="firebaseStatus">☁️ Ready</div>
+      </div>
+
+      <!-- 5 CRORE COIN GOAL TRACKER -->
+      <div class="crore-goal-card">
+        <div class="crore-goal-header">
+          <span class="crore-label">🏆 5 CRORE GOAL</span>
+          <span class="crore-value"><span id="menuTotalRupees">₹0</span> / ₹5,00,00,000</span>
+        </div>
+        <div class="crore-progress-track">
+          <div class="crore-progress-fill" id="menuCroreFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side Badges -->
+    <div class="side-badges-left" onclick="event.stopPropagation()">
+      <button class="side-badge-btn" onclick="openMissionsModal()" title="Missions" style="position:relative;">
+        📋 <span id="sideMissionsRedDot" class="red-dot" style="display:none;"></span>
+      </button>
+    </div>
+    <div class="side-badges-right" onclick="event.stopPropagation()">
+      <button class="side-badge-btn" onclick="openGiftsModal()" title="Daily Gifts" style="position:relative;">
+        🎁 <span id="giftsRedDot" class="red-dot" style="display:none;"></span>
+      </button>
+      <button class="side-badge-btn" onclick="openEventsModal()" title="World Events">🌐</button>
+    </div>
+
+    <!-- Center Play Area -->
+    <div class="center-intro-content" onclick="forceStartGame()">
+      <div class="high-score-display">
+        <span class="hs-label">HIGH SCORE</span>
+        <span class="hs-value" id="menuHighScore">0</span>
+      </div>
+      <div class="tap-to-play-banner" id="tapToPlayTrigger">TAP TO PLAY</div>
+    </div>
+
+    <!-- Bottom Character Selector + Navigation -->
+    <div class="bottom-dock" onclick="event.stopPropagation()">
+      <!-- 4-Character Quick Switcher -->
+      <div class="char-selector-wrap">
+        <div class="char-selector-title">SELECT RUNNER</div>
+        <div class="char-selector-row" id="homeCharacterGrid"></div>
+      </div>
+
+      <!-- Bottom Navigation Bar -->
+      <div class="bottom-nav-bar">
+        <button class="nav-tab" onclick="openMissionsModal()" style="position: relative;">
+          ⭐ MISSIONS
+          <span id="missionsRedDot" class="red-dot" style="display: none;"></span>
+        </button>
+        <button class="nav-tab" onclick="openAccountModal()">👤 ACCOUNT</button>
+        <button class="nav-tab shop-active-tab" onclick="openShopModal()">🛒 SHOP</button>
+        <button class="nav-tab" onclick="openEventsModal()">🌐 EVENTS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD (CLEAN ARCADE LAYOUT MATCHING PHOTO) -->
+  <div id="hud" style="display: none;">
+    <div class="hud-top">
+      <button class="pause-btn" id="pauseBtn" title="Pause Game">
+        <span class="pause-bars"><i></i><i></i></span>
+      </button>
+
+      <div class="score-panel">
+        <div class="score-box">
+          <span class="multiplier-badge" id="multiplierText">x1</span>
+          <span class="star-icon">⭐</span>
+          <span id="score">000000</span>
+        </div>
+        <div class="coin-box">
+          <span id="hudCoins">0</span>
+          <span class="hud-rupee-coin">₹</span>
+        </div>
+        <div class="hud-sub-pills">
+          <span class="mini-pill">💎 <b id="hudDiamonds">25</b></span>
+          <span class="mini-pill"><b id="hudDistance">0</b>m</span>
+          <span class="mini-pill mini-crore" id="hudCrorePct">0.00% of 5Cr</span>
+        </div>
+        <div class="police-badge" id="policeWarningBadge">
+          🚓 POLICE CHASING (<span id="policeCountdown">5.0</span>s)
+        </div>
+      </div>
+    </div>
+
+    <div id="calloutText">Fresh Moves!</div>
+
+    <div class="hud-bottom">
+      <button class="board-fab" id="boardTriggerBtn" title="Activate Hoverboard (Space / Double Tap)">
+        <span class="board-fab-icon">🛹</span>
+        <span class="board-fab-count" id="boardCountHud">5</span>
+      </button>
+
+      <div class="powerup-bars">
+        <div class="p-bar" id="boardHudBar">
+          <span>🛹</span>
+          <div class="p-fill-wrap"><div class="p-fill" id="boardBarFill"></div></div>
+        </div>
+        <div class="p-bar" id="jetpackHudBar">
+          <span>🚀</span>
+          <div class="p-fill-wrap"><div class="p-fill p-fill-jet" id="jetpackBarFill"></div></div>
+        </div>
+        <div class="p-bar" id="magnetHudBar">
+          <span>🧲</span>
+          <div class="p-fill-wrap"><div class="p-fill p-fill-mag" id="magnetBarFill"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE MODAL -->
+  <div id="pauseModal" class="modal-backdrop">
+    <div class="modal-box pause-box">
+      <div class="modal-header">
+        <h2>⏸ PAUSED</h2>
+        <button class="close-btn" onclick="resumeGame()">✕</button>
+      </div>
+      <div class="pause-stats">
+        <div class="stats-row"><span>Runner</span><b id="pauseRunnerName">Banti</b></div>
+        <div class="stats-row"><span>Run Coins</span><b id="pauseCoins" style="color:#ffd700;">₹0</b></div>
+        <div class="stats-row"><span>5 Crore Total</span><b id="pauseTotalCrore" style="color:#00f5d4;">₹0</b></div>
+      </div>
+      <div class="pause-actions">
+        <button class="btn-green" onclick="resumeGame()">▶ RESUME</button>
+        <button class="btn-amber" onclick="startNewRun()">🔄 RESTART</button>
+        <button class="btn-home" onclick="goToHomeScreen()">🏠 HOME</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MISSIONS MODAL -->
+  <div id="missionsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>⭐ MISSIONS</h2>
+        <button class="close-btn" onclick="closeMissionsModal()">✕</button>
+      </div>
+      <p class="modal-note">Daily missions refresh every day at 4:00 AM</p>
+      <div id="missionsListContainer" class="modal-list"></div>
+    </div>
+  </div>
+
+  <!-- GIFTS MODAL -->
+  <div id="giftsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>🎁 DAILY LOGIN STREAK</h2>
+        <button class="close-btn" onclick="closeGiftsModal()">✕</button>
+      </div>
+      <p class="modal-note">Daily rewards refresh every day at 4:00 AM</p>
+      <div id="giftsGridContainer" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- EVENTS MODAL -->
+  <div id="eventsModal" class="modal-backdrop">
+    <div class="modal-box" style="text-align:center;">
+      <div class="modal-header">
+        <h2>🌐 WORLD EVENTS</h2>
+        <button class="close-btn" onclick="closeEventsModal()">✕</button>
+      </div>
+      <div style="font-size: 58px; margin: 14px 0;">🏆</div>
+      <h3 style="color:#00f5d4; font-size:22px; margin:0 0 8px;">5 Crore Rupee Run!</h3>
+      <p style="color:#dbeafe; font-size:14px; line-height:1.5; margin:0 0 18px;">
+        Collect gleaming ₹ coins across the city tracks with Banti, Sanjay, Riya, and Arjun. Every coin counts permanently toward the 5 Crore (₹5,00,00,000) milestone!
+      </p>
+      <button class="btn-green" onclick="closeEventsModal()" style="width:100%;">Let's Run!</button>
+    </div>
+  </div>
+
+  <!-- ACCOUNT MODAL -->
+  <div id="accountModal" class="modal-backdrop">
+    <div class="modal-box" style="text-align:center;">
+      <div class="modal-header">
+        <h2>👤 PLAYER ACCOUNT</h2>
+        <button class="close-btn" onclick="closeAccountModal()">✕</button>
+      </div>
+
+      <div id="accountLoggedOutView" style="padding: 14px 0;">
+        <div style="font-size:48px; margin-bottom:10px;">👤</div>
+        <h3 style="color:#ffd700; margin:0 0 8px;">Profile & Cloud Sync</h3>
+        <p style="color:#cbd5e1; font-size:14px; margin-bottom:18px;">Set your display name to sync your 5 Crore progress and high scores.</p>
+        <button class="btn-green" id="googleLoginBtn" style="margin-bottom:10px; width:100%;">✨ Set Display Name</button>
+        <button class="no-thanks-btn" onclick="closeAccountModal()" style="width:100%;">Close</button>
+      </div>
+
+      <div id="accountLoggedInView" style="display:none; padding:8px 0;">
+        <div id="accountAvatarPreview" class="account-avatar-badge">🧢</div>
+        <h3 id="accountDisplayName" style="color:#a8ff00; margin:0 0 10px;">Player Name</h3>
+
+        <div class="account-card">
+          <label class="account-label">Display Name</label>
+          <input type="text" id="editNameInput" class="account-input" placeholder="Enter name" />
+
+          <label class="account-label">Active Runner</label>
+          <div id="accountAvatarSelectorGrid" class="shop-grid" style="margin-top:6px;"></div>
+        </div>
+
+        <button class="btn-green" onclick="saveAccountProfile()" style="width:100%; margin-bottom:10px;">Save Profile</button>
+        <button class="no-thanks-btn" onclick="closeAccountModal()" style="width:100%;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REVIVE MODAL -->
+  <div id="reviveModal" class="modal-backdrop">
+    <div class="modal-box revive-box">
+      <h2 class="revive-title">SAVE ME?</h2>
+      <p class="revive-sub">Keep your exact score, coins & distance!</p>
+      <div class="pill pill-diamond" style="margin: 0 auto 14px; display: inline-flex;">
+        💎 Your Diamonds: <span id="reviveDiamondsCount">25</span>
+      </div>
+      <div class="revive-ring-container">
+        <svg class="revive-svg" viewBox="0 0 140 140">
+          <circle class="revive-ring-bg" cx="70" cy="70" r="58"></circle>
+          <circle class="revive-ring-progress" id="reviveRingCircle" cx="70" cy="70" r="58"></circle>
+        </svg>
+        <div class="revive-spinner-glow"></div>
+        <button class="revive-center-btn" id="reviveActionBtn">
+          <span class="revive-gem">💎 5</span>
+          <span class="revive-label">REVIVE</span>
+          <span class="revive-sec" id="reviveCountdownText">5s</span>
+        </button>
+      </div>
+      <button class="no-thanks-btn" id="noThanksBtn">No Thanks</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER SUMMARY MODAL -->
+  <div id="gameOverModal" class="modal-backdrop">
+    <div class="modal-box gameover-box">
+      <div class="gameover-banner">
+        <h2 id="gameOverTitle">RUN OVER!</h2>
+      </div>
+      <div class="gameover-content-grid">
+        <div class="gameover-avatar-preview" id="summaryAvatarPreviewContainer"></div>
+        <div class="gameover-stats-col">
+          <div class="stats-row"><span>Score</span><b id="finalScore" style="color:#ffd700;">0</b></div>
+          <div class="stats-row"><span>High Score</span><span id="goHighScore">0</span></div>
+          <div class="stats-row"><span>Distance</span><span id="goDistance">0m</span></div>
+          <div class="stats-row"><span>Run Coins</span><span id="goCoins" style="color:#ffd700;">₹0</span></div>
+          <div class="stats-row"><span>5 Cr Total</span><span id="goTotalCrore" style="color:#00f5d4;">₹0</span></div>
+          <div class="stats-row"><span>Diamonds</span><span id="goDiamonds">0</span></div>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="btn-home" id="homeBtn">🏠 HOME</button>
+        <button class="btn-green" id="replayBtn">🔄 REPLAY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STORE & RUNNERS MODAL -->
+  <div id="shopModal" class="modal-backdrop">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h2>🛒 STORE & RUNNERS</h2>
+        <button class="close-btn" id="closeShopBtn">✕</button>
+      </div>
+      <div class="pill" style="margin-bottom: 12px; display: inline-flex; flex-wrap: wrap;">
+        <span class="rupee-badge">₹</span> <span id="shopCoins">0</span> &nbsp;|&nbsp;
+        💎 <span id="shopDiamonds">25</span> &nbsp;|&nbsp;
+        🛹 <span id="shopBoards">5</span>
+      </div>
+      <div class="shop-section-title">Power-Ups & Diamonds</div>
+      <div class="shop-grid">
+        <div class="shop-item">
+          <div><b>+1 Hoverboard</b><br><small>Crash Protection</small></div>
+          <button class="shop-btn" id="buyBoardConsumableBtn">Buy (₹300)</button>
+        </div>
+        <div class="shop-item">
+          <div><b>+5 Diamonds 💎</b><br><small>Used for Revives</small></div>
+          <button class="shop-btn" id="buyDiamondsBtn">Buy (₹500)</button>
+        </div>
+      </div>
+      <div class="shop-section-title">4 Playable Runners</div>
+      <div class="shop-grid" id="avatarShopGrid"></div>
+      <div class="shop-section-title">Hoverboard Skins</div>
+      <div class="shop-grid" id="boardSkinShopGrid"></div>
+    </div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+// ================= 1. CONFIG, 4 PLAYABLE RUNNERS & 5 CRORE GOAL =================
+const COIN_GOAL_5_CRORE = 50000000; // ₹5,00,00,000 (5 Crore)
+
+const AVATAR_CATALOG = [
+  {
+    id: "banti",
+    name: "Banti",
+    title: "Street Runner",
+    price: 0,
+    emoji: "🧢",
+    accentHex: "#ef4444",
+    colors: {
+      skin: 0xf2c197,
+      cap: 0xe63946,
+      capBrim: 0xffffff,
+      hair: 0x1e1b18,
+      jacket: 0x3b82f6,
+      sleeves: 0xf8fafc,
+      shirt: 0xfde047,
+      pants: 0x2563eb,
+      shoes: 0x38bdf8,
+      shoeSole: 0xffffff,
+      backpack: 0xf97316,
+      headStyle: "cap"
+    }
+  },
+  {
+    id: "sanjay",
+    name: "Sanjay",
+    title: "Metro Pro",
+    price: 0,
+    emoji: "⚡",
+    accentHex: "#3b82f6",
+    colors: {
+      skin: 0xe8b284,
+      cap: 0xfacc15,
+      capBrim: 0x1d4ed8,
+      hair: 0x111827,
+      jacket: 0x1d4ed8,
+      sleeves: 0x1e40af,
+      shirt: 0xfef08a,
+      pants: 0x1f2937,
+      shoes: 0xf97316,
+      shoeSole: 0xffffff,
+      backpack: 0x0ea5e9,
+      headStyle: "headband"
+    }
+  },
+  {
+    id: "riya",
+    name: "Riya",
+    title: "Neon Dasher",
+    price: 0,
+    emoji: "🌟",
+    accentHex: "#ec4899",
+    colors: {
+      skin: 0xf3c6a0,
+      cap: 0x14b8a6,
+      capBrim: 0xec4899,
+      hair: 0x291815,
+      jacket: 0xec4899,
+      sleeves: 0xf472b6,
+      shirt: 0xffffff,
+      pants: 0x312e81,
+      shoes: 0xf43f5e,
+      shoeSole: 0xffffff,
+      backpack: 0x2dd4bf,
+      headStyle: "ponytail"
+    }
+  },
+  {
+    id: "arjun",
+    name: "Arjun",
+    title: "Turbo Ace",
+    price: 0,
+    emoji: "🔥",
+    accentHex: "#10b981",
+    colors: {
+      skin: 0xdda273,
+      cap: 0x10b981,
+      capBrim: 0xfacc15,
+      hair: 0x18181b,
+      jacket: 0x059669,
+      sleeves: 0x10b981,
+      shirt: 0xfef08a,
+      pants: 0x18181b,
+      shoes: 0x84cc16,
+      shoeSole: 0xffffff,
+      backpack: 0xfacc15,
+      headStyle: "visor"
+    }
+  }
+];
+
+const BOARD_SKIN_CATALOG = [
+  { id: "flame", name: "Flame Cruiser", price: 0, deckColor: 0xff3b30, rimColor: 0xffd700 },
+  { id: "bouncer", name: "Neon Cyberdeck", price: 400, deckColor: 0x00f5d4, rimColor: 0xff00aa },
+  { id: "stealth", name: "Carbon Stealth", price: 900, deckColor: 0x1f2937, rimColor: 0x4ade80 }
+];
+
+const TRAIN_THEMES = [
+  { name: "Crimson Express", style: "passenger", body: 0xd92654, roof: 0xf43f6e, stripe: 0xf97316, accent: 0x1e293b },
+  { name: "Cyan Metro", style: "cargo", body: 0x29b6c7, roof: 0x4dd0e1, stripe: 0xf59e0b, accent: 0x1e3a5f },
+  { name: "Indigo Freight", style: "cargo", body: 0x4361ee, roof: 0x60a5fa, stripe: 0xfacc15, accent: 0x172554 },
+  { name: "Royal Express", style: "passenger", body: 0xe63946, roof: 0xff6b81, stripe: 0xffd166, accent: 0x1d3557 }
+];
+
+const defaultMissionsList = [
+  { id: "m1", title: "Run 500 meters", target: 500, current: 0, rewardCoins: 250, claimed: false },
+  { id: "m2", title: "Run 2,000 meters", target: 2000, current: 0, rewardCoins: 1000, claimed: false },
+  { id: "m3", title: "Collect ₹25 coins", target: 25, current: 0, rewardCoins: 300, claimed: false },
+  { id: "m4", title: "Collect ₹500 coins in one run", target: 500, current: 0, rewardBoards: 10, claimed: false },
+  { id: "m5", title: "Collect 5 diamonds", target: 5, current: 0, rewardCoins: 1500, claimed: false },
+  { id: "m6", title: "Use 5 hoverboards", target: 5, current: 0, rewardCoins: 1000, claimed: false }
+];
+
+function formatINR(num) {
+  const n = Math.floor(Math.max(0, Number(num) || 0));
+  return n.toLocaleString("en-IN");
+}
+
+let savedProfile = null;
+try {
+  savedProfile = JSON.parse(localStorage.getItem("subway_profile") || "null");
+} catch (e) {
+  savedProfile = null;
+}
+
+window.playerProfile = Object.assign(
+  {
+    coins: 300,
+    totalCoinsCollected: 0,
+    diamonds: 25,
+    boards: 5,
+    unlockedAvatars: ["banti", "sanjay", "riya", "arjun"],
+    unlockedBoardSkins: ["flame"],
+    selectedAvatar: "banti",
+    selectedBoard: "flame",
+    displayName: "",
+    last4AmCheckDate: "",
+    loginStreak: 0,
+    missions: defaultMissionsList.map(m => ({ ...m })),
+    streakGifts: Array.from({ length: 10 }, (_, i) => ({
+      day: i + 1,
+      reward: i === 9 ? { type: "diamonds", amount: 10 } : { type: "coins", amount: (i + 1) * 25 },
+      claimed: false
+    }))
+  },
+  savedProfile || {}
+);
+
+// Ensure all 4 runners are unlocked and valid
+["banti", "sanjay", "riya", "arjun"].forEach(id => {
+  if (!window.playerProfile.unlockedAvatars.includes(id)) {
+    window.playerProfile.unlockedAvatars.push(id);
+  }
+});
+if (!AVATAR_CATALOG.some(a => a.id === window.playerProfile.selectedAvatar)) {
+  window.playerProfile.selectedAvatar = "banti";
+}
+if (typeof window.playerProfile.diamonds !== "number") window.playerProfile.diamonds = 25;
+if (typeof window.playerProfile.totalCoinsCollected !== "number") window.playerProfile.totalCoinsCollected = 0;
+if (!Array.isArray(window.playerProfile.missions) || window.playerProfile.missions.length < defaultMissionsList.length) {
+  window.playerProfile.missions = defaultMissionsList.map(m => ({ ...m }));
+}
+
+// ================= 4:00 AM DAILY RESET LOGIC =================
+function getGameDayKey(now = new Date()) {
+  const d = new Date(now);
+  if (d.getHours() < 4) d.setDate(d.getDate() - 1);
+  return d.toDateString();
+}
+
+function checkAndResetDaily4Am() {
+  const current4AmKey = getGameDayKey();
+  if (window.playerProfile.last4AmCheckDate !== current4AmKey) {
+    const prevKey = window.playerProfile.last4AmCheckDate;
+    window.playerProfile.last4AmCheckDate = current4AmKey;
+    window.playerProfile.loginStreak = prevKey ? (window.playerProfile.loginStreak || 0) + 1 : 1;
+    window.playerProfile.missions.forEach(m => {
+      m.current = 0;
+      m.claimed = false;
+    });
+    window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+  }
+}
+checkAndResetDaily4Am();
+
+// ================= 2. WEB AUDIO SOUND SYNTHESIZER =================
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!AudioCtx) return;
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+}
+
+function playTone(freq, type = "sine", duration = 0.12, vol = 0.14, slideFreq = null) {
+  if (!audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slideFreq) osc.frequency.exponentialRampToValueAtTime(slideFreq, audioCtx.currentTime + duration);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+const SFX = {
+  coin: () => {
+    playTone(1046, "sine", 0.07, 0.11);
+    setTimeout(() => playTone(1396, "sine", 0.13, 0.11), 50);
+  },
+  jump: () => playTone(280, "triangle", 0.17, 0.14, 620),
+  roll: () => playTone(360, "triangle", 0.14, 0.14, 150),
+  swoosh: () => playTone(340, "sine", 0.08, 0.1, 520),
+  whistle: () => {
+    playTone(2550, "triangle", 0.16, 0.14, 2800);
+    setTimeout(() => playTone(2700, "triangle", 0.22, 0.14, 2400), 180);
+  },
+  bark: () => {
+    playTone(215, "sawtooth", 0.09, 0.13, 125);
+    setTimeout(() => playTone(235, "sawtooth", 0.11, 0.13, 115), 130);
+  },
+  crash: () => playTone(110, "sawtooth", 0.32, 0.22, 42),
+  powerup: () => {
+    playTone(480, "triangle", 0.1, 0.13, 720);
+    setTimeout(() => playTone(720, "triangle", 0.18, 0.13, 1080), 95);
+  }
+};
+
+// ================= 3. THREE.JS SCENE & VIBRANT ARCADE CITY =================
+const canvas = document.getElementById("gameCanvas");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+
+const scene = new THREE.Scene();
+// Bright twilight indigo-blue sky matching the reference photo
+scene.background = new THREE.Color(0x3a52b8);
+scene.fog = new THREE.FogExp2(0x3f58c2, 0.0068);
+
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 250);
+
+const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3b2d66, 1.25);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xfff5e6, 1.25);
+dirLight.position.set(18, 38, 22);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 1024;
+dirLight.shadow.mapSize.height = 1024;
+scene.add(dirLight);
+
+const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.45);
+rimLight.position.set(-20, 18, -15);
+scene.add(rimLight);
+
+const LANES = [-3.5, 0, 3.5];
+
+// Elevated Subway Track Bed (clean light grey concrete like screenshot)
+const trackBed = new THREE.Mesh(
+  new THREE.PlaneGeometry(14.5, 420),
+  new THREE.MeshStandardMaterial({ color: 0xb8bcc8, roughness: 0.85 })
+);
+trackBed.rotation.x = -Math.PI / 2;
+trackBed.position.set(0, 0, -160);
+trackBed.receiveShadow = true;
+scene.add(trackBed);
+
+// Lower city abyss below viaduct
+const cityBase = new THREE.Mesh(
+  new THREE.PlaneGeometry(140, 420),
+  new THREE.MeshStandardMaterial({ color: 0x262958, roughness: 0.95 })
+);
+cityBase.rotation.x = -Math.PI / 2;
+cityBase.position.set(0, -4.5, -160);
+scene.add(cityBase);
+
+// Side Concrete Guard Walls along the viaduct
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x8e93a8, roughness: 0.7 });
+const wallTrimMat = new THREE.MeshStandardMaterial({ color: 0x626880, roughness: 0.6 });
+[-7.2, 7.2].forEach(wx => {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.25, 420), wallMat);
+  wall.position.set(wx, 0.55, -160);
+  scene.add(wall);
+
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 420), wallTrimMat);
+  trim.position.set(wx, 1.22, -160);
+  scene.add(trim);
+});
+
+// Steel Rails
+const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+LANES.forEach(laneX => {
+  [-0.76, 0.76].forEach(offset => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 420), railMat);
+    rail.position.set(laneX + offset, 0.08, -160);
+    scene.add(rail);
+  });
+});
+
+// Stylized City Building & Playful Props Generator (inspired by screenshot)
+const scrollingProps = [];
+const sleeperMat = new THREE.MeshStandardMaterial({ color: 0x7c7484, roughness: 0.85 });
+const buildingPalettes = [0x8b4c70, 0x5c4b8a, 0xc96f53, 0x3b6e8c, 0x7b3e68, 0xd48b66];
+const winLitMat = new THREE.MeshBasicMaterial({ color: 0xffe599 });
+const neonPinkMat = new THREE.MeshBasicMaterial({ color: 0xff3b8d });
+const neonCyanMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+const awningRedMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.5 });
+const awningWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+
+function createBurgerSign() {
+  const g = new THREE.Group();
+  const bunMat = new THREE.MeshStandardMaterial({ color: 0xe07a3f, roughness: 0.5 });
+  const lettuceMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.6 });
+  const pattyMat = new THREE.MeshStandardMaterial({ color: 0x6b2d26, roughness: 0.7 });
+  const topBun = new THREE.Mesh(new THREE.SphereGeometry(1.7, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), bunMat);
+  topBun.position.y = 0.6;
+  const lettuce = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.85, 0.3, 14), lettuceMat);
+  lettuce.position.y = 0.45;
+  const patty = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.45, 14), pattyMat);
+  patty.position.y = 0.1;
+  const botBun = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.5, 0.45, 14), bunMat);
+  botBun.position.y = -0.35;
+  g.add(topBun, lettuce, patty, botBun);
+  return g;
+}
+
+function createLanternSign() {
+  const g = new THREE.Group();
+  const orb = new THREE.Mesh(
+    new THREE.SphereGeometry(1.35, 16, 14),
+    new THREE.MeshStandardMaterial({ color: 0xfff3e0, emissive: 0xffb74d, emissiveIntensity: 0.45, roughness: 0.3 })
+  );
+  const cap = new THREE.Mesh(
+    new THREE.ConeGeometry(0.55, 0.65, 12),
+    new THREE.MeshStandardMaterial({ color: 0xfff3e0, roughness: 0.4 })
+  );
+  cap.position.y = 1.45;
+  g.add(orb, cap);
+  return g;
+}
+
+function createBannerSign(hexColor) {
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(
+    new THREE.BoxGeometry(0.3, 5.2, 1.9),
+    new THREE.MeshStandardMaterial({ color: hexColor, emissive: hexColor, emissiveIntensity: 0.25, roughness: 0.4 })
+  );
+  const border = new THREE.Mesh(
+    new THREE.BoxGeometry(0.36, 4.6, 1.45),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+  );
+  g.add(frame, border);
+  return g;
+}
+
+for (let z = 20; z > -240; z -= 4) {
+  const row = new THREE.Group();
+  row.position.z = z;
+
+  LANES.forEach(lx => {
+    const sleeper = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.08, 0.42), sleeperMat);
+    sleeper.position.set(lx, 0.04, 0);
+    row.add(sleeper);
+  });
+
+  if (Math.abs(z) % 16 === 0) {
+    const idx = Math.abs(Math.floor(z / 16));
+    [-1, 1].forEach(side => {
+      const h = 14 + ((idx * 5 + (side > 0 ? 3 : 0)) % 11);
+      const bColor = buildingPalettes[(idx + (side > 0 ? 2 : 0)) % buildingPalettes.length];
+      const bMat = new THREE.MeshStandardMaterial({ color: bColor, roughness: 0.65 });
+
+      const building = new THREE.Mesh(new THREE.BoxGeometry(7.2, h, 9.5), bMat);
+      building.position.set(side * 12.2, h / 2 - 2.2, 0);
+      row.add(building);
+
+      // Warm lit window grid facing the track
+      for (let wy = 1.5; wy < h - 3.5; wy += 2.6) {
+        for (let wz = -2.8; wz <= 2.8; wz += 2.8) {
+          const w = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.4), winLitMat);
+          w.position.set(side * 8.56, wy, wz);
+          w.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+          row.add(w);
+        }
+      }
+
+      // Striped shop awning
+      const awning = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 0.45, 5.2),
+        (idx % 2 === 0) ? awningRedMat : awningWhiteMat
+      );
+      awning.position.set(side * 8.2, 2.2, 0);
+      awning.rotation.z = side * 0.28;
+      row.add(awning);
+
+      // Neon vertical accent strip
+      const neon = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, h * 0.65, 0.25),
+        side < 0 ? neonPinkMat : neonCyanMat
+      );
+      neon.position.set(side * 8.5, h * 0.38, 4.4);
+      row.add(neon);
+
+      // Playful rooftop / facade arcade props
+      if (idx % 3 === 0 && side === 1) {
+        const burger = createBurgerSign();
+        burger.position.set(side * 10.6, h - 1.2, 0);
+        row.add(burger);
+      } else if (idx % 3 === 1 && side === -1) {
+        const lantern = createLanternSign();
+        lantern.position.set(side * 9.5, 9.5, 0);
+        row.add(lantern);
+      } else if (idx % 2 === 0) {
+        const banner = createBannerSign(side < 0 ? 0xe11d48 : 0x0ea5e9);
+        banner.position.set(side * 8.35, 6.4, -2.5);
+        row.add(banner);
+      }
+    });
+  }
+
+  scene.add(row);
+  scrollingProps.push(row);
+}
+
+// ================= 4. SCULPTED 3D RUNNERS (4 CHARACTERS) & POLICE =================
+function makeJacketBackTexture(name, accentHex) {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.fillStyle = "rgba(255,255,255,0.16)";
+  ctx.fillRect(14, 14, 228, 228);
+
+  ctx.font = "900 54px Impact, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.strokeStyle = "#111827";
+  ctx.lineWidth = 10;
+  ctx.strokeText(name.toUpperCase(), 128, 108);
+  ctx.fillStyle = "#fde047";
+  ctx.fillText(name.toUpperCase(), 128, 108);
+
+  ctx.font = "900 34px Impact, sans-serif";
+  ctx.strokeText("SURF", 128, 168);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillText("SURF", 128, 168);
+
+  return new THREE.CanvasTexture(c);
+}
+
+function createStylizedRunner(avatarConfig, isPolice = false) {
+  const root = new THREE.Group();
+  const c = avatarConfig ? avatarConfig.colors : {
+    skin: 0xf1c27d,
+    cap: 0x172554,
+    capBrim: 0x0f172a,
+    hair: 0x111827,
+    jacket: 0x1e3a8a,
+    sleeves: 0x1e3a8a,
+    shirt: 0x1e40af,
+    pants: 0x0f172a,
+    shoes: 0x111827,
+    shoeSole: 0x334155,
+    backpack: 0x0f172a,
+    headStyle: "police"
+  };
+
+  const skinMat = new THREE.MeshStandardMaterial({ color: c.skin, roughness: 0.55 });
+  const jacketMat = new THREE.MeshStandardMaterial({ color: c.jacket, roughness: 0.45 });
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: c.sleeves, roughness: 0.45 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: c.pants, roughness: 0.6 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: c.shoes, roughness: 0.35 });
+  const soleMat = new THREE.MeshStandardMaterial({ color: c.shoeSole, roughness: 0.5 });
+  const capMat = new THREE.MeshStandardMaterial({ color: c.cap, roughness: 0.45 });
+  const brimMat = new THREE.MeshStandardMaterial({ color: c.capBrim, roughness: 0.45 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: c.hair, roughness: 0.7 });
+
+  const bodyPivot = new THREE.Group();
+  bodyPivot.position.y = 0.96;
+  root.add(bodyPivot);
+
+  // Rounded Pelvis / Hips
+  const hips = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), pantsMat);
+  hips.scale.set(1.1, 0.72, 0.88);
+  bodyPivot.add(hips);
+
+  // Torso Jacket (smooth tapered cylinder + rounded shoulders)
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.27, 0.86, 18), jacketMat);
+  torso.position.y = 0.48;
+  torso.castShadow = true;
+  bodyPivot.add(torso);
+
+  const chestCap = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), jacketMat);
+  chestCap.scale.set(1.05, 0.52, 0.86);
+  chestCap.position.y = 0.88;
+  bodyPivot.add(chestCap);
+
+  // Graphic Back Patch or Police Belt
+  if (!isPolice && avatarConfig) {
+    const patchTex = makeJacketBackTexture(avatarConfig.name, avatarConfig.accentHex);
+    const backPatch = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.46, 0.48),
+      new THREE.MeshBasicMaterial({ map: patchTex })
+    );
+    backPatch.position.set(0, 0.52, 0.33);
+    bodyPivot.add(backPatch);
+
+    // Stylish small backpack
+    const pack = new THREE.Mesh(
+      new THREE.BoxGeometry(0.34, 0.4, 0.18),
+      new THREE.MeshStandardMaterial({ color: c.backpack, roughness: 0.5 })
+    );
+    pack.position.set(0, 0.5, 0.38);
+    pack.visible = false; // Keep graphic patch clearly visible from behind like screenshot
+    bodyPivot.add(pack);
+  } else {
+    const belt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.295, 0.295, 0.11, 16),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 })
+    );
+    belt.position.y = 0.1;
+    bodyPivot.add(belt);
+    const buckle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.12, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.2 })
+    );
+    buckle.position.set(0, 0.1, -0.28);
+    bodyPivot.add(buckle);
+  }
+
+  // Head Group
+  const headGroup = new THREE.Group();
+  headGroup.position.y = 1.18;
+  bodyPivot.add(headGroup);
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.18, 12), skinMat);
+  neck.position.y = -0.18;
+  headGroup.add(neck);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 20, 18), skinMat);
+  head.castShadow = true;
+  headGroup.add(head);
+
+  // Eyes (facing -Z forward)
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+  [-0.1, 0.1].forEach(ex => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), eyeMat);
+    eye.position.set(ex, 0.03, -0.26);
+    headGroup.add(eye);
+  });
+
+  // Headwear / Hairstyle per character
+  if (c.headStyle === "cap" || c.headStyle === "police") {
+    const capDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.31, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      capMat
+    );
+    capDome.position.y = 0.05;
+    headGroup.add(capDome);
+
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 16, 1, false, -0.9, 1.8), brimMat);
+    brim.position.set(0, 0.06, isPolice ? -0.1 : -0.06);
+    headGroup.add(brim);
+
+    if (isPolice) {
+      const badge = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.065, 0),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 })
+      );
+      badge.position.set(0, 0.19, -0.29);
+      headGroup.add(badge);
+      const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.06), hairMat);
+      mustache.position.set(0, -0.07, -0.28);
+      headGroup.add(mustache);
+    }
+  } else if (c.headStyle === "headband") {
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.31, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+    hair.position.y = 0.04;
+    headGroup.add(hair);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.045, 10, 22), capMat);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = 0.09;
+    headGroup.add(band);
+  } else if (c.headStyle === "ponytail") {
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.31, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.65), hairMat);
+    hair.position.y = 0.04;
+    headGroup.add(hair);
+    const pony = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 12), hairMat);
+    pony.position.set(0, 0.02, 0.34);
+    pony.rotation.x = 1.1;
+    headGroup.add(pony);
+    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.03, 8, 14), capMat);
+    tie.position.set(0, 0.1, 0.27);
+    headGroup.add(tie);
+  } else if (c.headStyle === "visor") {
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.305, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+    hair.position.y = 0.05;
+    headGroup.add(hair);
+    const visorBand = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.05, 10, 22), capMat);
+    visorBand.rotation.x = Math.PI / 2;
+    visorBand.position.y = 0.07;
+    headGroup.add(visorBand);
+    const visorPeak = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.04, 0.22), brimMat);
+    visorPeak.position.set(0, 0.07, -0.28);
+    headGroup.add(visorPeak);
+  }
+
+  // Smooth Articulated Limbs
+  function makeArm(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.44, 0.82, 0);
+
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 12), sleeveMat);
+    pivot.add(shoulder);
+
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.085, 0.56, 12), sleeveMat);
+    upper.position.y = -0.28;
+    upper.castShadow = true;
+    pivot.add(upper);
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), skinMat);
+    hand.position.y = -0.6;
+    pivot.add(hand);
+
+    return pivot;
+  }
+
+  function makeLeg(side) {
+    const hipPivot = new THREE.Group();
+    hipPivot.position.set(side * 0.17, 0.96, 0);
+
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.105, 0.48, 12), pantsMat);
+    thigh.position.y = -0.24;
+    thigh.castShadow = true;
+    hipPivot.add(thigh);
+
+    const kneePivot = new THREE.Group();
+    kneePivot.position.y = -0.48;
+    hipPivot.add(kneePivot);
+
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.42, 12), pantsMat);
+    shin.position.y = -0.21;
+    shin.castShadow = true;
+    kneePivot.add(shin);
+
+    // Sneaker (rounded toe + white sole)
+    const shoeUpper = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.14, 0.36), shoeMat);
+    shoeUpper.position.set(0, -0.42, -0.06);
+    kneePivot.add(shoeUpper);
+
+    const shoeSole = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.06, 0.4), soleMat);
+    shoeSole.position.set(0, -0.48, -0.06);
+    kneePivot.add(shoeSole);
+
+    hipPivot.userData = { kneePivot };
+    return hipPivot;
+  }
+
+  const leftArm = makeArm(-1);
+  const rightArm = makeArm(1);
+  bodyPivot.add(leftArm, rightArm);
+
+  const leftLeg = makeLeg(-1);
+  const rightLeg = makeLeg(1);
+  root.add(leftLeg, rightLeg);
+
+  root.userData = { bodyPivot, headGroup, leftArm, rightArm, leftLeg, rightLeg };
+  return root;
+}
+
+const playerGroup = new THREE.Group();
+scene.add(playerGroup);
+
+let activeRunnerMesh = null;
+
+// Hoverboard
+const boardGroup = new THREE.Group();
+const boardDeck = new THREE.Mesh(
+  new THREE.BoxGeometry(1.12, 0.1, 2.25),
+  new THREE.MeshStandardMaterial({ color: 0xff3b30, metalness: 0.45, roughness: 0.25 })
+);
+const boardRim = new THREE.Mesh(
+  new THREE.BoxGeometry(1.22, 0.06, 2.34),
+  new THREE.MeshBasicMaterial({ color: 0xffd700 })
+);
+boardGroup.add(boardRim, boardDeck);
+boardGroup.position.y = 0.09;
+boardGroup.visible = false;
+playerGroup.add(boardGroup);
+
+// Jetpack
+const jetpackGroup = new THREE.Group();
+const jetpackBody = new THREE.Mesh(
+  new THREE.BoxGeometry(0.42, 0.56, 0.24),
+  new THREE.MeshStandardMaterial({ color: 0xe63946, metalness: 0.75, roughness: 0.25 })
+);
+jetpackBody.position.set(0, 1.4, 0.32);
+jetpackGroup.add(jetpackBody);
+
+const flameGeo = new THREE.ConeGeometry(0.26, 2.1, 12);
+flameGeo.rotateX(Math.PI);
+const jetpackFlames = [];
+[-0.14, 0.14].forEach(ox => {
+  const nozzle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.09, 0.11, 0.42, 10),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85 })
+  );
+  nozzle.position.set(ox, 1.15, 0.34);
+  jetpackGroup.add(nozzle);
+
+  const flame = new THREE.Mesh(
+    flameGeo,
+    new THREE.MeshBasicMaterial({ color: 0xffea00, transparent: true, opacity: 0.92 })
+  );
+  flame.position.set(ox, -0.05, 0.34);
+  jetpackGroup.add(flame);
+  jetpackFlames.push(flame);
+});
+jetpackGroup.visible = false;
+playerGroup.add(jetpackGroup);
+
+// Dizzy Stars on Stumble
+const dizzyStarsGroup = new THREE.Group();
+dizzyStarsGroup.position.y = 2.68;
+for (let i = 0; i < 4; i++) {
+  const star = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.14, 0),
+    new THREE.MeshBasicMaterial({ color: 0xfde047 })
+  );
+  const angle = (i / 4) * Math.PI * 2;
+  star.position.set(Math.cos(angle) * 0.52, 0, Math.sin(angle) * 0.52);
+  dizzyStarsGroup.add(star);
+}
+dizzyStarsGroup.visible = false;
+playerGroup.add(dizzyStarsGroup);
+
+// Police Inspector + Dog Chaser Group
+const chaserGroup = new THREE.Group();
+const policeOfficer = createStylizedRunner(null, true);
+policeOfficer.scale.set(1.08, 1.08, 1.08);
+chaserGroup.add(policeOfficer);
+
+const dogGroup = new THREE.Group();
+const dogFurMat = new THREE.MeshStandardMaterial({ color: 0xc29b61, roughness: 0.65 });
+const dogDarkMat = new THREE.MeshStandardMaterial({ color: 0x2b2118, roughness: 0.75 });
+const dTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.19, 0.84, 12), dogFurMat);
+dTorso.rotation.x = Math.PI / 2;
+dTorso.position.y = 0.48;
+const dHead = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 14), dogFurMat);
+dHead.position.set(0, 0.7, -0.42);
+const dSnout = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.24, 10), dogDarkMat);
+dSnout.rotation.x = Math.PI / 2;
+dSnout.position.set(0, 0.66, -0.59);
+const dLegs = [];
+[[-0.14, -0.26], [0.14, -0.26], [-0.14, 0.26], [0.14, 0.26]].forEach(([lx, lz]) => {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.44, 8), dogFurMat);
+  leg.position.set(lx, 0.22, lz);
+  dogGroup.add(leg);
+  dLegs.push(leg);
+});
+dogGroup.add(dTorso, dHead, dSnout);
+dogGroup.position.set(0.95, 0, 0.2);
+chaserGroup.add(dogGroup);
+scene.add(chaserGroup);
+
+window.loadSelectedHumanAvatar = function () {
+  const av = AVATAR_CATALOG.find(a => a.id === window.playerProfile.selectedAvatar) || AVATAR_CATALOG[0];
+  if (activeRunnerMesh) {
+    playerGroup.remove(activeRunnerMesh);
+  }
+  activeRunnerMesh = createStylizedRunner(av, false);
+  playerGroup.add(activeRunnerMesh);
+
+  const skin = BOARD_SKIN_CATALOG.find(b => b.id === window.playerProfile.selectedBoard) || BOARD_SKIN_CATALOG[0];
+  boardDeck.material.color.setHex(skin.deckColor);
+  boardRim.material.color.setHex(skin.rimColor);
+};
+
+// ================= 5. STYLIZED SUBWAY TRAINS (MATCHING PHOTO, ZERO BOXES) =================
+const hazardTex = (() => {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#f97316";
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.fillStyle = "#1e293b";
+  for (let x = -64; x < 320; x += 48) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + 24, 0);
+    ctx.lineTo(x + 4, 64);
+    ctx.lineTo(x - 20, 64);
+    ctx.closePath();
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1);
+  return tex;
+})();
+
+const hazardMat = new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.45 });
+const darkGlassMat = new THREE.MeshStandardMaterial({ color: 0x162038, metalness: 0.65, roughness: 0.2 });
+const headlightMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.35 });
+
+function createStylizedTrain(length = 16, hasRamp = false, isMoving = false, forcedIndex = null) {
+  if (isMoving) hasRamp = false;
+  const group = new THREE.Group();
+  const wheels = [];
+
+  const theme = forcedIndex !== null
+    ? TRAIN_THEMES[forcedIndex % TRAIN_THEMES.length]
+    : TRAIN_THEMES[Math.floor(Math.random() * TRAIN_THEMES.length)];
+
+  const bodyMat = new THREE.MeshStandardMaterial({ color: theme.body, roughness: 0.35, metalness: 0.15 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: theme.roof, roughness: 0.35, metalness: 0.12 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: theme.accent, roughness: 0.5 });
+
+  // Lower chassis / undercarriage
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.55, length - 0.3), accentMat);
+  chassis.position.y = 0.52;
+  group.add(chassis);
+
+  // Main car body
+  const mainBody = new THREE.Mesh(new THREE.BoxGeometry(2.74, 2.3, length), bodyMat);
+  mainBody.position.y = 1.92;
+  mainBody.castShadow = true;
+  mainBody.receiveShadow = true;
+  group.add(mainBody);
+
+  // Smooth rounded roof cap (never looks like a raw cube!)
+  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.34, length - 0.12), roofMat);
+  roofCap.position.y = 3.2;
+  roofCap.receiveShadow = true;
+  group.add(roofCap);
+
+  // Roof details: ribs for cargo cars or AC pods for passenger trains
+  if (theme.style === "cargo") {
+    for (let rz = -length / 2 + 1.2; rz <= length / 2 - 1.2; rz += 1.6) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.1, 0.32), accentMat);
+      rib.position.set(0, 3.38, rz);
+      group.add(rib);
+    }
+  } else {
+    [-length * 0.25, length * 0.25].forEach(az => {
+      const ac = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 2.1), accentMat);
+      ac.position.set(0, 3.4, az);
+      group.add(ac);
+    });
+  }
+
+  // Front & Back Hazard Bumpers
+  [length / 2 + 0.03, -length / 2 - 0.03].forEach(fz => {
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.76, 0.42, 0.08), hazardMat);
+    bumper.position.set(0, 0.92, fz);
+    group.add(bumper);
+
+    // Front Windshield
+    const wind = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.88, 0.08), darkGlassMat);
+    wind.position.set(0, 2.25, fz);
+    group.add(wind);
+
+    // Headlights
+    [-0.86, 0.86].forEach(hx => {
+      const light = new THREE.Mesh(new THREE.CircleGeometry(0.18, 12), headlightMat);
+      light.position.set(hx, 1.48, fz + (fz > 0 ? 0.05 : -0.05));
+      if (fz < 0) light.rotation.y = Math.PI;
+      group.add(light);
+    });
+  });
+
+  // Side windows / panel doors
+  const winCount = Math.floor(length / 3.2);
+  for (let i = 0; i < winCount; i++) {
+    const wz = -length / 2 + 2.2 + i * 3.1;
+    [-1.38, 1.38].forEach(sx => {
+      const sideWin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.85, 1.6), darkGlassMat);
+      sideWin.position.set(sx, 2.2, wz);
+      group.add(sideWin);
+    });
+  }
+
+  // Bogie Wheels
+  const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 12);
+  wheelGeo.rotateZ(Math.PI / 2);
+  [-length / 2 + 2.4, length / 2 - 2.4].forEach(wz => {
+    [-1.18, 1.18].forEach(wx => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.position.set(wx, 0.34, wz);
+      group.add(w);
+      wheels.push(w);
+    });
+  });
+
+  // Optional Climbable Ramp
+  let rampLength = 0;
+  if (hasRamp && !isMoving) {
+    rampLength = 4.6;
+    const ramp = new THREE.Mesh(
+      new THREE.BoxGeometry(2.68, 0.24, 5.5),
+      hazardMat
+    );
+    ramp.position.set(0, 1.66, length / 2 + 2.25);
+    ramp.rotation.x = Math.atan2(3.36, 4.6);
+    group.add(ramp);
+  }
+
+  group.userData = {
+    type: "train",
+    name: theme.name,
+    length,
+    height: 3.38,
+    hasRamp: hasRamp && !isMoving,
+    rampLength,
+    isMoving,
+    speedOffset: isMoving ? 17 : 0,
+    wheels
+  };
+  return group;
+}
+
+// Intro Showcase Trains on Home Screen
+const introTrainGroup = createStylizedTrain(16, false, false, 0);
+introTrainGroup.position.set(-3.5, 0, -2.8);
+scene.add(introTrainGroup);
+
+const introTrainRight = createStylizedTrain(16, false, false, 1);
+introTrainRight.position.set(3.5, 0, -9.0);
+scene.add(introTrainRight);
+
+// ================= 6. BARRIERS, INDIAN RUPEE (₹) COINS & POWERUPS =================
+let obstacles = [];
+let coins = [];
+let powerups = [];
+let coinParticles = [];
+
+function createBarrierMesh(highBarrier = false) {
+  const group = new THREE.Group();
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 });
+  [-1.12, 1.12].forEach(px => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, highBarrier ? 2.8 : 1.25, 10), postMat);
+    post.position.set(px, (highBarrier ? 2.8 : 1.25) / 2, 0);
+    group.add(post);
+  });
+
+  const bar = new THREE.Mesh(
+    new THREE.BoxGeometry(2.48, 0.62, 0.22),
+    new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.38 })
+  );
+  bar.position.y = highBarrier ? 2.35 : 0.94;
+  group.add(bar);
+
+  const stripe = new THREE.Mesh(
+    new THREE.BoxGeometry(2.1, 0.22, 0.25),
+    hazardMat
+  );
+  stripe.position.y = bar.position.y;
+  group.add(stripe);
+
+  group.userData = {
+    type: highBarrier ? "highBarrier" : "lowBarrier",
+    length: 0.6,
+    height: highBarrier ? 2.8 : 1.25
+  };
+  return group;
+}
+
+// Chunky Gleaming 3D Indian Rupee (₹) Coin Matching the Reference Photo
+const rupeeCoinFaceTex = (() => {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+
+  // Outer golden metallic gradient
+  const grad = ctx.createRadialGradient(96, 86, 18, 128, 128, 126);
+  grad.addColorStop(0, "#fff8b8");
+  grad.addColorStop(0.38, "#ffd52e");
+  grad.addColorStop(0.82, "#f59e0b");
+  grad.addColorStop(1, "#b45309");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(128, 128, 126, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Raised outer rim highlight
+  ctx.strokeStyle = "#fef08a";
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.arc(128, 128, 110, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Recessed inner circle
+  ctx.strokeStyle = "#d97706";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(128, 128, 94, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Bold embossed Indian Rupee Symbol (₹)
+  ctx.font = "900 132px 'Segoe UI', Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#92400e";
+  ctx.fillText("₹", 132, 138);
+  ctx.fillStyle = "#fff7c2";
+  ctx.fillText("₹", 126, 132);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+})();
+
+const coinGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.16, 24);
+coinGeo.rotateX(Math.PI / 2); // Flat faces point toward +Z and -Z (facing camera!)
+
+const coinSideMat = new THREE.MeshStandardMaterial({
+  color: 0xf59e0b,
+  metalness: 0.82,
+  roughness: 0.22,
+  emissive: 0x451a03,
+  emissiveIntensity: 0.35
+});
+const coinFaceMat = new THREE.MeshStandardMaterial({
+  map: rupeeCoinFaceTex,
+  metalness: 0.55,
+  roughness: 0.22,
+  emissive: 0x3b2100,
+  emissiveIntensity: 0.22
+});
+const coinMaterials = [coinSideMat, coinFaceMat, coinFaceMat];
+
+function spawnCoinArc(laneIndex, startZ, count = 5, baseHeight = 1.05, arcHeight = 0) {
+  for (let i = 0; i < count; i++) {
+    const coin = new THREE.Mesh(coinGeo, coinMaterials);
+    const t = count > 1 ? i / (count - 1) : 0;
+    const yOffset = Math.sin(t * Math.PI) * arcHeight;
+    coin.position.set(LANES[laneIndex], baseHeight + yOffset, startZ - i * 2.2);
+    coin.userData = { baseY: baseHeight + yOffset, phase: i * 0.45 };
+    scene.add(coin);
+    coins.push(coin);
+  }
+}
+
+const sparkGeo = new THREE.OctahedronGeometry(0.11, 0);
+const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+function spawnCoinSparkle(pos) {
+  for (let i = 0; i < 4; i++) {
+    const p = new THREE.Mesh(sparkGeo, sparkMat);
+    p.position.copy(pos);
+    p.userData = {
+      vx: (Math.random() - 0.5) * 5,
+      vy: 2 + Math.random() * 4,
+      vz: (Math.random() - 0.5) * 4,
+      life: 0.35
+    };
+    scene.add(p);
+    coinParticles.push(p);
+  }
+}
+
+const POWERUP_META = {
+  jetpack:       { emoji: "🚀", hex: "#ff5500", numHex: 0xff5500 },
+  magnet:        { emoji: "🧲", hex: "#38bdf8", numHex: 0x38bdf8 },
+  boardPickup:   { emoji: "🛹", hex: "#4ade80", numHex: 0x4ade80 },
+  diamondPickup: { emoji: "💎", hex: "#2dd4bf", numHex: 0x2dd4bf }
+};
+const powerupTextureCache = {};
+
+function getPowerupSymbolTexture(kind) {
+  if (powerupTextureCache[kind]) return powerupTextureCache[kind];
+  const meta = POWERUP_META[kind] || POWERUP_META.boardPickup;
+
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+
+  const grad = ctx.createRadialGradient(128, 128, 20, 128, 128, 118);
+  grad.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+  grad.addColorStop(0.55, meta.hex);
+  grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(128, 128, 118, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(128, 128, 86, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.font = "112px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(meta.emoji, 128, 134);
+
+  const tex = new THREE.CanvasTexture(c);
+  powerupTextureCache[kind] = tex;
+  return tex;
+}
+
+const powerupRingGeo = new THREE.TorusGeometry(0.66, 0.07, 12, 26);
+
+function spawnPowerup(laneIndex, y, z) {
+  const types = ["jetpack", "magnet", "boardPickup", "diamondPickup"];
+  const kind = types[Math.floor(Math.random() * types.length)];
+  const meta = POWERUP_META[kind];
+
+  const group = new THREE.Group();
+  const symbolSprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: getPowerupSymbolTexture(kind), transparent: true })
+  );
+  symbolSprite.scale.set(1.42, 1.42, 1);
+  group.add(symbolSprite);
+
+  const ringMesh = new THREE.Mesh(
+    powerupRingGeo,
+    new THREE.MeshStandardMaterial({
+      color: meta.numHex,
+      emissive: meta.numHex,
+      emissiveIntensity: 0.65,
+      roughness: 0.2,
+      metalness: 0.8
+    })
+  );
+  group.add(ringMesh);
+
+  group.position.set(LANES[laneIndex], y + 0.2, z);
+  group.userData = { kind, ring: ringMesh, baseY: y + 0.2 };
+  scene.add(group);
+  powerups.push(group);
+}
+
+let nextSpawnZ = -45;
+function spawnWave(zPos) {
+  const usedLanes = new Set();
+  const numObstacles = Math.random() < 0.65 ? 2 : 1;
+
+  for (let i = 0; i < numObstacles; i++) {
+    let lane = Math.floor(Math.random() * 3);
+    if (usedLanes.has(lane)) lane = (lane + 1) % 3;
+    usedLanes.add(lane);
+
+    if (Math.random() < 0.66) {
+      const isMoving = Math.random() < 0.38;
+      const hasRamp = !isMoving && Math.random() < 0.58;
+      const trainLength = 15 + Math.floor(Math.random() * 5);
+      const train = createStylizedTrain(trainLength, hasRamp, isMoving);
+      train.position.set(LANES[lane], 0, zPos - trainLength / 2);
+      scene.add(train);
+      obstacles.push(train);
+
+      if (hasRamp) {
+        spawnCoinArc(lane, zPos - 2, 5, 4.05, 0);
+        if (Math.random() < 0.35) spawnPowerup(lane, 4.25, zPos - trainLength / 2);
+      }
+    } else {
+      const isHigh = Math.random() < 0.4;
+      const barrier = createBarrierMesh(isHigh);
+      barrier.position.set(LANES[lane], 0, zPos);
+      scene.add(barrier);
+      obstacles.push(barrier);
+      spawnCoinArc(lane, zPos + 3, 5, 1.05, isHigh ? 0 : 2.15);
+    }
+  }
+
+  for (let lane = 0; lane < 3; lane++) {
+    if (!usedLanes.has(lane)) {
+      if (Math.random() < 0.36) {
+        spawnPowerup(lane, 1.15, zPos - 4);
+      } else {
+        spawnCoinArc(lane, zPos, 5, 1.05, 0);
+      }
+    }
+  }
+}
+
+// ================= 7. GAME STATE, PAUSE, MISSIONS & POLICE CHASE =================
+let gameState = "IDLE_INTRO"; // IDLE_INTRO | PLAYING | PAUSED | REVIVE_PROMPT | GAMEOVER
+let currentLane = 1;
+let previousLane = 1;
+let laneChangeTimer = 0;
+let laneBankAngle = 0;
+let playerY = 0;
+let playerVelY = 0;
+let groundHeight = 0;
+let isRolling = false;
+let rollTimer = 0;
+
+let speed = 22;
+let distanceRun = 0;
+window.score = 0;
+let runCoins = 0;
+let scoreMultiplier = 2; // Vibrant x2 arcade multiplier like photo
+let croreCelebrated = window.playerProfile.totalCoinsCollected >= COIN_GOAL_5_CRORE;
+
+let policeTimer = 0;
+let dizzyTimer = 0;
+let hoverboardTimer = 0;
+let jetpackTimer = 0;
+let magnetTimer = 0;
+let jetpackCoinCooldown = 0;
+
+let reviveCountdown = 5.0;
+let pendingDeathReason = "CAUGHT BY POLICE!";
+let syncThrottleCounter = 0;
+
+function showCallout(text) {
+  const el = document.getElementById("calloutText");
+  if (!el) return;
+  el.innerText = text;
+  el.classList.add("show");
+  clearTimeout(el._hideTimeout);
+  el._hideTimeout = setTimeout(() => el.classList.remove("show"), 1350);
+}
+
+function triggerPoliceChase(isStumble = false) {
+  if (isStumble) {
+    SFX.crash();
+    SFX.whistle();
+    SFX.bark();
+    if (policeTimer > 0) {
+      promptReviveOrGameOver("CAUGHT BY THE POLICE!");
+      return;
+    }
+    dizzyTimer = 2.4;
+    chaserGroup.visible = true;
+    chaserGroup.position.set(playerGroup.position.x, playerGroup.position.y, 1.8);
+    showCallout("Stumbled! Police Behind You!");
+  } else {
+    SFX.whistle();
+    SFX.bark();
+  }
+  policeTimer = 5.5;
+}
+
+function activateHoverboard() {
+  if (gameState !== "PLAYING" || hoverboardTimer > 0 || jetpackTimer > 0) return;
+  if (window.playerProfile.boards <= 0) {
+    showCallout("No Hoverboards Left! Buy in Store");
+    return;
+  }
+  window.playerProfile.boards--;
+  updateMissionsProgress(0, 0, 0, 1);
+  window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+  hoverboardTimer = 30.0;
+  boardGroup.visible = true;
+  SFX.powerup();
+  showCallout("Hoverboard Active! 🛹");
+  updateHudUI();
+}
+
+function pauseGame() {
+  if (gameState !== "PLAYING") return;
+  gameState = "PAUSED";
+  const av = AVATAR_CATALOG.find(a => a.id === window.playerProfile.selectedAvatar) || AVATAR_CATALOG[0];
+  document.getElementById("pauseRunnerName").innerText = `${av.emoji} ${av.name}`;
+  document.getElementById("pauseCoins").innerText = "₹" + formatINR(runCoins);
+  document.getElementById("pauseTotalCrore").innerText = "₹" + formatINR(window.playerProfile.totalCoinsCollected);
+  document.getElementById("pauseModal").style.display = "flex";
+}
+
+function resumeGame() {
+  if (gameState !== "PAUSED") return;
+  document.getElementById("pauseModal").style.display = "none";
+  lastTime = performance.now();
+  gameState = "PLAYING";
+}
+window.pauseGame = pauseGame;
+window.resumeGame = resumeGame;
+
+function updateMissionsProgress(distDelta, coinsDelta, diamondsDelta = 0, boardsDelta = 0) {
+  if (!window.playerProfile.missions) return;
+  let updated = false;
+  window.playerProfile.missions.forEach(m => {
+    if (!m.claimed) {
+      if (m.id === "m1" || m.id === "m2") m.current = Math.min(m.target, m.current + distDelta);
+      else if (m.id === "m3") m.current = Math.min(m.target, m.current + coinsDelta);
+      else if (m.id === "m4") m.current = Math.min(m.target, Math.max(m.current, runCoins));
+      else if (m.id === "m5") m.current = Math.min(m.target, m.current + diamondsDelta);
+      else if (m.id === "m6") m.current = Math.min(m.target, m.current + boardsDelta);
+      updated = true;
+    }
+  });
+  if (updated) {
+    syncThrottleCounter++;
+    if (syncThrottleCounter % 30 === 0) {
+      window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+    }
+    updateMissionsRedDot();
+  }
+}
+
+function updateMissionsRedDot() {
+  checkAndResetDaily4Am();
+  const hasClaimableMissions = window.playerProfile.missions.some(m => m.current >= m.target && !m.claimed);
+  const hasClaimableGifts = window.playerProfile.streakGifts.some(g => g.day <= window.playerProfile.loginStreak && !g.claimed);
+
+  const dot = document.getElementById("missionsRedDot");
+  if (dot) dot.style.display = hasClaimableMissions ? "block" : "none";
+
+  const sideDot = document.getElementById("sideMissionsRedDot");
+  if (sideDot) sideDot.style.display = hasClaimableMissions ? "block" : "none";
+
+  const giftDot = document.getElementById("giftsRedDot");
+  if (giftDot) giftDot.style.display = hasClaimableGifts ? "block" : "none";
+}
+
+// ================= MODALS & 4-CHARACTER SELECTOR =================
+function renderHomeCharacterSelector() {
+  const container = document.getElementById("homeCharacterGrid");
+  if (!container) return;
+  container.innerHTML = "";
+  AVATAR_CATALOG.forEach(av => {
+    const isSelected = window.playerProfile.selectedAvatar === av.id;
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "char-card" + (isSelected ? " selected" : "");
+    card.innerHTML = `
+      <div class="char-avatar-dot" style="background:${av.accentHex};">${av.emoji}</div>
+      <span class="char-card-name">${av.name}</span>
+    `;
+    card.onclick = () => {
+      ensureAudio();
+      SFX.swoosh();
+      window.playerProfile.selectedAvatar = av.id;
+      window.loadSelectedHumanAvatar();
+      window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+      window.updateMenuUI();
+    };
+    container.appendChild(card);
+  });
+}
+
+window.openMissionsModal = function () {
+  const container = document.getElementById("missionsListContainer");
+  container.innerHTML = "";
+  window.playerProfile.missions.forEach(m => {
+    const isReady = m.current >= m.target && !m.claimed;
+    const item = document.createElement("div");
+    item.className = "shop-item";
+    item.style.flexDirection = "row";
+    item.style.alignItems = "center";
+    item.style.justifyContent = "space-between";
+    const rewardLabel = m.rewardBoards ? `+${m.rewardBoards} 🛹` : `+₹${formatINR(m.rewardCoins)}`;
+    item.innerHTML = `
+      <div style="text-align:left;">
+        <b>${m.title}</b><br>
+        <small>${Math.floor(m.current)} / ${m.target}</small>
+      </div>
+      <button class="shop-btn ${m.claimed ? "equipped" : ""}" style="${isReady ? "background:#22c55e; color:#fff;" : ""}">
+        ${m.claimed ? "Claimed ✓" : isReady ? `CLAIM (${rewardLabel})` : "In Progress"}
+      </button>
+    `;
+    item.querySelector("button").onclick = () => {
+      if (isReady && !m.claimed) {
+        m.claimed = true;
+        if (m.rewardBoards) window.playerProfile.boards += m.rewardBoards;
+        else {
+          window.playerProfile.coins += m.rewardCoins;
+          window.playerProfile.totalCoinsCollected = Math.min(
+            COIN_GOAL_5_CRORE,
+            (window.playerProfile.totalCoinsCollected || 0) + m.rewardCoins
+          );
+        }
+        SFX.powerup();
+        window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+        window.updateMenuUI();
+        window.openMissionsModal();
+      }
+    };
+    container.appendChild(item);
+  });
+  document.getElementById("missionsModal").style.display = "flex";
+};
+window.closeMissionsModal = () => (document.getElementById("missionsModal").style.display = "none");
+
+window.openGiftsModal = function () {
+  const container = document.getElementById("giftsGridContainer");
+  container.innerHTML = "";
+  window.playerProfile.streakGifts.forEach(g => {
+    const unlocked = g.day <= window.playerProfile.loginStreak;
+    const isReady = unlocked && !g.claimed;
+    const rewardText = g.reward.type === "diamonds" ? `${g.reward.amount} 💎` : `₹${formatINR(g.reward.amount)}`;
+    const card = document.createElement("div");
+    card.className = "shop-item" + (g.claimed ? " active" : "");
+    card.innerHTML = `
+      <div><b>Day ${g.day}</b></div>
+      <div style="font-size:20px; margin:4px 0;">🎁</div>
+      <div>${rewardText}</div>
+      <button class="shop-btn ${g.claimed ? "equipped" : ""}" style="${isReady ? "background:#22c55e; color:#fff;" : ""}">
+        ${g.claimed ? "Claimed ✓" : isReady ? "CLAIM" : "Locked"}
+      </button>
+    `;
+    card.querySelector("button").onclick = () => {
+      if (isReady && !g.claimed) {
+        g.claimed = true;
+        if (g.reward.type === "diamonds") window.playerProfile.diamonds += g.reward.amount;
+        else {
+          window.playerProfile.coins += g.reward.amount;
+          window.playerProfile.totalCoinsCollected = Math.min(
+            COIN_GOAL_5_CRORE,
+            (window.playerProfile.totalCoinsCollected || 0) + g.reward.amount
+          );
+        }
+        SFX.powerup();
+        window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+        window.updateMenuUI();
+        window.openGiftsModal();
+      }
+    };
+    container.appendChild(card);
+  });
+  document.getElementById("giftsModal").style.display = "flex";
+};
+window.closeGiftsModal = () => (document.getElementById("giftsModal").style.display = "none");
+
+window.openEventsModal = () => (document.getElementById("eventsModal").style.display = "flex");
+window.closeEventsModal = () => (document.getElementById("eventsModal").style.display = "none");
+
+function renderShopItems() {
+  const avGrid = document.getElementById("avatarShopGrid");
+  avGrid.innerHTML = "";
+  AVATAR_CATALOG.forEach(av => {
+    const equipped = window.playerProfile.selectedAvatar === av.id;
+    const card = document.createElement("div");
+    card.className = "shop-item" + (equipped ? " active" : "");
+    card.innerHTML = `
+      <div style="font-size:30px;">${av.emoji}</div>
+      <div><b>${av.name}</b><br><small style="color:#93c5fd;">${av.title}</small></div>
+      <button class="shop-btn ${equipped ? "equipped" : ""}">
+        ${equipped ? "Selected ✓" : "Select Runner"}
+      </button>
+    `;
+    card.querySelector("button").onclick = () => {
+      window.playerProfile.selectedAvatar = av.id;
+      SFX.swoosh();
+      window.loadSelectedHumanAvatar();
+      window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+      window.updateMenuUI();
+    };
+    avGrid.appendChild(card);
+  });
+
+  const skinGrid = document.getElementById("boardSkinShopGrid");
+  skinGrid.innerHTML = "";
+  BOARD_SKIN_CATALOG.forEach(sk => {
+    const unlocked = window.playerProfile.unlockedBoardSkins.includes(sk.id);
+    const equipped = window.playerProfile.selectedBoard === sk.id;
+    const card = document.createElement("div");
+    card.className = "shop-item" + (equipped ? " active" : "");
+    card.innerHTML = `
+      <div style="font-size:28px;">🛹</div>
+      <div><b>${sk.name}</b></div>
+      <button class="shop-btn ${equipped ? "equipped" : ""}">
+        ${equipped ? "Equipped ✓" : unlocked ? "Select" : `Buy (₹${formatINR(sk.price)})`}
+      </button>
+    `;
+    card.querySelector("button").onclick = () => {
+      if (unlocked) {
+        window.playerProfile.selectedBoard = sk.id;
+      } else if (window.playerProfile.coins >= sk.price) {
+        window.playerProfile.coins -= sk.price;
+        window.playerProfile.unlockedBoardSkins.push(sk.id);
+        window.playerProfile.selectedBoard = sk.id;
+        SFX.powerup();
+      } else {
+        showCallout("Not enough ₹ coins!");
+        return;
+      }
+      window.loadSelectedHumanAvatar();
+      window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+      window.updateMenuUI();
+    };
+    skinGrid.appendChild(card);
+  });
+}
+
+window.openAccountModal = function () {
+  const nameInput = document.getElementById("editNameInput");
+  nameInput.value = window.playerProfile.displayName || "";
+  const av = AVATAR_CATALOG.find(a => a.id === window.playerProfile.selectedAvatar) || AVATAR_CATALOG[0];
+  document.getElementById("accountAvatarPreview").innerText = av.emoji;
+
+  if (window.playerProfile.displayName) {
+    document.getElementById("accountLoggedOutView").style.display = "none";
+    document.getElementById("accountLoggedInView").style.display = "block";
+    document.getElementById("accountDisplayName").innerText = window.playerProfile.displayName;
+  } else {
+    document.getElementById("accountLoggedOutView").style.display = "block";
+    document.getElementById("accountLoggedInView").style.display = "none";
+  }
+
+  const avatarGrid = document.getElementById("accountAvatarSelectorGrid");
+  avatarGrid.innerHTML = "";
+  AVATAR_CATALOG.forEach(item => {
+    const isSelected = window.playerProfile.selectedAvatar === item.id;
+    const btn = document.createElement("button");
+    btn.className = "shop-btn" + (isSelected ? " equipped" : "");
+    btn.innerHTML = `${item.emoji} ${item.name}`;
+    btn.onclick = () => {
+      window.playerProfile.selectedAvatar = item.id;
+      window.loadSelectedHumanAvatar();
+      window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+      window.updateMenuUI();
+      window.openAccountModal();
+    };
+    avatarGrid.appendChild(btn);
+  });
+  document.getElementById("accountModal").style.display = "flex";
+};
+window.closeAccountModal = () => (document.getElementById("accountModal").style.display = "none");
+
+document.getElementById("googleLoginBtn").onclick = () => {
+  const defaultName = prompt("Enter your Display Name:", "Banti");
+  if (defaultName && defaultName.trim()) {
+    window.playerProfile.displayName = defaultName.trim();
+    window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+    window.openAccountModal();
+  }
+};
+
+window.saveAccountProfile = function () {
+  const nameInput = document.getElementById("editNameInput").value.trim();
+  if (nameInput) {
+    window.playerProfile.displayName = nameInput;
+    window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+    window.openAccountModal();
+  }
+};
+
+// ================= REVIVE & GAME OVER =================
+function promptReviveOrGameOver(reasonText) {
+  SFX.crash();
+  SFX.whistle();
+  pendingDeathReason = reasonText;
+  gameState = "REVIVE_PROMPT";
+  reviveCountdown = 5.0;
+
+  chaserGroup.visible = true;
+  chaserGroup.position.set(playerGroup.position.x - 0.65, playerGroup.position.y, 0.75);
+
+  document.getElementById("reviveDiamondsCount").innerText = window.playerProfile.diamonds;
+  document.getElementById("reviveModal").style.display = "flex";
+}
+
+function handleReviveClick() {
+  if (gameState !== "REVIVE_PROMPT") return;
+  if (window.playerProfile.diamonds < 5) {
+    showCallout("Need 5 Diamonds to Revive!");
+    return;
+  }
+  window.playerProfile.diamonds -= 5;
+  window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    if (obstacles[i].position.z > -48) {
+      scene.remove(obstacles[i]);
+      obstacles.splice(i, 1);
+    }
+  }
+
+  document.getElementById("reviveModal").style.display = "none";
+  playerY = 0;
+  playerVelY = 0;
+  groundHeight = 0;
+  dizzyTimer = 0;
+  policeTimer = 0;
+  chaserGroup.visible = false;
+
+  gameState = "PLAYING";
+  lastTime = performance.now();
+  SFX.powerup();
+  showCallout("REVIVED! Keep Running! 💎");
+  updateHudUI();
+}
+
+let summaryRenderer = null;
+let summaryScene = null;
+let summaryCamera = null;
+let summaryAvatarClone = null;
+
+function disposeSummaryRenderer() {
+  if (summaryRenderer) {
+    summaryRenderer.dispose();
+    summaryRenderer = null;
+  }
+  summaryScene = null;
+  summaryCamera = null;
+  summaryAvatarClone = null;
+}
+
+function renderSummaryAvatar() {
+  disposeSummaryRenderer();
+  const container = document.getElementById("summaryAvatarPreviewContainer");
+  if (!container) return;
+  container.innerHTML = "";
+
+  const width = container.clientWidth || 132;
+  const height = container.clientHeight || 196;
+
+  summaryScene = new THREE.Scene();
+  summaryScene.background = new THREE.Color(0x162447);
+
+  summaryCamera = new THREE.PerspectiveCamera(40, width / height, 0.1, 15);
+  summaryCamera.position.set(0, 1.35, 3.6);
+  summaryCamera.lookAt(0, 1.15, 0);
+
+  const light = new THREE.DirectionalLight(0xffffff, 1.3);
+  light.position.set(2, 4, 3);
+  summaryScene.add(light);
+  summaryScene.add(new THREE.AmbientLight(0xdbeafe, 0.9));
+
+  summaryRenderer = new THREE.WebGLRenderer({ antialias: true });
+  summaryRenderer.setSize(width, height);
+  summaryRenderer.outputEncoding = THREE.sRGBEncoding;
+  container.appendChild(summaryRenderer.domElement);
+
+  const av = AVATAR_CATALOG.find(a => a.id === window.playerProfile.selectedAvatar) || AVATAR_CATALOG[0];
+  summaryAvatarClone = createStylizedRunner(av, false);
+  summaryAvatarClone.rotation.y = Math.PI;
+  summaryScene.add(summaryAvatarClone);
+  summaryRenderer.render(summaryScene, summaryCamera);
+}
+
+function finalizeGameOver() {
+  document.getElementById("reviveModal").style.display = "none";
+  document.getElementById("pauseModal").style.display = "none";
+  gameState = "GAMEOVER";
+
+  window.playerProfile.coins += runCoins;
+  const finalScoreInt = Math.floor(window.score);
+  window.submitScore && window.submitScore(finalScoreInt);
+  window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+
+  document.getElementById("hud").style.display = "none";
+  document.getElementById("gameOverTitle").innerText = pendingDeathReason;
+  document.getElementById("finalScore").innerText = finalScoreInt.toLocaleString("en-IN");
+  document.getElementById("goHighScore").innerText = (window.getHighScore ? window.getHighScore() : finalScoreInt).toLocaleString("en-IN");
+  document.getElementById("goDistance").innerText = Math.floor(distanceRun) + "m";
+  document.getElementById("goCoins").innerText = "₹" + formatINR(runCoins);
+  document.getElementById("goTotalCrore").innerText = "₹" + formatINR(window.playerProfile.totalCoinsCollected);
+  document.getElementById("goDiamonds").innerText = window.playerProfile.diamonds;
+  document.getElementById("gameOverModal").style.display = "flex";
+
+  setTimeout(renderSummaryAvatar, 50);
+}
+
+function resetGameWorld() {
+  obstacles.forEach(o => scene.remove(o));
+  coins.forEach(c => scene.remove(c));
+  powerups.forEach(p => scene.remove(p));
+  coinParticles.forEach(p => scene.remove(p));
+  obstacles = [];
+  coins = [];
+  powerups = [];
+  coinParticles = [];
+
+  currentLane = 1;
+  previousLane = 1;
+  laneChangeTimer = 0;
+  laneBankAngle = 0;
+  playerGroup.position.set(0, 0, 0);
+  playerGroup.rotation.set(0, 0, 0);
+  playerY = 0;
+  playerVelY = 0;
+  groundHeight = 0;
+  isRolling = false;
+  rollTimer = 0;
+  speed = 22;
+  distanceRun = 0;
+  window.score = 0;
+  runCoins = 0;
+  hoverboardTimer = 0;
+  jetpackTimer = 0;
+  magnetTimer = 0;
+  dizzyTimer = 0;
+  boardGroup.visible = false;
+  jetpackGroup.visible = false;
+  dizzyStarsGroup.visible = false;
+  nextSpawnZ = -42;
+}
+
+function forceStartGame() {
+  if (gameState === "IDLE_INTRO") {
+    ensureAudio();
+    startNewRun();
+  }
+}
+window.forceStartGame = forceStartGame;
+
+function startNewRun() {
+  ensureAudio();
+  disposeSummaryRenderer();
+  resetGameWorld();
+  gameState = "PLAYING";
+  introTrainGroup.visible = false;
+  introTrainRight.visible = false;
+
+  ["startOverlay", "gameOverModal", "reviveModal", "pauseModal", "missionsModal", "giftsModal", "eventsModal", "accountModal", "shopModal"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "none";
+  });
+  document.getElementById("hud").style.display = "block";
+
+  for (let z = -42; z >= -182; z -= 35) {
+    spawnWave(z);
+    nextSpawnZ = z - 35;
+  }
+
+  chaserGroup.visible = true;
+  chaserGroup.position.set(0, 0, 2.3);
+  triggerPoliceChase(false);
+  lastTime = performance.now();
+  updateHudUI();
+}
+window.startNewRun = startNewRun;
+
+function goToHomeScreen() {
+  disposeSummaryRenderer();
+  resetGameWorld();
+  gameState = "IDLE_INTRO";
+  introTrainGroup.visible = true;
+  introTrainRight.visible = true;
+
+  ["gameOverModal", "reviveModal", "pauseModal", "hud"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "none";
+  });
+  document.getElementById("startOverlay").style.display = "flex";
+  window.updateMenuUI();
+}
+window.goToHomeScreen = goToHomeScreen;
+
+// ================= 8. INPUT CONTROLS =================
+function changeLane(dir) {
+  if (gameState !== "PLAYING") return;
+  const target = currentLane + dir;
+  if (target >= 0 && target <= 2) {
+    previousLane = currentLane;
+    currentLane = target;
+    laneChangeTimer = 0.28;
+    laneBankAngle = -dir * 0.32;
+    SFX.swoosh();
+  }
+}
+
+function jump() {
+  if (gameState !== "PLAYING" || jetpackTimer > 0) return;
+  if (playerY <= groundHeight + 0.14) {
+    playerVelY = 14.5;
+    isRolling = false;
+    rollTimer = 0;
+    SFX.jump();
+  }
+}
+
+function roll() {
+  if (gameState !== "PLAYING" || jetpackTimer > 0) return;
+  isRolling = true;
+  rollTimer = 0.62;
+  if (playerY > groundHeight + 0.1) playerVelY = -23;
+  SFX.roll();
+}
+
+window.addEventListener("keydown", e => {
+  if (e.code === "Escape" || e.code === "KeyP") {
+    if (gameState === "PLAYING") pauseGame();
+    else if (gameState === "PAUSED") resumeGame();
+    return;
+  }
+  if (gameState === "IDLE_INTRO" && (e.code === "Space" || e.code === "Enter")) {
+    startNewRun();
+    return;
+  }
+  if (gameState !== "PLAYING") return;
+  if (e.code === "ArrowLeft" || e.code === "KeyA") changeLane(-1);
+  if (e.code === "ArrowRight" || e.code === "KeyD") changeLane(1);
+  if (e.code === "ArrowUp" || e.code === "KeyW") jump();
+  if (e.code === "ArrowDown" || e.code === "KeyS") roll();
+  if (e.code === "Space" || e.code === "KeyE") activateHoverboard();
+});
+
+let touchStartX = 0, touchStartY = 0, lastTapTime = 0, isPointerActive = false;
+
+canvas.addEventListener("pointerdown", e => {
+  if (gameState !== "PLAYING") return;
+  isPointerActive = true;
+  touchStartX = e.clientX;
+  touchStartY = e.clientY;
+  const now = performance.now();
+  if (now - lastTapTime < 280) activateHoverboard();
+  lastTapTime = now;
+});
+
+canvas.addEventListener("pointerup", e => {
+  if (!isPointerActive || gameState !== "PLAYING") return;
+  isPointerActive = false;
+  const dx = e.clientX - touchStartX;
+  const dy = e.clientY - touchStartY;
+  if (Math.abs(dx) < 22 && Math.abs(dy) < 22) return;
+  if (Math.abs(dx) > Math.abs(dy)) changeLane(dx > 0 ? 1 : -1);
+  else {
+    if (dy < 0) jump();
+    else roll();
+  }
+});
+
+// ================= 9. UI & STORE BINDINGS =================
+window.updateMenuUI = function () {
+  checkAndResetDaily4Am();
+  const totalCollected = Math.min(COIN_GOAL_5_CRORE, window.playerProfile.totalCoinsCollected || 0);
+  const pct = Math.min(100, (totalCollected / COIN_GOAL_5_CRORE) * 100);
+
+  document.getElementById("menuCoins").innerText = formatINR(window.playerProfile.coins);
+  document.getElementById("menuDiamonds").innerText = window.playerProfile.diamonds;
+  document.getElementById("menuBoards").innerText = window.playerProfile.boards;
+  document.getElementById("menuHighScore").innerText = formatINR(window.getHighScore ? window.getHighScore() : 0);
+  document.getElementById("menuTotalRupees").innerText = "₹" + formatINR(totalCollected);
+  document.getElementById("menuCroreFill").style.width = Math.max(pct > 0 ? 2 : 0, pct).toFixed(2) + "%";
+
+  document.getElementById("shopCoins").innerText = formatINR(window.playerProfile.coins);
+  document.getElementById("shopDiamonds").innerText = window.playerProfile.diamonds;
+  document.getElementById("shopBoards").innerText = window.playerProfile.boards;
+
+  renderHomeCharacterSelector();
+  renderShopItems();
+  updateMissionsRedDot();
+};
+
+window.openShopModal = function () {
+  window.updateMenuUI();
+  document.getElementById("shopModal").style.display = "flex";
+};
+
+function updateHudUI() {
+  document.getElementById("score").innerText = String(Math.floor(window.score)).padStart(6, "0");
+  document.getElementById("multiplierText").innerText = "x" + scoreMultiplier;
+  document.getElementById("hudCoins").innerText = formatINR(runCoins);
+  document.getElementById("hudDiamonds").innerText = window.playerProfile.diamonds;
+  document.getElementById("hudDistance").innerText = Math.floor(distanceRun);
+  document.getElementById("boardCountHud").innerText = window.playerProfile.boards;
+
+  const totalCollected = Math.min(COIN_GOAL_5_CRORE, window.playerProfile.totalCoinsCollected || 0);
+  const crorePct = ((totalCollected / COIN_GOAL_5_CRORE) * 100).toFixed(3);
+  document.getElementById("hudCrorePct").innerText = `₹${formatINR(totalCollected)} (${crorePct}%)`;
+
+  const policeBadge = document.getElementById("policeWarningBadge");
+  if (policeTimer > 0) {
+    policeBadge.style.display = "block";
+    document.getElementById("policeCountdown").innerText = policeTimer.toFixed(1);
+  } else {
+    policeBadge.style.display = "none";
+  }
+
+  const boardBar = document.getElementById("boardHudBar");
+  boardBar.style.display = hoverboardTimer > 0 ? "flex" : "none";
+  if (hoverboardTimer > 0) document.getElementById("boardBarFill").style.width = ((hoverboardTimer / 30) * 100) + "%";
+
+  const jetBar = document.getElementById("jetpackHudBar");
+  jetBar.style.display = jetpackTimer > 0 ? "flex" : "none";
+  if (jetpackTimer > 0) document.getElementById("jetpackBarFill").style.width = ((jetpackTimer / 8) * 100) + "%";
+
+  const magBar = document.getElementById("magnetHudBar");
+  magBar.style.display = magnetTimer > 0 ? "flex" : "none";
+  if (magnetTimer > 0) document.getElementById("magnetBarFill").style.width = ((magnetTimer / 10) * 100) + "%";
+}
+
+document.getElementById("pauseBtn").onclick = pauseGame;
+document.getElementById("replayBtn").onclick = startNewRun;
+document.getElementById("homeBtn").onclick = goToHomeScreen;
+document.getElementById("boardTriggerBtn").onclick = activateHoverboard;
+document.getElementById("reviveActionBtn").onclick = handleReviveClick;
+document.getElementById("noThanksBtn").onclick = finalizeGameOver;
+document.getElementById("closeShopBtn").onclick = () => (document.getElementById("shopModal").style.display = "none");
+
+document.getElementById("buyBoardConsumableBtn").onclick = () => {
+  if (window.playerProfile.coins >= 300) {
+    window.playerProfile.coins -= 300;
+    window.playerProfile.boards += 1;
+    SFX.coin();
+    window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+    window.updateMenuUI();
+  } else showCallout("Need ₹300 Coins!");
+};
+
+document.getElementById("buyDiamondsBtn").onclick = () => {
+  if (window.playerProfile.coins >= 500) {
+    window.playerProfile.coins -= 500;
+    window.playerProfile.diamonds += 5;
+    SFX.powerup();
+    window.syncPlayerProfileToCloud && window.syncPlayerProfileToCloud();
+    window.updateMenuUI();
+  } else showCallout("Need ₹500 Coins!");
+};
+
+window.loadSelectedHumanAvatar();
+window.updateMenuUI();
+
+// ================= 10. SMOOTH CHARACTER ANIMATION HELPER =================
+function animateRunnerRig(rig, mode, cycle, dt, t) {
+  if (!rig || !rig.userData) return;
+  const { bodyPivot, headGroup, leftArm, rightArm, leftLeg, rightLeg } = rig.userData;
+
+  if (mode === "idle") {
+    bodyPivot.position.y = 0.96 + Math.sin(t * 3.2) * 0.03;
+    bodyPivot.rotation.x = 0.04;
+    bodyPivot.rotation.z = Math.sin(t * 1.6) * 0.04;
+    headGroup.rotation.y = Math.sin(t * 1.4) * 0.22;
+    leftArm.rotation.x = Math.sin(t * 2.2) * 0.14;
+    rightArm.rotation.x = -Math.sin(t * 2.2) * 0.14;
+    leftArm.rotation.z = 0.12;
+    rightArm.rotation.z = -0.12;
+    leftLeg.rotation.x = 0;
+    rightLeg.rotation.x = 0;
+    leftLeg.userData.kneePivot.rotation.x = 0;
+    rightLeg.userData.kneePivot.rotation.x = 0;
+    rig.rotation.x = 0;
+    rig.position.y = 0;
+    return;
+  }
+
+  if (mode === "roll") {
+    // Smooth forward tuck-and-slide animation
+    const progress = 1 - Math.max(0, rollTimer / 0.62);
+    rig.rotation.x = -progress * Math.PI * 2;
+    rig.position.y = 0.55;
+    bodyPivot.rotation.x = 0.35;
+    leftLeg.rotation.x = -1.1;
+    rightLeg.rotation.x = -1.1;
+    leftLeg.userData.kneePivot.rotation.x = 1.6;
+    rightLeg.userData.kneePivot.rotation.x = 1.6;
+    leftArm.rotation.x = -0.9;
+    rightArm.rotation.x = -0.9;
+    return;
+  }
+
+  rig.rotation.x += (0 - rig.rotation.x) * Math.min(1, dt * 16);
+  rig.position.y += (0 - rig.position.y) * Math.min(1, dt * 16);
+
+  if (mode === "jetpack") {
+    bodyPivot.position.y = 0.96;
+    bodyPivot.rotation.x = -0.55;
+    bodyPivot.rotation.z = 0;
+    headGroup.rotation.y = 0;
+    leftArm.rotation.x = -2.2;
+    rightArm.rotation.x = -2.2;
+    leftArm.rotation.z = 0.25;
+    rightArm.rotation.z = -0.25;
+    leftLeg.rotation.x = 0.35;
+    rightLeg.rotation.x = 0.15;
+    leftLeg.userData.kneePivot.rotation.x = 0.35;
+    rightLeg.userData.kneePivot.rotation.x = 0.25;
+    return;
+  }
+
+  if (mode === "hoverboard") {
+    bodyPivot.position.y = 0.92 + Math.sin(t * 7) * 0.04;
+    bodyPivot.rotation.x = -0.15;
+    bodyPivot.rotation.z = Math.sin(t * 4) * 0.08;
+    leftArm.rotation.x = -0.2;
+    rightArm.rotation.x = -0.2;
+    leftArm.rotation.z = 0.65;
+    rightArm.rotation.z = -0.65;
+    leftLeg.rotation.x = -0.25;
+    rightLeg.rotation.x = 0.22;
+    leftLeg.userData.kneePivot.rotation.x = 0.38;
+    rightLeg.userData.kneePivot.rotation.x = 0.35;
+    return;
+  }
+
+  if (mode === "jump") {
+    bodyPivot.position.y = 0.96;
+    bodyPivot.rotation.x = -0.18;
+    bodyPivot.rotation.z = 0;
+    leftArm.rotation.x = -1.35;
+    rightArm.rotation.x = -0.85;
+    leftArm.rotation.z = 0.3;
+    rightArm.rotation.z = -0.3;
+    leftLeg.rotation.x = -0.85;
+    rightLeg.rotation.x = 0.45;
+    leftLeg.userData.kneePivot.rotation.x = 1.15;
+    rightLeg.userData.kneePivot.rotation.x = 0.55;
+    return;
+  }
+
+  // Smooth energetic Subway Surfers Run Cycle
+  const s = Math.sin(cycle);
+  const c = Math.cos(cycle);
+  bodyPivot.position.y = 0.96 + Math.abs(s) * 0.07;
+  bodyPivot.rotation.x = -0.22;
+  bodyPivot.rotation.z = s * 0.06;
+  headGroup.rotation.y = -s * 0.05;
+
+  leftLeg.rotation.x = s * 0.95;
+  rightLeg.rotation.x = -s * 0.95;
+  leftLeg.userData.kneePivot.rotation.x = Math.max(0, -c * 1.15);
+  rightLeg.userData.kneePivot.rotation.x = Math.max(0, c * 1.15);
+
+  leftArm.rotation.x = -s * 0.85;
+  rightArm.rotation.x = s * 0.85;
+  leftArm.rotation.z = 0.14;
+  rightArm.rotation.z = -0.14;
+}
+
+// ================= 11. MAIN ANIMATION & PHYSICS LOOP =================
+let lastTime = performance.now();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  const t = now * 0.001;
+
+  if (gameState === "IDLE_INTRO") {
+    introTrainGroup.visible = true;
+    introTrainRight.visible = true;
+    playerGroup.position.set(0, 0, 0);
+    playerGroup.rotation.set(0, Math.PI + Math.sin(t * 0.8) * 0.18, 0);
+    animateRunnerRig(activeRunnerMesh, "idle", 0, dt, t);
+
+    chaserGroup.visible = true;
+    chaserGroup.position.set(-1.7, 0, -3.5);
+    animateRunnerRig(policeOfficer, "idle", 0, dt, t + 1);
+
+    camera.position.set(0.3, 2.35, 4.9);
+    camera.lookAt(0, 1.35, -1.2);
+    renderer.render(scene, camera);
+    return;
+  }
+
+  if (gameState === "PAUSED") {
+    renderer.render(scene, camera);
+    return;
+  }
+
+  if (gameState === "REVIVE_PROMPT") {
+    reviveCountdown -= dt;
+    const progress = Math.max(0, reviveCountdown / 5.0);
+    const circle = document.getElementById("reviveRingCircle");
+    if (circle) circle.style.strokeDashoffset = 364.4 * (1 - progress);
+    const secLabel = document.getElementById("reviveCountdownText");
+    if (secLabel) secLabel.innerText = Math.ceil(Math.max(0, reviveCountdown)) + "s";
+    if (reviveCountdown <= 0) finalizeGameOver();
+    renderer.render(scene, camera);
+    return;
+  }
+
+  if (gameState === "GAMEOVER") {
+    if (summaryRenderer && summaryScene && summaryCamera && summaryAvatarClone) {
+      summaryAvatarClone.rotation.y += dt * 1.1;
+      summaryRenderer.render(summaryScene, summaryCamera);
+    }
+    return;
+  }
+
+  if (gameState === "PLAYING") {
+    if (laneChangeTimer > 0) laneChangeTimer -= dt;
+
+    speed = Math.min(44, speed + dt * 0.36);
+    const stepZ = speed * dt;
+    const distDelta = stepZ * 0.45;
+    distanceRun += distDelta;
+    window.score += distDelta * 2.2 * scoreMultiplier;
+
+    updateMissionsProgress(distDelta, 0, 0, 0);
+
+    scrollingProps.forEach(row => {
+      row.position.z += stepZ;
+      if (row.position.z > 24) row.position.z -= 260;
+    });
+
+    nextSpawnZ += stepZ;
+    if (nextSpawnZ > -185) {
+      spawnWave(nextSpawnZ - 35);
+      nextSpawnZ -= 35;
+    }
+
+    // Smooth Lane Switching + Natural Banking Tilt
+    const targetX = LANES[currentLane];
+    playerGroup.position.x += (targetX - playerGroup.position.x) * Math.min(1, dt * 15);
+    laneBankAngle += (0 - laneBankAngle) * Math.min(1, dt * 10);
+    playerGroup.rotation.z = laneBankAngle;
+    playerGroup.rotation.y = hoverboardTimer > 0 ? 0.42 : 0;
+
+    if (hoverboardTimer > 0) {
+      hoverboardTimer -= dt;
+      if (hoverboardTimer <= 0) {
+        hoverboardTimer = 0;
+        boardGroup.visible = false;
+      }
+    }
+    if (magnetTimer > 0) {
+      magnetTimer = Math.max(0, magnetTimer - dt);
+    }
+
+    const isFlyingJetpack = jetpackTimer > 0;
+    if (isFlyingJetpack) {
+      jetpackTimer -= dt;
+      jetpackGroup.visible = true;
+      playerY += (8.6 - playerY) * Math.min(1, dt * 5.5);
+      playerVelY = 0;
+      isRolling = false;
+      rollTimer = 0;
+
+      jetpackFlames.forEach((flame, idx) => {
+        flame.scale.y = 1 + Math.sin(t * 26 + idx) * 0.35;
+        flame.scale.x = 1 + Math.cos(t * 20) * 0.2;
+      });
+
+      jetpackCoinCooldown -= dt;
+      if (jetpackCoinCooldown <= 0) {
+        jetpackCoinCooldown = 0.14;
+        spawnCoinArc(currentLane, -36, 1, 8.6, 0);
+      }
+
+      if (jetpackTimer <= 0) {
+        jetpackTimer = 0;
+        jetpackGroup.visible = false;
+        showCallout("Jetpack Landing!");
+      }
+    } else {
+      jetpackGroup.visible = false;
+    }
+
+    // Move Obstacles & Resolve Collisions (safely skipped while flying on Jetpack)
+    groundHeight = 0;
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const obs = obstacles[i];
+      const obsStep = (speed + (obs.userData.speedOffset || 0)) * dt;
+      obs.position.z += obsStep;
+
+      if (obs.userData.wheels) {
+        obs.userData.wheels.forEach(w => (w.rotation.x += obsStep * 1.4));
+      }
+
+      if (!isFlyingJetpack) {
+        const dx = Math.abs(playerGroup.position.x - obs.position.x);
+        const halfLen = obs.userData.length / 2;
+        const frontZ = obs.position.z + halfLen;
+        const backZ = obs.position.z - halfLen;
+
+        if (dx < 1.25) {
+          if (obs.userData.type === "train") {
+            const rampFrontZ = frontZ + (obs.userData.hasRamp ? obs.userData.rampLength : 0);
+
+            if (obs.userData.hasRamp && !obs.userData.isMoving && rampFrontZ >= -0.4 && frontZ <= 0.6) {
+              const rampProgress = Math.min(1, Math.max(0, (rampFrontZ + 0.4) / (obs.userData.rampLength + 0.4)));
+              const rampY = rampProgress * obs.userData.height;
+              groundHeight = Math.max(groundHeight, rampY);
+              if (playerY < rampY) {
+                playerY = rampY;
+                playerVelY = 0;
+              }
+            } else if (frontZ >= -0.55 && backZ <= 0.55) {
+              if (playerY >= obs.userData.height - 0.55) {
+                groundHeight = Math.max(groundHeight, obs.userData.height);
+              } else {
+                const swipedIntoSide = (laneChangeTimer > 0 && previousLane !== currentLane) || frontZ > 1.35;
+                if (swipedIntoSide) {
+                  currentLane = previousLane;
+                  laneChangeTimer = 0;
+                  playerGroup.position.x = LANES[currentLane];
+                  triggerPoliceChase(true);
+                } else if (hoverboardTimer > 0) {
+                  hoverboardTimer = 0;
+                  boardGroup.visible = false;
+                  SFX.crash();
+                  showCallout("Hoverboard Saved You! 🛹");
+                  scene.remove(obs);
+                  obstacles.splice(i, 1);
+                  continue;
+                } else {
+                  promptReviveOrGameOver("HIT BY " + obs.userData.name.toUpperCase() + "!");
+                  return;
+                }
+              }
+            }
+          } else if (obs.userData.type === "lowBarrier") {
+            if (Math.abs(obs.position.z) < 0.55 && playerY < 1.15) {
+              if (hoverboardTimer > 0) {
+                hoverboardTimer = 0;
+                boardGroup.visible = false;
+                SFX.crash();
+                scene.remove(obs);
+                obstacles.splice(i, 1);
+                continue;
+              } else {
+                scene.remove(obs);
+                obstacles.splice(i, 1);
+                triggerPoliceChase(true);
+                continue;
+              }
+            }
+          } else if (obs.userData.type === "highBarrier") {
+            if (Math.abs(obs.position.z) < 0.55 && !isRolling && playerY > -0.1 && playerY < 2.6) {
+              if (hoverboardTimer > 0) {
+                hoverboardTimer = 0;
+                boardGroup.visible = false;
+                SFX.crash();
+                scene.remove(obs);
+                obstacles.splice(i, 1);
+                continue;
+              } else {
+                promptReviveOrGameOver("CRASHED INTO BARRIER!");
+                return;
+              }
+            }
+          }
+        }
+      }
+
+      if (obs.position.z > 26) {
+        scene.remove(obs);
+        obstacles.splice(i, 1);
+      }
+    }
+
+    // Gravity & Landing (skipped during Jetpack)
+    if (!isFlyingJetpack) {
+      if (playerY > groundHeight || playerVelY !== 0) {
+        playerY += playerVelY * dt;
+        playerVelY -= 36 * dt;
+        if (playerY <= groundHeight) {
+          playerY = groundHeight;
+          playerVelY = 0;
+        }
+      } else {
+        playerY = groundHeight;
+      }
+    }
+
+    if (isRolling) {
+      rollTimer -= dt;
+      if (rollTimer <= 0) {
+        isRolling = false;
+        rollTimer = 0;
+      }
+    }
+
+    playerGroup.position.y = playerY;
+
+    // Animate Player Rig Smoothly
+    const runCycle = t * speed * 0.58;
+    let animMode = "run";
+    if (isFlyingJetpack) animMode = "jetpack";
+    else if (isRolling) animMode = "roll";
+    else if (hoverboardTimer > 0) animMode = "hoverboard";
+    else if (playerY > groundHeight + 0.18) animMode = "jump";
+
+    animateRunnerRig(activeRunnerMesh, animMode, runCycle, dt, t);
+
+    // Animate Police & Dog Chaser (FIXED X-TRACKING BUG!)
+    if (dizzyTimer > 0) {
+      dizzyTimer -= dt;
+      dizzyStarsGroup.visible = true;
+      dizzyStarsGroup.rotation.y += dt * 6;
+    } else {
+      dizzyStarsGroup.visible = false;
+    }
+
+    if (policeTimer > 0 && !isFlyingJetpack) {
+      policeTimer -= dt;
+      chaserGroup.visible = true;
+      chaserGroup.position.z += (2.05 - chaserGroup.position.z) * Math.min(1, dt * 6);
+      chaserGroup.position.x += (playerGroup.position.x - chaserGroup.position.x) * Math.min(1, dt * 8);
+      chaserGroup.position.y += (playerGroup.position.y - chaserGroup.position.y) * Math.min(1, dt * 10);
+      animateRunnerRig(policeOfficer, "run", runCycle * 1.08, dt, t);
+      dLegs.forEach((leg, idx) => {
+        leg.rotation.x = Math.sin(runCycle * 1.4 + (idx < 2 ? 0 : Math.PI)) * 0.72;
+      });
+    } else {
+      chaserGroup.position.z += (11.5 - chaserGroup.position.z) * Math.min(1, dt * 2.5);
+      if (chaserGroup.position.z > 9.8) chaserGroup.visible = false;
+    }
+
+    // Update ₹ Coins & 5 Crore Accumulation
+    for (let i = coins.length - 1; i >= 0; i--) {
+      const c = coins[i];
+      c.position.z += stepZ;
+      c.rotation.y += dt * 3.4;
+      if (c.userData && typeof c.userData.baseY === "number" && magnetTimer <= 0) {
+        c.position.y = c.userData.baseY + Math.sin(t * 4.5 + c.userData.phase) * 0.1;
+      }
+
+      if (magnetTimer > 0 && c.position.z > -20 && c.position.z < 2.5) {
+        c.position.x += (playerGroup.position.x - c.position.x) * Math.min(1, dt * 12);
+        c.position.y += (playerGroup.position.y + 1.15 - c.position.y) * Math.min(1, dt * 12);
+      }
+
+      const dist = Math.hypot(
+        c.position.x - playerGroup.position.x,
+        c.position.y - (playerGroup.position.y + 1.1),
+        c.position.z
+      );
+      if (dist < 1.38) {
+        runCoins += 1;
+        window.score += 15 * scoreMultiplier;
+        if (window.playerProfile.totalCoinsCollected < COIN_GOAL_5_CRORE) {
+          window.playerProfile.totalCoinsCollected = Math.min(
+            COIN_GOAL_5_CRORE,
+            (window.playerProfile.totalCoinsCollected || 0) + 1
+          );
+          if (!croreCelebrated && window.playerProfile.totalCoinsCollected >= COIN_GOAL_5_CRORE) {
+            croreCelebrated = true;
+            SFX.powerup();
+            showCallout("🏆 5 CRORE RUPEES COLLECTED! 🏆");
+          }
+        }
+        SFX.coin();
+        spawnCoinSparkle(c.position);
+        scene.remove(c);
+        coins.splice(i, 1);
+        updateMissionsProgress(0, 1, 0, 0);
+        continue;
+      }
+      if (c.position.z > 12) {
+        scene.remove(c);
+        coins.splice(i, 1);
+      }
+    }
+
+    // Update Coin Sparkle Particles
+    for (let i = coinParticles.length - 1; i >= 0; i--) {
+      const p = coinParticles[i];
+      p.userData.life -= dt;
+      p.position.x += p.userData.vx * dt;
+      p.position.y += p.userData.vy * dt;
+      p.position.z += (p.userData.vz + stepZ * 0.4) * dt;
+      const sc = Math.max(0.01, p.userData.life / 0.35);
+      p.scale.set(sc, sc, sc);
+      if (p.userData.life <= 0) {
+        scene.remove(p);
+        coinParticles.splice(i, 1);
+      }
+    }
+
+    // Update Powerups
+    for (let i = powerups.length - 1; i >= 0; i--) {
+      const p = powerups[i];
+      p.position.z += stepZ;
+      if (p.userData.ring) {
+        p.userData.ring.rotation.y += dt * 3.5;
+        p.userData.ring.rotation.x = Math.sin(t * 3) * 0.35;
+      }
+      if (typeof p.userData.baseY === "number") {
+        p.position.y = p.userData.baseY + Math.sin(t * 5 + p.position.z * 0.2) * 0.16;
+      }
+
+      const dist = Math.hypot(
+        p.position.x - playerGroup.position.x,
+        p.position.y - (playerGroup.position.y + 1.1),
+        p.position.z
+      );
+      if (dist < 1.55) {
+        SFX.powerup();
+        if (p.userData.kind === "jetpack") {
+          jetpackTimer = 8.0;
+          showCallout("Jetpack Activated! 🚀");
+        } else if (p.userData.kind === "magnet") {
+          magnetTimer = 10.0;
+          showCallout("Coin Magnet! 🧲");
+        } else if (p.userData.kind === "boardPickup") {
+          window.playerProfile.boards++;
+          showCallout("+1 Hoverboard! 🛹");
+        } else if (p.userData.kind === "diamondPickup") {
+          window.playerProfile.diamonds += 1;
+          updateMissionsProgress(0, 0, 1, 0);
+          showCallout("+1 Diamond! 💎");
+        }
+        scene.remove(p);
+        powerups.splice(i, 1);
+        continue;
+      }
+      if (p.position.z > 12) {
+        scene.remove(p);
+        powerups.splice(i, 1);
+      }
+    }
+
+    // Smooth Dynamic Camera Follow
+    if (isFlyingJetpack) {
+      const targetCamX = playerGroup.position.x * 0.32;
+      const targetCamY = 6.8 + playerY * 0.42;
+      camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 8);
+      camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 6);
+      camera.position.z += (9.4 - camera.position.z) * Math.min(1, dt * 6);
+      camera.lookAt(playerGroup.position.x * 0.25, playerY * 0.58, -5);
+    } else {
+      const targetCamX = playerGroup.position.x * 0.48;
+      const targetCamY = 4.65 + playerGroup.position.y * 0.65;
+      camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 8);
+      camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 6);
+      camera.position.z += (7.3 - camera.position.z) * Math.min(1, dt * 6);
+      camera.lookAt(playerGroup.position.x * 0.3, 1.85 + playerGroup.position.y * 0.45, -8.5);
+    }
+
+    updateHudUI();
+  }
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+requestAnimationFrame(animate);
+  </script>
+
+  <script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
+import { getDatabase, ref, set, get, update, child } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBzLchy5M2fLne4c7Ghw1KNN8wVrlZdd8M",
+  authDomain: "friendsgame-872f5.firebaseapp.com",
+  databaseURL: "https://friendsgame-872f5-default-rtdb.firebaseio.com",
+  projectId: "friendsgame-872f5",
+  storageBucket: "friendsgame-872f5.firebasestorage.app",
+  messagingSenderId: "522534013233",
+  appId: "1:522534013233:web:f5faa6e6795023d0420810",
+  measurementId: "G-PW5H3G97QR"
+};
+
+const GAME_KEY = "subway";
+let currentUser = null;
+let currentHighScore = parseInt(localStorage.getItem(`${GAME_KEY}_hi`) || "0", 10);
+let db = null;
+
+try {
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  db = getDatabase(app);
+
+  onAuthStateChanged(auth, async (user) => {
+    const statusBadge = document.getElementById("firebaseStatus");
+    if (user) {
+      currentUser = user;
+      if (statusBadge) statusBadge.innerText = "☁️ Cloud Synced";
+      try {
+        const snapshot = await get(child(ref(db), `scores/${user.uid}`));
+        if (snapshot.exists()) {
+          const data = snapshot.val();
+          const cloudScore = parseInt(data[`${GAME_KEY}_high`], 10) || 0;
+          if (cloudScore > currentHighScore) {
+            currentHighScore = cloudScore;
+            localStorage.setItem(`${GAME_KEY}_hi`, currentHighScore.toString());
+          }
+          if (window.playerProfile) {
+            if (typeof data[`${GAME_KEY}_coins`] === "number") {
+              window.playerProfile.coins = Math.max(window.playerProfile.coins, data[`${GAME_KEY}_coins`]);
+            }
+            if (typeof data[`${GAME_KEY}_totalCoinsCollected`] === "number") {
+              window.playerProfile.totalCoinsCollected = Math.max(
+                window.playerProfile.totalCoinsCollected || 0,
+                data[`${GAME_KEY}_totalCoinsCollected`]
+              );
+            }
+            if (typeof data[`${GAME_KEY}_diamonds`] === "number") {
+              window.playerProfile.diamonds = Math.max(window.playerProfile.diamonds, data[`${GAME_KEY}_diamonds`]);
+            }
+            if (typeof data[`${GAME_KEY}_boards`] === "number") {
+              window.playerProfile.boards = Math.max(window.playerProfile.boards, data[`${GAME_KEY}_boards`]);
+            }
+            if (data[`${GAME_KEY}_displayName`]) {
+              window.playerProfile.displayName = data[`${GAME_KEY}_displayName`];
+            }
+            window.updateMenuUI && window.updateMenuUI();
+          }
+        } else if (currentHighScore > 0) {
+          window.syncPlayerProfileToCloud();
+        }
+      } catch (err) {
+        console.warn("Firebase sync skipped:", err);
+      }
+    } else {
+      if (statusBadge) statusBadge.innerText = "☁️ Local Mode";
+    }
+  });
+} catch (err) {
+  console.warn("Firebase offline fallback:", err);
+  const statusBadge = document.getElementById("firebaseStatus");
+  if (statusBadge) statusBadge.innerText = "☁️ Local Mode";
+}
+
+window.syncPlayerProfileToCloud = async function () {
+  if (!window.playerProfile) return;
+  try {
+    localStorage.setItem(`${GAME_KEY}_profile`, JSON.stringify(window.playerProfile));
+  } catch (e) {}
+  if (currentUser && db) {
+    try {
+      await update(ref(db, `scores/${currentUser.uid}`), {
+        [`${GAME_KEY}_high`]: currentHighScore,
+        [`${GAME_KEY}_coins`]: window.playerProfile.coins,
+        [`${GAME_KEY}_totalCoinsCollected`]: window.playerProfile.totalCoinsCollected || 0,
+        [`${GAME_KEY}_diamonds`]: window.playerProfile.diamonds,
+        [`${GAME_KEY}_boards`]: window.playerProfile.boards,
+        [`${GAME_KEY}_avatars`]: window.playerProfile.unlockedAvatars,
+        [`${GAME_KEY}_boardSkins`]: window.playerProfile.unlockedBoardSkins,
+        [`${GAME_KEY}_selectedAvatar`]: window.playerProfile.selectedAvatar,
+        [`${GAME_KEY}_selectedBoard`]: window.playerProfile.selectedBoard,
+        [`${GAME_KEY}_displayName`]: window.playerProfile.displayName
+      });
+    } catch (err) {
+      console.warn("Firebase profile sync error:", err);
+    }
+  }
+};
+
+window.submitScore = function (newScore) {
+  const val = parseInt(newScore, 10);
+  if (isNaN(val)) return;
+
+  if (val > currentHighScore) {
+    currentHighScore = val;
+    try {
+      localStorage.setItem(`${GAME_KEY}_hi`, currentHighScore.toString());
+    } catch (e) {}
+    if (currentUser && db) {
+      set(ref(db, `scores/${currentUser.uid}/${GAME_KEY}_high`), currentHighScore).catch(() => {});
+    }
+  }
+  window.syncPlayerProfileToCloud();
+};
+
+window.getHighScore = () => currentHighScore;
+
+window.updateMenuUI && window.updateMenuUI();
+  </script>
+</body>
+</html>
