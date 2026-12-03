@@ -15,6 +15,7 @@ window.HDUI = (function () {
   function closeModals() {
     $("modal-backdrop").classList.add("hidden");
     document.querySelectorAll(".game-modal").forEach((m) => m.classList.add("hidden"));
+    if (window.onModalClosed) window.onModalClosed();
   }
   function showToast(msg, ms = 2400) {
     const el = $("event-toast");
@@ -58,8 +59,7 @@ window.HDUI = (function () {
         </div>
         <button class="cost-btn" ${owned || saveData.badgerCoins < item.cost ? "disabled" : ""}>
           ${owned ? "Owned" : `<span class="cost-line"><img src="assets/ui/badger_coin.png" />${item.cost}</span>`}
-        </button>
-      `;
+        </button>`;
       div.querySelector("button").onclick = () => {
         if (!owned && saveData.badgerCoins >= item.cost) { HDAudio.play("upgrade"); onBuy(item); }
       };
@@ -75,13 +75,16 @@ window.HDUI = (function () {
     $("hud-power").textContent = Math.floor(p.power);
     $("hud-hunter-lv").textContent = `LV.${game.hunter.lv}`;
 
+    // 6 Survivors Strip with real 3-claw red scratch marks on eliminated players!
     const bar = $("hud-survivors-bar");
     bar.innerHTML = "";
     game.survivors.forEach((s) => {
       const ch = HDConfig.CHARACTERS[s.charIndex] || HDConfig.CHARACTERS[0];
       const chip = document.createElement("div");
       chip.className = "hud-surv-chip" + (s.isPlayer ? " is-me" : "") + (!s.alive ? " dead" : "");
-      chip.innerHTML = `<img src="assets/characters/${ch.sprite}.png" alt="" />${s.isPlayer ? '<span class="you-tag">YOU</span>' : ""}`;
+      chip.innerHTML = `<img class="char-ic" src="assets/characters/${ch.sprite}.png" alt="" />` +
+        (!s.alive ? `<img class="dead-claw" src="assets/ui/dead_claw.png" alt="Dead" />` : "") +
+        (s.isPlayer ? `<span class="you-tag">YOU</span>` : "");
       bar.appendChild(chip);
     });
 
@@ -126,8 +129,7 @@ window.HDUI = (function () {
               ${b.gold > 0 ? `<span class="cost-line"><img src="assets/ui/coin_icon.png" />${b.gold}</span>` : ""}
               ${b.power > 0 ? `<span class="cost-line"><img src="assets/ui/power_icon.png" />${b.power}</span>` : ""}
             `}
-          </button>
-        `;
+          </button>`;
         row.querySelector("button").onclick = () => {
           if (game.buildInSlot(p, room, slot, b.id)) { HDAudio.play("build"); closeModals(); }
         };
@@ -150,8 +152,7 @@ window.HDUI = (function () {
 
   function openBedUpgradeModal(game, room) {
     const p = game.player;
-    const cur = HDConfig.BEDS[room.bed.lv - 1];
-    const next = HDConfig.BEDS[room.bed.lv];
+    const cur = HDConfig.BEDS[room.bed.lv - 1], next = HDConfig.BEDS[room.bed.lv];
     $("upgrade-modal-title").textContent = "Upgrade Bed";
     const body = $("upgrade-modal-body");
     if (!next) {
@@ -180,8 +181,7 @@ window.HDUI = (function () {
 
   function openDoorUpgradeModal(game, room) {
     const p = game.player;
-    const cur = HDConfig.DOORS[room.door.lv - 1];
-    const next = HDConfig.DOORS[room.door.lv];
+    const cur = HDConfig.DOORS[room.door.lv - 1], next = HDConfig.DOORS[room.door.lv];
     $("upgrade-modal-title").textContent = "Upgrade 3D Door";
     const body = $("upgrade-modal-body");
     if (!next) {
@@ -218,8 +218,7 @@ window.HDUI = (function () {
 
   function openBuildingUpgradeModal(game, room, slot) {
     const p = game.player;
-    const b = slot.building;
-    const def = HDConfig.BUILDINGS[b.type];
+    const b = slot.building, def = HDConfig.BUILDINGS[b.type];
     $("upgrade-modal-title").textContent = def.name;
     const body = $("upgrade-modal-body");
 

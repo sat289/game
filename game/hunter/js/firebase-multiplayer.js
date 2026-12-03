@@ -1,5 +1,6 @@
 /**
- * Firebase Realtime Database Live Co-op Multiplayer Module
+ * Firebase Realtime Database Online Co-op Module
+ * Syncs Players, Friends' Rooms (Beds, 3D Doors, 3D Guns/Buildings), Live Emotes & Dream Hunter!
  */
 window.HDFirebase = (function () {
   let db = null, connected = false, roomCode = null, isHost = false, roomRef = null;
@@ -7,10 +8,7 @@ window.HDFirebase = (function () {
   let unsub = [];
 
   function loadStoredConfig() {
-    try {
-      const saved = localStorage.getItem("hd_firebase_config");
-      if (saved) return JSON.parse(saved);
-    } catch (_) {}
+    try { const s = localStorage.getItem("hd_firebase_config"); if (s) return JSON.parse(s); } catch (_) {}
     return HDConfig.FIREBASE_CONFIG;
   }
 
@@ -22,11 +20,7 @@ window.HDFirebase = (function () {
       db = firebase.database();
       connected = true;
       return true;
-    } catch (e) {
-      console.warn("Firebase init error:", e);
-      connected = false;
-      return false;
-    }
+    } catch (e) { console.warn("Firebase init error:", e); connected = false; return false; }
   }
 
   function saveConfig(jsonText) {
@@ -45,13 +39,12 @@ window.HDFirebase = (function () {
 
   async function createRoom(playerName, charIndex) {
     if (!connected) throw new Error("Firebase not connected yet. Open Settings ⚙️ to paste your Firebase config!");
-    roomCode = genCode();
-    isHost = true;
+    roomCode = genCode(); isHost = true;
     roomRef = db.ref("haunted_dorm_rooms/" + roomCode);
     await roomRef.set({
       status: "lobby", hostId: myUid, createdAt: Date.now(),
       players: {
-        [myUid]: { id: myUid, name: playerName || "Host", charIndex, ready: true, x: 12 * 64, y: 14 * 64, roomId: null, alive: true }
+        [myUid]: { id: myUid, name: playerName || "Host", charIndex, ready: true, x: 12 * 64, y: 12 * 64, roomId: null, alive: true }
       }
     });
     roomRef.child("players/" + myUid).onDisconnect().remove();
@@ -60,8 +53,7 @@ window.HDFirebase = (function () {
 
   async function joinRoom(code, playerName, charIndex) {
     if (!connected) throw new Error("Firebase not connected yet. Open Settings ⚙️ to paste your Firebase config!");
-    roomCode = code.trim().toUpperCase();
-    isHost = false;
+    roomCode = code.trim().toUpperCase(); isHost = false;
     roomRef = db.ref("haunted_dorm_rooms/" + roomCode);
     const snap = await roomRef.once("value");
     if (!snap.exists()) throw new Error("Room " + roomCode + " not found!");
@@ -69,7 +61,7 @@ window.HDFirebase = (function () {
     if (data.status !== "lobby") throw new Error("Match already started!");
     if (Object.keys(data.players || {}).length >= 6) throw new Error("Room is full (6/6)!");
     await roomRef.child("players/" + myUid).set({
-      id: myUid, name: playerName || "Player", charIndex, ready: false, x: 12 * 64, y: 14 * 64, roomId: null, alive: true
+      id: myUid, name: playerName || "Player", charIndex, ready: false, x: 12 * 64, y: 12 * 64, roomId: null, alive: true
     });
     roomRef.child("players/" + myUid).onDisconnect().remove();
     return roomCode;
@@ -85,6 +77,11 @@ window.HDFirebase = (function () {
   function setReady(v) { if (roomRef) roomRef.child(`players/${myUid}/ready`).set(!!v); }
   function startOnlineMatch() { if (roomRef && isHost) roomRef.child("status").set("playing"); }
 
+  function sendEmote(senderName, text) {
+    if (!roomRef) return;
+    roomRef.child("lastEmote").set({ sender: senderName, text, ts: Date.now() });
+  }
+
   function pushMyState(survivor, room) {
     if (!roomRef) return;
     roomRef.child(`players/${myUid}`).update({
@@ -95,7 +92,8 @@ window.HDFirebase = (function () {
     if (room && room.ownerId === myUid) {
       roomRef.child(`rooms/${room.id}`).set({
         ownerId: myUid, bedLv: room.bed.lv, doorLv: room.door.lv,
-        doorHp: Math.round(room.door.hp), doorBroken: room.door.broken,
+        doorHp: Math.round(room.door.hp), doorMaxHp: Math.round(room.door.maxHp),
+        doorBroken: room.door.broken,
         buildings: room.slots.filter((s) => s.building).map((s) => ({ c: s.c, r: s.r, type: s.building.type, lv: s.building.lv }))
       });
     }
@@ -106,7 +104,10 @@ window.HDFirebase = (function () {
     roomRef.child("hunter").set({
       x: Math.round(h.x), y: Math.round(h.y), lv: h.lv,
       hp: Math.round(h.hp), maxHp: Math.round(h.maxHp),
-      spawned: h.spawned, state: h.state, targetRoomId: h.targetRoomId
+      spawned: h.spawned, state: h.state, targetRoomId: h.targetRoomId,
+      berserkTimer: h.berserkTimer > 0 ? 1 : 0,
+      stunTimer: h.stunTimer > 0 ? 1 : 0,
+      freezeTimer: h.freezeTimer > 0 ? 1 : 0
     });
   }
 
@@ -118,7 +119,7 @@ window.HDFirebase = (function () {
 
   return {
     init, saveConfig, createRoom, joinRoom, listenRoom,
-    setReady, startOnlineMatch, pushMyState, pushHunterState, leaveRoom,
+    setReady, startOnlineMatch, sendEmote, pushMyState, pushHunterState, leaveRoom,
     isConnected: () => connected, isHost: () => isHost,
     getRoomCode: () => roomCode, getUid: () => myUid,
     getStoredConfigString: () => JSON.stringify(loadStoredConfig(), null, 2)

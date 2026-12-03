@@ -1,15 +1,13 @@
 /**
- * HAUNTED DORM — ST GAMES (stgames.online)
- * Main 60FPS Engine: Real 3D Doors, 3D Rotating Recoil Guns, VFX, Lighting & Firebase Co-op
+ * HAUNTED DORM v4 — ST GAMES (stgames.online)
+ * Upgraded 60FPS Engine: Tap-to-Walk + Joystick, Selected Green Tile Highlight,
+ * Gun Range Ring, Live Minimap, Workshop Tech, Boss Frenzy & Full Firebase Room Sync!
  */
 (function () {
   const $ = HDUI.$;
 
   let saveData = { badgerCoins: 75, wins: 0, charIndex: 0, playerName: "Satish", perks: {} };
-  try {
-    const raw = localStorage.getItem("stgames_haunted_dorm_save");
-    if (raw) saveData = Object.assign(saveData, JSON.parse(raw));
-  } catch (_) {}
+  try { const raw = localStorage.getItem("stgames_haunted_dorm_save"); if (raw) saveData = Object.assign(saveData, JSON.parse(raw)); } catch (_) {}
 
   function persistSave() {
     localStorage.setItem("stgames_haunted_dorm_save", JSON.stringify(saveData));
@@ -18,14 +16,16 @@
   }
 
   const game = {
-    running: false, mode: "solo", phase: "countdown",
-    speedMult: 1,
+    running: false, mode: "solo", phase: "countdown", speedMult: 1,
     countdown: HDConfig.COUNTDOWN_SECONDS, lastTickSec: 30,
     rooms: [], survivors: [], player: null, hunter: null,
+    selectedSlot: null, // highlighted '+' tile or turret range preview!
     missionIndex: 0, missionDoneFlash: 0,
     camX: 0, camY: 0, camManual: false,
+    showMinimap: true, lastEmoteTs: 0,
     shake: 0, syncTimer: 0, hudTimer: 0
   };
+  window.onModalClosed = () => { game.selectedSlot = null; };
 
   const keys = {};
   const joy = { active: false, dx: 0, dy: 0, touchId: null };
@@ -33,6 +33,8 @@
 
   const canvas = $("game-canvas");
   const ctx = canvas.getContext("2d", { alpha: false });
+  const miniCanvas = $("minimap-canvas");
+  const miniCtx = miniCanvas.getContext("2d");
   let viewW = window.innerWidth, viewH = window.innerHeight;
 
   function resizeCanvas() {
@@ -50,6 +52,7 @@
     room.ownerId = survivor.id;
     survivor.roomId = room.id;
     survivor.sleeping = true;
+    survivor.path = [];
     const T = HDConfig.TILE_SIZE;
     survivor.x = (room.bed.c + 0.5) * T;
     survivor.y = (room.bed.r + 0.5) * T;
@@ -112,10 +115,7 @@
     if (room.slots.filter((s) => s.building && s.building.type === type).length >= def.maxCount) return false;
     if (survivor.gold < def.gold || survivor.power < def.power) return false;
     survivor.gold -= def.gold; survivor.power -= def.power;
-    slot.building = {
-      type, lv: 1, cooldown: 0, angle: -Math.PI / 2, recoil: 0,
-      investedGold: def.gold, investedPower: def.power
-    };
+    slot.building = { type, lv: 1, cooldown: 0, angle: -Math.PI / 2, recoil: 0, investedGold: def.gold, investedPower: def.power };
     if (survivor.isPlayer) {
       if (room.slots.filter((s) => s.building && s.building.type === "turret").length >= 2) completeMission(3);
       if (type === "console") completeMission(5);
@@ -138,58 +138,55 @@
     const T = HDConfig.TILE_SIZE;
     const dx = (room.door.c + 0.5) * T, dy = (room.door.r + 0.5) * T;
     HDAudio.play("hunter_slash", 130);
-    HDEffects.spawnParticle(dx, dy, "slash", { size: 86, life: 0.3 });
-    room.door.hitFlash = 0.22;
-    room.door.shakeT = 0.25;
+    HDEffects.spawnParticle(dx, dy, "slash", { size: 88, life: 0.3 });
+    room.door.hitFlash = 0.22; room.door.shakeT = 0.25;
 
-    if (game.player && game.player.roomId === room.id) {
-      game.shake = 8;
-      HDUI.flashDanger();
+    if (game.player && game.player.roomId === room.id) { game.shake = 8; HDUI.flashDanger(); }
+
+    if (room.slots.some((s) => s.building && s.building.type === "fridge")) game.hunter.slowTimer = 2.8;
+
+    // Workshop Cryo Ghost Trap freezes Hunter in ice!
+    const trapSlot = room.slots.find((s) => s.building && s.building.type === "ghost_trap" && s.building.cooldown <= 0);
+    if (trapSlot && game.hunter.freezeTimer <= 0) {
+      trapSlot.building.cooldown = 14;
+      game.hunter.freezeTimer = 2.6;
+      HDAudio.play("freeze");
+      HDEffects.spawnFloat(game.hunter.x, game.hunter.y - 44, "FROZEN!", "#7af4ff");
+      return;
     }
-
-    if (room.slots.some((s) => s.building && s.building.type === "fridge")) game.hunter.slowTimer = 2.6;
 
     if (room.door.shieldTimer <= 0 && !room.door.shieldUsed &&
         room.door.hp <= room.door.maxHp * 0.35 &&
         room.slots.some((s) => s.building && s.building.type === "energy_shield")) {
-      room.door.shieldTimer = 3.8;
-      room.door.shieldUsed = true;
+      room.door.shieldTimer = 3.8; room.door.shieldUsed = true;
       HDAudio.play("shield");
       HDEffects.spawnFloat(dx, dy - 18, "ENERGY SHIELD!", "#2ef2ff");
     }
 
-    if (room.door.shieldTimer > 0) {
-      HDEffects.spawnFloat(dx, dy - 10, "BLOCKED", "#2ef2ff");
-      return;
-    }
+    if (room.door.shieldTimer > 0) { HDEffects.spawnFloat(dx, dy - 10, "BLOCKED", "#2ef2ff"); return; }
 
-    const dmg = game.hunter.damage;
+    const dmg = Math.ceil(game.hunter.damage * (game.hunter.berserkTimer > 0 ? 1.25 : 1.0));
     room.door.hp = Math.max(0, room.door.hp - dmg);
     HDEffects.spawnFloat(dx, dy - 8, `-${dmg}`, "#ff4d5a");
 
-    if (room.slots.some((s) => s.building && s.building.type === "thorns")) {
-      damageHunter(Math.ceil(dmg * 0.25));
-    }
+    if (room.slots.some((s) => s.building && s.building.type === "thorns")) damageHunter(Math.ceil(dmg * 0.25));
 
     if (game.hunter.gainXp(1)) {
       HDAudio.play("hunter_levelup");
-      HDEffects.spawnFloat(game.hunter.x, game.hunter.y - 42, `LEVEL UP! LV.${game.hunter.lv}`, "#ff4d5a");
+      HDEffects.spawnFloat(game.hunter.x, game.hunter.y - 44, `LEVEL UP! LV.${game.hunter.lv}`, "#ff4d5a");
     }
 
     if (room.door.hp <= 0) {
       room.door.broken = true;
       HDAudio.play("door_break");
-      if (game.player && game.player.roomId === room.id) {
-        HDUI.showToast("YOUR 3D DOOR SHATTERED!");
-        game.shake = 16;
-      }
+      if (game.player && game.player.roomId === room.id) { HDUI.showToast("YOUR 3D DOOR SHATTERED!"); game.shake = 16; }
     }
   };
 
   game.eliminateSurvivor = function (survivor) {
     survivor.alive = false; survivor.sleeping = false;
     HDAudio.play("door_break");
-    HDEffects.spawnParticle(survivor.x, survivor.y, "slash", { size: 108, life: 0.48 });
+    HDEffects.spawnParticle(survivor.x, survivor.y, "slash", { size: 112, life: 0.48 });
     HDUI.showToast(`${survivor.name} was eliminated!`);
     if (survivor.isPlayer || game.survivors.every((s) => !s.alive)) endMatch(false);
   };
@@ -197,19 +194,13 @@
   function damageHunter(amount) {
     if (!game.hunter.spawned || game.phase !== "hunt") return;
     game.hunter.hp -= amount;
-    if (game.hunter.hp <= 0) {
-      game.hunter.hp = 0;
-      completeMission(7);
-      endMatch(true);
-    }
+    if (game.hunter.hp <= 0) { game.hunter.hp = 0; completeMission(7); endMatch(true); }
   }
 
   function completeMission(idx) {
     if (game.missionIndex === idx) {
       game.missionDoneFlash = 1.2;
-      setTimeout(() => {
-        if (game.missionIndex === idx && game.missionIndex < HDConfig.MISSIONS.length - 1) game.missionIndex++;
-      }, 850);
+      setTimeout(() => { if (game.missionIndex === idx && game.missionIndex < HDConfig.MISSIONS.length - 1) game.missionIndex++; }, 850);
     }
   }
 
@@ -220,24 +211,20 @@
     const reward = won ? 40 : 12;
     if (won) saveData.wins += 1;
     HDUI.showResult(won, reward, saveData.charIndex, (claimed) => {
-      saveData.badgerCoins += claimed;
-      persistSave();
-      HDFirebase.leaveRoom();
-      HDUI.showScreen("home");
+      saveData.badgerCoins += claimed; persistSave();
+      HDFirebase.leaveRoom(); HDUI.showScreen("home");
     });
   }
 
   // ================= START MATCH =================
   function startMatch(mode, roster) {
-    game.mode = mode; game.phase = "countdown";
-    game.speedMult = 1;
-    $("btn-speed-toggle").textContent = "1x";
-    $("btn-speed-toggle").classList.remove("fast");
+    game.mode = mode; game.phase = "countdown"; game.speedMult = 1;
+    $("btn-speed-toggle").textContent = "1x"; $("btn-speed-toggle").classList.remove("fast");
+    $("online-emote-bar").classList.toggle("hidden", mode !== "online");
     game.countdown = HDConfig.COUNTDOWN_SECONDS; game.lastTickSec = 30;
-    game.missionIndex = 0; game.missionDoneFlash = 0;
+    game.missionIndex = 0; game.missionDoneFlash = 0; game.selectedSlot = null;
     game.camManual = false; game.shake = 0;
-    HDEffects.clear();
-    HDMap.build();
+    HDEffects.clear(); HDMap.build();
     game.rooms = HDMap.getRooms();
 
     const T = HDConfig.TILE_SIZE;
@@ -245,8 +232,7 @@
     game.survivors = [];
 
     roster.forEach((slot, i) => {
-      const colOff = (i % 3 - 1) * 58;
-      const rowOff = Math.floor(i / 3) * 58 - 26;
+      const colOff = (i % 3 - 1) * 58, rowOff = Math.floor(i / 3) * 58 - 26;
       let startGold = 25, startPower = 0;
       if (slot.charIndex === 1) startGold += 10;
       if (slot.isPlayer && saveData.perks.perk_gold) startGold += 40;
@@ -255,8 +241,7 @@
       const s = new HDEntities.Survivor({
         id: slot.id, name: slot.name, charIndex: slot.charIndex,
         isPlayer: slot.isPlayer, isBot: slot.isBot,
-        x: spawnCenter.x + colOff, y: spawnCenter.y + rowOff,
-        startGold, startPower
+        x: spawnCenter.x + colOff, y: spawnCenter.y + rowOff, startGold, startPower
       });
       game.survivors.push(s);
       if (slot.isPlayer) game.player = s;
@@ -271,10 +256,8 @@
     $("center-countdown").classList.remove("hidden");
     $("joystick-zone").classList.remove("hidden");
     HDUI.showScreen("game");
-    resizeCanvas();
-    HDUI.renderHud(game);
-    game.running = true;
-    lastTime = performance.now();
+    resizeCanvas(); HDUI.renderHud(game);
+    game.running = true; lastTime = performance.now();
     requestAnimationFrame(loop);
   }
 
@@ -286,6 +269,7 @@
     const dt = rawDt * (game.mode === "solo" ? game.speedMult : 1);
     update(dt);
     render();
+    if (game.showMinimap) renderMinimap();
     requestAnimationFrame(loop);
   }
 
@@ -314,7 +298,7 @@
       }
     }
 
-    // 2. Player Movement
+    // 2. Player Movement (Joystick / WASD / Tap-to-Walk Auto-Path!)
     const p = game.player;
     if (p && p.alive && !p.sleeping) {
       let mx = joy.dx, my = joy.dy;
@@ -324,21 +308,23 @@
       if (keys["ArrowRight"] || keys["KeyD"]) mx += 1;
       const mag = Math.hypot(mx, my);
       if (mag > 0.08) {
+        p.path = []; // manual input overrides tap-to-walk
         mx /= Math.max(1, mag); my /= Math.max(1, mag);
-        const nx = p.x + mx * p.speed * dt;
-        const ny = p.y + my * p.speed * dt;
+        const nx = p.x + mx * p.speed * dt, ny = p.y + my * p.speed * dt;
         if (HDMap.isWalkable(Math.floor(nx / T), Math.floor(p.y / T), false, -1)) p.x = nx;
         if (HDMap.isWalkable(Math.floor(p.x / T), Math.floor(ny / T), false, -1)) p.y = ny;
         p.walkBob += dt * 13;
+      } else if (p.path && p.path.length > 0) {
+        const next = { x: (p.path[0].c + 0.5) * T, y: (p.path[0].r + 0.5) * T };
+        const dx = next.x - p.x, dy = next.y - p.y, dist = Math.hypot(dx, dy);
+        if (dist < 10) p.path.shift();
+        else { p.x += (dx / dist) * p.speed * dt; p.y += (dy / dist) * p.speed * dt; p.walkBob += dt * 13; }
       }
+
       const rm = HDMap.getRoomAt(Math.floor(p.x / T), Math.floor(p.y / T));
       if (rm && rm.ownerId === null) {
-        if (Math.hypot((rm.bed.c + 0.5) * T - p.x, (rm.bed.r + 0.5) * T - p.y) < 44) {
-          game.claimRoom(p, rm);
-        } else {
-          $("btn-sleep-action").classList.remove("hidden");
-          $("btn-sleep-action").onclick = () => game.claimRoom(p, rm);
-        }
+        if (Math.hypot((rm.bed.c + 0.5) * T - p.x, (rm.bed.r + 0.5) * T - p.y) < 46) game.claimRoom(p, rm);
+        else { $("btn-sleep-action").classList.remove("hidden"); $("btn-sleep-action").onclick = () => game.claimRoom(p, rm); }
       } else $("btn-sleep-action").classList.add("hidden");
     }
 
@@ -360,18 +346,22 @@
         s.incomeTimer += dt;
         if (s.incomeTimer >= 1.0) {
           s.incomeTimer -= 1.0;
-          let goldGain = HDConfig.BEDS[rm.bed.lv - 1].income;
-          let powerGain = 0;
+          let goldGain = HDConfig.BEDS[rm.bed.lv - 1].income, powerGain = 0;
+          const hasOverclock = rm.slots.some((sl) => sl.building && sl.building.type === "overclock_core");
           rm.slots.forEach((sl) => {
             if (!sl.building) return;
-            if (sl.building.type === "console") powerGain += HDConfig.CONSOLES[sl.building.lv - 1].powerRate;
-            else if (sl.building.type === "copper_mine") goldGain += 6;
-            else if (sl.building.type === "gold_mine") goldGain += 24;
-            else if (sl.building.type === "repair_bench" && !rm.door.broken && rm.door.hp < rm.door.maxHp) {
+            const bt = sl.building.type;
+            if (bt === "console") powerGain += HDConfig.CONSOLES[sl.building.lv - 1].powerRate;
+            else if (bt === "copper_mine") goldGain += 8;
+            else if (bt === "silver_mine") goldGain += 16;
+            else if (bt === "gold_mine") goldGain += 32;
+            else if (bt === "diamond_mine") goldGain += 64;
+            else if (bt === "repair_bench" && !rm.door.broken && rm.door.hp < rm.door.maxHp) {
               rm.door.hp = Math.min(rm.door.maxHp, rm.door.hp + rm.door.maxHp * 0.025);
               rm.door.repairAnim = 0.45;
             }
           });
+          if (hasOverclock && powerGain > 0) powerGain = Math.ceil(powerGain * 1.5);
           if (s.charIndex === 5) goldGain = Math.ceil(goldGain * 1.15);
           s.gold += goldGain; s.power += powerGain;
           if (s.isPlayer) {
@@ -394,26 +384,28 @@
 
       const hasWatch = rm.slots.some((s) => s.building && s.building.type === "watchtower");
       const hasAccel = rm.slots.some((s) => s.building && s.building.type === "accelerator");
+      const hasThorns = rm.slots.some((s) => s.building && s.building.type === "thorns");
       const hasAtm = rm.slots.some((s) => s.building && s.building.type === "atm");
 
       rm.slots.forEach((sl) => {
         const b = sl.building;
         if (!b) return;
         if (b.recoil > 0) b.recoil = Math.max(0, b.recoil - dt * 42);
+        if (b.type === "ghost_trap" && b.cooldown > 0) b.cooldown -= dt;
         const bx = (sl.c + 0.5) * T, by = (sl.r + 0.5) * T;
 
         if (b.type === "turret" && game.hunter.spawned) {
           const td = HDConfig.TURRETS[b.lv - 1];
           const range = td.range * (hasWatch ? 1.3 : 1.0);
-          if (Math.hypot(game.hunter.x - bx, game.hunter.y - by) <= range) {
-            const targetAng = Math.atan2(game.hunter.y - by, game.hunter.x - bx);
-            b.angle = targetAng;
+          const distH = Math.hypot(game.hunter.x - bx, game.hunter.y - by);
+          if (distH <= range) {
+            b.angle = Math.atan2(game.hunter.y - by, game.hunter.x - bx);
             b.cooldown -= dt;
             if (b.cooldown <= 0) {
               let rate = td.rate * (hasAccel ? 1.35 : 1.0);
+              if (hasThorns && distH < 180) rate *= 1.35; // Rage close-range fire boost!
               if (owner.charIndex === 3) rate *= 1.12;
-              b.cooldown = 1.0 / rate;
-              b.recoil = 8; // crisp 3D barrel kickback!
+              b.cooldown = 1.0 / rate; b.recoil = 8;
               const shotCfg = Object.assign({}, td);
               if (owner.isPlayer && saveData.perks.perk_turret) shotCfg.dmg = Math.ceil(shotCfg.dmg * 1.2);
               HDEffects.spawnShot(bx, by, game.hunter.x, game.hunter.y, shotCfg, owner.id, hasAtm);
@@ -423,8 +415,7 @@
         } else if (b.type === "spell_catapult" && game.hunter.spawned) {
           b.cooldown -= dt;
           if (b.cooldown <= 0 && Math.hypot(game.hunter.x - bx, game.hunter.y - by) < 350 && game.hunter.stunTimer <= 0) {
-            b.cooldown = 8.5;
-            game.hunter.stunTimer = 2.5;
+            b.cooldown = 9.0; game.hunter.stunTimer = 2.6;
             HDEffects.spawnFloat(game.hunter.x, game.hunter.y - 44, "STUNNED!", "#d88aff");
             HDAudio.play("shield");
           }
@@ -432,19 +423,13 @@
       });
     });
 
-    // 5. Dream Hunter AI
     if (game.mode === "solo" || HDFirebase.isHost()) HDAI.updateHunter(game.hunter, dt, game);
 
-    // 6. VFX & Bullet Collisions
     HDEffects.update(dt, game, (b) => {
       damageHunter(b.dmg);
-      if (b.hasAtm) {
-        const s = game.survivors.find((x) => x.id === b.ownerId);
-        if (s) s.gold += b.turretLv * 2;
-      }
+      if (b.hasAtm) { const s = game.survivors.find((x) => x.id === b.ownerId); if (s) s.gold += b.turretLv * 2; }
     });
 
-    // 7. Smooth Camera
     if (p && !game.camManual) {
       game.camX += ((p.x - viewW / 2) - game.camX) * Math.min(1, dt * 8);
       game.camY += ((p.y - viewH / 2) - game.camY) * Math.min(1, dt * 8);
@@ -472,17 +457,14 @@
 
   // ================= RENDER 2.5D WORLD =================
   function render() {
-    const T = HDConfig.TILE_SIZE;
-    const now = performance.now();
-    ctx.fillStyle = "#0f1317";
-    ctx.fillRect(0, 0, viewW, viewH);
+    const T = HDConfig.TILE_SIZE, now = performance.now();
+    ctx.fillStyle = "#0f1317"; ctx.fillRect(0, 0, viewW, viewH);
 
     ctx.save();
     const sx = game.shake > 0 ? (Math.random() - 0.5) * game.shake : 0;
     const sy = game.shake > 0 ? (Math.random() - 0.5) * game.shake : 0;
     ctx.translate(Math.round(-game.camX + sx), Math.round(-game.camY + sy));
 
-    // 1. Baked 2.5D Static Dormitory Map (floors, walls, drop shadows & watermarks)
     const staticCanvas = HDMap.getStaticCanvas();
     if (staticCanvas) ctx.drawImage(staticCanvas, 0, 0);
 
@@ -491,20 +473,23 @@
     const shieldFx = HDAssets.get("shield_fx");
     const wrenchFx = HDAssets.get("wrench_fx");
     const occFloor = HDAssets.get("floor_room_occ");
+    const selFloor = HDAssets.get("floor_room_sel");
     const p = game.player;
 
-    // 2. Rooms: Lit Floors, Real 3D Beds, Real 3D Doors, Real 3D Guns & Buildings
     game.rooms.forEach((rm) => {
       const isMyRoom = p && p.roomId === rm.id && p.sleeping;
+      const hasWatch = rm.slots.some((s) => s.building && s.building.type === "watchtower");
 
-      // Subtly brighten occupied room floor tiles
       if (rm.ownerId !== null && occFloor) {
         rm.slots.forEach((sl) => {
-          if (!sl.building) ctx.drawImage(occFloor, sl.c * T, sl.r * T, T, T);
+          if (!sl.building) {
+            const isSel = game.selectedSlot && game.selectedSlot.c === sl.c && game.selectedSlot.r === sl.r;
+            ctx.drawImage(isSel && selFloor ? selFloor : occFloor, sl.c * T, sl.r * T, T, T);
+          }
         });
       }
 
-      // Real 2.5D Bed PNG
+      // 2.5D Bed
       const bedData = HDConfig.BEDS[rm.bed.lv - 1];
       const bedImg = HDAssets.get(bedData.img);
       const bx = rm.bed.c * T, by = rm.bed.r * T;
@@ -516,7 +501,7 @@
         }
       }
 
-      // Real 3D Door PNG (with hit shake, red damage tint, HP bar, shield & wrench FX!)
+      // Real 3D Door
       const dx = rm.door.c * T, dy = rm.door.r * T;
       if (!rm.door.broken) {
         const dData = HDConfig.DOORS[rm.door.lv - 1];
@@ -528,45 +513,31 @@
           if (rm.door.rot) ctx.rotate(rm.door.rot);
           ctx.drawImage(doorImg, -T / 2, -T / 2, T, T);
           if (rm.door.hitFlash > 0) {
-            ctx.globalAlpha = 0.45;
-            ctx.fillStyle = "#ff1f34";
+            ctx.globalAlpha = 0.45; ctx.fillStyle = "#ff1f34";
             ctx.fillRect(-T / 2 + 6, -T / 2 + 12, T - 12, T - 24);
           }
           ctx.restore();
         }
-
-        // Pulsing Green Entry Arrow on unclaimed doors
         if (rm.ownerId === null && entryArrow) {
-          const bounce = Math.sin(now * 0.008) * 4;
-          ctx.drawImage(entryArrow, dx + T / 2 - 13, dy - 18 + bounce, 26, 26);
+          ctx.drawImage(entryArrow, dx + T / 2 - 13, dy - 18 + Math.sin(now * 0.008) * 4, 26, 26);
         }
-
-        // Crisp Door HP bar
         if (rm.door.hp < rm.door.maxHp) {
           const pct = Math.max(0, rm.door.hp / rm.door.maxHp);
-          ctx.fillStyle = "rgba(0,0,0,0.78)";
-          ctx.fillRect(dx + 5, dy - 10, T - 10, 8);
-          ctx.fillStyle = pct > 0.4 ? "#38e58c" : "#ff3d4d";
-          ctx.fillRect(dx + 6, dy - 9, (T - 12) * pct, 6);
+          ctx.fillStyle = "rgba(0,0,0,0.8)"; ctx.fillRect(dx + 5, dy - 10, T - 10, 8);
+          ctx.fillStyle = pct > 0.4 ? "#38e58c" : "#ff3d4d"; ctx.fillRect(dx + 6, dy - 9, (T - 12) * pct, 6);
         }
-
         if (rm.door.shieldTimer > 0 && shieldFx) {
-          const pulse = 1 + Math.sin(now * 0.015) * 0.06;
-          const sz = (T + 28) * pulse;
+          const sz = (T + 28) * (1 + Math.sin(now * 0.015) * 0.06);
           ctx.drawImage(shieldFx, dx + T / 2 - sz / 2, dy + T / 2 - sz / 2, sz, sz);
         }
         if (rm.door.repairAnim > 0 && wrenchFx) {
-          ctx.save();
-          ctx.translate(dx + T / 2, dy + T / 2);
+          ctx.save(); ctx.translate(dx + T / 2, dy + T / 2);
           ctx.rotate(Math.sin(now * 0.022) * 0.45);
-          ctx.drawImage(wrenchFx, -22, -22, 44, 44);
-          ctx.restore();
+          ctx.drawImage(wrenchFx, -22, -22, 44, 44); ctx.restore();
         }
         if (isMyRoom) {
           const nd = HDConfig.DOORS[rm.door.lv];
-          if (nd && p.gold >= nd.gold && p.power >= nd.power && upArrow) {
-            ctx.drawImage(upArrow, dx + T - 22, dy + T - 22, 22, 22);
-          }
+          if (nd && p.gold >= nd.gold && p.power >= nd.power && upArrow) ctx.drawImage(upArrow, dx + T - 22, dy + T - 22, 22, 22);
         }
       }
 
@@ -575,100 +546,131 @@
         const b = sl.building;
         if (!b) return;
         const sxp = sl.c * T, syp = sl.r * T;
+        const isSel = game.selectedSlot && game.selectedSlot.c === sl.c && game.selectedSlot.r === sl.r;
         if (b.type === "turret") {
           const td = HDConfig.TURRETS[b.lv - 1];
-          const baseImg = HDAssets.get(td.base);
-          const gunImg = HDAssets.get(td.img);
+          // Draw glowing Cyan Range Ring when turret is selected!
+          if (isSel) {
+            const rad = td.range * (hasWatch ? 1.3 : 1.0);
+            ctx.save();
+            ctx.fillStyle = "rgba(46, 242, 255, 0.10)";
+            ctx.strokeStyle = "rgba(46, 242, 255, 0.65)";
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(sxp + T / 2, syp + T / 2, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+          }
+          const baseImg = HDAssets.get(td.base), gunImg = HDAssets.get(td.img);
           if (baseImg) ctx.drawImage(baseImg, sxp, syp, T, T);
           if (gunImg) {
-            ctx.save();
-            ctx.translate(sxp + T / 2, syp + T / 2);
-            ctx.rotate(b.angle + Math.PI / 2);
-            ctx.drawImage(gunImg, -T / 2, -T / 2 + (b.recoil || 0), T, T);
-            ctx.restore();
+            ctx.save(); ctx.translate(sxp + T / 2, syp + T / 2); ctx.rotate(b.angle + Math.PI / 2);
+            ctx.drawImage(gunImg, -T / 2, -T / 2 + (b.recoil || 0), T, T); ctx.restore();
           }
           if (isMyRoom) {
             const nt = HDConfig.TURRETS[b.lv];
-            if (nt && p.gold >= nt.gold && p.power >= nt.power && upArrow) {
-              ctx.drawImage(upArrow, sxp + T - 22, syp + 2, 21, 21);
-            }
+            if (nt && p.gold >= nt.gold && p.power >= nt.power && upArrow) ctx.drawImage(upArrow, sxp + T - 22, syp + 2, 21, 21);
           }
         } else {
           const bImg = HDAssets.get(b.type);
           if (bImg) ctx.drawImage(bImg, sxp + 2, syp + 2, T - 4, T - 4);
         }
-        // Level tag
-        ctx.fillStyle = "rgba(0,0,0,0.72)";
-        ctx.fillRect(sxp + 3, syp + T - 16, 26, 14);
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 10px system-ui, sans-serif";
-        ctx.textAlign = "left";
+        ctx.fillStyle = "rgba(0,0,0,0.72)"; ctx.fillRect(sxp + 3, syp + T - 16, 26, 14);
+        ctx.fillStyle = "#fff"; ctx.font = "bold 10px system-ui, sans-serif"; ctx.textAlign = "left";
         ctx.fillText("L" + b.lv, sxp + 6, syp + T - 5);
       });
     });
 
-    // 3. Survivors
+    // Survivors
     game.survivors.forEach((s) => {
       if (!s.alive) return;
       const ch = HDConfig.CHARACTERS[s.charIndex] || HDConfig.CHARACTERS[0];
       const sprite = HDAssets.get(ch.sprite);
-      const size = s.sleeping ? 48 : 60;
-      const bob = s.sleeping ? -8 : Math.sin(s.walkBob) * 3;
+      const size = s.sleeping ? 48 : 60, bob = s.sleeping ? -8 : Math.sin(s.walkBob) * 3;
       if (sprite) ctx.drawImage(sprite, s.x - size / 2, s.y - size / 2 + bob, size, size);
-      ctx.font = "800 11px system-ui, sans-serif";
-      ctx.textAlign = "center";
+      ctx.font = "800 11px system-ui, sans-serif"; ctx.textAlign = "center";
       ctx.fillStyle = s.isPlayer ? "#38e58c" : "#dce8f0";
       ctx.fillText(s.isPlayer ? "YOU" : s.name, s.x, s.y - size / 2 - 4);
     });
 
-    // 4. Dream Hunter (with lunge attack sprite & stunned FX!)
+    // Dream Hunter (Normal / Attack / Berserk + Freeze Crystal + Stun Swirl!)
     if (game.hunter.spawned) {
       const h = game.hunter;
-      const hImg = HDAssets.get(h.attackAnim > 0 ? "hunter_attack" : "hunter");
+      const hKey = h.berserkTimer > 0 ? "hunter_berserk" : (h.attackAnim > 0 ? "hunter_attack" : "hunter");
+      const hImg = HDAssets.get(hKey);
       const bob = Math.sin(h.bobPhase) * 3.5;
       if (hImg) ctx.drawImage(hImg, h.x - 46, h.y - 50 + bob, 92, 92);
 
-      // Level & HP Bar
-      ctx.font = "900 13px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#ff4d5a";
-      ctx.fillText("LV." + h.lv, h.x, h.y - 58);
-      ctx.fillStyle = "rgba(0,0,0,0.8)";
-      ctx.fillRect(h.x - 30, h.y - 52, 60, 8);
-      ctx.fillStyle = "#ff2e3d";
-      ctx.fillRect(h.x - 29, h.y - 51, 58 * Math.max(0, h.hp / h.maxHp), 6);
+      if (h.freezeTimer > 0) {
+        const fImg = HDAssets.get("freeze_fx");
+        if (fImg) ctx.drawImage(fImg, h.x - 42, h.y - 44, 84, 84);
+      }
+
+      ctx.font = "900 13px system-ui, sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = h.berserkTimer > 0 ? "#ffca3a" : "#ff4d5a";
+      ctx.fillText((h.berserkTimer > 0 ? "🔥 LV." : "LV.") + h.lv, h.x, h.y - 58);
+      ctx.fillStyle = "rgba(0,0,0,0.82)"; ctx.fillRect(h.x - 30, h.y - 52, 60, 8);
+      ctx.fillStyle = "#ff2e3d"; ctx.fillRect(h.x - 29, h.y - 51, 58 * Math.max(0, h.hp / h.maxHp), 6);
 
       if (h.stunTimer > 0) {
         const stunImg = HDAssets.get("stun_fx");
         if (stunImg) {
-          ctx.save();
-          ctx.translate(h.x, h.y - 44);
-          ctx.rotate(now * 0.008);
-          ctx.drawImage(stunImg, -26, -26, 52, 52);
-          ctx.restore();
+          ctx.save(); ctx.translate(h.x, h.y - 44); ctx.rotate(now * 0.008);
+          ctx.drawImage(stunImg, -26, -26, 52, 52); ctx.restore();
         }
       }
     }
 
-    // 5. All Real-Time VFX, Bullets, Muzzle Flashes & Dynamic Additive Lighting
     HDEffects.render(ctx, game);
-
     ctx.restore();
   }
 
-  // ================= INTERACTION =================
+  function renderMinimap() {
+    const s = 5, grid = HDMap.getGrid(), T = HDConfig.TILE_SIZE;
+    miniCtx.fillStyle = "#0c1116";
+    miniCtx.fillRect(0, 0, miniCanvas.width, miniCanvas.height);
+    for (let r = 0; r < HDMap.ROWS; r++) {
+      for (let c = 0; c < HDMap.COLS; c++) {
+        const t = grid[r][c];
+        miniCtx.fillStyle = t === 1 ? "#1e2730" : (t === 2 ? "#4a5c6b" : (t === 3 ? "#38e58c" : "#2c2725"));
+        miniCtx.fillRect(c * s, r * s, s, s);
+      }
+    }
+    game.survivors.forEach((sv) => {
+      if (!sv.alive) return;
+      miniCtx.fillStyle = sv.isPlayer ? "#2ef2ff" : "#5ef2a8";
+      miniCtx.fillRect((sv.x / T) * s - 2, (sv.y / T) * s - 2, 4, 4);
+    });
+    if (game.hunter.spawned) {
+      miniCtx.fillStyle = "#ff2e3d";
+      miniCtx.beginPath(); miniCtx.arc((game.hunter.x / T) * s, (game.hunter.y / T) * s, 3.5, 0, Math.PI * 2); miniCtx.fill();
+    }
+  }
+
+  // ================= INTERACTION (TAP-TO-WALK + BUILD/UPGRADE + PAN) =================
   function handleTileTap(clientX, clientY) {
     const p = game.player;
-    if (!p || !p.alive || !p.sleeping) return;
+    if (!p || !p.alive) return;
     const rect = canvas.getBoundingClientRect();
     const c = Math.floor((clientX - rect.left + game.camX) / HDConfig.TILE_SIZE);
     const r = Math.floor((clientY - rect.top + game.camY) / HDConfig.TILE_SIZE);
+
+    // If not yet sleeping: Tap anywhere to auto-walk straight there!
+    if (!p.sleeping) {
+      const targetRoom = HDMap.getRoomAt(c, r);
+      const goalC = (targetRoom && targetRoom.ownerId === null) ? targetRoom.bed.c : c;
+      const goalR = (targetRoom && targetRoom.ownerId === null) ? targetRoom.bed.r : r;
+      const pc = Math.floor(p.x / HDConfig.TILE_SIZE), pr = Math.floor(p.y / HDConfig.TILE_SIZE);
+      const path = HDMap.findPath(pc, pr, goalC, goalR, false, targetRoom ? targetRoom.id : -1);
+      if (path.length > 0) p.path = path;
+      return;
+    }
+
     const rm = game.rooms[p.roomId];
     if (!rm) return;
     if (c === rm.bed.c && r === rm.bed.r) { HDAudio.play("button_click"); HDUI.openBedUpgradeModal(game, rm); return; }
     if (c === rm.door.c && r === rm.door.r) { HDAudio.play("button_click"); HDUI.openDoorUpgradeModal(game, rm); return; }
     const slot = rm.slots.find((s) => s.c === c && s.r === r);
     if (slot) {
+      game.selectedSlot = { c: slot.c, r: slot.r };
       HDAudio.play("button_click");
       if (slot.building) HDUI.openBuildingUpgradeModal(game, rm, slot);
       else HDUI.openArchitectureModal(game, rm, slot);
@@ -727,8 +729,7 @@
     HDUI.showScreen("lobby");
     $("lobby-mode-title").textContent = "NORMAL MODE";
     $("lobby-room-pill").classList.add("hidden");
-    let sec = 1;
-    $("lobby-timer-text").textContent = "Matching 1s";
+    let sec = 1; $("lobby-timer-text").textContent = "Matching 1s";
 
     const roster = [{ id: "player", name: "Me", charIndex: saveData.charIndex, isPlayer: true, isBot: false }];
     for (let i = 0; i < 5; i++) {
@@ -736,23 +737,15 @@
     }
 
     const renderSlots = (n) => {
-      const grid = $("lobby-survivors-grid");
-      grid.innerHTML = "";
+      const grid = $("lobby-survivors-grid"); grid.innerHTML = "";
       roster.forEach((r, idx) => {
-        const show = idx <= n;
-        const ch = HDConfig.CHARACTERS[r.charIndex];
-        const w = document.createElement("div");
-        w.className = "lobby-slot-wrap";
+        const show = idx <= n, ch = HDConfig.CHARACTERS[r.charIndex];
+        const w = document.createElement("div"); w.className = "lobby-slot-wrap";
         w.innerHTML = `<div class="lobby-card ${r.isPlayer ? "is-me" : ""}">${show ? `<img src="assets/characters/${ch.sprite}.png" /><span class="ready-tag">READY</span>` : `<span class="q-mark">?</span>`}</div><div class="lobby-slot-name">${show ? r.name : "????"}</div>`;
         grid.appendChild(w);
       });
-      if (n >= 2) {
-        $("lobby-hunter-card").innerHTML = `<img src="assets/characters/hunter.png" />`;
-        $("lobby-hunter-name").textContent = "Allaire Pete";
-      } else {
-        $("lobby-hunter-card").innerHTML = `<span class="q-mark">?</span>`;
-        $("lobby-hunter-name").textContent = "????";
-      }
+      if (n >= 2) { $("lobby-hunter-card").innerHTML = `<img src="assets/characters/hunter.png" />`; $("lobby-hunter-name").textContent = "Allaire Pete"; }
+      else { $("lobby-hunter-card").innerHTML = `<span class="q-mark">?</span>`; $("lobby-hunter-name").textContent = "????"; }
     };
 
     renderSlots(0);
@@ -779,18 +772,14 @@
     HDFirebase.listenRoom((data) => {
       if (!data) return;
       const list = Object.values(data.players || {});
-      const grid = $("lobby-survivors-grid");
-      grid.innerHTML = "";
+      const grid = $("lobby-survivors-grid"); grid.innerHTML = "";
       for (let i = 0; i < 6; i++) {
-        const pl = list[i];
-        const w = document.createElement("div");
+        const pl = list[i], w = document.createElement("div");
         w.className = "lobby-slot-wrap";
         if (pl) {
           const ch = HDConfig.CHARACTERS[pl.charIndex || 0];
           w.innerHTML = `<div class="lobby-card ${pl.id === HDFirebase.getUid() ? "is-me" : ""}"><img src="assets/characters/${ch.sprite}.png" />${pl.ready ? '<span class="ready-tag">READY</span>' : ""}</div><div class="lobby-slot-name">${pl.name}</div>`;
-        } else {
-          w.innerHTML = `<div class="lobby-card"><span class="q-mark">?</span></div><div class="lobby-slot-name">AI Slot</div>`;
-        }
+        } else w.innerHTML = `<div class="lobby-card"><span class="q-mark">?</span></div><div class="lobby-slot-name">AI Slot</div>`;
         grid.appendChild(w);
       }
 
@@ -802,12 +791,43 @@
       }
 
       if (game.running && game.mode === "online") {
+        // Sync remote friends
         list.forEach((rp) => {
           if (rp.id === HDFirebase.getUid()) return;
           const ls = game.survivors.find((s) => s.id === rp.id);
           if (ls) { ls.x = rp.x; ls.y = rp.y; ls.sleeping = !!rp.sleeping; ls.alive = rp.alive !== false; ls.roomId = rp.roomId ?? null; }
         });
+        // Sync friends' rooms (beds, 3D doors & 3D guns/buildings!)
+        if (data.rooms) {
+          Object.entries(data.rooms).forEach(([rid, rData]) => {
+            if (!rData || rData.ownerId === HDFirebase.getUid()) return;
+            const rm = game.rooms[Number(rid)];
+            if (!rm) return;
+            rm.ownerId = rData.ownerId;
+            rm.bed.lv = rData.bedLv || 1;
+            rm.door.lv = rData.doorLv || 1;
+            rm.door.hp = rData.doorHp ?? rm.door.hp;
+            rm.door.maxHp = rData.doorMaxHp ?? rm.door.maxHp;
+            rm.door.broken = !!rData.doorBroken;
+            if (Array.isArray(rData.buildings)) {
+              rm.slots.forEach((sl) => {
+                const match = rData.buildings.find((b) => b.c === sl.c && b.r === sl.r);
+                if (match) {
+                  if (!sl.building || sl.building.type !== match.type) {
+                    sl.building = { type: match.type, lv: match.lv, cooldown: 0, angle: -Math.PI / 2, recoil: 0 };
+                  } else sl.building.lv = match.lv;
+                } else sl.building = null;
+              });
+            }
+          });
+        }
+        // Sync host-authoritative Hunter
         if (!HDFirebase.isHost() && data.hunter) Object.assign(game.hunter, data.hunter);
+        // Sync live emotes
+        if (data.lastEmote && data.lastEmote.ts > game.lastEmoteTs) {
+          game.lastEmoteTs = data.lastEmote.ts;
+          HDUI.showToast(`${data.lastEmote.sender}: ${data.lastEmote.text}`, 2200);
+        }
       }
     });
 
@@ -863,6 +883,13 @@
       setTimeout(() => ($("btn-copy-room").textContent = "COPY"), 1500);
     };
 
+    document.querySelectorAll(".emote-btn").forEach((btn) => {
+      btn.onclick = () => {
+        HDAudio.play("button_click");
+        HDFirebase.sendEmote(saveData.playerName, btn.dataset.emote);
+      };
+    });
+
     $("btn-settings").onclick = () => {
       HDAudio.unlock(); HDAudio.play("button_click");
       $("input-firebase-json").value = HDFirebase.getStoredConfigString();
@@ -884,6 +911,12 @@
     $("btn-lobby-back").onclick = () => { clearInterval(lobbyInt); HDFirebase.leaveRoom(); HDUI.showScreen("home"); };
     $("btn-game-exit").onclick = () => { if (confirm("Leave current Haunted Dorm match?")) { game.running = false; HDFirebase.leaveRoom(); HDUI.showScreen("home"); } };
     $("btn-snap-room").onclick = () => { game.camManual = false; HDAudio.play("button_click"); };
+
+    $("btn-minimap-toggle").onclick = () => {
+      game.showMinimap = !game.showMinimap;
+      miniCanvas.classList.toggle("hidden", !game.showMinimap);
+      HDAudio.play("button_click");
+    };
 
     $("btn-speed-toggle").onclick = () => {
       if (game.mode !== "solo") return HDUI.showToast("2x speed is Solo Mode only", 1400);

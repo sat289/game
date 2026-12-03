@@ -1,20 +1,13 @@
-/**
- * Audio Engine — 19 Separate WAV SFX Files with Pooling for Ultra-Smooth Mobile Play.
- */
 window.HDAudio = (function () {
   const sfxNames = [
     "coin", "power", "build", "upgrade",
     "turret_shoot", "gun_cannon", "gun_laser",
-    "hunter_slash", "door_break", "repair", "shield",
+    "hunter_slash", "door_break", "repair", "shield", "freeze", "boss_roar",
     "countdown", "hunter_enter", "hunter_escape", "hunter_levelup",
     "button_click", "victory", "defeat"
   ];
-
   const pools = {};
-  let bgm = null;
-  let sfxEnabled = true;
-  let bgmEnabled = true;
-  let unlocked = false;
+  let bgm = null, sfxEnabled = true, bgmEnabled = true, unlocked = false;
   const lastPlay = {};
 
   function init() {
@@ -46,26 +39,13 @@ window.HDAudio = (function () {
     lastPlay[name] = now;
     const list = pools[name];
     const audio = list.find((a) => a.paused || a.ended) || list[0];
-    try {
-      audio.currentTime = 0;
-      audio.play().catch(() => {});
-    } catch (_) {}
+    try { audio.currentTime = 0; audio.play().catch(() => {}); } catch (_) {}
   }
 
   function setSfx(v) { sfxEnabled = v; }
-  function setBgm(v) {
-    bgmEnabled = v;
-    if (!bgm) return;
-    if (v) bgm.play().catch(() => {});
-    else bgm.pause();
-  }
+  function setBgm(v) { bgmEnabled = v; if (bgm) { if (v) bgm.play().catch(() => {}); else bgm.pause(); } }
   function isMuted() { return !sfxEnabled && !bgmEnabled; }
-  function toggleAll() {
-    const next = isMuted();
-    setSfx(next);
-    setBgm(next);
-    return next;
-  }
+  function toggleAll() { const next = isMuted(); setSfx(next); setBgm(next); return next; }
 
   return { init, unlock, play, setSfx, setBgm, toggleAll, isMuted };
 })();

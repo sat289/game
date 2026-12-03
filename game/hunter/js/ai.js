@@ -20,14 +20,9 @@ window.HDAI = (function () {
       }
       if (bot.path && bot.path.length > 0) {
         const next = tileCenter(bot.path[0].c, bot.path[0].r);
-        const dx = next.x - bot.x, dy = next.y - bot.y;
-        const dist = Math.hypot(dx, dy);
+        const dx = next.x - bot.x, dy = next.y - bot.y, dist = Math.hypot(dx, dy);
         if (dist < 10) bot.path.shift();
-        else {
-          bot.x += (dx / dist) * bot.speed * dt;
-          bot.y += (dy / dist) * bot.speed * dt;
-          bot.walkBob += dt * 12;
-        }
+        else { bot.x += (dx / dist) * bot.speed * dt; bot.y += (dy / dist) * bot.speed * dt; bot.walkBob += dt * 12; }
       } else if (targetRoom) {
         const bp = tileCenter(targetRoom.bed.c, targetRoom.bed.r);
         bot.x = bp.x; bot.y = bp.y;
@@ -38,7 +33,7 @@ window.HDAI = (function () {
 
     bot.aiTimer -= dt;
     if (bot.aiTimer > 0) return;
-    bot.aiTimer = 1.35 + Math.random() * 0.85;
+    bot.aiTimer = 1.3 + Math.random() * 0.85;
     const rm = game.rooms[bot.roomId];
     if (!rm) return;
 
@@ -50,9 +45,7 @@ window.HDAI = (function () {
 
     const turretSlots = rm.slots.filter((s) => s.building && s.building.type === "turret");
     const emptySlot = rm.slots.find((s) => !s.building);
-    if (turretSlots.length < 3 && emptySlot && bot.gold >= 8) {
-      game.buildInSlot(bot, rm, emptySlot, "turret"); return;
-    }
+    if (turretSlots.length < 3 && emptySlot && bot.gold >= 8) { game.buildInSlot(bot, rm, emptySlot, "turret"); return; }
 
     const nextBed = HDConfig.BEDS[rm.bed.lv];
     if (nextBed && rm.door.lv >= nextBed.reqDoor && bot.gold >= nextBed.gold && bot.power >= nextBed.power) {
@@ -67,20 +60,19 @@ window.HDAI = (function () {
     }
     for (const s of turretSlots) {
       const nextT = HDConfig.TURRETS[s.building.lv];
-      if (nextT && bot.gold >= nextT.gold && bot.power >= nextT.power) {
-        game.upgradeBuilding(bot, s.building); return;
-      }
+      if (nextT && bot.gold >= nextT.gold && bot.power >= nextT.power) { game.upgradeBuilding(bot, s.building); return; }
     }
-    if (nextDoor && bot.gold >= nextDoor.gold && bot.power >= nextDoor.power) {
-      game.upgradeDoor(bot, rm);
-    }
+    if (nextDoor && bot.gold >= nextDoor.gold && bot.power >= nextDoor.power) game.upgradeDoor(bot, rm);
   }
 
   function updateHunter(hunter, dt, game) {
     if (!hunter.spawned) return;
     const T = HDConfig.TILE_SIZE;
-    hunter.bobPhase += dt * 7;
+    hunter.bobPhase += dt * (hunter.berserkTimer > 0 ? 12 : 7);
     if (hunter.attackAnim > 0) hunter.attackAnim -= dt;
+    if (hunter.berserkTimer > 0) hunter.berserkTimer -= dt;
+    if (hunter.berserkCd > 0) hunter.berserkCd -= dt;
+    if (hunter.slowTimer > 0) hunter.slowTimer -= dt;
 
     hunter.mistTimer -= dt;
     if (hunter.mistTimer <= 0) {
@@ -88,23 +80,23 @@ window.HDAI = (function () {
       HDEffects.spawnParticle(hunter.x, hunter.y + 20, "mist", { size: 34, life: 0.65, vy: -9 });
     }
 
+    if (hunter.freezeTimer > 0) { hunter.freezeTimer -= dt; return; }
     if (hunter.stunTimer > 0) { hunter.stunTimer -= dt; return; }
-    if (hunter.slowTimer > 0) hunter.slowTimer -= dt;
 
+    // Retreat & Heal below 26% HP
     if (hunter.state !== "retreat" && hunter.state !== "heal" && hunter.hp < hunter.maxHp * 0.26) {
       hunter.state = "retreat";
       hunter.targetRoomId = null;
       const heal = HDMap.getHealSpot();
       hunter.path = HDMap.findPath(Math.floor(hunter.x / T), Math.floor(hunter.y / T), heal.c, heal.r, false);
       HDAudio.play("hunter_escape");
-      HDUI.showToast("The Dream Hunter escaped to recover");
+      HDUI.showToast("The Dream Hunter escaped to heal");
     }
 
     if (hunter.state === "retreat") {
       if (hunter.path.length > 0) {
         const next = tileCenter(hunter.path[0].c, hunter.path[0].r);
-        const dx = next.x - hunter.x, dy = next.y - hunter.y;
-        const dist = Math.hypot(dx, dy);
+        const dx = next.x - hunter.x, dy = next.y - hunter.y, dist = Math.hypot(dx, dy);
         if (dist < 10) hunter.path.shift();
         else { hunter.x += (dx / dist) * (hunter.speed * 1.25) * dt; hunter.y += (dy / dist) * (hunter.speed * 1.25) * dt; }
       } else hunter.state = "heal";
@@ -144,15 +136,37 @@ window.HDAI = (function () {
       }
       if (hunter.path.length > 0) {
         const next = tileCenter(hunter.path[0].c, hunter.path[0].r);
-        const dx = next.x - hunter.x, dy = next.y - hunter.y;
-        const dist = Math.hypot(dx, dy);
+        const dx = next.x - hunter.x, dy = next.y - hunter.y, dist = Math.hypot(dx, dy);
         if (dist < 10) hunter.path.shift();
-        else { hunter.x += (dx / dist) * hunter.speed * dt; hunter.y += (dy / dist) * hunter.speed * dt; }
+        else {
+          const spd = hunter.speed * (hunter.slowTimer > 0 ? 0.65 : 1.0) * (hunter.berserkTimer > 0 ? 1.2 : 1.0);
+          hunter.x += (dx / dist) * spd * dt; hunter.y += (dy / dist) * spd * dt;
+        }
       }
       return;
     }
 
-    const rateMult = hunter.slowTimer > 0 ? 0.7 : 1.0;
+    // Dream Hunter Boss Skill: Crimson Frenzy (triggers Spell Catapult / EMP counters!)
+    if (hunter.lv >= 2 && hunter.berserkCd <= 0 && !targetRoom.door.broken) {
+      hunter.berserkCd = 18;
+      const hasEmp = targetRoom.slots.some((s) => s.building && s.building.type === "emp_coil");
+      const hasSpell = targetRoom.slots.some((s) => s.building && s.building.type === "spell_catapult");
+      if (hasEmp) {
+        hunter.slowTimer = 4.0;
+        HDAudio.play("shield");
+        HDEffects.spawnFloat(hunter.x, hunter.y - 46, "EMP COUNTER!", "#ffca3a");
+      } else {
+        hunter.berserkTimer = 4.2;
+        HDAudio.play("boss_roar");
+        HDEffects.spawnFloat(hunter.x, hunter.y - 46, "FRENZY!", "#ff2e3d");
+        if (hasSpell) {
+          hunter.stunTimer = 2.8;
+          HDEffects.spawnFloat(hunter.x, hunter.y - 68, "SPELL STUNNED!", "#d88aff");
+        }
+      }
+    }
+
+    const rateMult = (hunter.slowTimer > 0 ? 0.68 : 1.0) * (hunter.berserkTimer > 0 ? 1.55 : 1.0);
     hunter.attackTimer -= dt * rateMult;
     if (hunter.attackTimer > 0) return;
     hunter.attackTimer = 1.0 / hunter.attackRate;
