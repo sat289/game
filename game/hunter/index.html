@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1519" />
-  <meta name="description" content="Haunted Dorm by ST GAMES (stgames.online) - Real 2.5D survival tower defense with 3D doors, 3D guns, VFX, and Firebase online multiplayer." />
+  <meta name="description" content="Haunted Dorm v4 by ST GAMES (stgames.online) - Real 2.5D survival tower defense with 8 rooms, 3D doors, 3D recoil guns, Workshop tech, Minimap, Boss skills & Firebase Online Co-op." />
   <title>Haunted Dorm | ST GAMES (stgames.online)</title>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/modals.css" />
-  <!-- Firebase Compat SDK v10 for Online Co-op Rooms -->
+  <!-- Firebase Compat SDK v10 for Online Multiplayer with Friends -->
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
@@ -22,7 +22,7 @@
       <header class="home-topbar">
         <div class="currency-group">
           <div class="currency-pill">
-            <img src="assets/ui/badger_coin.png" alt="Coins" />
+            <img src="assets/ui/badger_coin.png" alt="Badger Coins" />
             <span id="home-badger-coins">75</span>
             <button class="plus-btn" id="btn-free-badger" title="Bonus Coins">+</button>
           </div>
@@ -40,7 +40,7 @@
       <div class="home-brand">
         <div class="site-badge">ST GAMES • stgames.online</div>
         <h1 class="game-title">HAUNTED DORM</h1>
-        <p class="game-subtitle">Real 3D Doors &amp; Guns • Solo &amp; Online Co-op</p>
+        <p class="game-subtitle">v4 Real 3D Doors &amp; Guns • Boss Skills • Online Co-op</p>
       </div>
 
       <div class="home-stage">
@@ -97,20 +97,19 @@
 
       <div class="lobby-bottom">
         <button id="btn-lobby-ready" class="btn-ready">Ready</button>
-        <p class="lobby-hint">Find an empty room, lock the 3D door, upgrade your bed &amp; build guns!</p>
+        <p class="lobby-hint">Tap any room or drag joystick to enter, lock your 3D door &amp; build guns!</p>
       </div>
     </section>
 
     <!-- ==================== 3. GAMEPLAY SCREEN ==================== -->
     <section id="screen-game" class="screen">
       <canvas id="game-canvas"></canvas>
-      <!-- Red Horror Danger Vignette Flash when Hunter hits your door -->
       <div id="danger-vignette" class="danger-vignette"></div>
 
       <!-- Top HUD -->
       <div class="game-hud-top">
         <div class="hud-row-1">
-          <button class="back-arrow-btn small" id="btn-game-exit" title="Leave">❮</button>
+          <button class="back-arrow-btn small" id="btn-game-exit" title="Leave Match">❮</button>
           <div class="hud-res">
             <img src="assets/ui/coin_icon.png" alt="Gold" />
             <span id="hud-gold">25</span>
@@ -123,6 +122,7 @@
             <span id="hud-hunter-lv">LV.1</span>
           </div>
           <button class="hud-tool-btn" id="btn-speed-toggle" title="Toggle 1x/2x Speed">1x</button>
+          <button class="hud-tool-btn" id="btn-minimap-toggle" title="Toggle Minimap">🗺️</button>
           <button class="hud-tool-btn" id="btn-snap-room" title="Focus My Room">🏠</button>
         </div>
 
@@ -132,6 +132,17 @@
           <span id="hud-mission-text">1. Enter an empty room and go to bed</span>
           <span id="hud-mission-status" class="mission-undone">Undone</span>
         </div>
+      </div>
+
+      <!-- Live Minimap Overlay -->
+      <canvas id="minimap-canvas" class="minimap-canvas" width="125" height="145"></canvas>
+
+      <!-- Online Quick Emote Bar (visible only in Online Co-op) -->
+      <div id="online-emote-bar" class="online-emote-bar hidden">
+        <button class="emote-btn" data-emote="😱 Help!">😱</button>
+        <button class="emote-btn" data-emote="🔫 Need Guns!">🔫</button>
+        <button class="emote-btn" data-emote="🛡️ Shield Up!">🛡️</button>
+        <button class="emote-btn" data-emote="🔥 Nice!">🔥</button>
       </div>
 
       <div id="center-countdown" class="center-countdown hidden">30</div>
@@ -146,19 +157,19 @@
         </div>
       </div>
 
-      <!-- Bottom-Right Emergency Repair Skill (Real PNG Icon) -->
+      <!-- Bottom-Right Emergency Repair Skill -->
       <button id="btn-repair-skill" class="repair-skill-btn hidden" title="Emergency Door Repair">
         <img src="assets/ui/repair_skill.png" alt="Repair" />
         <div id="repair-cd-overlay" class="repair-cd-overlay hidden"></div>
         <span id="repair-cd-text" class="repair-cd-text"></span>
       </button>
 
-      <div class="desktop-hint">WASD / Arrows: Move • Drag Map: Pan • Tap Bed / Door / '+' Tile: Build &amp; Upgrade</div>
+      <div class="desktop-hint">WASD / Tap Floor: Move • Drag: Pan Map • Tap Bed / 3D Door / '+' Tile: Build &amp; Upgrade</div>
     </section>
 
     <!-- ==================== 4. MODALS ==================== -->
     <div id="modal-backdrop" class="modal-backdrop hidden">
-      <!-- Architecture Modal -->
+      <!-- Architecture Modal (ALL 5 TABS matching reference videos!) -->
       <div id="modal-architecture" class="game-modal hidden">
         <div class="modal-header">
           <h3>Architecture</h3>
@@ -169,6 +180,7 @@
           <button class="tab-btn" data-tab="coins">Earn Gold</button>
           <button class="tab-btn" data-tab="hightech">High Tech</button>
           <button class="tab-btn" data-tab="cooltech">Cool Tech</button>
+          <button class="tab-btn" data-tab="workshop">Workshop</button>
         </div>
         <div id="arch-list" class="modal-list"></div>
       </div>
@@ -211,7 +223,7 @@
             <input id="input-room-code" type="text" maxlength="6" placeholder="ROOM CODE" />
             <button id="btn-join-room" class="btn-primary-gold">JOIN</button>
           </div>
-          <p class="online-note">Empty slots auto-fill with smart AI bots so 2–6 friends can play together smoothly on stgames.online!</p>
+          <p class="online-note">Rooms sync your friends' beds, 3D doors, 3D guns, emotes &amp; the Dream Hunter live via Firebase!</p>
         </div>
       </div>
 
@@ -223,7 +235,7 @@
         </div>
         <div class="settings-body">
           <div class="setting-row">
-            <span>Sound Effects (19 WAV Files)</span>
+            <span>Sound Effects (21 WAV Files)</span>
             <input type="checkbox" id="chk-sfx" checked />
           </div>
           <div class="setting-row">
