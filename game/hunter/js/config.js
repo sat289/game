@@ -14,17 +14,15 @@ window.HDConfig = {
    * PASTE YOUR FIREBASE REALTIME DATABASE CONFIG HERE
    * (Or enter it anytime inside the in-game Settings ⚙️ panel!)
    */
-  
-FIREBASE_CONFIG: {
-  apiKey: "AIzaSyBz5M2fLne4c7Ghw1KNN8wVrlZdd8M",
-  authDomain: "friendsgame-872f5.firebaseapp.com",
-  databaseURL: "https://friendsgame-872f5-default-rtdb.firebaseio.com",
-  projectId: "friendsgame-872f5",
-  storageBucket: "friendsgame-872f5.firebasestorage.app",
-  messagingSenderId: "522534013233",
-  appId: "1:522534013233:web:f5faa6e6795023d0420810",
-  measurementId: "G-PW5H3G97QR"
-},
+  FIREBASE_CONFIG: {
+    apiKey: "",
+    authDomain: "",
+    databaseURL: "",
+    projectId: "",
+    storageBucket: "",
+    messagingSenderId: "",
+    appId: ""
+  },
 
   CHARACTERS: [
     { id: 0, name: "Luna",   sprite: "survivor_1", perk: "Balanced Survivor" },
@@ -83,34 +81,34 @@ FIREBASE_CONFIG: {
   // All 5 Architecture Tabs matching the real game!
   BUILDINGS: {
     // 1. Basics
-    turret:         { id: "turret",         tab: "basics",   name: "Broom Turret",        img: "assets/guns/gun_lv1.png",             desc: "Attack: 7 | Auto-aiming 3D Gun",        gold: 8,    power: 0,   maxCount: 18 },
-    console:        { id: "console",        tab: "basics",   name: "Moldy Game Console",  img: "assets/buildings/console.png",        desc: "Output: +1 Lightning Power/s",          gold: 200,  power: 0,   maxCount: 6 },
-    repair_bench:   { id: "repair_bench",   tab: "basics",   name: "Repair Bench",        img: "assets/buildings/repair_bench.png",   desc: "Restores 2.5% Door HP every second",    gold: 64,   power: 0,   maxCount: 4 },
+    turret:         { id: "turret",         tab: "basics",   name: "Broom Turret",        img: "assets/gun_lv1.png",             desc: "Attack: 7 | Auto-aiming 3D Gun",        gold: 8,    power: 0,   maxCount: 18 },
+    console:        { id: "console",        tab: "basics",   name: "Moldy Game Console",  img: "assets/console.png",        desc: "Output: +1 Lightning Power/s",          gold: 200,  power: 0,   maxCount: 6 },
+    repair_bench:   { id: "repair_bench",   tab: "basics",   name: "Repair Bench",        img: "assets/repair_bench.png",   desc: "Restores 2.5% Door HP every second",    gold: 64,   power: 0,   maxCount: 4 },
     // 2. Earn Gold Coins
-    copper_mine:    { id: "copper_mine",    tab: "coins",    name: "Copper Mine",         img: "assets/buildings/copper_mine.png",    desc: "Generates +8 Gold Coins/s",             gold: 128,  power: 0,   maxCount: 4 },
-    silver_mine:    { id: "silver_mine",    tab: "coins",    name: "Silver Mine",         img: "assets/buildings/silver_mine.png",    desc: "Generates +16 Gold Coins/s",            gold: 256,  power: 0,   maxCount: 3 },
-    gold_mine:      { id: "gold_mine",      tab: "coins",    name: "Gold Mine",           img: "assets/buildings/gold_mine.png",      desc: "Generates +32 Gold Coins/s",            gold: 512,  power: 16,  maxCount: 3 },
-    diamond_mine:   { id: "diamond_mine",   tab: "coins",    name: "Diamond Mine",        img: "assets/buildings/diamond_mine.png",   desc: "Generates +64 Gold Coins/s",            gold: 1024, power: 32,  maxCount: 2 },
+    copper_mine:    { id: "copper_mine",    tab: "coins",    name: "Copper Mine",         img: "assets/copper_mine.png",    desc: "Generates +8 Gold Coins/s",             gold: 128,  power: 0,   maxCount: 4 },
+    silver_mine:    { id: "silver_mine",    tab: "coins",    name: "Silver Mine",         img: "assets/silver_mine.png",    desc: "Generates +16 Gold Coins/s",            gold: 256,  power: 0,   maxCount: 3 },
+    gold_mine:      { id: "gold_mine",      tab: "coins",    name: "Gold Mine",           img: "assets/gold_mine.png",      desc: "Generates +32 Gold Coins/s",            gold: 512,  power: 16,  maxCount: 3 },
+    diamond_mine:   { id: "diamond_mine",   tab: "coins",    name: "Diamond Mine",        img: "assets/diamond_mine.png",   desc: "Generates +64 Gold Coins/s",            gold: 1024, power: 32,  maxCount: 2 },
     // 3. High Tech
-    spell_catapult: { id: "spell_catapult", tab: "hightech", name: "Spell Catapult",      img: "assets/buildings/spell_catapult.png", desc: "Counter-stuns Dream Hunter for 2.8s",   gold: 0,    power: 32,  maxCount: 1 },
-    energy_shield:  { id: "energy_shield",  tab: "hightech", name: "Energy Shield",       img: "assets/buildings/energy_shield.png",  desc: "3.8s invincible barrier at <35% HP",    gold: 0,    power: 32,  maxCount: 1 },
-    atm:            { id: "atm",            tab: "hightech", name: "ATM",                 img: "assets/buildings/atm.png",            desc: "Guns steal Gold Coins on every hit",    gold: 0,    power: 64,  maxCount: 1 },
-    fridge:         { id: "fridge",         tab: "hightech", name: "Refrigerator",        img: "assets/buildings/fridge.png",         desc: "Slows Dream Hunter attack speed -30%",  gold: 0,    power: 64,  maxCount: 1 },
+    spell_catapult: { id: "spell_catapult", tab: "hightech", name: "Spell Catapult",      img: "assets/spell_catapult.png", desc: "Counter-stuns Dream Hunter for 2.8s",   gold: 0,    power: 32,  maxCount: 1 },
+    energy_shield:  { id: "energy_shield",  tab: "hightech", name: "Energy Shield",       img: "assets/energy_shield.png",  desc: "3.8s invincible barrier at <35% HP",    gold: 0,    power: 32,  maxCount: 1 },
+    atm:            { id: "atm",            tab: "hightech", name: "ATM",                 img: "assets/atm.png",            desc: "Guns steal Gold Coins on every hit",    gold: 0,    power: 64,  maxCount: 1 },
+    fridge:         { id: "fridge",         tab: "hightech", name: "Refrigerator",        img: "assets/fridge.png",         desc: "Slows Dream Hunter attack speed -30%",  gold: 0,    power: 64,  maxCount: 1 },
     // 4. Cool Tech
-    watchtower:     { id: "watchtower",     tab: "cooltech", name: "Watchtower",          img: "assets/buildings/watchtower.png",     desc: "Boosts all 3D Gun range +30%",          gold: 0,    power: 128, maxCount: 1 },
-    accelerator:    { id: "accelerator",    tab: "cooltech", name: "Particle Accelerator",img: "assets/buildings/accelerator.png",    desc: "Boosts all 3D Gun fire speed +35%",     gold: 0,    power: 256, maxCount: 1 },
-    thorns:         { id: "thorns",         tab: "cooltech", name: "Thorn Rage Core",     img: "assets/buildings/thorns.png",         desc: "Reflects 25% dmg & boosts close fire",  gold: 0,    power: 128, maxCount: 1 },
+    watchtower:     { id: "watchtower",     tab: "cooltech", name: "Watchtower",          img: "assets/watchtower.png",     desc: "Boosts all 3D Gun range +30%",          gold: 0,    power: 128, maxCount: 1 },
+    accelerator:    { id: "accelerator",    tab: "cooltech", name: "Particle Accelerator",img: "assets/accelerator.png",    desc: "Boosts all 3D Gun fire speed +35%",     gold: 0,    power: 256, maxCount: 1 },
+    thorns:         { id: "thorns",         tab: "cooltech", name: "Thorn Rage Core",     img: "assets/thorns.png",         desc: "Reflects 25% dmg & boosts close fire",  gold: 0,    power: 128, maxCount: 1 },
     // 5. Workshop (NEW!)
-    ghost_trap:     { id: "ghost_trap",     tab: "workshop", name: "Cryo Ghost Trap",     img: "assets/buildings/ghost_trap.png",     desc: "Freezes Hunter in ice for 2.5s",        gold: 160,  power: 24,  maxCount: 1 },
-    emp_coil:       { id: "emp_coil",       tab: "workshop", name: "EMP Disruptor",       img: "assets/buildings/emp_coil.png",       desc: "Cancels Hunter Berserk & slows 35%",    gold: 240,  power: 48,  maxCount: 1 },
-    overclock_core: { id: "overclock_core", tab: "workshop", name: "Overclock Core",      img: "assets/buildings/overclock_core.png", desc: "Boosts all Power output by +50%",       gold: 300,  power: 32,  maxCount: 1 }
+    ghost_trap:     { id: "ghost_trap",     tab: "workshop", name: "Cryo Ghost Trap",     img: "assets/ghost_trap.png",     desc: "Freezes Hunter in ice for 2.5s",        gold: 160,  power: 24,  maxCount: 1 },
+    emp_coil:       { id: "emp_coil",       tab: "workshop", name: "EMP Disruptor",       img: "assets/emp_coil.png",       desc: "Cancels Hunter Berserk & slows 35%",    gold: 240,  power: 48,  maxCount: 1 },
+    overclock_core: { id: "overclock_core", tab: "workshop", name: "Overclock Core",      img: "assets/overclock_core.png", desc: "Boosts all Power output by +50%",       gold: 300,  power: 32,  maxCount: 1 }
   },
 
   STORE_ITEMS: [
-    { id: "perk_gold",   name: "Golden Pillow",     desc: "Start every match with +40 Gold",   cost: 40, img: "assets/ui/coin_icon.png" },
-    { id: "perk_power",  name: "Pocket Generator",  desc: "Start every match with +16 Power",  cost: 50, img: "assets/ui/power_icon.png" },
-    { id: "perk_door",   name: "Reinforced Hinges", desc: "All your 3D doors gain +25% HP",    cost: 60, img: "assets/doors/door_lv4.png" },
-    { id: "perk_turret", name: "Turbo Barrels",     desc: "All your 3D guns deal +20% damage", cost: 80, img: "assets/guns/gun_lv4.png" }
+    { id: "perk_gold",   name: "Golden Pillow",     desc: "Start every match with +40 Gold",   cost: 40, img: "assets/coin_icon.png" },
+    { id: "perk_power",  name: "Pocket Generator",  desc: "Start every match with +16 Power",  cost: 50, img: "assets/power_icon.png" },
+    { id: "perk_door",   name: "Reinforced Hinges", desc: "All your 3D doors gain +25% HP",    cost: 60, img: "assets/door_lv4.png" },
+    { id: "perk_turret", name: "Turbo Barrels",     desc: "All your 3D guns deal +20% damage", cost: 80, img: "assets/gun_lv4.png" }
   ],
 
   MISSIONS: [

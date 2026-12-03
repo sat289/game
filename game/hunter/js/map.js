@@ -64,6 +64,7 @@ window.HDMap = (function () {
         outside,
         bed: { c: def.bed.c, r: def.bed.r, lv: 1 },
         ownerId: null,
+        abandoned: false,
         slots
       });
     });

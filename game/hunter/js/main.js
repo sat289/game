@@ -183,8 +183,10 @@
     }
   };
 
-  game.eliminateSurvivor = function (survivor) {
+  game.eliminateSurvivor = function (survivor, room) {
     survivor.alive = false; survivor.sleeping = false;
+    const rm = room || (survivor.roomId !== null ? game.rooms[survivor.roomId] : null);
+    if (rm) rm.abandoned = true;
     HDAudio.play("door_break");
     HDEffects.spawnParticle(survivor.x, survivor.y, "slash", { size: 112, life: 0.48 });
     HDUI.showToast(`${survivor.name} was eliminated!`);
@@ -480,7 +482,14 @@
       const isMyRoom = p && p.roomId === rm.id && p.sleeping;
       const hasWatch = rm.slots.some((s) => s.building && s.building.type === "watchtower");
 
-      if (rm.ownerId !== null && occFloor) {
+      const abFloor = HDAssets.get("floor_room_abandoned");
+      if (rm.abandoned && abFloor) {
+        // Light-colored floor for eliminated player's abandoned room!
+        ctx.drawImage(abFloor, rm.bed.c * T, rm.bed.r * T, T, T);
+        rm.slots.forEach((sl) => {
+          ctx.drawImage(abFloor, sl.c * T, sl.r * T, T, T);
+        });
+      } else if (rm.ownerId !== null && occFloor) {
         rm.slots.forEach((sl) => {
           if (!sl.building) {
             const isSel = game.selectedSlot && game.selectedSlot.c === sl.c && game.selectedSlot.r === sl.r;
@@ -664,10 +673,37 @@
       return;
     }
 
+    // 1. Check if tapping a building inside an ABANDONED (eliminated player's) room to loot/sell!
+    const tappedRoom = HDMap.getRoomAt(c, r);
+    if (tappedRoom && tappedRoom.abandoned) {
+      const abSlot = tappedRoom.slots.find((s) => s.c === c && s.r === r && s.building);
+      if (abSlot) {
+        game.selectedSlot = { c: abSlot.c, r: abSlot.r };
+        HDAudio.play("button_click");
+        HDUI.openAbandonedLootModal(game, tappedRoom, abSlot);
+        return;
+      }
+    }
+
+    // 2. Player's own room: generous hit-box for Bed & 3D Door so mobile taps ALWAYS open the menu!
     const rm = game.rooms[p.roomId];
     if (!rm) return;
-    if (c === rm.bed.c && r === rm.bed.r) { HDAudio.play("button_click"); HDUI.openBedUpgradeModal(game, rm); return; }
-    if (c === rm.door.c && r === rm.door.r) { HDAudio.play("button_click"); HDUI.openDoorUpgradeModal(game, rm); return; }
+    const T = HDConfig.TILE_SIZE;
+    const wx = clientX - rect.left + game.camX;
+    const wy = clientY - rect.top + game.camY;
+    const distBed = Math.hypot(wx - (rm.bed.c + 0.5) * T, wy - (rm.bed.r + 0.5) * T);
+    const distDoor = Math.hypot(wx - (rm.door.c + 0.5) * T, wy - (rm.door.r + 0.5) * T);
+
+    if ((c === rm.bed.c && r === rm.bed.r) || distBed < T * 0.65) {
+      HDAudio.play("button_click");
+      HDUI.openBedUpgradeModal(game, rm);
+      return;
+    }
+    if ((c === rm.door.c && r === rm.door.r) || distDoor < T * 0.65) {
+      HDAudio.play("button_click");
+      HDUI.openDoorUpgradeModal(game, rm);
+      return;
+    }
     const slot = rm.slots.find((s) => s.c === c && s.r === r);
     if (slot) {
       game.selectedSlot = { c: slot.c, r: slot.r };
@@ -686,7 +722,7 @@
   window.addEventListener("pointermove", (e) => {
     if (!drag.active || !game.running) return;
     const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
-    if (Math.hypot(dx, dy) > 8) {
+    if (Math.hypot(dx, dy) > 18) {
       drag.moved = true;
       if (game.player && game.player.sleeping) {
         game.camManual = true;
@@ -741,10 +777,10 @@
       roster.forEach((r, idx) => {
         const show = idx <= n, ch = HDConfig.CHARACTERS[r.charIndex];
         const w = document.createElement("div"); w.className = "lobby-slot-wrap";
-        w.innerHTML = `<div class="lobby-card ${r.isPlayer ? "is-me" : ""}">${show ? `<img src="assets/characters/${ch.sprite}.png" /><span class="ready-tag">READY</span>` : `<span class="q-mark">?</span>`}</div><div class="lobby-slot-name">${show ? r.name : "????"}</div>`;
+        w.innerHTML = `<div class="lobby-card ${r.isPlayer ? "is-me" : ""}">${show ? `<img src="assets/${ch.sprite}.png" /><span class="ready-tag">READY</span>` : `<span class="q-mark">?</span>`}</div><div class="lobby-slot-name">${show ? r.name : "????"}</div>`;
         grid.appendChild(w);
       });
-      if (n >= 2) { $("lobby-hunter-card").innerHTML = `<img src="assets/characters/hunter.png" />`; $("lobby-hunter-name").textContent = "Allaire Pete"; }
+      if (n >= 2) { $("lobby-hunter-card").innerHTML = `<img src="assets/hunter.png" />`; $("lobby-hunter-name").textContent = "Allaire Pete"; }
       else { $("lobby-hunter-card").innerHTML = `<span class="q-mark">?</span>`; $("lobby-hunter-name").textContent = "????"; }
     };
 
@@ -766,7 +802,7 @@
     $("lobby-room-pill").classList.remove("hidden");
     $("lobby-room-code").textContent = code;
     $("lobby-timer-text").textContent = "Share room code with friends!";
-    $("lobby-hunter-card").innerHTML = `<img src="assets/characters/hunter.png" />`;
+    $("lobby-hunter-card").innerHTML = `<img src="assets/hunter.png" />`;
     $("lobby-hunter-name").textContent = "Allaire Pete";
 
     HDFirebase.listenRoom((data) => {
@@ -778,7 +814,7 @@
         w.className = "lobby-slot-wrap";
         if (pl) {
           const ch = HDConfig.CHARACTERS[pl.charIndex || 0];
-          w.innerHTML = `<div class="lobby-card ${pl.id === HDFirebase.getUid() ? "is-me" : ""}"><img src="assets/characters/${ch.sprite}.png" />${pl.ready ? '<span class="ready-tag">READY</span>' : ""}</div><div class="lobby-slot-name">${pl.name}</div>`;
+          w.innerHTML = `<div class="lobby-card ${pl.id === HDFirebase.getUid() ? "is-me" : ""}"><img src="assets/${ch.sprite}.png" />${pl.ready ? '<span class="ready-tag">READY</span>' : ""}</div><div class="lobby-slot-name">${pl.name}</div>`;
         } else w.innerHTML = `<div class="lobby-card"><span class="q-mark">?</span></div><div class="lobby-slot-name">AI Slot</div>`;
         grid.appendChild(w);
       }
@@ -936,6 +972,7 @@
     };
 
     $("modal-backdrop").addEventListener("click", (e) => {
+      if (HDUI.isGuarded()) return;
       if ((e.target === $("modal-backdrop") || e.target.dataset.close) && $("modal-result").classList.contains("hidden")) HDUI.closeModals();
     });
   }
