@@ -1,11 +1,8 @@
-// Procedural Web Audio API SFX Engine for ST Games Sand Balls (Zero external audio dependencies)
+// Procedural Web Audio API SFX Engine for ST Games Sand Balls v2
 window.SFX = (() => {
   let ctx = null;
   let muted = localStorage.getItem('st_sandballs_muted') === '1';
-  let lastDigTime = 0;
-  let lastPopTime = 0;
-  let lastPegTime = 0;
-  let lastTruckTick = 0;
+  let lastDigTime = 0, lastPopTime = 0, lastPegTime = 0, lastTruckTick = 0, lastMissTime = 0;
 
   function ensureCtx() {
     if (!ctx) {
@@ -16,12 +13,8 @@ window.SFX = (() => {
     return ctx;
   }
 
-  function unlock() {
-    ensureCtx();
-  }
-
+  function unlock() { ensureCtx(); }
   function isMuted() { return muted; }
-
   function toggleMute() {
     muted = !muted;
     localStorage.setItem('st_sandballs_muted', muted ? '1' : '0');
@@ -72,14 +65,12 @@ window.SFX = (() => {
   }
 
   return {
-    unlock,
-    isMuted,
-    toggleMute,
+    unlock, isMuted, toggleMute,
     playDig() {
       const now = performance.now();
-      if (now - lastDigTime < 55) return;
+      if (now - lastDigTime < 50) return;
       lastDigTime = now;
-      noiseBurst(0.06, 950 + Math.random() * 450, 0.09);
+      noiseBurst(0.06, 980 + Math.random() * 420, 0.09);
     },
     playPop(combo = 0) {
       const now = performance.now();
@@ -93,6 +84,20 @@ window.SFX = (() => {
       if (now - lastPegTime < 45) return;
       lastPegTime = now;
       tone(580 + Math.random() * 220, 0.06, 'sine', 0.08, 360);
+    },
+    playBumper() {
+      tone(320, 0.14, 'triangle', 0.18, 780);
+    },
+    playSpike() {
+      noiseBurst(0.08, 1600, 0.15);
+      tone(220, 0.1, 'sawtooth', 0.12, 70);
+    },
+    playGate() {
+      tone(660, 0.12, 'sine', 0.16, 1180);
+    },
+    playSwitch() {
+      tone(520, 0.09, 'square', 0.11, 880);
+      tone(880, 0.14, 'triangle', 0.14, 1240, 0.08);
     },
     playKey() {
       tone(880, 0.12, 'triangle', 0.18, 1100, 0);
@@ -114,8 +119,16 @@ window.SFX = (() => {
       const note = 440 + Math.min(idx, 20) * 24;
       tone(note, 0.08, 'sine', 0.13, note * 1.15);
     },
+    playMiss() {
+      const now = performance.now();
+      if (now - lastMissTime < 120) return;
+      lastMissTime = now;
+      tone(240, 0.14, 'sawtooth', 0.11, 130);
+    },
+    playStarLost() {
+      tone(340, 0.18, 'sawtooth', 0.15, 160);
+    },
     playTruckDepart() {
-      // Friendly double horn + engine rev
       tone(420, 0.11, 'sawtooth', 0.11, 420, 0);
       tone(520, 0.16, 'sawtooth', 0.12, 520, 0.14);
       tone(110, 0.65, 'sawtooth', 0.09, 260, 0.22);

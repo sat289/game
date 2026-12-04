@@ -1,17 +1,20 @@
-// 12 Unlockable & Selectable Vehicles for ST Games Sand Balls
+// 15 Unlockable Vehicles with Progressive Difficulty Tiers & Perks
 window.VEHICLES = [
-  { id: 'red_pickup',      name: 'Classic Red Pickup',  cost: 0,   bed: { x: 0.09, y: 0.27, w: 0.46, h: 0.34 } },
-  { id: 'monster_truck',   name: 'Monster Truck',       cost: 12,  bed: { x: 0.10, y: 0.20, w: 0.44, h: 0.32 } },
-  { id: 'dump_truck',      name: 'Yellow Dump Truck',   cost: 24,  bed: { x: 0.08, y: 0.26, w: 0.49, h: 0.36 } },
-  { id: 'police_truck',    name: 'Police Interceptor',  cost: 36,  bed: { x: 0.09, y: 0.28, w: 0.46, h: 0.33 } },
-  { id: 'cyber_truck',     name: 'Cyber Hauler',        cost: 50,  bed: { x: 0.10, y: 0.28, w: 0.43, h: 0.30 } },
-  { id: 'sports_car',      name: 'Orange Supercar',     cost: 65,  bed: { x: 0.12, y: 0.34, w: 0.45, h: 0.26 } },
-  { id: 'ice_cream_truck', name: 'Ice Cream Van',       cost: 80,  bed: { x: 0.09, y: 0.26, w: 0.47, h: 0.34 } },
-  { id: 'fire_truck',      name: 'Fire Rescue Truck',   cost: 95,  bed: { x: 0.09, y: 0.27, w: 0.48, h: 0.34 } },
-  { id: 'school_bus',      name: 'School Bus Hauler',   cost: 110, bed: { x: 0.08, y: 0.27, w: 0.52, h: 0.34 } },
-  { id: 'formula_racer',   name: 'Emerald F1 Hauler',   cost: 130, bed: { x: 0.14, y: 0.34, w: 0.45, h: 0.26 } },
-  { id: 'st_express',      name: 'ST Games Express',    cost: 150, bed: { x: 0.09, y: 0.26, w: 0.48, h: 0.34 } },
-  { id: 'golden_vip',      name: 'Golden VIP King',     cost: 180, bed: { x: 0.08, y: 0.25, w: 0.48, h: 0.35 } }
+  { id: 'red_pickup',      name: 'Classic Red Pickup', tier: 'STARTER',   cost: 0,   step: 18, bedW: 72, grip: 0.85, perk: 'Balanced Starter Bed' },
+  { id: 'monster_truck',   name: 'Monster Truck',      tier: 'COMMON',    cost: 35,  step: 16, bedW: 74, grip: 0.88, perk: 'High Suspension Catch' },
+  { id: 'dump_truck',      name: 'Yellow Dump Truck',  tier: 'COMMON',    cost: 70,  step: 15, bedW: 80, grip: 0.88, perk: '+10% Wider Cargo Bed' },
+  { id: 'police_truck',    name: 'Police Interceptor', tier: 'COMMON',    cost: 110, step: 14, bedW: 76, grip: 0.90, perk: 'Low-Bounce Bed Grip' },
+  { id: 'ice_cream_truck', name: 'Ice Cream Van',      tier: 'RARE',      cost: 155, step: 12, bedW: 78, grip: 0.90, perk: 'Deep Scoop Wall' },
+  { id: 'fire_truck',      name: 'Fire Rescue Truck',  tier: 'RARE',      cost: 205, step: 12, bedW: 82, grip: 0.91, perk: '+14% Wider Rescue Bed' },
+  { id: 'school_bus',      name: 'School Bus Hauler',  tier: 'RARE',      cost: 260, step: 11, bedW: 86, grip: 0.90, perk: 'Extra-Long Ball Tray' },
+  { id: 'cyber_truck',     name: 'Cyber Hauler',       tier: 'EPIC',      cost: 325, step: 10, bedW: 78, grip: 0.93, perk: 'Anti-Spill Shield Rim' },
+  { id: 'sports_car',      name: 'Orange Supercar',    tier: 'EPIC',      cost: 395, step: 10, bedW: 78, grip: 0.93, perk: 'Aero Intake Funnel' },
+  { id: 'neon_drift',      name: 'Neon Drift Truck',   tier: 'EPIC',      cost: 470, step: 9,  bedW: 82, grip: 0.94, perk: 'Neon Grip + Soft Bed' },
+  { id: 'formula_racer',   name: 'Emerald F1 Hauler',  tier: 'EPIC',      cost: 550, step: 9,  bedW: 82, grip: 0.95, perk: 'Pro Zero-Bounce Bed' },
+  { id: 'st_express',      name: 'ST Games Express',   tier: 'LEGENDARY', cost: 640, step: 8,  bedW: 88, grip: 0.95, perk: '+1 Bonus Star / Win' },
+  { id: 'armored_tank',    name: 'Armored Tank Bed',   tier: 'LEGENDARY', cost: 740, step: 7,  bedW: 90, grip: 0.96, perk: 'Heavy Armored Hopper' },
+  { id: 'space_rover',     name: 'Lunar Space Rover',  tier: 'LEGENDARY', cost: 850, step: 7,  bedW: 92, grip: 0.96, perk: 'Low-G Magnetic Catch' },
+  { id: 'golden_vip',      name: 'Golden VIP King',    tier: 'LEGENDARY', cost: 999, step: 6,  bedW: 94, grip: 0.97, perk: 'Max Bed + VIP Bonus' }
 ];
 
 window.VEHICLE_IMAGES = {};
