@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Sand Balls — Real Edition | stgames.online</title>
-  <meta name="description" content="Play Sand Balls online free on stgames.online! Authentic sand digging, ball-driven rotating seesaws, V-shape funnels, Bonus Coin Levels, Chest Room, Ball Skins, and 15 unlockable cars." />
+  <title>Sand Balls v4 — Ultimate Edition | stgames.online</title>
+  <meta name="description" content="Play Sand Balls v4 free on stgames.online! Portals, Wind Fans, Breakable Crates, Paint Gates, Hard Clay, Ice, 5 Biomes, Daily Challenge, Time Rush, Global Leaderboard & 15 Cars." />
   <meta name="theme-color" content="#2d7a6c" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -12,7 +12,7 @@
   <div id="game-shell">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Top HUD -->
+    <!-- Row 1: Clean Top HUD (Zero Overlap, NO +BONUS Button!) -->
     <div id="hud-top">
       <div class="hud-left">
         <button id="btn-restart" class="circle-btn blue-btn" title="Restart Level" aria-label="Restart">↻</button>
@@ -21,31 +21,40 @@
 
       <div class="hud-center">
         <div id="level-label">LEVEL 1</div>
-        <div id="keys-row" class="hidden">
-          <span class="key-slot" data-idx="0"><img src="assets/icons/key.png" alt="key" /></span>
-          <span class="key-slot" data-idx="1"><img src="assets/icons/key.png" alt="key" /></span>
-          <span class="key-slot" data-idx="2"><img src="assets/icons/key.png" alt="key" /></span>
-        </div>
+        <div id="biome-sub">GOLDEN DESERT</div>
       </div>
 
       <div class="hud-right">
-        <button id="btn-balls" class="circle-btn purple-btn" title="Ball Skins">⚽</button>
-        <button id="btn-garage" class="pill-btn orange-btn" title="Car Garage">🚗 <span id="car-count">1/15</span></button>
+        <button id="btn-leaderboard" class="circle-btn gold-btn" title="Global Leaderboard">🏆</button>
+        <button id="btn-map" class="circle-btn purple-btn" title="Level Map & Modes">🗺️</button>
+        <button id="btn-shop" class="circle-btn orange-btn" title="Shop (Cars, Balls, Trails)">🛒</button>
       </div>
     </div>
 
-    <!-- Currencies & Bonus Mode Bar -->
-    <div id="hud-badges">
-      <div class="currency-pill">
-        <img src="assets/icons/coin.png" alt="C" />
-        <span id="hud-coins">0</span>
+    <!-- Row 2: Currencies, Keys (centered), & Time Rush Timer (Zero overlap!) -->
+    <div id="hud-subbar">
+      <div class="subbar-left">
+        <div class="currency-pill">
+          <img src="assets/icons/coin.png" alt="C" />
+          <span id="hud-coins">0</span>
+        </div>
+        <div class="currency-pill">
+          <img src="assets/icons/star_gold.png" alt="★" />
+          <span id="hud-stars">0</span>
+        </div>
       </div>
-      <div class="currency-pill">
-        <img src="assets/icons/star_gold.png" alt="★" />
-        <span id="hud-stars">0</span>
+
+      <div id="keys-row" class="hidden">
+        <span class="key-slot" data-idx="0"><img src="assets/icons/key.png" alt="key" /></span>
+        <span class="key-slot" data-idx="1"><img src="assets/icons/key.png" alt="key" /></span>
+        <span class="key-slot" data-idx="2"><img src="assets/icons/key.png" alt="key" /></span>
       </div>
-      <button id="btn-bonus-mode" class="bonus-mini-btn" title="Play Bonus Coin Level">✨ BONUS</button>
+
+      <div id="rush-timer" class="hidden">⏱️ <span id="rush-sec">20.0</span>s</div>
     </div>
+
+    <!-- Cascade Combo Banner -->
+    <div id="combo-banner" class="hidden">MEGA CHAIN!</div>
 
     <!-- Right-side Vertical Scroll Slider -->
     <div id="scroll-slider-wrap" class="hidden" aria-label="Scroll Level">
@@ -80,6 +89,7 @@
       <div class="complete-content">
         <div id="complete-level-sub">LEVEL 1</div>
         <div class="complete-title">COMPLETED!</div>
+        <div id="complete-reward-note"></div>
 
         <!-- Vehicle Unlock Pedestal -->
         <div id="pedestal-wrap">
@@ -104,8 +114,8 @@
 
         <div class="complete-buttons">
           <div class="btn-row">
-            <button id="btn-overlay-garage" class="pill-btn orange-btn">🚗 CARS</button>
-            <button id="btn-overlay-balls" class="pill-btn purple-btn">⚽ BALLS</button>
+            <button id="btn-overlay-shop" class="pill-btn orange-btn">🛒 SHOP</button>
+            <button id="btn-overlay-lb" class="pill-btn gold-btn">🏆 RANKS</button>
           </div>
           <button id="btn-overlay-next" class="glossy-green-btn">NEXT LEVEL</button>
         </div>
@@ -113,26 +123,21 @@
       </div>
     </div>
 
-    <!-- BONUS LEVEL CONGRATULATIONS OVERLAY (Matches video_2!) -->
+    <!-- BONUS LEVEL CONGRATULATIONS OVERLAY (Only triggered automatically every 5 levels!) -->
     <div id="bonus-overlay" class="overlay hidden">
       <div class="sunburst"></div>
       <div class="complete-content">
-        <div class="complete-title">CONGRATULATIONS!</div>
-        <div class="bonus-coin-pile">
-          <img src="assets/icons/coin.png" alt="Coin" />
-        </div>
-        <div id="bonus-coins-won" class="bonus-amount">+ 25</div>
+        <div class="complete-title">BONUS COMPLETE!</div>
+        <div class="bonus-coin-pile"><img src="assets/icons/coin.png" alt="Coin" /></div>
+        <div id="bonus-coins-won" class="bonus-amount">+ 30</div>
         <button id="btn-bonus-collect" class="glossy-green-btn">COLLECT & CONTINUE</button>
       </div>
     </div>
 
-    <!-- CHEST ROOM 3x3 GRID OVERLAY (Exact match to video_1!) -->
+    <!-- CHEST ROOM 3x3 GRID OVERLAY -->
     <div id="chest-room-overlay" class="overlay hidden">
       <div class="chest-top-bar">
-        <div class="currency-pill">
-          <img src="assets/icons/coin.png" alt="C" />
-          <span id="chest-coins">0</span>
-        </div>
+        <div class="currency-pill"><img src="assets/icons/coin.png" alt="C" /><span id="chest-coins">0</span></div>
       </div>
       <div class="chest-title">CHEST ROOM</div>
       <div class="best-reward-pill">BEST REWARD: <span>😊 SMILEY BALLS</span></div>
@@ -146,53 +151,108 @@
       <button id="btn-chest-done" class="glossy-green-btn hidden">CONTINUE</button>
     </div>
 
-    <!-- BALLS SKIN SHOP MODAL (Matches video_1 00:46!) -->
-    <div id="balls-modal" class="overlay hidden">
+    <!-- UNIFIED SHOP MODAL (Cars / Ball Skins / Finger Digging Trails) -->
+    <div id="shop-modal" class="overlay hidden">
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2>⚽ BALL SKINS</h2>
-            <p class="modal-sub">Unlock & equip fun ball styles with Coins</p>
+            <h2>🛒 ST SHOP</h2>
+            <p class="modal-sub">Cars, Ball Skins & Glowing Dig Trails</p>
           </div>
-          <button id="btn-close-balls" class="circle-btn red-btn">✕</button>
+          <button id="btn-close-shop" class="circle-btn red-btn">✕</button>
         </div>
-        <div class="garage-stars-bar">
-          <img src="assets/icons/coin.png" alt="C" />
-          <span>Your Coins: <strong id="balls-coins">0</strong></span>
+        <div class="shop-currencies">
+          <div class="currency-pill"><img src="assets/icons/coin.png" /> <span id="shop-coins">0</span></div>
+          <div class="currency-pill"><img src="assets/icons/star_gold.png" /> <span id="shop-stars">0</span></div>
         </div>
-        <div id="balls-grid"></div>
-        <button id="btn-unlock-random-ball" class="glossy-green-btn" style="margin-top:10px;width:100%;">UNLOCK RANDOM (🪙 25)</button>
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="cars">🚗 CARS</button>
+          <button class="tab-btn" data-tab="balls">⚽ BALLS</button>
+          <button class="tab-btn" data-tab="trails">✨ TRAILS</button>
+        </div>
+        <div id="shop-content"></div>
       </div>
     </div>
 
-    <!-- CAR GARAGE MODAL -->
-    <div id="garage-modal" class="overlay hidden">
+    <!-- MODES & LEVEL SELECT MAP MODAL -->
+    <div id="map-modal" class="overlay hidden">
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2>🚗 ST GARAGE</h2>
-            <p class="modal-sub">15 unlockable trucks & cars</p>
+            <h2>🗺️ MODES & LEVELS</h2>
+            <p class="modal-sub">Replay levels, Daily Challenge & Time Rush</p>
           </div>
-          <button id="btn-close-garage" class="circle-btn red-btn">✕</button>
+          <button id="btn-close-map" class="circle-btn red-btn">✕</button>
         </div>
-        <div class="garage-stars-bar">
-          <img src="assets/icons/star_gold.png" alt="★" />
-          <span>Your Stars: <strong id="garage-stars">0</strong></span>
+        <div class="modes-strip">
+          <button id="btn-start-daily" class="mode-card daily-card">
+            <div class="mode-icon">📅</div>
+            <div class="mode-title">DAILY</div>
+            <div id="daily-status" class="mode-sub">PLAY TODAY</div>
+          </button>
+          <button id="btn-start-rush" class="mode-card rush-card">
+            <div class="mode-icon">⚡</div>
+            <div class="mode-title">TIME RUSH</div>
+            <div class="mode-sub">20s • 2× COINS</div>
+          </button>
+          <button id="btn-open-streak" class="mode-card streak-card">
+            <div class="mode-icon">🎁</div>
+            <div class="mode-title">7-DAY GIFT</div>
+            <div id="streak-mini" class="mode-sub">DAY 1/7</div>
+          </button>
         </div>
-        <div id="garage-grid"></div>
+        <div class="map-section-title">LEVEL SELECT MAP (Tap any unlocked level)</div>
+        <div id="level-map-grid"></div>
       </div>
     </div>
 
-    <!-- Stuck Retry Toast -->
+    <!-- 7-DAY LOGIN STREAK MODAL -->
+    <div id="streak-modal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2>🎁 7-DAY LOGIN STREAK</h2>
+            <p class="modal-sub">Come back daily on stgames.online!</p>
+          </div>
+          <button id="btn-close-streak" class="circle-btn red-btn">✕</button>
+        </div>
+        <div id="streak-grid"></div>
+        <button id="btn-claim-streak" class="glossy-green-btn" style="margin-top:12px;width:100%;">CLAIM TODAY'S REWARD</button>
+      </div>
+    </div>
+
+    <!-- FIREBASE GLOBAL LEADERBOARD MODAL -->
+    <div id="lb-modal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2>🏆 GLOBAL LEADERBOARD</h2>
+            <p class="modal-sub">Live rankings powered by Firebase</p>
+          </div>
+          <button id="btn-close-lb" class="circle-btn red-btn">✕</button>
+        </div>
+        <div class="lb-name-bar">
+          <input id="lb-name-input" type="text" maxlength="16" placeholder="Your Nickname..." />
+          <button id="btn-save-name" class="pill-btn blue-btn">SAVE</button>
+        </div>
+        <div id="lb-status" class="lb-status">Loading live scores...</div>
+        <div id="lb-list"></div>
+      </div>
+    </div>
+
+    <!-- Stuck / Time Out Toast -->
     <div id="retry-toast" class="hidden">
-      <span>Need more balls?</span>
+      <span id="retry-msg">Need more balls?</span>
       <button id="btn-toast-retry" class="pill-btn blue-btn">↻ RETRY</button>
     </div>
 
     <a id="st-watermark" href="https://stgames.online" target="_blank" rel="noopener">stgames.online</a>
   </div>
 
+  <!-- Firebase Modular SDK Integration (User's exact config) -->
+  <script type="module" src="js/firebase-lb.js"></script>
   <script src="js/sfx.js"></script>
+  <script src="js/biomes.js"></script>
   <script src="js/vehicles.js"></script>
   <script src="js/skins.js"></script>
   <script src="js/levels.js"></script>
