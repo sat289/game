@@ -167,4 +167,3 @@ export function computeBotShot(pieces, state, difficulty = "medium") {
     vy: Math.sin(finalAngle) * finalSpeed
   };
 }
-
