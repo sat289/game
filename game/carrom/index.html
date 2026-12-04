@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ST Carrom Royal Multiplayer | ST Games (stgames.online)</title>
+  <meta name="description" content="Play ST Carrom Royal Multiplayer online with Friends, Random Players, Smart AI Bots, and Pass & Play on stgames.online!" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0a0d1a" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ================= LOBBY SCREEN ================= -->
+  <section id="screen-lobby" class="screen active">
+    <header class="topbar">
+      <a class="back-hub" href="https://stgames.online/" target="_self">← ST Games</a>
+      <div class="top-right">
+        <div class="coin-pill">🪙 <span id="wallet-coins">200</span></div>
+        <button id="btn-sound" class="icon-btn" title="Sound On/Off">🔊</button>
+      </div>
+    </header>
+
+    <main class="lobby-wrap">
+      <img src="assets/logo_st_carrom.png" alt="ST Carrom Royal Multiplayer" class="lobby-logo" />
+
+      <div class="profile-strip">
+        <div class="profile-left">
+          <img src="assets/avatar_player.png" alt="Player" />
+          <div>
+            <div class="profile-name" id="profile-name-display">ST Player</div>
+            <div class="online-badge"><span class="online-dot"></span><span id="online-count">1 Online</span></div>
+          </div>
+        </div>
+        <button id="btn-edit-profile" class="edit-btn">✏️ Edit Name</button>
+      </div>
+
+      <!-- Rule Selector -->
+      <div class="rule-toggle">
+        <button class="rule-pill active" data-rule="classic">⚪⚫ Disc Pool (B/W)</button>
+        <button class="rule-pill" data-rule="freestyle">🎯 Freestyle (120 Pts)</button>
+      </div>
+
+      <!-- 4 Core Modes -->
+      <div class="mode-grid">
+        <button id="card-random" class="mode-card mc-random">
+          <span class="mc-icon">🌍</span>
+          <span class="mc-title">Random Online</span>
+          <span class="mc-desc">Live Firebase matchmaking vs real players</span>
+        </button>
+
+        <button id="card-friends" class="mode-card mc-friends">
+          <span class="mc-icon">🤝</span>
+          <span class="mc-title">Play w/ Friends</span>
+          <span class="mc-desc">Create private room code & WhatsApp invite</span>
+        </button>
+
+        <button id="card-bot" class="mode-card mc-bot">
+          <span class="mc-icon">🤖</span>
+          <span class="mc-title">Play vs Bot</span>
+          <span class="mc-desc">Offline Rookie, Smart & Pro AI opponents</span>
+        </button>
+
+        <button id="card-local" class="mode-card mc-local">
+          <span class="mc-icon">📱</span>
+          <span class="mc-title">Pass &amp; Play</span>
+          <span class="mc-desc">2 Players offline on the same device</span>
+        </button>
+      </div>
+
+      <div class="utility-row">
+        <button id="btn-shop" class="util-btn">🎨 Boards &amp; Strikers</button>
+        <button id="btn-leaderboard" class="util-btn">🏆 Leaderboard</button>
+        <button id="btn-rules" class="util-btn">📖 Rules</button>
+      </div>
+
+      <div class="footer-credit">ST Games • stgames.online — Skill | Strategy | Victory</div>
+    </main>
+  </section>
+
+  <!-- ================= GAME SCREEN ================= -->
+  <section id="screen-game" class="screen">
+    <div class="game-wrap">
+      <div class="game-topbar">
+        <button id="btn-exit-match" class="edit-btn">← Lobby</button>
+        <span id="hud-room-pill" class="room-pill" style="display:none;">ROOM: ST1234</span>
+        <div class="coin-pill" style="font-size:12px;">ST CARROM</div>
+      </div>
+
+      <!-- Top Opponent Card -->
+      <div id="card-player-top" class="player-card">
+        <div class="pc-left">
+          <div class="avatar-ring-wrap">
+            <svg class="timer-svg" viewBox="0 0 60 60">
+              <circle class="timer-bg" cx="30" cy="30" r="26"></circle>
+              <circle id="timer-ring-top" class="timer-fg" cx="30" cy="30" r="26"></circle>
+            </svg>
+            <img id="avatar-top" src="assets/avatar_bot_easy.png" alt="Opponent" />
+          </div>
+          <div>
+            <div class="pc-name" id="name-top">Opponent</div>
+            <div class="pc-meta">
+              <span class="color-badge" id="color-badge-top">⚫ BLACK</span>
+              <span class="queen-badge" id="queen-top" style="display:none;">👑 Queen</span>
+            </div>
+          </div>
+        </div>
+        <div class="pc-score" id="score-top">0 / 9</div>
+        <div id="bubble-top" class="speech-bubble top"></div>
+      </div>
+
+      <!-- Carrom Board Canvas -->
+      <div class="board-stage">
+        <canvas id="carrom-canvas"></canvas>
+        <div id="game-banner" class="game-banner tone-gold">
+          <div id="banner-title">BREAK SHOT!</div>
+          <div id="banner-sub"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Local Player Card -->
+      <div id="card-player-bottom" class="player-card active-turn">
+        <div class="pc-left">
+          <div class="avatar-ring-wrap">
+            <svg class="timer-svg" viewBox="0 0 60 60">
+              <circle class="timer-bg" cx="30" cy="30" r="26"></circle>
+              <circle id="timer-ring-bottom" class="timer-fg" cx="30" cy="30" r="26"></circle>
+            </svg>
+            <img src="assets/avatar_player.png" alt="You" />
+          </div>
+          <div>
+            <div class="pc-name" id="name-bottom">You</div>
+            <div class="pc-meta">
+              <span class="color-badge" id="color-badge-bottom">⚪ WHITE</span>
+              <span class="queen-badge" id="queen-bottom" style="display:none;">👑 Queen</span>
+            </div>
+          </div>
+        </div>
+        <div class="pc-score" id="score-bottom">0 / 9</div>
+        <div id="bubble-bottom" class="speech-bubble bottom"></div>
+      </div>
+
+      <!-- Striker Slider & Quick-Chat Button -->
+      <div class="controls-bar">
+        <div class="slider-wrap">
+          <input id="striker-slider" type="range" min="0" max="100" value="50" />
+          <span class="slider-label">◄ SLIDE STRIKER • DRAG BACK TO SHOOT ►</span>
+        </div>
+        <button id="btn-chat-toggle" class="chat-toggle-btn">💬 Chat</button>
+      </div>
+
+      <!-- Quick Chat & Mass Dialogues Drawer -->
+      <div id="chat-drawer" class="chat-drawer">
+        <div class="chat-tabs">
+          <button class="chat-lang-tab active" data-lang="tenglish">🔥 Tenglish Pack</button>
+          <button class="chat-lang-tab" data-lang="en">🌍 English Pack</button>
+        </div>
+        <div id="chat-emoji-row" class="emoji-row"></div>
+        <div id="chat-dialogue-list" class="dialogue-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODALS ================= -->
+  <div id="modal-backdrop" class="modal-backdrop">
+
+    <!-- Bot Difficulty -->
+    <div id="modal-bot" class="modal">
+      <div class="modal-header">
+        <h2>🤖 Choose Bot Difficulty</h2>
+        <button class="modal-close">✕</button>
+      </div>
+      <div class="stack">
+        <button class="btn-secondary diff-btn" data-diff="easy">🟢 Rookie Bot — Relaxed (+50 🪙)</button>
+        <button class="btn-primary diff-btn" data-diff="medium">🟡 Smart Bot — Balanced (+100 🪙)</button>
+        <button class="btn-secondary diff-btn" data-diff="hard" style="border-color:#ff3b6b;color:#ff8ea8;">🔴 Pro AI Master — Bank Shots (+180 🪙)</button>
+      </div>
+    </div>
+
+    <!-- Play With Friends -->
+    <div id="modal-friends" class="modal">
+      <div class="modal-header">
+        <h2>🤝 Play With Friends</h2>
+        <button class="modal-close">✕</button>
+      </div>
+      <div class="stack">
+        <button id="btn-create-room" class="btn-primary">✨ Create Private Room</button>
+        <div class="center" style="color:var(--muted);font-size:12px;">— OR JOIN FRIEND'S ROOM —</div>
+        <input id="join-code-input" class="text-input" placeholder="Enter Room Code (e.g. ST4K9P)" maxlength="8" />
+        <button id="btn-join-room" class="btn-secondary">🚀 Join Room</button>
+        <div id="friend-error" class="error-text"></div>
+      </div>
+    </div>
+
+    <!-- Waiting for Friend -->
+    <div id="modal-waiting-friend" class="modal center">
+      <div class="modal-header">
+        <h2>⏳ Waiting for Friend</h2>
+        <button id="btn-cancel-wait" class="modal-close">✕</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin:0;">Share this room code or invite link:</p>
+      <div id="created-room-code" class="room-code-box">ST0000</div>
+      <div class="stack">
+        <div class="row-gap">
+          <button id="btn-copy-code" class="btn-secondary">📋 Copy Code</button>
+          <button id="btn-copy-link" class="btn-secondary">🔗 Copy Link</button>
+        </div>
+        <button id="btn-whatsapp-share" class="btn-whatsapp">📲 Invite on WhatsApp</button>
+      </div>
+    </div>
+
+    <!-- Random Online Search -->
+    <div id="modal-random-search" class="modal center">
+      <div class="modal-header">
+        <h2>🌍 Random Matchmaking</h2>
+        <button id="btn-cancel-random" class="modal-close">✕</button>
+      </div>
+      <div class="radar"></div>
+      <p id="random-status-text" style="font-size:13.5px;color:var(--text);">Searching online players...</p>
+      <div class="stack" style="margin-top:12px;">
+        <button id="btn-fallback-bot" class="btn-primary" style="display:none;">🤖 Play vs Smart Bot Now</button>
+      </div>
+    </div>
+
+    <!-- Customize Boards & Strikers -->
+    <div id="modal-shop" class="modal">
+      <div class="modal-header">
+        <h2>🎨 Boards &amp; Strikers</h2>
+        <button class="modal-close">✕</button>
+      </div>
+      <div class="shop-section-title">Carrom Boards</div>
+      <div id="shop-boards-grid" class="shop-grid"></div>
+      <div class="shop-section-title">Tournament Strikers</div>
+      <div id="shop-strikers-grid" class="shop-grid"></div>
+    </div>
+
+    <!-- Global Leaderboard -->
+    <div id="modal-leaderboard" class="modal">
+      <div class="modal-header">
+        <h2>🏆 Global Leaderboard</h2>
+        <button class="modal-close">✕</button>
+      </div>
+      <div id="leaderboard-list"></div>
+    </div>
+
+    <!-- Rules Guide -->
+    <div id="modal-rules" class="modal">
+      <div class="modal-header">
+        <h2>📖 Official Carrom Rules</h2>
+        <button class="modal-close">✕</button>
+      </div>
+      <ul class="rules-list">
+        <li><b>Controls:</b> Use the bottom slider (or tap the baseline) to place your striker. Drag backward from the striker to aim &amp; set power, then release!</li>
+        <li><b>Disc Pool (B/W):</b> Player 1 clears <b>White</b> coins, Player 2 clears <b>Black</b> coins. Pocketing your own coin gives an extra turn!</li>
+        <li><b>Freestyle Mode:</b> White = <b>+20 pts</b>, Black = <b>+10 pts</b>, Covered Queen = <b>+50 pts</b>. First to <b>120 points</b> wins!</li>
+        <li><b>Queen Rule 👑:</b> After pocketing the red Queen, you must pocket a valid coin on the same or immediate next shot to <b>cover</b> it — otherwise it returns to center.</li>
+        <li><b>Striker Foul ❌:</b> Pocketing the striker ends your turn and returns 1 penalty coin (or -10 pts) to the center.</li>
+      </ul>
+    </div>
+
+    <!-- Edit Profile -->
+    <div id="modal-profile" class="modal">
+      <div class="modal-header">
+        <h2>✏️ Player Profile</h2>
+        <button class="modal-close">✕</button>
+      </div>
+      <div class="stack">
+        <input id="input-player-name" class="text-input" placeholder="Enter your display name" maxlength="16" />
+        <button id="btn-save-profile" class="btn-primary">💾 Save Name</button>
+      </div>
+    </div>
+
+    <!-- Game Over -->
+    <div id="modal-gameover" class="modal center">
+      <img src="assets/icon_trophy.png" alt="Trophy" class="go-trophy" />
+      <h2 id="go-title" style="margin:4px 0;color:var(--gold);font-size:26px;">VICTORY!</h2>
+      <p id="go-subtitle" style="margin:4px 0 8px;color:var(--muted);font-size:14px;"></p>
+      <div id="go-reward" style="font-weight:800;color:var(--green);margin-bottom:16px;font-size:15px;"></div>
+      <div class="stack">
+        <button id="btn-play-again" class="btn-primary">🔁 Play Again</button>
+        <button id="btn-gameover-home" class="btn-secondary">🏠 Back to Lobby</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
