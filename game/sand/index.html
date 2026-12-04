@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Sand Balls — ST Games (stgames.online)</title>
-  <meta name="description" content="Play Sand Balls online free on stgames.online! Dig through golden sand, dodge obstacles, trigger bombs, collect keys, and fill 12+ unlockable trucks & cars." />
+  <title>Sand Balls v2 — ST Games (stgames.online)</title>
+  <meta name="description" content="Play Sand Balls v2 free on stgames.online! Completely carve golden sand, dodge spikes, moving platforms, bombs, switches, and fill 15 unlockable cars & trucks." />
   <meta name="theme-color" content="#2d7a6c" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -12,7 +12,7 @@
   <div id="game-shell">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Top HUD -->
+    <!-- Top HUD (Safe-area responsive, never cut off) -->
     <div id="hud-top">
       <div class="hud-left">
         <button id="btn-restart" class="circle-btn blue-btn" title="Restart Level" aria-label="Restart">↻</button>
@@ -21,6 +21,14 @@
 
       <div class="hud-center">
         <div id="level-label">LEVEL 1</div>
+        <div id="hud-sub-row">
+          <div id="live-stars" title="Stars remaining (spilled balls reduce stars!)">
+            <span class="lstar on">★</span>
+            <span class="lstar on">★</span>
+            <span class="lstar on">★</span>
+          </div>
+          <div id="missed-badge" class="hidden">Spilled: <span id="missed-count">0</span></div>
+        </div>
         <div id="keys-row" class="hidden">
           <span class="key-slot" data-idx="0">🔑</span>
           <span class="key-slot" data-idx="1">🔑</span>
@@ -29,19 +37,19 @@
       </div>
 
       <div class="hud-right">
-        <button id="btn-garage" class="pill-btn orange-btn" title="Car Garage">🚗 <span id="car-count">1/12</span></button>
-        <button id="btn-skip" class="pill-btn green-btn hidden" title="Skip Level">SKIP ⏭</button>
+        <button id="btn-garage" class="pill-btn orange-btn" title="Car Garage">🚗 <span id="car-count">1/15</span></button>
+        <button id="btn-skip" class="pill-btn green-btn hidden" title="Skip Level">⏭</button>
       </div>
     </div>
 
-    <!-- Star Counter Badge (top right below buttons) -->
+    <!-- Total Stars Badge -->
     <div id="star-badge">
       <img src="assets/icons/star_gold.png" alt="★" />
       <span id="hud-stars">0</span>
     </div>
 
-    <!-- Right-side Vertical Scroll Slider (Exact match to video!) -->
-    <div id="scroll-slider-wrap" class="hidden">
+    <!-- Right-side Vertical Scroll Slider (Wide touch hitbox, touch-action: none) -->
+    <div id="scroll-slider-wrap" class="hidden" aria-label="Scroll Level">
       <div id="scroll-track">
         <div id="scroll-thumb">
           <span></span><span></span><span></span>
@@ -49,7 +57,7 @@
       </div>
     </div>
 
-    <!-- Floating In-Game Victory Banner (Stars + PERFECT! + NEXT LEVEL) -->
+    <!-- Floating In-Game Victory Banner -->
     <div id="inline-win-bar" class="hidden">
       <div class="inline-stars" id="inline-stars">
         <img src="assets/icons/star_empty.png" class="istar" />
@@ -57,13 +65,14 @@
         <img src="assets/icons/star_empty.png" class="istar" />
       </div>
       <div id="win-dialogue">PERFECT!</div>
+      <div id="win-sub-note"></div>
       <div class="inline-actions">
         <button id="btn-inline-replay" class="circle-btn blue-btn">↻</button>
         <button id="btn-inline-next" class="glossy-green-btn">NEXT LEVEL</button>
       </div>
     </div>
 
-    <!-- Fullscreen Dark-Blue Level Completed Overlay with Pedestal Vehicle Unlock -->
+    <!-- Fullscreen Dark-Blue Level Completed Overlay -->
     <div id="complete-overlay" class="overlay hidden">
       <div class="sunburst"></div>
       <div class="complete-top-star">
@@ -73,6 +82,7 @@
       <div class="complete-content">
         <div id="complete-level-sub">LEVEL 1</div>
         <div class="complete-title">COMPLETED!</div>
+        <div id="complete-spill-summary"></div>
 
         <!-- Vehicle Unlock Pedestal -->
         <div id="pedestal-wrap">
@@ -85,6 +95,7 @@
           </div>
           <div class="pedestal-base"></div>
           <div id="pedestal-label">NEXT VEHICLE: MONSTER TRUCK</div>
+          <div id="pedestal-tier">COMMON • +14% PER WIN</div>
         </div>
 
         <!-- 3 Big Animated Stars -->
@@ -95,7 +106,7 @@
         </div>
 
         <div class="complete-buttons">
-          <button id="btn-overlay-garage" class="pill-btn orange-btn">🚗 GARAGE</button>
+          <button id="btn-overlay-garage" class="pill-btn orange-btn">🚗 GARAGE (15 CARS)</button>
           <button id="btn-overlay-next" class="glossy-green-btn">NEXT LEVEL</button>
         </div>
         <div class="st-footer">PLAY MORE FREE GAMES AT <strong>STGAMES.ONLINE</strong></div>
@@ -108,7 +119,7 @@
         <div class="modal-header">
           <div>
             <h2>🚗 ST GARAGE</h2>
-            <p class="modal-sub">Unlock & equip 12 custom trucks & cars</p>
+            <p class="modal-sub">15 unique vehicles with custom perks & tiers</p>
           </div>
           <button id="btn-close-garage" class="circle-btn red-btn">✕</button>
         </div>
@@ -126,18 +137,17 @@
         <div class="chest-icon">🧰✨</div>
         <h2>3 KEYS COLLECTED!</h2>
         <p>You unlocked the Golden Sand Chest!</p>
-        <div class="chest-reward">+50 ⭐ BONUS STARS</div>
+        <div class="chest-reward">+35 ⭐ BONUS STARS</div>
         <button id="btn-claim-chest" class="glossy-green-btn">CLAIM REWARD</button>
       </div>
     </div>
 
     <!-- Stuck / Out of Balls Prompt -->
     <div id="retry-toast" class="hidden">
-      <span>Need more balls?</span>
-      <button id="btn-toast-retry" class="pill-btn blue-btn">↻ TRY AGAIN</button>
+      <span id="retry-msg">Not enough balls in truck!</span>
+      <button id="btn-toast-retry" class="pill-btn blue-btn">↻ RETRY</button>
     </div>
 
-    <!-- ST Games Watermark -->
     <a id="st-watermark" href="https://stgames.online" target="_blank" rel="noopener">stgames.online</a>
   </div>
 
