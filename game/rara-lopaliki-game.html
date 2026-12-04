@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Rara Lopaliki</title>
+  <style>
+    /* ========================================================================
+       Rara Lopaliki - Single-File Edition (Clean Unified UI & Smooth Controls)
+       ======================================================================== */
+    :root {
+      --bg-void: #11100c;
+      --ui-glass: rgba(22, 20, 14, 0.84);
+      --ui-border: rgba(255, 214, 10, 0.3);
+      --ui-text: #fffdf5;
+      --ui-muted: #c7bfa6;
+      --pasupu: #ffd000;
+      --pasupu-deep: #f59e0b;
+      --online: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ui-text);
+      touch-action: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Top HUD */
+    .hud {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .pill {
+      background: var(--ui-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid var(--ui-border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--ui-text);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .pill:hover {
+      border-color: var(--pasupu);
+    }
+
+    .pill:active {
+      transform: scale(0.94);
+    }
+
+    .pill.pasupu-pill {
+      background: rgba(255, 208, 0, 0.18);
+      border-color: rgba(255, 208, 0, 0.6);
+      color: var(--pasupu);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9ca3af;
+    }
+
+    .status-dot.online {
+      background: var(--online);
+      box-shadow: 0 0 8px var(--online);
+    }
+
+    /* On-Screen Multi-Touch Controls */
+    .controls {
+      position: absolute;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: max(18px, env(safe-area-inset-left));
+      right: max(18px, env(safe-area-inset-right));
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    .dpad, .action-pad {
+      display: flex;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .btn-touch {
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
+      background: rgba(24, 22, 16, 0.64);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 208, 0, 0.38);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.08s ease, border-color 0.08s ease;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-touch.jump {
+      width: 78px;
+      height: 78px;
+      border-radius: 24px;
+      background: rgba(255, 208, 0, 0.26);
+      border-color: var(--pasupu);
+      color: var(--pasupu);
+    }
+
+    .btn-touch.pressed {
+      transform: scale(0.91);
+      background: rgba(255, 208, 0, 0.42);
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+
+    /* Modals / Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 11, 8, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      opacity: 1;
+      transition: opacity 0.22s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 500px;
+      background: #1a1812;
+      border: 1.5px solid rgba(255, 208, 0, 0.3);
+      border-radius: 24px;
+      padding: 18px 20px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      max-height: 94dvh;
+      overflow-y: auto;
+    }
+
+    .logo-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    canvas#logoCanvas {
+      width: 224px;
+      height: 224px;
+    }
+
+    .card p {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--ui-muted);
+      margin-bottom: 14px;
+    }
+
+    /* Offline / Online Switcher */
+    .net-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .net-btn {
+      background: #252219;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px 8px;
+      color: var(--ui-text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .net-btn span {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--ui-muted);
+      margin-top: 2px;
+    }
+
+    .net-btn.active {
+      border-color: var(--pasupu);
+      background: rgba(255, 208, 0, 0.16);
+      color: var(--pasupu);
+    }
+
+    .online-bar {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: #bbf7d0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .online-bar.hidden {
+      display: none;
+    }
+
+    .mini-share {
+      background: #22c55e;
+      color: #081c0f;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #ffe033, #f59e0b);
+      color: #171306;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 208, 0, 0.32);
+      background: transparent;
+      color: var(--pasupu);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Season Tabs & Paginated Level Grid */
+    .season-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .season-tab {
+      background: #252219;
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 8px 6px;
+      color: var(--ui-text);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .season-tab span {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--ui-muted);
+      margin-top: 2px;
+    }
+
+    .season-tab.active {
+      border-color: var(--pasupu);
+      background: rgba(255, 208, 0, 0.18);
+      color: var(--pasupu);
+    }
+
+    .page-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ui-muted);
+    }
+
+    .page-btn {
+      background: #28241a;
+      border: 1px solid rgba(255, 208, 0, 0.32);
+      color: var(--pasupu);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .page-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .lvl-btn {
+      aspect-ratio: 1.15;
+      border-radius: 11px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: #252219;
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      position: relative;
+    }
+
+    .lvl-btn.cleared {
+      border-color: #4ade80;
+      background: rgba(74, 222, 128, 0.14);
+    }
+
+    .lvl-btn.active {
+      border-color: var(--pasupu);
+      box-shadow: 0 0 0 2px rgba(255, 208, 0, 0.35);
+    }
+
+    .lvl-btn.boss {
+      border-color: #ff4d4d;
+      background: rgba(255, 77, 77, 0.18);
+      color: #ffd000;
+    }
+
+    .lvl-tag {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--pasupu);
+    }
+
+    @media (min-width: 900px) {
+      .btn-touch {
+        width: 60px;
+        height: 60px;
+        opacity: 0.85;
+      }
+      .btn-touch.jump {
+        width: 68px;
+        height: 68px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <div class="hud">
+      <div class="hud-group">
+        <button class="pill pasupu-pill" id="btnLevels" title="Select Season & Stage">
+          <span id="stageLabel">S1 • 1/20</span>
+        </button>
+        <button class="pill" id="btnNetToggle" title="Toggle Offline / Online">
+          <span class="status-dot" id="netDot"></span>
+          <span id="netText">Offline</span>
+        </button>
+      </div>
+      <div class="hud-group">
+        <div class="pill" style="cursor: default;">
+          <span>Fails:</span>
+          <span id="deathCount">0</span>
+        </div>
+        <button class="pill" id="btnRestart" title="Restart Stage (R)">↻</button>
+        <button class="pill" id="btnMute" title="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- On-Screen Touch Controls -->
+    <div class="controls">
+      <div class="dpad">
+        <button class="btn-touch" id="btnLeft" aria-label="Move Left">◀</button>
+        <button class="btn-touch" id="btnRight" aria-label="Move Right">▶</button>
+      </div>
+      <div class="action-pad">
+        <button class="btn-touch jump" id="btnJump" aria-label="Jump">▲</button>
+      </div>
+    </div>
+
+    <!-- Animated Rara Lopaliki Start Screen -->
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <div class="logo-wrap">
+          <canvas id="logoCanvas" width="340" height="340"></canvas>
+        </div>
+        <p>First simple ga start avtundi... munduku velthunte shock traps &amp; Donga doors vastayi! 6 Seasons (20 to Final 509 Levels).</p>
+
+        <div class="net-row" id="netRow">
+          <button class="net-btn active" data-net="offline">Offline Mode<span>No Internet Needed</span></button>
+          <button class="net-btn" data-net="online">Online Mode<span>Challenge Link &amp; Sync</span></button>
+        </div>
+
+        <div class="online-bar hidden" id="onlineBar">
+          <span id="challengeCodeText">Challenge: Season 1 Stage 1</span>
+          <button class="mini-share" id="btnShareChallenge">Share Link</button>
+        </div>
+
+        <button class="primary-btn" id="btnStartGame">Game Start Chey... Raa Lopaliki!!</button>
+        <button class="secondary-btn" id="btnOpenStagesFromStart">6 Seasons &amp; Levels (20 → 509)</button>
+      </div>
+    </div>
+
+    <!-- 6 Seasons & Levels Modal -->
+    <div class="overlay hidden" id="levelOverlay">
+      <div class="card">
+        <div class="season-tabs" id="seasonTabs"></div>
+        <div class="page-controls">
+          <button class="page-btn" id="btnPrevPage">◀ Prev</button>
+          <span id="pageInfo">Season 1: Stages 1 - 20</span>
+          <button class="page-btn" id="btnNextPage">Next ▶</button>
+        </div>
+        <div class="level-grid" id="levelGrid"></div>
+        <button class="primary-btn" id="btnCloseLevels">Resume Game</button>
+      </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div class="overlay hidden" id="winOverlay">
+      <div class="card">
+        <div class="logo-wrap">
+          <h1 style="color:#ffd000; font-size:28px;">FINAL 509 CLEARED!</h1>
+        </div>
+        <p id="winStats">Nuvvu anni 6 seasons gelichav!</p>
+        <button class="primary-btn" id="btnPlayAgain">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================================
+      // 1. PROCEDURAL WEB AUDIO SYNTH (ZERO EXTERNAL FILES)
+      // =========================================================================
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+        unlock() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        tone(freq, endFreq, duration, type = "sine", vol = 0.14) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        }
+        jump()  { this.tone(280, 580, 0.13, "triangle", 0.14); }
+        trap()  { this.tone(190, 95, 0.16, "sawtooth", 0.12); }
+        shock() {
+          this.tone(620, 140, 0.18, "square", 0.15);
+          setTimeout(() => this.tone(480, 110, 0.16, "sawtooth", 0.13), 70);
+        }
+        die()   { this.tone(220, 48, 0.28, "sawtooth", 0.18); }
+        win()   {
+          this.tone(440, 554, 0.12, "triangle", 0.15);
+          setTimeout(() => this.tone(554, 659, 0.14, "triangle", 0.15), 90);
+          setTimeout(() => this.tone(659, 880, 0.24, "triangle", 0.16), 180);
+        }
+      }
+      const sfx = new SoundFX();
+
+      // =========================================================================
+      // 2. ANIMATED "RARA LOPALIKI" EMBLEM (PAUSES AUTOMATICALLY WHEN HIDDEN)
+      // =========================================================================
+      const logoCanvas = document.getElementById("logoCanvas");
+      const lctx = logoCanvas.getContext("2d");
+      const startOverlayEl = document.getElementById("startOverlay");
+
+      function drawCrown(ctx2d, x, y, scaleVal, rot) {
+        ctx2d.save();
+        ctx2d.translate(x, y);
+        ctx2d.rotate(rot);
+        ctx2d.scale(scaleVal, scaleVal);
+        ctx2d.fillStyle = "#ffd000";
+        ctx2d.strokeStyle = "#111111";
+        ctx2d.lineWidth = 2.6;
+        ctx2d.beginPath();
+        ctx2d.moveTo(-15, 6);
+        ctx2d.lineTo(-17, -11);
+        ctx2d.lineTo(-5, -2);
+        ctx2d.lineTo(0, -15);
+        ctx2d.lineTo(6, -2);
+        ctx2d.lineTo(17, -11);
+        ctx2d.lineTo(15, 6);
+        ctx2d.closePath();
+        ctx2d.fill();
+        ctx2d.stroke();
+        ctx2d.fillStyle = "#ef4444";
+        ctx2d.beginPath();
+        ctx2d.arc(0, 0, 2.6, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.restore();
+      }
+
+      function drawLogoFrame(t) {
+        const W = logoCanvas.width;
+        const H = logoCanvas.height;
+        const cx = W * 0.5;
+        const cy = H * 0.48;
+        const R = 136;
+
+        lctx.clearRect(0, 0, W, H);
+
+        // Outer blue-gold glow ring
+        const aura = lctx.createRadialGradient(cx, cy, R * 0.86, cx, cy, R * 1.12);
+        aura.addColorStop(0, "rgba(255, 208, 0, 0.9)");
+        aura.addColorStop(0.65, "rgba(255, 140, 0, 0.45)");
+        aura.addColorStop(1, "rgba(59, 130, 246, 0)");
+        lctx.fillStyle = aura;
+        lctx.beginPath();
+        lctx.arc(cx, cy, R * 1.12, 0, Math.PI * 2);
+        lctx.fill();
+
+        // Clip inside circle
+        lctx.save();
+        lctx.beginPath();
+        lctx.arc(cx, cy, R, 0, Math.PI * 2);
+        lctx.clip();
+
+        // 4-Quadrant Mini Worlds
+        // Top-left: Terracotta
+        lctx.fillStyle = "#c87551";
+        lctx.fillRect(cx - R, cy - R, R, R * 0.95);
+        lctx.fillStyle = "#4d2312";
+        lctx.fillRect(cx - 56, cy - R, 12, R * 0.95);
+
+        // Top-right: Emerald Green
+        lctx.fillStyle = "#46a049";
+        lctx.fillRect(cx, cy - R, R, R * 0.95);
+        lctx.fillStyle = "#a5e878";
+        lctx.fillRect(cx + 16, cy - 102, 102, 14);
+        lctx.fillRect(cx + 28, cy - 88, 12, 60);
+        lctx.fillRect(cx + 64, cy - 88, 12, 60);
+
+        // Bottom-left: Warm Orange
+        lctx.fillStyle = "#e06d44";
+        lctx.fillRect(cx - R, cy - 6, R, R + 12);
+
+        // Bottom-right: Pasupu Yellow
+        lctx.fillStyle = "#ffd000";
+        lctx.fillRect(cx, cy - 6, R, R + 12);
+        lctx.fillStyle = "#b88200";
+        lctx.fillRect(cx, cy + 56, R, 85);
+        lctx.fillStyle = "#ececf2";
+        lctx.fillRect(cx + 82, cy + 34, 15, 22);
+
+        // Rotating Blue-White Burst behind character
+        lctx.save();
+        lctx.translate(cx, cy - 48);
+        lctx.rotate(t * 0.55);
+        for (let i = 0; i < 12; i++) {
+          lctx.rotate(Math.PI / 6);
+          lctx.fillStyle = i % 2 === 0 ? "rgba(56, 189, 248, 0.36)" : "rgba(255, 255, 255, 0.26)";
+          lctx.beginPath();
+          lctx.moveTo(0, 0);
+          lctx.lineTo(-14, -120);
+          lctx.lineTo(14, -120);
+          lctx.closePath();
+          lctx.fill();
+        }
+        lctx.restore();
+
+        // Running Character
+        const bob = Math.sin(t * 7) * 3.5;
+        const legSwing = Math.sin(t * 10) * 9;
+        const charX = cx + 4;
+        const charY = cy - 36 + bob;
+
+        // Speed lines
+        lctx.strokeStyle = "#111111";
+        lctx.lineWidth = 3;
+        lctx.lineCap = "round";
+        for (let i = 0; i < 3; i++) {
+          const lx = charX - 36 - i * 6 - ((t * 42 + i * 12) % 14);
+          const ly = charY - 12 + i * 10;
+          lctx.beginPath();
+          lctx.moveTo(lx, ly);
+          lctx.lineTo(lx - 18, ly + 4);
+          lctx.stroke();
+        }
+
+        lctx.save();
+        lctx.translate(charX, charY);
+        lctx.fillStyle = "#0e0e12";
+        lctx.strokeStyle = "#ffffff";
+        lctx.lineWidth = 4;
+
+        // Legs
+        lctx.beginPath();
+        lctx.moveTo(-6, 15);
+        lctx.lineTo(-14 - legSwing, 33);
+        lctx.lineTo(-4 - legSwing, 36);
+        lctx.moveTo(6, 15);
+        lctx.lineTo(14 + legSwing, 31);
+        lctx.lineTo(22 + legSwing, 25);
+        lctx.stroke();
+
+        // Torso
+        lctx.beginPath();
+        lctx.roundRect(-12, -6, 24, 24, 9);
+        lctx.stroke();
+        lctx.fill();
+
+        // Fist
+        lctx.beginPath();
+        lctx.arc(23, -13 + Math.cos(t * 8) * 3, 7.5, 0, Math.PI * 2);
+        lctx.stroke();
+        lctx.fill();
+
+        // Head
+        lctx.beginPath();
+        lctx.arc(0, -23, 20, 0, Math.PI * 2);
+        lctx.stroke();
+        lctx.fill();
+
+        // Pixel Sunglasses
+        lctx.fillStyle = "#000000";
+        lctx.fillRect(-13, -29, 13, 8);
+        lctx.fillRect(3, -30, 13, 8);
+        lctx.fillRect(-18, -27, 36, 3);
+        lctx.fillStyle = "#ffffff";
+        lctx.fillRect(-10, -27, 3, 3);
+        lctx.fillRect(-5, -25, 3, 3);
+        lctx.fillRect(6, -28, 3, 3);
+        lctx.fillRect(11, -26, 3, 3);
+
+        // Laughing Mouth
+        lctx.fillStyle = "#ffffff";
+        lctx.beginPath();
+        lctx.arc(2, -15, 8.5, 0.05 * Math.PI, 0.92 * Math.PI);
+        lctx.fill();
+        lctx.fillStyle = "#ef4444";
+        lctx.beginPath();
+        lctx.arc(4, -11.5, 4.5, 0, Math.PI);
+        lctx.fill();
+
+        // Character Crown
+        drawCrown(lctx, -13, -42, 0.92, -0.28 + Math.sin(t * 6) * 0.05);
+        lctx.restore();
+
+        // Pulsing Exclamation Mark
+        const exScale = 1 + Math.sin(t * 8) * 0.12;
+        lctx.save();
+        lctx.translate(cx + 46, cy - 62);
+        lctx.scale(exScale, exScale);
+        lctx.fillStyle = "#ffffff";
+        lctx.strokeStyle = "#111111";
+        lctx.lineWidth = 2.5;
+        lctx.beginPath();
+        lctx.moveTo(0, 0);
+        lctx.lineTo(12, -18);
+        lctx.lineTo(20, -10);
+        lctx.closePath();
+        lctx.fill();
+        lctx.stroke();
+        lctx.restore();
+
+        // Bottom Spikes
+        lctx.fillStyle = "#27272a";
+        for (let sx = cx - R; sx < cx + R; sx += 16) {
+          lctx.beginPath();
+          lctx.moveTo(sx, cy + R - 10);
+          lctx.lineTo(sx + 8, cy + R - 30);
+          lctx.lineTo(sx + 16, cy + R - 10);
+          lctx.fill();
+        }
+
+        // Title Banner Box
+        lctx.fillStyle = "#111111";
+        lctx.beginPath();
+        lctx.roundRect(cx - 118, cy - 2, 236, 84, 22);
+        lctx.fill();
+        lctx.strokeStyle = "#d946ef";
+        lctx.lineWidth = 3;
+        lctx.stroke();
+
+        // "Rara"
+        lctx.font = "900 42px 'Arial Black', Impact, sans-serif";
+        lctx.textAlign = "center";
+        lctx.lineWidth = 7;
+        lctx.strokeStyle = "#111111";
+        lctx.strokeText("Rara", cx - 8, cy + 32);
+        lctx.fillStyle = "#ffe01b";
+        lctx.fillText("Rara", cx - 8, cy + 32);
+
+        // Crown perched on the "R" of Rara
+        drawCrown(lctx, cx - 54, cy - 4, 0.78, -0.24);
+
+        // "Lopaliki"
+        lctx.font = "900 40px 'Arial Black', Impact, sans-serif";
+        lctx.strokeStyle = "#111111";
+        lctx.strokeText("Lopaliki", cx, cy + 70);
+        lctx.fillStyle = "#ffffff";
+        lctx.fillText("Lopaliki", cx, cy + 70);
+
+        lctx.restore(); // End circular clip
+
+        // Golden Ring Border
+        lctx.strokeStyle = "#ffd000";
+        lctx.lineWidth = 7;
+        lctx.beginPath();
+        lctx.arc(cx, cy, R, 0, Math.PI * 2);
+        lctx.stroke();
+
+        lctx.strokeStyle = "#fff7cc";
+        lctx.lineWidth = 2;
+        lctx.beginPath();
+        lctx.arc(cx, cy, R - 3, 0, Math.PI * 2);
+        lctx.stroke();
+
+        // Bottom Yellow Ribbon (Unclipped over bottom rim!)
+        const pulse = 1 + Math.sin(t * 5) * 0.03;
+        lctx.save();
+        lctx.translate(cx, cy + R - 6);
+        lctx.scale(pulse, pulse);
+        lctx.fillStyle = "#ffd000";
+        lctx.strokeStyle = "#111111";
+        lctx.lineWidth = 3;
+        lctx.beginPath();
+        lctx.roundRect(-114, -18, 228, 36, 10);
+        lctx.fill();
+        lctx.stroke();
+
+        lctx.fillStyle = "#111111";
+        lctx.textAlign = "center";
+        lctx.font = "900 13px sans-serif";
+        lctx.fillText("Game Start Chey...", 0, -2);
+        lctx.fillStyle = "#dc2626";
+        lctx.font = "900 14px sans-serif";
+        lctx.fillText("Raa Lopaliki!!", 0, 13);
+        lctx.restore();
+      }
+
+      function animateLogo(now) {
+        if (!startOverlayEl.classList.contains("hidden")) {
+          drawLogoFrame(now / 1000);
+        }
+        requestAnimationFrame(animateLogo);
+      }
+      requestAnimationFrame(animateLogo);
+
+      // =========================================================================
+      // 3. 6 SEASONS & 1,295 STAGES (20 -> 71 -> 125 -> 200 -> 370 -> FINAL 509)
+      // =========================================================================
+      const THEMES = {
+        pasupu:     { bg: "#ffd000", wall: "#5c3d00", hazard: "#2b1900", doorFrame: "#3b2300", doorFill: "#ffffff", accent: "#ff5500" },
+        terracotta: { bg: "#b56946", wall: "#3d1e10", hazard: "#241007", doorFrame: "#3d1e10", doorFill: "#e4e4ea", accent: "#ffd000" },
+        peach:      { bg: "#f09d74", wall: "#593a2b", hazard: "#42271b", doorFrame: "#42271b", doorFill: "#ffffff", accent: "#ffd000" },
+        crimson:    { bg: "#d95b38", wall: "#8f1806", hazard: "#4a0800", doorFrame: "#590b00", doorFill: "#f4f4f8", accent: "#ffd000" },
+        purple:     { bg: "#8c5c52", wall: "#360940", hazard: "#1d0324", doorFrame: "#24042b", doorFill: "#f4f4f8", accent: "#ff70a6" },
+        emerald:    { bg: "#438a41", wall: "#a8e070", hazard: "#1b3d1a", doorFrame: "#1b3d1a", doorFill: "#ffffff", accent: "#ffd000" }
+      };
+
+      const SEASONS = [
+        { id: 1, name: "Season 1", count: 20,  themeKey: "pasupu" },
+        { id: 2, name: "Season 2", count: 71,  themeKey: "terracotta" },
+        { id: 3, name: "Season 3", count: 125, themeKey: "peach" },
+        { id: 4, name: "Season 4", count: 200, themeKey: "crimson" },
+        { id: 5, name: "Season 5", count: 370, themeKey: "purple" },
+        { id: 6, name: "Final",    count: 509, themeKey: "emerald" }
+      ];
+
+      function mulberry32(seed) {
+        return function() {
+          let t = (seed += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function getLevel(seasonIdx, stageIdx) {
+        const season = SEASONS[seasonIdx];
+        const theme = THEMES[season.themeKey];
+        const stageNum = stageIdx + 1;
+
+        // Season 1 handcrafted progression (simple Pasupu start -> Shock Freeze -> Stage 20 Boss)
+        if (seasonIdx === 0) {
+          if (stageNum === 1) {
+            return {
+              name: "S1-1 Pasupu First Step",
+              theme,
+              spawn: { x: 130, y: 340 },
+              door: { x: 785, y: 332, w: 34, h: 48 },
+              blocks: [
+                { id: "wallL", type: "solid", x: 0, y: 0, w: 60, h: 540 },
+                { id: "wallR", type: "solid", x: 900, y: 0, w: 60, h: 540 },
+                { id: "floor", type: "solid", x: 60, y: 380, w: 840, h: 160 }
+              ],
+              spikes: [],
+              shockZones: []
+            };
+          }
+          if (stageNum === 2) {
+            return {
+              name: "S1-2 Easy Hop",
+              theme,
+              spawn: { x: 130, y: 340 },
+              door: { x: 790, y: 292, w: 34, h: 48 },
+              blocks: [
+                { id: "wallL", type: "solid", x: 0, y: 0, w: 60, h: 540 },
+                { id: "wallR", type: "solid", x: 900, y: 0, w: 60, h: 540 },
+                { id: "f1", type: "solid", x: 60, y: 380, w: 420, h: 160 },
+                { id: "f2", type: "solid", x: 480, y: 340, w: 420, h: 200 }
+              ],
+              spikes: [],
+              shockZones: []
+            };
+          }
+          if (stageNum === 3) {
+            return {
+              name: "S1-3 Small Gap",
+              theme,
+              spawn: { x: 130, y: 340 },
+              door: { x: 790, y: 332, w: 34, h: 48 },
+              blocks: [
+                { id: "wallL", type: "solid", x: 0, y: 0, w: 60, h: 540 },
+                { id: "wallR", type: "solid", x: 900, y: 0, w: 60, h: 540 },
+                { id: "f1", type: "solid", x: 60, y: 380, w: 360, h: 160 },
+                { id: "f2", type: "solid", x: 510, y: 380, w: 390, h: 160 }
+              ],
+              spikes: [],
+              shockZones: []
+            };
+          }
+          if (stageNum === 4) {
+            return {
+              name: "S1-4 Watch Your Step",
+              theme,
+              spawn: { x: 130, y: 340 },
+              door: { x: 790, y: 332, w: 34, h: 48 },
+              blocks: [
+                { id: "wallL", type: "solid", x: 0, y: 0, w: 60, h: 540 },
+                { id: "wallR", type: "solid", x: 900, y: 0, w: 60, h: 540 },
+                { id: "floor", type: "solid", x: 60, y: 380, w: 840, h: 160 }
+              ],
+              spikes: [
+                { id: "sp1", x: 455, y: 366, w: 40, h: 14, dir: "up" }
+              ],
+              shockZones: []
+            };
+          }
+          if (stageNum === 5) {
+            return {
+              name: "S1-5 Weak Bridge",
+              theme,
+              spawn: { x: 130, y: 340 },
+              door: { x: 790, y: 332, w: 34, h: 48 },
+              blocks: [
+                { id: "wallL", type: "solid", x: 0, y: 0, w: 60, h: 540 },
+                { id: "wallR", type: "solid", x: 900, y: 0, w: 60, h: 540 },
+                { id: "f1", type: "solid", x: 60, y: 380, w: 360, h: 160 },
+                { id: "drop1", type: "drop", x: 420, y: 380, w: 100, h: 160, triggerX: 395, fallSpeed: 760 },
+                { id: "f2", type: "solid", x: 520, y: 380, w: 380, h: 160 }
+              ],
+              spikes: [],
+              shockZones: []
+            };
+          }
+          if (stageNum === 6) {
+            return {
+              name: "S1-6 Shock Stop!",
+              theme,
+              spawn: { x: 130, y: 340 },
+              door: { x: 790, y: 332, w: 34, h: 48 },
+              blocks: [
+                { id: "wallL", type: "solid", x: 0, y: 0, w: 60, h: 540 },
+                { id: "wallR", type: "solid", x: 900, y: 0, w: 60, h: 540 },
+                { id: "floor", type: "solid", x: 60, y: 380, w: 840, h: 160 },
+                { id: "dropBlock", type: "slide", x: 480, y: 60, w: 48, h: 220, triggerX: 390, tx: 480, ty: 160, speed: 460 }
+              ],
+              spikes: [
+                { id: "sp1", x: 560, y: 366, w: 45, h: 14, dir: "up" }
+              ],
+              shockZones: [
+                { x: 385, w: 40, duration: 0.65, triggered: false }
+              ]
+            };
+          }
+          if (stageNum === 20) {
+            return {
+              name: "S1-20 Donga Rara Lopaliki",
+              isBoss: true,
+              theme: THEMES.crimson,
+              spawn: { x: 130, y: 340 },
+              door: { x: 785, y: 332, w: 34, h: 48, evadeOnce: true, evadeX: 135, evadeY: 332 },
+              blocks: [
+                { id: "wallL", type: "solid", x: 0, y: 0, w: 60, h: 540 },
+                { id: "wallR", type: "solid", x: 900, y: 0, w: 60, h: 540 },
+                { id: "ceil", type: "solid", x: 0, y: 0, w: 960, h: 95 },
+                { id: "f1", type: "solid", x: 60, y: 380, w: 280, h: 160 },
+                { id: "trapMid", type: "drop", x: 340, y: 380, w: 105, h: 160, triggerX: 325, fallSpeed: 850 },
+                { id: "f2", type: "solid", x: 445, y: 380, w: 455, h: 160 },
+                { id: "midStep", type: "solid", x: 540, y: 295, w: 85, h: 85 }
+              ],
+              spikes: [
+                { id: "sp1", x: 485, y: 366, w: 55, h: 14, dir: "up" },
+                { id: "sp2", x: 625, y: 366, w: 55, h: 14, dir: "up" }
+              ],
+              shockZones: [
+                { x: 295, w: 35, duration: 0.6, triggered: false }
+              ]
+            };
+          }
+        }
+
+        // Progressive fair stage generator for all remaining stages up to Final 509
+        const seed = (seasonIdx + 1) * 100000 + stageNum * 7919;
+        const rng = mulberry32(seed);
+
+        const seasonBase = seasonIdx / (SEASONS.length - 1);
+        const stageProg = stageIdx / Math.max(1, season.count - 1);
+        const diff = Math.min(1, seasonBase * 0.72 + stageProg * 0.28);
+
+        const blocks = [
+          { id: "wallL", type: "solid", x: 0, y: 0, w: 60, h: 540 },
+          { id: "wallR", type: "solid", x: 900, y: 0, w: 60, h: 540 }
+        ];
+        const spikes = [];
+        const shockZones = [];
+
+        const hasCeiling = diff > 0.22 && rng() < 0.42;
+        if (hasCeiling) {
+          blocks.push({ id: "ceil", type: "solid", x: 0, y: 0, w: 960, h: 95 });
+          if (diff > 0.45 && rng() < 0.5) {
+            spikes.push({ id: "ceilSp", x: 240, y: 95, w: 480, h: 14, dir: "down" });
+          }
+        }
+
+        const targetSegs = diff < 0.25 ? 4 : diff < 0.65 ? 5 : 6;
+        let curX = 60;
+        let curY = 380;
+
+        for (let i = 0; i < targetSegs; i++) {
+          const isFirst = i === 0;
+          const remWidth = 900 - curX;
+          const isLast = i === targetSegs - 1 || remWidth <= 220;
+
+          if (!isFirst) {
+            const rawDelta = Math.floor((rng() - 0.5) * (55 + diff * 65));
+            const clampedDelta = Math.max(-72, Math.min(72, rawDelta));
+            curY = Math.max(230, Math.min(410, curY + clampedDelta));
+          }
+
+          let segW = isLast
+            ? remWidth
+            : Math.max(100, Math.min(remWidth - 150, Math.floor((remWidth / (targetSegs - i)) * (0.72 + rng() * 0.22))));
+
+          let bType = "solid";
+          if (!isFirst && !isLast) {
+            const roll = rng();
+            if (roll < 0.22 + diff * 0.18) {
+              bType = "drop";
+            } else if (roll < 0.36 + diff * 0.18) {
+              bType = "vanish";
+            }
+          }
+
+          if (bType === "vanish") {
+            blocks.push({
+              id: `seg_${i}`,
+              type: "vanish",
+              x: curX,
+              y: curY,
+              w: segW,
+              h: 18,
+              delay: Math.max(0.35, 0.65 - diff * 0.25)
+            });
+          } else if (bType === "drop") {
+            blocks.push({
+              id: `seg_${i}`,
+              type: "drop",
+              x: curX,
+              y: curY,
+              w: segW,
+              h: 540 - curY,
+              triggerX: curX - 18,
+              fallSpeed: 740 + diff * 220
+            });
+          } else {
+            blocks.push({
+              id: `seg_${i}`,
+              type: "solid",
+              x: curX,
+              y: curY,
+              w: segW,
+              h: 540 - curY
+            });
+
+            if (!isFirst && !isLast && segW >= 145 && rng() < 0.35 + diff * 0.35) {
+              const spW = Math.min(55, Math.floor(segW * 0.34));
+              const spX = curX + Math.floor((segW - spW) * 0.5);
+              const hidden = diff > 0.35 && rng() < 0.45;
+              spikes.push({
+                id: `sp_${i}`,
+                x: spX,
+                y: curY - 14,
+                w: spW,
+                h: 14,
+                dir: "up",
+                hiddenUntilX: hidden ? spX - 55 : undefined
+              });
+            }
+          }
+
+          if (i === 1 && diff >= 0.12 && rng() < 0.45 + diff * 0.4) {
+            shockZones.push({
+              x: curX + Math.floor(segW * 0.45),
+              w: 36,
+              duration: Math.min(0.85, 0.52 + diff * 0.28),
+              triggered: false
+            });
+          }
+
+          if (isLast) break;
+
+          const gap = Math.floor(62 + rng() * (42 + diff * 30));
+          curX += segW + gap;
+        }
+
+        const isSeasonFinale = stageNum === season.count;
+        const door = {
+          x: 825,
+          y: curY - 48,
+          w: 34,
+          h: 48,
+          evadeOnce: isSeasonFinale,
+          evadeX: 115,
+          evadeY: 332
+        };
+
+        const titlePrefix = seasonIdx === 5 ? `Final-${stageNum}` : `S${season.id}-${stageNum}`;
+        const titleSuffix = isSeasonFinale
+          ? (seasonIdx === 5 ? "Final King" : "Donga Rara Lopaliki")
+          : diff < 0.3
+            ? "Pasupu Trial"
+            : diff < 0.65
+              ? "Shock Path"
+              : "Hardcore Trap";
+
+        return {
+          name: `${titlePrefix} ${titleSuffix}`,
+          isBoss: isSeasonFinale,
+          theme,
+          spawn: { x: 110, y: 330 },
+          door,
+          blocks,
+          spikes,
+          shockZones
+        };
+      }
+
+      // =========================================================================
+      // 4. CANVAS SETUP & PERSISTENT SAVE STATE (OFFLINE + ONLINE)
+      // =========================================================================
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const VW = 960;
+      const VH = 540;
+
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let scale = 1;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        scale = Math.min(w / VW, h / VH);
+        offsetX = (w - VW * scale) * 0.5;
+        offsetY = (h - VH * scale) * 0.5;
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      const STORAGE_KEY = "rara_lopaliki_single_v2";
+      let save = {
+        seasonIdx: 0,
+        stageIdx: 0,
+        cleared: {},
+        deaths: 0,
+        netMode: "offline"
+      };
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          save = { ...save, ...JSON.parse(raw) };
+        }
+      } catch (_) {}
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("s") && params.has("l")) {
+        const s = Math.max(1, Math.min(6, parseInt(params.get("s"), 10) || 1)) - 1;
+        const maxL = SEASONS[s].count;
+        const l = Math.max(1, Math.min(maxL, parseInt(params.get("l"), 10) || 1)) - 1;
+        save.seasonIdx = s;
+        save.stageIdx = l;
+        save.netMode = "online";
+      }
+
+      function persistSave() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+        } catch (_) {}
+      }
+
+      let gameStarted = false;
+      let level = null;
+      let particles = [];
+      let shakeTime = 0;
+      let shakeMag = 0;
+      let winAnimTimer = 0;
+      let browseSeasonIdx = save.seasonIdx;
+      let browsePage = 0;
+      const PAGE_SIZE = 50;
+
+      const player = {
+        x: 120,
+        y: 300,
+        w: 22,
+        h: 28,
+        vx: 0,
+        vy: 0,
+        grounded: false,
+        coyoteTimer: 0,
+        jumpBuffer: 0,
+        shockTimer: 0,
+        facing: 1,
+        scaleX: 1,
+        scaleY: 1,
+        dead: false,
+        respawnTimer: 0,
+        walkCycle: 0
+      };
+
+      // =========================================================================
+      // 5. MULTI-TOUCH & KEYBOARD CONTROLS
+      // =========================================================================
+      const keys = { left: false, right: false, jump: false };
+
+      function pressJump() {
+        sfx.unlock();
+        if (!keys.jump) {
+          player.jumpBuffer = 0.11;
+        }
+        keys.jump = true;
+      }
+
+      function releaseJump() {
+        keys.jump = false;
+        if (player.vy < -220) {
+          player.vy *= 0.55;
+        }
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(e.code)) {
+          e.preventDefault();
+        }
+        sfx.unlock();
+        if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
+        if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+        if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") pressJump();
+        if (e.code === "KeyR") loadStage(save.seasonIdx, save.stageIdx);
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+        if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+        if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") releaseJump();
+      });
+
+      function bindTouchButton(btnId, onDown, onUp) {
+        const el = document.getElementById(btnId);
+        const activePointers = new Set();
+
+        const sync = () => {
+          if (activePointers.size > 0) {
+            el.classList.add("pressed");
+            onDown();
+          } else {
+            el.classList.remove("pressed");
+            onUp();
+          }
+        };
+
+        el.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          sfx.unlock();
+          el.setPointerCapture(e.pointerId);
+          activePointers.add(e.pointerId);
+          sync();
+        });
+
+        const release = (e) => {
+          if (activePointers.has(e.pointerId)) {
+            activePointers.delete(e.pointerId);
+            sync();
+          }
+        };
+
+        el.addEventListener("pointerup", release);
+        el.addEventListener("pointercancel", release);
+      }
+
+      bindTouchButton("btnLeft", () => { keys.left = true; }, () => { keys.left = false; });
+      bindTouchButton("btnRight", () => { keys.right = true; }, () => { keys.right = false; });
+      bindTouchButton("btnJump", () => { pressJump(); }, () => { releaseJump(); });
+
+      // =========================================================================
+      // 6. STAGE LOADING, HUD & ONLINE/OFFLINE MODALS
+      // =========================================================================
+      function loadStage(sIdx, lIdx) {
+        const season = SEASONS[sIdx];
+        save.seasonIdx = sIdx;
+        save.stageIdx = Math.max(0, Math.min(season.count - 1, lIdx));
+        persistSave();
+
+        level = getLevel(save.seasonIdx, save.stageIdx);
+
+        level.blocks.forEach((b) => {
+          b.origX = b.x;
+          b.origY = b.y;
+          b.prevX = b.x;
+          b.prevY = b.y;
+          b.triggered = false;
+          b.vy = 0;
+          b.vanishTimer = b.delay || 0.45;
+          b.alpha = 1;
+          b.gone = false;
+        });
+
+        level.spikes.forEach((s) => {
+          s.visible = !s.hiddenUntilX;
+        });
+
+        level.door.origX = level.door.x;
+        level.door.origY = level.door.y;
+        level.door.evaded = false;
+
+        player.x = level.spawn.x;
+        player.y = level.spawn.y;
+        player.vx = 0;
+        player.vy = 0;
+        player.grounded = false;
+        player.coyoteTimer = 0;
+        player.jumpBuffer = 0;
+        player.shockTimer = 0;
+        player.dead = false;
+        player.respawnTimer = 0;
+        player.scaleX = 1;
+        player.scaleY = 1;
+
+        winAnimTimer = 0;
+        particles = [];
+        updateHUD();
+      }
+
+      function updateHUD() {
+        const season = SEASONS[save.seasonIdx];
+        const prefix = save.seasonIdx === 5 ? "Final" : `S${season.id}`;
+        document.getElementById("stageLabel").textContent = `${prefix} • ${save.stageIdx + 1}/${season.count}`;
+        document.getElementById("deathCount").textContent = save.deaths;
+
+        const isOnline = save.netMode === "online";
+        const netDot = document.getElementById("netDot");
+        const netText = document.getElementById("netText");
+        if (isOnline) {
+          const connected = navigator.onLine !== false;
+          netDot.classList.toggle("online", connected);
+          netText.textContent = connected ? "Online" : "Online (Local)";
+        } else {
+          netDot.classList.remove("online");
+          netText.textContent = "Offline";
+        }
+      }
+
+      function syncNetUI() {
+        document.querySelectorAll("#netRow .net-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.net === save.netMode);
+        });
+        const onlineBar = document.getElementById("onlineBar");
+        if (save.netMode === "online") {
+          onlineBar.classList.remove("hidden");
+          const s = SEASONS[save.seasonIdx];
+          document.getElementById("challengeCodeText").textContent =
+            `Challenge: ${s.name} Stage ${save.stageIdx + 1}`;
+        } else {
+          onlineBar.classList.add("hidden");
+        }
+        updateHUD();
+        persistSave();
+      }
+
+      document.querySelectorAll("#netRow .net-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          save.netMode = btn.dataset.net;
+          syncNetUI();
+        });
+      });
+
+      document.getElementById("btnNetToggle").addEventListener("click", () => {
+        save.netMode = save.netMode === "offline" ? "online" : "offline";
+        syncNetUI();
+      });
+
+      document.getElementById("btnShareChallenge").addEventListener("click", () => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("s", String(save.seasonIdx + 1));
+        url.searchParams.set("l", String(save.stageIdx + 1));
+        const shareUrl = url.toString();
+        if (navigator.share) {
+          navigator.share({
+            title: "Rara Lopaliki Challenge",
+            text: `Nannu ee stage lo beat chey! Season ${save.seasonIdx + 1} Stage ${save.stageIdx + 1}`,
+            url: shareUrl
+          }).catch(() => {});
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(shareUrl).then(() => {
+            document.getElementById("btnShareChallenge").textContent = "Copied!";
+            setTimeout(() => {
+              document.getElementById("btnShareChallenge").textContent = "Share Link";
+            }, 1500);
+          }).catch(() => {});
+        }
+      });
+
+      window.addEventListener("online", updateHUD);
+      window.addEventListener("offline", updateHUD);
+
+      function renderSeasonModal() {
+        const tabsEl = document.getElementById("seasonTabs");
+        tabsEl.innerHTML = "";
+        SEASONS.forEach((s, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "season-tab" + (idx === browseSeasonIdx ? " active" : "");
+          btn.innerHTML = `${s.name}<span>${s.count} Levels</span>`;
+          btn.addEventListener("click", () => {
+            browseSeasonIdx = idx;
+            browsePage = 0;
+            renderSeasonModal();
+          });
+          tabsEl.appendChild(btn);
+        });
+
+        const season = SEASONS[browseSeasonIdx];
+        const totalPages = Math.ceil(season.count / PAGE_SIZE);
+        browsePage = Math.max(0, Math.min(totalPages - 1, browsePage));
+
+        const start = browsePage * PAGE_SIZE;
+        const end = Math.min(season.count, start + PAGE_SIZE);
+
+        document.getElementById("pageInfo").textContent =
+          `${season.name}: Stages ${start + 1} - ${end} (Total ${season.count})`;
+        document.getElementById("btnPrevPage").disabled = browsePage === 0;
+        document.getElementById("btnNextPage").disabled = browsePage >= totalPages - 1;
+
+        const grid = document.getElementById("levelGrid");
+        grid.innerHTML = "";
+        for (let i = start; i < end; i++) {
+          const key = `${browseSeasonIdx}-${i}`;
+          const isCurrent = browseSeasonIdx === save.seasonIdx && i === save.stageIdx;
+          const isCleared = Boolean(save.cleared[key]);
+          const isBoss = (browseSeasonIdx === 0 && i === 19) || (i === season.count - 1);
+
+          const btn = document.createElement("button");
+          btn.className = "lvl-btn";
+          if (isCleared) btn.classList.add("cleared");
+          if (isCurrent) btn.classList.add("active");
+          if (isBoss) btn.classList.add("boss");
+
+          btn.innerHTML = `<span>${i + 1}</span>${isBoss ? '<span class="lvl-tag">Donga</span>' : ""}`;
+          btn.addEventListener("click", () => {
+            gameStarted = true;
+            startOverlayEl.classList.add("hidden");
+            document.getElementById("levelOverlay").classList.add("hidden");
+            loadStage(browseSeasonIdx, i);
+          });
+          grid.appendChild(btn);
+        }
+      }
+
+      document.getElementById("btnPrevPage").addEventListener("click", () => {
+        if (browsePage > 0) {
+          browsePage--;
+          renderSeasonModal();
+        }
+      });
+
+      document.getElementById("btnNextPage").addEventListener("click", () => {
+        const season = SEASONS[browseSeasonIdx];
+        if ((browsePage + 1) * PAGE_SIZE < season.count) {
+          browsePage++;
+          renderSeasonModal();
+        }
+      });
+
+      document.getElementById("btnStartGame").addEventListener("click", () => {
+        sfx.unlock();
+        gameStarted = true;
+        startOverlayEl.classList.add("hidden");
+        loadStage(save.seasonIdx, save.stageIdx);
+      });
+
+      document.getElementById("btnOpenStagesFromStart").addEventListener("click", () => {
+        browseSeasonIdx = save.seasonIdx;
+        browsePage = Math.floor(save.stageIdx / PAGE_SIZE);
+        renderSeasonModal();
+        document.getElementById("levelOverlay").classList.remove("hidden");
+      });
+
+      document.getElementById("btnLevels").addEventListener("click", () => {
+        browseSeasonIdx = save.seasonIdx;
+        browsePage = Math.floor(save.stageIdx / PAGE_SIZE);
+        renderSeasonModal();
+        document.getElementById("levelOverlay").classList.remove("hidden");
+      });
+
+      document.getElementById("btnCloseLevels").addEventListener("click", () => {
+        document.getElementById("levelOverlay").classList.add("hidden");
+      });
+
+      document.getElementById("btnRestart").addEventListener("click", () => {
+        sfx.unlock();
+        loadStage(save.seasonIdx, save.stageIdx);
+      });
+
+      document.getElementById("btnMute").addEventListener("click", (e) => {
+        sfx.muted = !sfx.muted;
+        e.currentTarget.textContent = sfx.muted ? "🔇" : "🔊";
+      });
+
+      document.getElementById("btnPlayAgain").addEventListener("click", () => {
+        document.getElementById("winOverlay").classList.add("hidden");
+        loadStage(0, 0);
+      });
+
+      // =========================================================================
+      // 7. PHYSICS, SHOCK-FREEZE & COLLISIONS
+      // =========================================================================
+      function spawnParticles(x, y, color, count = 16, speed = 250) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+          const spd = speed * (0.4 + Math.random() * 0.7);
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 60,
+            size: 3 + Math.random() * 4,
+            color,
+            life: 0.42 + Math.random() * 0.25,
+            maxLife: 0.68
+          });
+        }
+      }
+
+      function killPlayer() {
+        if (player.dead || winAnimTimer > 0) return;
+        player.dead = true;
+        player.respawnTimer = 0.55;
+        save.deaths++;
+        persistSave();
+        updateHUD();
+        sfx.die();
+        shakeTime = 0.22;
+        shakeMag = 8;
+        spawnParticles(player.x + player.w * 0.5, player.y + player.h * 0.5, "#141418", 22, 290);
+      }
+
+      function completeStage() {
+        if (winAnimTimer > 0 || player.dead) return;
+        winAnimTimer = 0.52;
+        const key = `${save.seasonIdx}-${save.stageIdx}`;
+        save.cleared[key] = true;
+        persistSave();
+        sfx.win();
+        spawnParticles(level.door.x + level.door.w * 0.5, level.door.y + level.door.h * 0.5, "#ffd000", 26, 260);
+      }
+
+      function advanceToNextStage() {
+        const season = SEASONS[save.seasonIdx];
+        if (save.stageIdx + 1 < season.count) {
+          loadStage(save.seasonIdx, save.stageIdx + 1);
+        } else if (save.seasonIdx + 1 < SEASONS.length) {
+          loadStage(save.seasonIdx + 1, 0);
+        } else {
+          document.getElementById("winStats").textContent =
+            `All 6 Seasons (1,295 levels including Final 509) cleared with ${save.deaths} fails!`;
+          document.getElementById("winOverlay").classList.remove("hidden");
+        }
+      }
+
+      function rectsOverlap(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      }
+
+      function update(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 850 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+        if (!gameStarted || !level) return;
+
+        if (winAnimTimer > 0) {
+          winAnimTimer -= dt;
+          player.scaleX = Math.max(0, player.scaleX - dt * 1.9);
+          player.scaleY = Math.max(0, player.scaleY - dt * 1.9);
+          if (winAnimTimer <= 0) {
+            advanceToNextStage();
+          }
+          return;
+        }
+
+        if (player.dead) {
+          player.respawnTimer -= dt;
+          if (player.respawnTimer <= 0) {
+            loadStage(save.seasonIdx, save.stageIdx);
+          }
+          return;
+        }
+
+        const pxCenter = player.x + player.w * 0.5;
+
+        // Forward-Move Shock Freeze ("munduku velthunte agipovadam")
+        if (player.shockTimer > 0) {
+          player.shockTimer = Math.max(0, player.shockTimer - dt);
+        } else if (player.vx > 25 && level.shockZones) {
+          for (const sz of level.shockZones) {
+            if (!sz.triggered && pxCenter >= sz.x && pxCenter <= sz.x + sz.w) {
+              sz.triggered = true;
+              player.shockTimer = sz.duration || 0.65;
+              player.vx = 0;
+              shakeTime = 0.2;
+              shakeMag = 6;
+              sfx.shock();
+              spawnParticles(pxCenter, player.y + player.h * 0.5, "#ffd000", 14, 210);
+              break;
+            }
+          }
+        }
+
+        // Update Blocks & Traps
+        level.blocks.forEach((b) => {
+          if (b.gone) return;
+          b.prevX = b.x;
+          b.prevY = b.y;
+
+          if (b.type === "drop") {
+            if (!b.triggered && b.triggerX !== undefined && pxCenter >= b.triggerX) {
+              b.triggered = true;
+              sfx.trap();
+            }
+            if (b.triggered) {
+              if (b.delay && b.delay > 0) {
+                b.delay -= dt;
+              } else {
+                b.vy += (b.fallSpeed || 800) * dt;
+                b.y += b.vy * dt;
+                if (b.y > VH + 120) b.gone = true;
+              }
+            }
+          } else if (b.type === "slide") {
+            if (!b.triggered && b.triggerX !== undefined && pxCenter >= b.triggerX) {
+              b.triggered = true;
+              sfx.trap();
+            }
+            if (b.triggered) {
+              const dx = b.tx - b.x;
+              const dy = b.ty - b.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist > 0.5) {
+                const step = Math.min(dist, (b.speed || 420) * dt);
+                b.x += (dx / dist) * step;
+                b.y += (dy / dist) * step;
+              }
+            }
+          } else if (b.type === "vanish") {
+            if (b.triggered) {
+              b.vanishTimer -= dt;
+              b.alpha = Math.max(0, b.vanishTimer / (b.delay || 0.45));
+              if (b.vanishTimer <= 0) {
+                b.gone = true;
+                sfx.trap();
+              }
+            }
+          }
+
+          const deltaX = b.x - b.prevX;
+          const deltaY = b.y - b.prevY;
+          if ((deltaX !== 0 || deltaY !== 0) && player.grounded) {
+            const standingOn =
+              Math.abs(player.y + player.h - b.prevY) <= 3 &&
+              player.x + player.w > b.prevX &&
+              player.x < b.prevX + b.w;
+            if (standingOn) {
+              player.x += deltaX;
+              player.y += deltaY;
+            }
+          }
+        });
+
+        level.spikes.forEach((s) => {
+          if (!s.visible && s.hiddenUntilX !== undefined && pxCenter >= s.hiddenUntilX) {
+            s.visible = true;
+            sfx.trap();
+          }
+        });
+
+        // Horizontal Movement (Frozen during shock!)
+        if (player.shockTimer > 0) {
+          player.vx = 0;
+          player.walkCycle = 0;
+        } else {
+          const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+          const maxSpeed = 315;
+          const accel = player.grounded ? 2600 : 1900;
+
+          if (moveDir !== 0) {
+            player.facing = moveDir;
+            player.vx += moveDir * accel * dt;
+            if (Math.abs(player.vx) > maxSpeed) player.vx = moveDir * maxSpeed;
+            player.walkCycle += dt * 14;
+          } else {
+            const friction = player.grounded ? 2400 : 900;
+            if (Math.abs(player.vx) <= friction * dt) {
+              player.vx = 0;
+            } else {
+              player.vx -= Math.sign(player.vx) * friction * dt;
+            }
+            player.walkCycle = 0;
+          }
+        }
+
+        player.x += player.vx * dt;
+        for (const b of level.blocks) {
+          if (b.gone) continue;
+          if (rectsOverlap(player, b)) {
+            if (player.vx > 0) {
+              player.x = b.x - player.w;
+              player.vx = 0;
+            } else if (player.vx < 0) {
+              player.x = b.x + b.w;
+              player.vx = 0;
+            }
+          }
+        }
+
+        // Coyote Time & Jump Buffer
+        if (player.grounded) {
+          player.coyoteTimer = 0.095;
+        } else {
+          player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+        }
+
+        if (player.jumpBuffer > 0) {
+          player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+        }
+
+        if (player.shockTimer <= 0 && player.jumpBuffer > 0 && player.coyoteTimer > 0) {
+          player.vy = -665;
+          player.grounded = false;
+          player.coyoteTimer = 0;
+          player.jumpBuffer = 0;
+          player.scaleX = 0.78;
+          player.scaleY = 1.26;
+          sfx.jump();
+          spawnParticles(player.x + player.w * 0.5, player.y + player.h, level.theme.accent, 6, 90);
+        }
+
+        // Gravity & Vertical Movement
+        const wasGrounded = player.grounded;
+        player.grounded = false;
+        player.vy = Math.min(player.vy + 1950 * dt, 980);
+        player.y += player.vy * dt;
+
+        for (const b of level.blocks) {
+          if (b.gone) continue;
+          if (rectsOverlap(player, b)) {
+            if (player.vy > 0) {
+              player.y = b.y - player.h;
+              player.vy = 0;
+              player.grounded = true;
+              if (!wasGrounded) {
+                player.scaleX = 1.24;
+                player.scaleY = 0.78;
+              }
+              if (b.type === "vanish" && !b.triggered) {
+                b.triggered = true;
+              }
+            } else if (player.vy < 0) {
+              player.y = b.y + b.h;
+              player.vy = 0;
+            }
+          }
+        }
+
+        player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 16);
+        player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 16);
+
+        if (player.y > VH + 30) {
+          killPlayer();
+          return;
+        }
+
+        const hurtBox = {
+          x: player.x + 3,
+          y: player.y + 3,
+          w: player.w - 6,
+          h: player.h - 5
+        };
+        for (const s of level.spikes) {
+          if (!s.visible) continue;
+          if (rectsOverlap(hurtBox, s)) {
+            killPlayer();
+            return;
+          }
+        }
+
+        if (rectsOverlap(player, level.door)) {
+          if (level.door.evadeOnce && !level.door.evaded) {
+            level.door.evaded = true;
+            level.door.x = level.door.evadeX;
+            level.door.y = level.door.evadeY;
+            sfx.trap();
+            spawnParticles(player.x + player.w * 0.5, player.y + player.h * 0.5, "#ffd000", 16, 200);
+          } else {
+            completeStage();
+          }
+        }
+      }
+
+      // =========================================================================
+      // 8. RENDERING ENGINE
+      // =========================================================================
+      function drawSpikes(s, color) {
+        if (!s.visible) return;
+        ctx.fillStyle = color;
+        const tooth = 10;
+        ctx.beginPath();
+        if (s.dir === "up") {
+          const count = Math.max(1, Math.floor(s.w / tooth));
+          const step = s.w / count;
+          for (let i = 0; i < count; i++) {
+            const x0 = s.x + i * step;
+            ctx.moveTo(x0, s.y + s.h);
+            ctx.lineTo(x0 + step * 0.5, s.y);
+            ctx.lineTo(x0 + step, s.y + s.h);
+          }
+        } else if (s.dir === "down") {
+          const count = Math.max(1, Math.floor(s.w / tooth));
+          const step = s.w / count;
+          for (let i = 0; i < count; i++) {
+            const x0 = s.x + i * step;
+            ctx.moveTo(x0, s.y);
+            ctx.lineTo(x0 + step * 0.5, s.y + s.h);
+            ctx.lineTo(x0 + step, s.y);
+          }
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawDoor(door, theme) {
+        const r = 7;
+        ctx.fillStyle = theme.doorFrame;
+        ctx.beginPath();
+        ctx.roundRect(door.x - 3, door.y - 3, door.w + 6, door.h + 3, [r + 2, r + 2, 0, 0]);
+        ctx.fill();
+
+        ctx.fillStyle = theme.doorFill;
+        ctx.beginPath();
+        ctx.roundRect(door.x, door.y, door.w, door.h, [r, r, 0, 0]);
+        ctx.fill();
+
+        ctx.fillStyle = theme.doorFrame;
+        ctx.beginPath();
+        ctx.arc(door.x + door.w - 7, door.y + door.h * 0.55, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawCharacter() {
+        if (player.dead) return;
+        const cx = player.x + player.w * 0.5;
+        const by = player.y + player.h;
+
+        if (player.shockTimer > 0) {
+          ctx.save();
+          ctx.strokeStyle = "#ffd000";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(cx, player.y + player.h * 0.5, 22 + Math.sin(performance.now() * 0.05) * 3, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#111111";
+          ctx.beginPath();
+          ctx.roundRect(cx - 26, player.y - 26, 52, 18, 6);
+          ctx.fill();
+          ctx.fillStyle = "#ffd000";
+          ctx.font = "900 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("⚡ STOP!", cx, player.y - 13);
+          ctx.restore();
+        }
+
+        ctx.save();
+        const jitterX = player.shockTimer > 0 ? (Math.random() - 0.5) * 4 : 0;
+        ctx.translate(cx + jitterX, by);
+        ctx.scale(player.scaleX * player.facing, player.scaleY);
+
+        ctx.fillStyle = "#111115";
+        ctx.beginPath();
+        ctx.roundRect(-9, -22, 18, 17, 5);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(0, -24, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Golden Crown
+        ctx.fillStyle = "#ffd000";
+        ctx.beginPath();
+        ctx.moveTo(-5, -30);
+        ctx.lineTo(-6, -36);
+        ctx.lineTo(-2, -33);
+        ctx.lineTo(0, -37);
+        ctx.lineTo(2, -33);
+        ctx.lineTo(6, -36);
+        ctx.lineTo(5, -30);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pixel Visor
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(1, -26, 5, 2.5);
+
+        const stride = player.grounded ? Math.sin(player.walkCycle) * 4 : 3;
+        ctx.fillStyle = "#111115";
+        ctx.fillRect(-6 + stride, -6, 4.5, 6);
+        ctx.fillRect(1.5 - stride, -6, 4.5, 6);
+
+        ctx.restore();
+      }
+
+      function render() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = "#11100c";
+        ctx.fillRect(0, 0, w, h);
+
+        let sx = 0;
+        let sy = 0;
+        if (shakeTime > 0) {
+          sx = (Math.random() - 0.5) * shakeMag * 2;
+          sy = (Math.random() - 0.5) * shakeMag * 2;
+        }
+
+        ctx.translate(offsetX + sx, offsetY + sy);
+        ctx.scale(scale, scale);
+
+        ctx.beginPath();
+        ctx.rect(0, 0, VW, VH);
+        ctx.clip();
+
+        const theme = level.theme;
+
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, VW, VH);
+
+        ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
+        ctx.font = "900 18px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(level.name.toUpperCase(), VW * 0.5, 44);
+
+        drawDoor(level.door, theme);
+
+        for (const b of level.blocks) {
+          if (b.gone) continue;
+          ctx.save();
+          ctx.globalAlpha = b.alpha !== undefined ? b.alpha : 1;
+          ctx.fillStyle = theme.wall;
+          if (b.type === "vanish") {
+            const dashW = 14;
+            const gap = 6;
+            for (let dx = b.x; dx < b.x + b.w; dx += dashW + gap) {
+              ctx.fillRect(dx, b.y, Math.min(dashW, b.x + b.w - dx), b.h);
+            }
+          } else {
+            ctx.fillRect(b.x, b.y, b.w, b.h);
+          }
+          ctx.restore();
+        }
+
+        for (const s of level.spikes) {
+          drawSpikes(s, theme.hazard);
+        }
+
+        drawCharacter();
+
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      syncNetUI();
+      loadStage(save.seasonIdx, save.stageIdx);
+      let lastTime = performance.now();
+
+      function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
