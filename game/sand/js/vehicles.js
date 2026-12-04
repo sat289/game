@@ -22,4 +22,3 @@ window.VEHICLES.forEach(v => {
   sil.src = `assets/cars/${v.id}_sil.png`;
   window.VEHICLE_IMAGES[v.id] = { img, sil };
 });
-
