@@ -1,8 +1,8 @@
-// Procedural Web Audio SFX Engine (Zero External Audio Dependencies)
+// Procedural Web Audio SFX Engine v4 (Portals, Fans, Crates, Paint, Combos & Custom Vehicle Horns)
 window.SFX = (() => {
   let ctx = null;
   let muted = localStorage.getItem('st_sandballs_muted') === '1';
-  let lastDigTime = 0, lastPopTime = 0, lastPegTime = 0, lastTruckTick = 0;
+  let lastDigTime = 0, lastPopTime = 0, lastPegTime = 0, lastTruckTick = 0, lastPortalTime = 0, lastPaintTime = 0;
 
   function ensureCtx() {
     if (!ctx) {
@@ -50,19 +50,31 @@ window.SFX = (() => {
 
   return {
     unlock, isMuted, toggleMute,
-    playDig() { const n = performance.now(); if (n - lastDigTime < 50) return; lastDigTime = n; noiseBurst(0.06, 980 + Math.random()*420, 0.09); },
-    playPop(combo = 0) { const n = performance.now(); if (n - lastPopTime < 28) return; lastPopTime = n; const f = 390 + Math.min(combo, 14)*38; tone(f, 0.09, 'triangle', 0.14, f*1.45); },
+    playDig(isClay = false) {
+      const n = performance.now(); if (n - lastDigTime < 48) return; lastDigTime = n;
+      noiseBurst(0.06, isClay ? 520 : (980 + Math.random()*420), isClay ? 0.14 : 0.09);
+    },
+    playPop(combo = 0) { const n = performance.now(); if (n - lastPopTime < 26) return; lastPopTime = n; const f = 390 + Math.min(combo, 16)*36; tone(f, 0.09, 'triangle', 0.14, f*1.45); },
+    playCombo() { tone(587, 0.1, 'triangle', 0.18, 880, 0); tone(880, 0.18, 'triangle', 0.2, 1175, 0.08); },
     playPeg() { const n = performance.now(); if (n - lastPegTime < 45) return; lastPegTime = n; tone(580 + Math.random()*220, 0.06, 'sine', 0.08, 360); },
     playBumper() { tone(320, 0.14, 'triangle', 0.18, 780); },
     playSpike() { noiseBurst(0.08, 1600, 0.14); tone(220, 0.1, 'sawtooth', 0.12, 70); },
     playGate() { tone(660, 0.12, 'sine', 0.16, 1180); },
-    playSwitch() { tone(520, 0.09, 'square', 0.11, 880); tone(880, 0.14, 'triangle', 0.14, 1240, 0.08); },
+    playSwitch() { tone(520, 0.09, 'square', 0.12, 880); tone(880, 0.16, 'triangle', 0.16, 1320, 0.07); },
+    playPortal() { const n = performance.now(); if (n - lastPortalTime < 80) return; lastPortalTime = n; tone(320, 0.18, 'sine', 0.15, 920); },
+    playCrateHit() { noiseBurst(0.07, 440, 0.14); tone(190, 0.06, 'square', 0.09, 110); },
+    playCrateBreak() { noiseBurst(0.2, 320, 0.24); tone(240, 0.18, 'sawtooth', 0.16, 65); },
+    playPaint() { const n = performance.now(); if (n - lastPaintTime < 65) return; lastPaintTime = n; noiseBurst(0.08, 2400, 0.1); tone(760, 0.07, 'sine', 0.09, 1080); },
     playKey() { tone(880, 0.12, 'triangle', 0.18, 1100, 0); tone(1320, 0.22, 'sine', 0.18, 1760, 0.09); },
     playChest() { tone(600, 0.1, 'triangle', 0.18, 900, 0); tone(900, 0.2, 'sine', 0.18, 1350, 0.09); },
     playBombFuse() { noiseBurst(0.18, 2200, 0.12); tone(280, 0.18, 'sawtooth', 0.08, 620); },
     playBombExplosion() { noiseBurst(0.45, 240, 0.34); tone(140, 0.42, 'sawtooth', 0.26, 32); tone(90, 0.35, 'sine', 0.3, 24); },
     playBallInTruck(idx = 0) { const n = performance.now(); if (n - lastTruckTick < 28) return; lastTruckTick = n; const f = 440 + Math.min(idx, 20)*22; tone(f, 0.08, 'sine', 0.13, f*1.15); },
-    playTruckDepart() { tone(420, 0.11, 'sawtooth', 0.11, 420, 0); tone(520, 0.16, 'sawtooth', 0.12, 520, 0.14); tone(110, 0.65, 'sawtooth', 0.09, 260, 0.22); },
+    playTruckDepart(hornFreq = 420) {
+      tone(hornFreq, 0.11, 'sawtooth', 0.11, hornFreq, 0);
+      tone(hornFreq * 1.24, 0.16, 'sawtooth', 0.12, hornFreq * 1.24, 0.14);
+      tone(110, 0.65, 'sawtooth', 0.09, 260, 0.22);
+    },
     playStar(num = 1) { const f = [523.25, 659.25, 783.99, 1046.5][Math.min(num-1, 3)]; tone(f, 0.26, 'triangle', 0.2, f*1.03); },
     playWinFanfare() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.24, 'triangle', 0.18, null, i*0.085)); },
     playClick() { tone(620, 0.05, 'sine', 0.12, 420); }
