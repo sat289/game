@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Sand Balls v2 — ST Games (stgames.online)</title>
-  <meta name="description" content="Play Sand Balls v2 free on stgames.online! Completely carve golden sand, dodge spikes, moving platforms, bombs, switches, and fill 15 unlockable cars & trucks." />
+  <title>Sand Balls — Real Edition | stgames.online</title>
+  <meta name="description" content="Play Sand Balls online free on stgames.online! Authentic sand digging, ball-driven rotating seesaws, V-shape funnels, Bonus Coin Levels, Chest Room, Ball Skins, and 15 unlockable cars." />
   <meta name="theme-color" content="#2d7a6c" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -12,7 +12,7 @@
   <div id="game-shell">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Top HUD (Safe-area responsive, never cut off) -->
+    <!-- Top HUD -->
     <div id="hud-top">
       <div class="hud-left">
         <button id="btn-restart" class="circle-btn blue-btn" title="Restart Level" aria-label="Restart">↻</button>
@@ -21,34 +21,33 @@
 
       <div class="hud-center">
         <div id="level-label">LEVEL 1</div>
-        <div id="hud-sub-row">
-          <div id="live-stars" title="Stars remaining (spilled balls reduce stars!)">
-            <span class="lstar on">★</span>
-            <span class="lstar on">★</span>
-            <span class="lstar on">★</span>
-          </div>
-          <div id="missed-badge" class="hidden">Spilled: <span id="missed-count">0</span></div>
-        </div>
         <div id="keys-row" class="hidden">
-          <span class="key-slot" data-idx="0">🔑</span>
-          <span class="key-slot" data-idx="1">🔑</span>
-          <span class="key-slot" data-idx="2">🔑</span>
+          <span class="key-slot" data-idx="0"><img src="assets/icons/key.png" alt="key" /></span>
+          <span class="key-slot" data-idx="1"><img src="assets/icons/key.png" alt="key" /></span>
+          <span class="key-slot" data-idx="2"><img src="assets/icons/key.png" alt="key" /></span>
         </div>
       </div>
 
       <div class="hud-right">
+        <button id="btn-balls" class="circle-btn purple-btn" title="Ball Skins">⚽</button>
         <button id="btn-garage" class="pill-btn orange-btn" title="Car Garage">🚗 <span id="car-count">1/15</span></button>
-        <button id="btn-skip" class="pill-btn green-btn hidden" title="Skip Level">⏭</button>
       </div>
     </div>
 
-    <!-- Total Stars Badge -->
-    <div id="star-badge">
-      <img src="assets/icons/star_gold.png" alt="★" />
-      <span id="hud-stars">0</span>
+    <!-- Currencies & Bonus Mode Bar -->
+    <div id="hud-badges">
+      <div class="currency-pill">
+        <img src="assets/icons/coin.png" alt="C" />
+        <span id="hud-coins">0</span>
+      </div>
+      <div class="currency-pill">
+        <img src="assets/icons/star_gold.png" alt="★" />
+        <span id="hud-stars">0</span>
+      </div>
+      <button id="btn-bonus-mode" class="bonus-mini-btn" title="Play Bonus Coin Level">✨ BONUS</button>
     </div>
 
-    <!-- Right-side Vertical Scroll Slider (Wide touch hitbox, touch-action: none) -->
+    <!-- Right-side Vertical Scroll Slider -->
     <div id="scroll-slider-wrap" class="hidden" aria-label="Scroll Level">
       <div id="scroll-track">
         <div id="scroll-thumb">
@@ -65,7 +64,6 @@
         <img src="assets/icons/star_empty.png" class="istar" />
       </div>
       <div id="win-dialogue">PERFECT!</div>
-      <div id="win-sub-note"></div>
       <div class="inline-actions">
         <button id="btn-inline-replay" class="circle-btn blue-btn">↻</button>
         <button id="btn-inline-next" class="glossy-green-btn">NEXT LEVEL</button>
@@ -82,7 +80,6 @@
       <div class="complete-content">
         <div id="complete-level-sub">LEVEL 1</div>
         <div class="complete-title">COMPLETED!</div>
-        <div id="complete-spill-summary"></div>
 
         <!-- Vehicle Unlock Pedestal -->
         <div id="pedestal-wrap">
@@ -95,7 +92,7 @@
           </div>
           <div class="pedestal-base"></div>
           <div id="pedestal-label">NEXT VEHICLE: MONSTER TRUCK</div>
-          <div id="pedestal-tier">COMMON • +14% PER WIN</div>
+          <div id="pedestal-tier">COMMON TIER</div>
         </div>
 
         <!-- 3 Big Animated Stars -->
@@ -106,20 +103,75 @@
         </div>
 
         <div class="complete-buttons">
-          <button id="btn-overlay-garage" class="pill-btn orange-btn">🚗 GARAGE (15 CARS)</button>
+          <div class="btn-row">
+            <button id="btn-overlay-garage" class="pill-btn orange-btn">🚗 CARS</button>
+            <button id="btn-overlay-balls" class="pill-btn purple-btn">⚽ BALLS</button>
+          </div>
           <button id="btn-overlay-next" class="glossy-green-btn">NEXT LEVEL</button>
         </div>
         <div class="st-footer">PLAY MORE FREE GAMES AT <strong>STGAMES.ONLINE</strong></div>
       </div>
     </div>
 
-    <!-- Vehicle Garage Modal -->
+    <!-- BONUS LEVEL CONGRATULATIONS OVERLAY (Matches video_2!) -->
+    <div id="bonus-overlay" class="overlay hidden">
+      <div class="sunburst"></div>
+      <div class="complete-content">
+        <div class="complete-title">CONGRATULATIONS!</div>
+        <div class="bonus-coin-pile">
+          <img src="assets/icons/coin.png" alt="Coin" />
+        </div>
+        <div id="bonus-coins-won" class="bonus-amount">+ 25</div>
+        <button id="btn-bonus-collect" class="glossy-green-btn">COLLECT & CONTINUE</button>
+      </div>
+    </div>
+
+    <!-- CHEST ROOM 3x3 GRID OVERLAY (Exact match to video_1!) -->
+    <div id="chest-room-overlay" class="overlay hidden">
+      <div class="chest-top-bar">
+        <div class="currency-pill">
+          <img src="assets/icons/coin.png" alt="C" />
+          <span id="chest-coins">0</span>
+        </div>
+      </div>
+      <div class="chest-title">CHEST ROOM</div>
+      <div class="best-reward-pill">BEST REWARD: <span>😊 SMILEY BALLS</span></div>
+      <div id="chest-grid"></div>
+      <div id="chest-prompt">CHOOSE A CHEST!</div>
+      <div id="chest-keys-left">
+        <img src="assets/icons/key.png" class="ckey" />
+        <img src="assets/icons/key.png" class="ckey" />
+        <img src="assets/icons/key.png" class="ckey" />
+      </div>
+      <button id="btn-chest-done" class="glossy-green-btn hidden">CONTINUE</button>
+    </div>
+
+    <!-- BALLS SKIN SHOP MODAL (Matches video_1 00:46!) -->
+    <div id="balls-modal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2>⚽ BALL SKINS</h2>
+            <p class="modal-sub">Unlock & equip fun ball styles with Coins</p>
+          </div>
+          <button id="btn-close-balls" class="circle-btn red-btn">✕</button>
+        </div>
+        <div class="garage-stars-bar">
+          <img src="assets/icons/coin.png" alt="C" />
+          <span>Your Coins: <strong id="balls-coins">0</strong></span>
+        </div>
+        <div id="balls-grid"></div>
+        <button id="btn-unlock-random-ball" class="glossy-green-btn" style="margin-top:10px;width:100%;">UNLOCK RANDOM (🪙 25)</button>
+      </div>
+    </div>
+
+    <!-- CAR GARAGE MODAL -->
     <div id="garage-modal" class="overlay hidden">
       <div class="modal-card">
         <div class="modal-header">
           <div>
             <h2>🚗 ST GARAGE</h2>
-            <p class="modal-sub">15 unique vehicles with custom perks & tiers</p>
+            <p class="modal-sub">15 unlockable trucks & cars</p>
           </div>
           <button id="btn-close-garage" class="circle-btn red-btn">✕</button>
         </div>
@@ -131,20 +183,9 @@
       </div>
     </div>
 
-    <!-- 3-Key Bonus Chest Modal -->
-    <div id="chest-modal" class="overlay hidden">
-      <div class="modal-card chest-card">
-        <div class="chest-icon">🧰✨</div>
-        <h2>3 KEYS COLLECTED!</h2>
-        <p>You unlocked the Golden Sand Chest!</p>
-        <div class="chest-reward">+35 ⭐ BONUS STARS</div>
-        <button id="btn-claim-chest" class="glossy-green-btn">CLAIM REWARD</button>
-      </div>
-    </div>
-
-    <!-- Stuck / Out of Balls Prompt -->
+    <!-- Stuck Retry Toast -->
     <div id="retry-toast" class="hidden">
-      <span id="retry-msg">Not enough balls in truck!</span>
+      <span>Need more balls?</span>
       <button id="btn-toast-retry" class="pill-btn blue-btn">↻ RETRY</button>
     </div>
 
@@ -153,6 +194,7 @@
 
   <script src="js/sfx.js"></script>
   <script src="js/vehicles.js"></script>
+  <script src="js/skins.js"></script>
   <script src="js/levels.js"></script>
   <script src="js/physics.js"></script>
   <script src="js/game.js"></script>
