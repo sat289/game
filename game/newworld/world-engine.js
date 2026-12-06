@@ -81,12 +81,17 @@ export class FollowerTownEngine {
     this.isVeryLowRam = !this.hqMode && (devMem <= 2 || cpuCores <= 2);
     this.isLowRam = !this.hqMode && (devMem <= 3 || cpuCores <= 4);
 
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isVeryLowRam,
-      powerPreference: "high-performance",
-      precision: this.hqMode ? "highp" : "mediump",
-      stencil: false
-    });
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: !this.isVeryLowRam,
+        powerPreference: "default",
+        precision: this.hqMode ? "highp" : "mediump",
+        stencil: false
+      });
+    } catch (err) {
+      if (typeof window.showWebGLFallback === "function") window.showWebGLFallback();
+      throw err;
+    }
     this.renderer.setSize(initW, initH);
     const isMobScreen = Math.min(initW, initH) < 720;
     const nativeDpr = window.devicePixelRatio || 1.5;
