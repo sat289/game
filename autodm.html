@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InstaAutoDM — All-in-One Instagram Comment-to-DM App</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --success: #10b981;
+      --success-soft: #ecfdf5;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .nav-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 13px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.12rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .status-pill.connected {
+      background: var(--success-soft);
+      color: #065f46;
+      border-color: #a7f3d0;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warning);
+    }
+
+    .status-pill.connected .dot {
+      background: var(--success);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.18s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-soft);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 24px auto;
+      padding: 0 20px 60px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-sub {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    /* Step Blocks */
+    .step-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      background: #fcfdff;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    /* Post Grid */
+    .post-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .post-item {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      background: var(--surface);
+      transition: all 0.15s ease;
+    }
+
+    .post-item.selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .post-thumb {
+      height: 105px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .post-tag {
+      align-self: flex-start;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .post-caption {
+      padding: 8px;
+      font-size: 0.78rem;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Form Controls */
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    input[type="url"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--primary);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .chips {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .chip {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.85rem;
+      gap: 10px;
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: 0.2s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--primary);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(18px);
+    }
+
+    /* Phone Preview */
+    .phone-frame {
+      background: #0f172a;
+      border-radius: 26px;
+      padding: 12px;
+      max-width: 340px;
+      margin: 0 auto;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+    }
+
+    .phone-screen {
+      background: #ffffff;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 350px;
+    }
+
+    .phone-top {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f59e0b, #ec4899);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .chat-body {
+      padding: 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #f8fafc;
+    }
+
+    .bubble-note {
+      align-self: center;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: #e2e8f0;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .bubble-user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 14px 14px 2px 14px;
+      font-size: 0.84rem;
+      max-width: 82%;
+    }
+
+    .bubble-bot {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 14px 14px 14px 2px;
+      font-size: 0.84rem;
+      max-width: 86%;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+
+    .dm-cta-btn {
+      display: block;
+      margin-top: 8px;
+      text-align: center;
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-decoration: none;
+    }
+
+    /* Rules List */
+    .rule-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      background: var(--surface);
+    }
+
+    .rule-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .kw-badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .rule-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+
+    .rule-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--surface-soft);
+    }
+
+    /* Code Box for Integrated Webhook */
+    pre.code-block {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 16px;
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      overflow-x: auto;
+      line-height: 1.55;
+      max-height: 460px;
+    }
+
+    .banner-live {
+      background: var(--primary-soft);
+      border: 1px solid #c7d2fe;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: grid;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      max-width: 480px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-wrap">
+      <div class="brand">
+        <div class="brand-icon">DM</div>
+        <span>InstaAutoDM Studio</span>
+      </div>
+
+      <div class="tabs">
+        <button id="tabDashBtn" class="tab-btn active" onclick="switchTab('dashboard')">Auto-DM Dashboard</button>
+        <button id="tabWebhookBtn" class="tab-btn" onclick="switchTab('webhook')">24/7 Webhook Backend</button>
+      </div>
+
+      <div class="nav-actions">
+        <div id="connStatus" class="status-pill">
+          <span class="dot"></span>
+          <span id="connText">Demo Mode</span>
+        </div>
+        <button class="btn-outline btn-sm" onclick="openModal()">API Setup</button>
+        <button id="connectBtn" class="btn-primary btn-sm" onclick="connectInstagram()">Connect Instagram</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- TAB 1: DASHBOARD -->
+    <div id="dashboardView">
+      <div class="banner-live">
+        <div>
+          <strong style="font-size:0.92rem;color:var(--primary);">Built-in Browser Auto-DM Listener</strong>
+          <div style="font-size:0.8rem;color:var(--text-muted);">
+            Keep this switch ON while this page is open to automatically check new comments every 15s and send DMs directly from this file.
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="listenerBadge" style="font-size:0.78rem;font-weight:700;color:var(--text-muted);">OFF</span>
+          <label class="switch">
+            <input type="checkbox" id="liveListenerToggle" onchange="toggleLiveListener()" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Left Column: Rule Builder -->
+        <div>
+          <div class="card">
+            <div class="card-title">Create New Comment-to-DM Automation</div>
+            <div class="card-sub">Select a Reel or Post, set the comment trigger word, and add your DM message & link.</div>
+
+            <!-- Step 1 -->
+            <div class="step-box">
+              <div class="step-header">
+                <div class="step-badge"><span class="step-num">1</span> Select Reel or Post</div>
+                <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-size:0.8rem;cursor:pointer;">
+                  <input type="checkbox" id="allPostsToggle" onchange="toggleAllPosts()" />
+                  Apply to All Reels & Posts
+                </label>
+              </div>
+              <div id="postGrid" class="post-grid"></div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="step-box">
+              <div class="step-header">
+                <div class="step-badge"><span class="step-num">2</span> Comment Trigger Keyword</div>
+              </div>
+              <div class="row-2" style="margin-top:0;">
+                <div>
+                  <label for="keywordInput">When someone comments this word:</label>
+                  <input type="text" id="keywordInput" placeholder="e.g. LINK, FREE, APP" value="LINK" oninput="updatePreview()" />
+                </div>
+                <div>
+                  <label for="matchType">Match Condition</label>
+                  <select id="matchType">
+                    <option value="contains">Contains keyword (Recommended)</option>
+                    <option value="exact">Exact word match only</option>
+                  </select>
+                </div>
+              </div>
+              <div class="chips">
+                <span class="chip" onclick="setKeyword('LINK')">+ LINK</span>
+                <span class="chip" onclick="setKeyword('FREE')">+ FREE</span>
+                <span class="chip" onclick="setKeyword('SEND')">+ SEND</span>
+                <span class="chip" onclick="setKeyword('DOWNLOAD')">+ DOWNLOAD</span>
+                <span class="chip" onclick="setKeyword('CODE')">+ CODE</span>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="step-box">
+              <div class="step-header">
+                <div class="step-badge"><span class="step-num">3</span> Automated DM Message & Link</div>
+              </div>
+              <label for="dmText">Direct Message Text</label>
+              <textarea id="dmText" oninput="updatePreview()">Hey! Thanks for commenting. Here is the direct link you asked for:</textarea>
+
+              <div class="row-2">
+                <div>
+                  <label for="dmLink">Destination Link (URL)</label>
+                  <input type="url" id="dmLink" placeholder="https://yourwebsite.com/offer" value="https://stgames.online" oninput="updatePreview()" />
+                </div>
+                <div>
+                  <label for="btnLabel">Link Button Text</label>
+                  <input type="text" id="btnLabel" placeholder="Open Link" value="Open Link Now" oninput="updatePreview()" />
+                </div>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <strong>Auto-reply to public comment</strong>
+                  <div style="font-size:0.78rem;color:var(--text-muted);">Replies under their comment automatically</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="publicReplyToggle" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div id="publicReplyBox" style="margin-top:10px;">
+                <input type="text" id="publicReplyText" value="Sent to your DM! Please check your message requests." />
+              </div>
+            </div>
+
+            <button class="btn-primary" style="width:100%;padding:13px;font-size:0.98rem;" onclick="saveAutomation()">
+              Save & Activate Auto-DM
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Column: Live Preview & Active Rules -->
+        <div>
+          <div class="card">
+            <div class="card-title">Live DM Preview</div>
+            <div class="card-sub">How followers receive your automated reply</div>
+
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <div class="phone-top">
+                  <div class="avatar" id="previewAvatar">IG</div>
+                  <div>
+                    <div id="previewHandle">@your_instagram</div>
+                    <div style="font-size:0.7rem;color:var(--success);font-weight:600;">Active Auto-DM</div>
+                  </div>
+                </div>
+                <div class="chat-body">
+                  <div class="bubble-note" id="previewPostLabel">Commented on Reel #1</div>
+                  <div class="bubble-user" id="previewComment">LINK please!</div>
+                  <div class="bubble-bot">
+                    <div id="previewDmBody">Hey! Thanks for commenting. Here is the direct link you asked for:</div>
+                    <a id="previewCta" class="dm-cta-btn" href="#" onclick="return false;">Open Link Now</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Active Automations (<span id="ruleCount">0</span>)</span>
+            </div>
+            <div class="card-sub">Toggle rules or click "Test DM" to simulate a comment</div>
+            <div id="rulesList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: INTEGRATED 24/7 WEBHOOK BACKEND CODE -->
+    <div id="webhookView" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>24/7 Cloudflare Worker Webhook (Auto-Synced With Your Rules)</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-outline btn-sm" onclick="copyWorkerCode()">Copy Code</button>
+          </div>
+        </div>
+        <div class="card-sub">
+          Everything is combined inside this single HTML file. If you want DMs to keep sending 24/7 even after closing your browser tab, paste this generated code into a free Cloudflare Worker (it automatically includes your saved rules below).
+        </div>
+        <pre id="workerCodeDisplay" class="code-block"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- API / Webhook Modal -->
+  <div id="setupModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-title" style="margin-bottom:8px;">Instagram Graph API & Webhook Setup</div>
+      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:14px;">
+        Configure your Meta App ID (for 1-click visitor login) or paste a Long-Lived Instagram Graph API Access Token to connect immediately.
+      </p>
+      <div style="margin-bottom:12px;">
+        <label for="metaAppId">Meta App ID (Optional for OAuth Login)</label>
+        <input type="text" id="metaAppId" placeholder="e.g. 123456789012345" />
+      </div>
+      <div style="margin-bottom:12px;">
+        <label for="manualToken">Instagram / Page Graph API Access Token</label>
+        <input type="text" id="manualToken" placeholder="EAABsbCS1iHgBO..." />
+      </div>
+      <div style="margin-bottom:16px;">
+        <label for="webhookUrl">Optional 24/7 Worker Sync URL</label>
+        <input type="url" id="webhookUrl" placeholder="https://your-worker.workers.dev/sync" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button class="btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveSettings()">Save Configuration</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SAMPLE_POSTS = [
+      { id: "reel_101", type: "REEL", caption: "New Gaming Update & Free Pack", bg: "linear-gradient(135deg,#6366f1,#8b5cf6)" },
+      { id: "reel_102", type: "REEL", caption: "Comment LINK for Secret Setup", bg: "linear-gradient(135deg,#ec4899,#f43f5e)" },
+      { id: "post_103", type: "POST", caption: "Top 5 Tools I Use Daily", bg: "linear-gradient(135deg,#0ea5e9,#10b981)" },
+      { id: "reel_104", type: "REEL", caption: "Full Tutorial Link in DM!", bg: "linear-gradient(135deg,#f59e0b,#ef4444)" }
+    ];
+
+    let state = {
+      connected: false,
+      username: "your_instagram",
+      igUserId: "",
+      accessToken: "",
+      metaAppId: "",
+      webhookUrl: "",
+      posts: [...SAMPLE_POSTS],
+      selectedPostId: "reel_101",
+      allPosts: false,
+      rules: [],
+      repliedCommentIds: []
+    };
+
+    let pollTimer = null;
+
+    function init() {
+      const saved = localStorage.getItem("insta_autodm_v2_state");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          if (!state.posts || !state.posts.length) state.posts = [...SAMPLE_POSTS];
+          if (!state.repliedCommentIds) state.repliedCommentIds = [];
+        } catch (e) {}
+      }
+      if (state.rules.length === 0) {
+        state.rules.push({
+          id: "rule_" + Date.now(),
+          postId: "reel_101",
+          postTitle: "New Gaming Update & Free Pack",
+          allPosts: false,
+          keyword: "LINK",
+          matchType: "contains",
+          dmText: "Hey! Thanks for commenting. Here is the direct link you asked for:",
+          dmLink: "https://stgames.online",
+          btnLabel: "Open Link Now",
+          publicReply: "Sent to your DM! Please check your message requests.",
+          active: true,
+          sentCount: 0
+        });
+      }
+      renderConnection();
+      renderPosts();
+      renderRules();
+      updatePreview();
+      renderWorkerCode();
+    }
+
+    function persist() {
+      localStorage.setItem("insta_autodm_v2_state", JSON.stringify(state));
+      renderWorkerCode();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2800);
+    }
+
+    function switchTab(tab) {
+      const dash = document.getElementById("dashboardView");
+      const web = document.getElementById("webhookView");
+      const b1 = document.getElementById("tabDashBtn");
+      const b2 = document.getElementById("tabWebhookBtn");
+      if (tab === "dashboard") {
+        dash.classList.remove("hidden");
+        web.classList.add("hidden");
+        b1.classList.add("active");
+        b2.classList.remove("active");
+      } else {
+        dash.classList.add("hidden");
+        web.classList.remove("hidden");
+        b1.classList.remove("active");
+        b2.classList.add("active");
+        renderWorkerCode();
+      }
+    }
+
+    function renderConnection() {
+      const pill = document.getElementById("connStatus");
+      const text = document.getElementById("connText");
+      const btn = document.getElementById("connectBtn");
+      document.getElementById("previewHandle").textContent = "@" + state.username;
+      document.getElementById("previewAvatar").textContent = state.username.slice(0, 2).toUpperCase();
+
+      if (state.connected) {
+        pill.classList.add("connected");
+        text.textContent = "Connected: @" + state.username;
+        btn.textContent = "Disconnect";
+      } else {
+        pill.classList.remove("connected");
+        text.textContent = "Demo Mode";
+        btn.textContent = "Connect Instagram";
+      }
+    }
+
+    async function connectInstagram() {
+      if (state.connected) {
+        state.connected = false;
+        state.username = "your_instagram";
+        state.igUserId = "";
+        state.posts = [...SAMPLE_POSTS];
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          document.getElementById("liveListenerToggle").checked = false;
+          document.getElementById("listenerBadge").textContent = "OFF";
+        }
+        persist();
+        renderConnection();
+        renderPosts();
+        showToast("Disconnected Instagram account");
+        return;
+      }
+
+      if (state.metaAppId && !state.accessToken) {
+        const redirectUri = encodeURIComponent(window.location.href.split("#")[0].split("?")[0]);
+        const scopes = "instagram_basic,instagram_manage_comments,instagram_manage_messages,pages_show_list,pages_read_engagement";
+        window.location.href = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${state.metaAppId}&redirect_uri=${redirectUri}&scope=${scopes}&response_type=token`;
+        return;
+      }
+
+      if (state.accessToken) {
+        try {
+          showToast("Connecting via Instagram Graph API...");
+          const res = await fetch(`https://graph.facebook.com/v21.0/me/accounts?fields=instagram_business_account{id,username,media{id,caption,media_type}}&access_token=${state.accessToken}`);
+          const data = await res.json();
+          const ig = data?.data?.[0]?.instagram_business_account;
+          if (ig) {
+            state.connected = true;
+            state.username = ig.username || "connected_creator";
+            state.igUserId = ig.id;
+            if (ig.media?.data?.length) {
+              state.posts = ig.media.data.map((m, idx) => ({
+                id: m.id,
+                type: m.media_type === "VIDEO" ? "REEL" : "POST",
+                caption: m.caption || "Instagram Post #" + (idx + 1),
+                bg: "linear-gradient(135deg,#4f46e5,#ec4899)"
+              }));
+              state.selectedPostId = state.posts[0].id;
+            }
+            persist();
+            renderConnection();
+            renderPosts();
+            showToast("Connected @" + state.username + "!");
+            return;
+          } else {
+            showToast("Could not find IG Business/Creator account on token.");
+          }
+        } catch (err) {
+          showToast("Graph API error. Check token in API Setup.");
+        }
+      }
+
+      const handle = prompt("Enter Instagram username for Demo Mode (or add Token/App ID in API Setup):", "abhi_creator");
+      if (!handle) return;
+      state.connected = true;
+      state.username = handle.replace("@", "").trim();
+      persist();
+      renderConnection();
+      showToast("Connected @" + state.username + "!");
+    }
+
+    function renderPosts() {
+      const grid = document.getElementById("postGrid");
+      grid.style.opacity = state.allPosts ? "0.45" : "1";
+      grid.style.pointerEvents = state.allPosts ? "none" : "auto";
+      grid.innerHTML = state.posts.map(p => `
+        <div class="post-item ${p.id === state.selectedPostId ? "selected" : ""}" onclick="selectPost('${p.id}')">
+          <div class="post-thumb" style="background:${p.bg}">
+            <span class="post-tag">${p.type}</span>
+            <span>Select</span>
+          </div>
+          <div class="post-caption" title="${p.caption}">${p.caption}</div>
+        </div>
+      `).join("");
+    }
+
+    function selectPost(id) {
+      state.selectedPostId = id;
+      renderPosts();
+      updatePreview();
+    }
+
+    function toggleAllPosts() {
+      state.allPosts = document.getElementById("allPostsToggle").checked;
+      renderPosts();
+      updatePreview();
+    }
+
+    function setKeyword(word) {
+      document.getElementById("keywordInput").value = word;
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const kw = (document.getElementById("keywordInput").value || "LINK").trim().toUpperCase();
+      const dm = document.getElementById("dmText").value || "Here is your link!";
+      const btn = document.getElementById("btnLabel").value || "Open Link";
+      const post = state.posts.find(p => p.id === state.selectedPostId);
+
+      document.getElementById("previewPostLabel").textContent = state.allPosts
+        ? "Commented on Any Reel/Post"
+        : `Commented on: ${(post?.caption || "Reel").slice(0, 26)}...`;
+      document.getElementById("previewComment").textContent = kw;
+      document.getElementById("previewDmBody").textContent = dm;
+      document.getElementById("previewCta").textContent = btn;
+    }
+
+    async function saveAutomation() {
+      const keyword = document.getElementById("keywordInput").value.trim().toUpperCase();
+      const dmText = document.getElementById("dmText").value.trim();
+      const dmLink = document.getElementById("dmLink").value.trim();
+      const btnLabel = document.getElementById("btnLabel").value.trim() || "Open Link";
+      const matchType = document.getElementById("matchType").value;
+      const publicReply = document.getElementById("publicReplyToggle").checked
+        ? document.getElementById("publicReplyText").value.trim()
+        : "";
+
+      if (!keyword || !dmText) {
+        showToast("Please enter both a keyword and DM message.");
+        return;
+      }
+
+      const selectedPost = state.posts.find(p => p.id === state.selectedPostId);
+      const newRule = {
+        id: "rule_" + Date.now(),
+        postId: state.allPosts ? "ALL" : state.selectedPostId,
+        postTitle: state.allPosts ? "All Reels & Posts" : (selectedPost?.caption || "Selected Reel"),
+        allPosts: state.allPosts,
+        keyword,
+        matchType,
+        dmText,
+        dmLink,
+        btnLabel,
+        publicReply,
+        active: true,
+        sentCount: 0
+      };
+
+      state.rules.unshift(newRule);
+      persist();
+      renderRules();
+
+      if (state.webhookUrl) {
+        try {
+          await fetch(state.webhookUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ igUserId: state.igUserId, rules: state.rules })
+          });
+          showToast("Saved & synced to 24/7 Webhook!");
+          return;
+        } catch (e) {}
+      }
+      showToast(`Auto-DM active for keyword "${keyword}"!`);
+    }
+
+    function renderRules() {
+      const list = document.getElementById("rulesList");
+      document.getElementById("ruleCount").textContent = state.rules.length;
+
+      if (!state.rules.length) {
+        list.innerHTML = `<div style="font-size:0.85rem;color:var(--text-muted);text-align:center;padding:18px;">No automations yet. Create one on the left!</div>`;
+        return;
+      }
+
+      list.innerHTML = state.rules.map(r => `
+        <div class="rule-item">
+          <div class="rule-top">
+            <div>
+              <span class="kw-badge">Keyword: ${r.keyword}</span>
+              <span style="font-size:0.76rem;color:var(--text-muted);margin-left:6px;">${r.sentCount} DMs sent</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" ${r.active ? "checked" : ""} onchange="toggleRule('${r.id}')" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="rule-meta">
+            <strong>Target:</strong> ${r.postTitle}<br/>
+            <strong>Link:</strong> ${r.dmLink || "Text only"}
+          </div>
+          <div class="rule-actions">
+            <button class="btn-outline btn-sm" onclick="simulateComment('${r.id}')">Test DM</button>
+            <button class="btn-outline btn-sm" style="color:var(--danger);" onclick="deleteRule('${r.id}')">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function toggleRule(id) {
+      const r = state.rules.find(x => x.id === id);
+      if (r) {
+        r.active = !r.active;
+        persist();
+        showToast(r.active ? "Rule enabled" : "Rule paused");
+      }
+    }
+
+    function simulateComment(id) {
+      const r = state.rules.find(x => x.id === id);
+      if (!r) return;
+      if (!r.active) {
+        showToast("Turn ON this rule first to test!");
+        return;
+      }
+      r.sentCount += 1;
+      persist();
+      renderRules();
+      document.getElementById("previewComment").textContent = r.keyword;
+      document.getElementById("previewDmBody").textContent = r.dmText;
+      document.getElementById("previewCta").textContent = r.btnLabel;
+      showToast(`Simulated "${r.keyword}" comment -> Instant DM sent!`);
+    }
+
+    function deleteRule(id) {
+      state.rules = state.rules.filter(x => x.id !== id);
+      persist();
+      renderRules();
+      showToast("Automation deleted");
+    }
+
+    /* Built-in Browser Polling Engine (Works directly inside this single HTML file) */
+    function toggleLiveListener() {
+      const isOn = document.getElementById("liveListenerToggle").checked;
+      const badge = document.getElementById("listenerBadge");
+      if (isOn) {
+        if (!state.accessToken || !state.igUserId) {
+          document.getElementById("liveListenerToggle").checked = false;
+          showToast("Add your Graph API Token in API Setup & Connect first!");
+          return;
+        }
+        badge.textContent = "LIVE (Checking every 15s)";
+        badge.style.color = "var(--success)";
+        pollCommentsOnce();
+        pollTimer = setInterval(pollCommentsOnce, 15000);
+        showToast("Live Auto-DM Listener started!");
+      } else {
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = null;
+        badge.textContent = "OFF";
+        badge.style.color = "var(--text-muted)";
+        showToast("Live Listener stopped");
+      }
+    }
+
+    async function pollCommentsOnce() {
+      if (!state.accessToken || !state.igUserId) return;
+      const activeRules = state.rules.filter(r => r.active);
+      if (!activeRules.length) return;
+
+      for (const post of state.posts) {
+        if (post.id.startsWith("reel_") || post.id.startsWith("post_")) continue;
+        try {
+          const res = await fetch(`https://graph.facebook.com/v21.0/${post.id}/comments?fields=id,text,from&limit=15&access_token=${state.accessToken}`);
+          const data = await res.json();
+          for (const c of data?.data || []) {
+            if (state.repliedCommentIds.includes(c.id)) continue;
+            if (c.from?.id === state.igUserId) continue;
+
+            const txt = (c.text || "").trim().toUpperCase();
+            const matchedRule = activeRules.find(r => {
+              const targetOk = r.allPosts || r.postId === post.id;
+              if (!targetOk) return false;
+              return r.matchType === "exact" ? txt === r.keyword : txt.includes(r.keyword);
+            });
+
+            if (matchedRule) {
+              state.repliedCommentIds.push(c.id);
+              const fullMsg = matchedRule.dmLink ? `${matchedRule.dmText}\n${matchedRule.dmLink}` : matchedRule.dmText;
+
+              await fetch(`https://graph.facebook.com/v21.0/${state.igUserId}/messages`, {
+                method: "POST",
+                headers: {
+                  "Authorization": `Bearer ${state.accessToken}`,
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                  recipient: { comment_id: c.id },
+                  message: { text: fullMsg }
+                })
+              });
+
+              if (matchedRule.publicReply) {
+                await fetch(`https://graph.facebook.com/v21.0/${c.id}/replies`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    message: matchedRule.publicReply,
+                    access_token: state.accessToken
+                  })
+                });
+              }
+
+              matchedRule.sentCount += 1;
+              persist();
+              renderRules();
+              showToast(`Sent Auto-DM to @${c.from?.username || "user"}!`);
+            }
+          }
+        } catch (err) {}
+      }
+    }
+
+    /* Integrated 24/7 Worker Code Generator (Injects user's saved rules directly) */
+    function getWorkerSource() {
+      const rulesJson = JSON.stringify(state.rules.filter(r => r.active), null, 2);
+      return `// Cloudflare Worker — 24/7 Instagram Comment-to-DM Webhook
+// Env Variables needed: VERIFY_TOKEN, IG_ACCESS_TOKEN, IG_USER_ID
+
+const ACTIVE_RULES = ${rulesJson};
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    // 1. Meta Webhook Verification (GET)
+    if (request.method === "GET") {
+      const mode = url.searchParams.get("hub.mode");
+      const token = url.searchParams.get("hub.verify_token");
+      const challenge = url.searchParams.get("hub.challenge");
+      if (mode === "subscribe" && token === (env.VERIFY_TOKEN || "abhi_autodm_2026")) {
+        return new Response(challenge, { status: 200 });
+      }
+      return new Response("Verification failed", { status: 403 });
+    }
+
+    // 2. Receive Live Instagram Comment Events (POST)
+    if (request.method === "POST") {
+      const body = await request.json();
+      if (body.object === "instagram") {
+        for (const entry of body.entry || []) {
+          for (const change of entry.changes || []) {
+            if (change.field === "comments") {
+              const commentId = change.value?.id;
+              const mediaId = change.value?.media?.id;
+              const commentText = (change.value?.text || "").trim().toUpperCase();
+              const commenterId = change.value?.from?.id;
+
+              if (!commentId || commenterId === env.IG_USER_ID) continue;
+
+              const rule = ACTIVE_RULES.find(r => {
+                const mediaMatch = r.allPosts || !mediaId || r.postId === mediaId;
+                if (!mediaMatch) return false;
+                return r.matchType === "exact"
+                  ? commentText === r.keyword
+                  : commentText.includes(r.keyword);
+              });
+
+              if (rule) {
+                const dmMessage = rule.dmLink ? \`\${rule.dmText}\\n\${rule.dmLink}\` : rule.dmText;
+
+                // Send Private Reply DM
+                await fetch(\`https://graph.facebook.com/v21.0/\${env.IG_USER_ID}/messages\`, {
+                  method: "POST",
+                  headers: {
+                    "Authorization": \`Bearer \${env.IG_ACCESS_TOKEN}\`,
+                    "Content-Type": "application/json"
+                  },
+                  body: JSON.stringify({
+                    recipient: { comment_id: commentId },
+                    message: { text: dmMessage }
+                  })
+                });
+
+                // Optional Public Comment Reply
+                if (rule.publicReply) {
+                  await fetch(\`https://graph.facebook.com/v21.0/\${commentId}/replies\`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      message: rule.publicReply,
+                      access_token: env.IG_ACCESS_TOKEN
+                    })
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
+      return new Response("EVENT_RECEIVED", { status: 200 });
+    }
+
+    return new Response("InstaAutoDM 24/7 Webhook Active", { status: 200 });
+  }
+};`;
+    }
+
+    function renderWorkerCode() {
+      const el = document.getElementById("workerCodeDisplay");
+      if (el) el.textContent = getWorkerSource();
+    }
+
+    function copyWorkerCode() {
+      navigator.clipboard.writeText(getWorkerSource());
+      showToast("24/7 Webhook Worker code copied!");
+    }
+
+    function openModal() {
+      document.getElementById("metaAppId").value = state.metaAppId || "";
+      document.getElementById("manualToken").value = state.accessToken || "";
+      document.getElementById("webhookUrl").value = state.webhookUrl || "";
+      document.getElementById("setupModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("setupModal").classList.remove("open");
+    }
+
+    function saveSettings() {
+      state.metaAppId = document.getElementById("metaAppId").value.trim();
+      state.accessToken = document.getElementById("manualToken").value.trim();
+      state.webhookUrl = document.getElementById("webhookUrl").value.trim();
+      persist();
+      closeModal();
+      showToast("API settings saved!");
+      if (state.accessToken && !state.connected) {
+        connectInstagram();
+      }
+    }
+
+    if (window.location.hash.includes("access_token=")) {
+      const params = new URLSearchParams(window.location.hash.substring(1));
+      const token = params.get("access_token");
+      if (token) {
+        state.accessToken = token;
+        history.replaceState(null, "", window.location.pathname);
+        setTimeout(() => connectInstagram(), 200);
+      }
+    }
+
+    document.getElementById("publicReplyToggle").addEventListener("change", (e) => {
+      document.getElementById("publicReplyBox").style.display = e.target.checked ? "block" : "none";
+    });
+
+    init();
+  </script>
+</body>
+</html>
