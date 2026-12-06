@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GRANNY: UPDATED | ST Games</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --glass-bg: rgba(16, 20, 26, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --crimson: #e11d48;
+      --crimson-glow: rgba(225, 29, 72, 0.45);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07090c;
+      font-family: 'Inter', sans-serif;
+      color: var(--text-main);
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(circle at center, transparent 48%, rgba(0, 0, 0, 0.82) 100%);
+    }
+
+    #damageFlash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      background: radial-gradient(circle, rgba(220, 38, 38, 0.15) 20%, rgba(185, 28, 28, 0.78) 100%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    /* ================= MAIN MENU UI ================= */
+    #mainMenu {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(16px, 3vw, 32px);
+      background: linear-gradient(90deg, rgba(6, 8, 12, 0.88) 0%, rgba(6, 8, 12, 0.45) 55%, rgba(6, 8, 12, 0.72) 100%);
+      transition: opacity 0.45s ease;
+    }
+
+    #mainMenu.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .menu-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .icon-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .icon-btn:hover, .icon-btn:active {
+      transform: scale(1.06);
+      border-color: rgba(255, 255, 255, 0.35);
+      background: rgba(30, 36, 46, 0.88);
+    }
+
+    .version-pill {
+      background: rgba(225, 29, 72, 0.18);
+      border: 1px solid rgba(225, 29, 72, 0.5);
+      color: #fda4af;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      backdrop-filter: blur(8px);
+    }
+
+    .menu-center-grid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin: auto 0;
+      flex-wrap: wrap;
+    }
+
+    .menu-buttons-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: min(290px, 75vw);
+    }
+
+    .menu-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      padding: 15px 22px;
+      border-radius: 14px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .menu-btn svg {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .menu-btn.primary {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.32), rgba(20, 24, 32, 0.85));
+      border-color: rgba(225, 29, 72, 0.75);
+      box-shadow: 0 0 26px var(--crimson-glow), 0 10px 25px rgba(0, 0, 0, 0.6);
+    }
+
+    .menu-btn.primary:hover, .menu-btn.primary:active {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.52), rgba(30, 34, 44, 0.92));
+      transform: translateX(4px);
+    }
+
+    .menu-btn:not(.primary):hover, .menu-btn:not(.primary):active {
+      border-color: rgba(255, 255, 255, 0.34);
+      background: rgba(30, 36, 46, 0.88);
+      transform: translateX(4px);
+    }
+
+    .title-block {
+      text-align: right;
+      margin-left: auto;
+      padding-right: clamp(4px, 3vw, 28px);
+    }
+
+    .game-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(44px, 8vw, 92px);
+      font-weight: 900;
+      line-height: 0.92;
+      letter-spacing: 4px;
+      color: #f1f5f9;
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.9), 0 0 40px rgba(255, 255, 255, 0.12);
+    }
+
+    .game-subtitle {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: clamp(18px, 3.2vw, 32px);
+      font-weight: 900;
+      letter-spacing: 5px;
+      color: #ef4444;
+      text-transform: uppercase;
+      text-shadow: 0 0 20px rgba(239, 68, 68, 0.65);
+      transform: rotate(-2deg);
+    }
+
+    .menu-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ================= MODALS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4, 6, 10, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(440px, 100%);
+      background: rgba(17, 21, 28, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-header h2 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .close-modal {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 24px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .setting-row {
+      margin-bottom: 15px;
+    }
+
+    .setting-row label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+
+    .setting-row input[type="text"],
+    .setting-row select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(9, 12, 16, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .setting-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--crimson);
+    }
+
+    .lb-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lb-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 13px;
+    }
+
+    /* ================= IN-GAME HUD ================= */
+    #gameHud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: none;
+    }
+
+    #gameHud.active {
+      display: block;
+    }
+
+    .hud-top-left {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .hud-action-square {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      background: var(--glass-bg);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .hud-action-square.active-state {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    .hud-action-square:active {
+      transform: scale(0.93);
+    }
+
+    .held-item-badge {
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .hud-top-right {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .day-pill {
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: var(--glass-bg);
+      border: 1px solid rgba(225, 29, 72, 0.45);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #fda4af;
+    }
+
+    .locks-pill {
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    #reticle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 10px;
+      height: 10px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      transition: all 0.15s ease;
+    }
+
+    #reticle.interactable {
+      width: 24px;
+      height: 24px;
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.2);
+    }
+
+    #promptText {
+      position: absolute;
+      top: calc(50% + 22px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10, 13, 18, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #f8fafc;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    #promptText.visible {
+      opacity: 1;
+    }
+
+    #toastMsg {
+      position: absolute;
+      top: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      padding: 8px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #fecaca;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      text-align: center;
+      max-width: 85vw;
+    }
+
+    #toastMsg.show {
+      opacity: 1;
+    }
+
+    #joystickZone {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      background: rgba(20, 25, 34, 0.52);
+      border: 2px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #joystickKnob {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.92), rgba(180, 190, 205, 0.72));
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    #lookZone {
+      position: absolute;
+      top: 74px;
+      right: 0;
+      bottom: 0;
+      width: 56%;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #interactBtn {
+      position: absolute;
+      bottom: 34px;
+      right: 28px;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: rgba(20, 25, 34, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    #interactBtn.highlight {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.24);
+      transform: scale(1.06);
+    }
+
+    #interactBtn:active {
+      transform: scale(0.94);
+    }
+
+    #overlayScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: #040507;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    #overlayScreen.active {
+      display: flex;
+    }
+
+    #overlayTitle {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(36px, 7vw, 68px);
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: #ef4444;
+      margin-bottom: 12px;
+    }
+
+    #overlaySub {
+      font-size: 16px;
+      color: #cbd5e1;
+      max-width: 460px;
+      margin-bottom: 26px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas"></canvas>
+  <div class="vignette"></div>
+  <div id="damageFlash"></div>
+
+  <!-- ================= MAIN MENU ================= -->
+  <div id="mainMenu">
+    <div class="menu-top-bar">
+      <button class="icon-btn" id="openSettingsBtn" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+      <div class="version-pill">NEW VERSION 2.0</div>
+    </div>
+
+    <div class="menu-center-grid">
+      <div class="menu-buttons-col">
+        <button class="menu-btn primary" id="playBtn">
+          <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          <span>PLAY</span>
+        </button>
+
+        <button class="menu-btn" id="leaderboardBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>
+          <span>SCORES</span>
+        </button>
+
+        <button class="menu-btn" id="moreGamesBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="20" height="12" rx="4"></rect><path d="M6 12h4"></path><path d="M8 10v4"></path><circle cx="15" cy="11" r="1" fill="currentColor"></circle><circle cx="18" cy="13" r="1" fill="currentColor"></circle></svg>
+          <span>MORE GAMES</span>
+        </button>
+
+        <button class="menu-btn" id="quitBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+          <span>QUIT</span>
+        </button>
+      </div>
+
+      <div class="title-block">
+        <div class="game-title">GRANNY</div>
+        <div class="game-subtitle">UPDATED</div>
+      </div>
+    </div>
+
+    <div class="menu-footer">
+      <span id="firebaseStatus">ST Games Cloud: Connecting...</span>
+      <span>WASD / Joystick • Drag to Look • E / Wrench to Interact</span>
+    </div>
+  </div>
+
+  <!-- ================= IN-GAME HUD ================= -->
+  <div id="gameHud">
+    <div class="hud-top-left">
+      <button class="hud-action-square" id="crouchBtn" title="Crouch / Stand (C)">
+        <svg id="crouchSvg" viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+          <circle cx="12" cy="4.5" r="2.2"/>
+          <path d="M9 8.5h6l1 6h-2v6h-4v-6H8l1-6z"/>
+        </svg>
+      </button>
+
+      <div class="held-item-badge" id="heldItemBadge">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+        <span id="heldItemName">Hands Empty</span>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="locks-pill" id="locksStatus">Exit Locks: 0 / 3</div>
+      <div class="day-pill" id="dayDisplay">DAY 1 / 5</div>
+      <button class="hud-action-square" id="pauseBtn" title="Menu">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div id="toastMsg"></div>
+    <div id="reticle"></div>
+    <div id="promptText">Interact</div>
+
+    <div id="joystickZone">
+      <div id="joystickKnob"></div>
+    </div>
+
+    <div id="lookZone"></div>
+
+    <button id="interactBtn" aria-label="Interact">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ================= DAY TRANSITION / END SCREEN ================= -->
+  <div id="overlayScreen">
+    <div id="overlayTitle">DAY 1</div>
+    <div id="overlaySub">Find the Wrench, Rusty Key, and Master Key to unlock the front exit door. Stay quiet!</div>
+    <button class="menu-btn primary" id="overlayBtn" style="width: auto; padding: 14px 34px; display: none;">
+      <span>BACK TO MENU</span>
+    </button>
+  </div>
+
+  <!-- ================= SETTINGS MODAL ================= -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Game Settings</h2>
+        <button class="close-modal" data-close="settingsModal">&times;</button>
+      </div>
+      <div class="setting-row">
+        <label>Player Name (Leaderboard)</label>
+        <input type="text" id="playerNameInput" maxlength="25" value="Abhi_Player" />
+      </div>
+      <div class="setting-row">
+        <label>Difficulty</label>
+        <select id="difficultySelect">
+          <option value="easy">Easy (Granny Slower)</option>
+          <option value="normal" selected>Normal (Balanced)</option>
+          <option value="hard">Hard (Granny Fast & Sharp Hearing)</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label>Look Sensitivity</label>
+        <input type="range" id="sensRange" min="0.5" max="2.5" step="0.1" value="1.2" />
+      </div>
+      <div class="setting-row">
+        <label>Audio & Horror SFX</label>
+        <select id="audioSelect">
+          <option value="on" selected>Enabled</option>
+          <option value="off">Muted</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LEADERBOARD MODAL ================= -->
+  <div class="modal-backdrop" id="leaderboardModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Top Escape Records</h2>
+        <button class="close-modal" data-close="leaderboardModal">&times;</button>
+      </div>
+      <div class="lb-list" id="lbList">
+        <div class="lb-item"><span>Loading scores from ST Games...</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Firebase Realtime Database + Anonymous Auth Integration -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getDatabase, ref, set, push, get, query, orderByChild, limitToLast, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBzLchy5M2fLne4c7Ghw1KNN8wVrlZdd8M",
+      authDomain: "friendsgame-872f5.firebaseapp.com",
+      databaseURL: "https://friendsgame-872f5-default-rtdb.firebaseio.com",
+      projectId: "friendsgame-872f5",
+      storageBucket: "friendsgame-872f5.firebasestorage.app",
+      messagingSenderId: "522534013233",
+      appId: "1:522534013233:web:f5faa6e6795023d0420810",
+      measurementId: "G-PW5H3G97QR"
+    };
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      getAnalytics(app);
+      const auth = getAuth(app);
+      const db = getDatabase(app);
+      const statusEl = document.getElementById("firebaseStatus");
+
+      signInAnonymously(auth).catch(() => {
+        statusEl.textContent = "Offline Mode Ready";
+      });
+
+      onAuthStateChanged(auth, (user) => {
+        if (!user) return;
+        statusEl.textContent = "ST Games Cloud: Connected";
+
+        window.stLogEvent = (eventName) => {
+          push(ref(db, "stgames_telemetry/events"), {
+            game: "granny_updated",
+            event: eventName,
+            uid: user.uid,
+            ts: serverTimestamp()
+          }).catch(() => {});
+        };
+
+        window.stSaveEscape = async (username, levelScore) => {
+          try {
+            const lbRef = ref(db, `leaderboard/${user.uid}`);
+            const snap = await get(lbRef);
+            const prevLevel = snap.exists() && snap.val().level ? snap.val().level : 0;
+            const nextLevel = Math.max(prevLevel + 1, levelScore);
+            await set(lbRef, {
+              username: (username || "Player").slice(0, 30),
+              level: nextLevel,
+              updatedAt: serverTimestamp()
+            });
+            await push(ref(db, `history/${user.uid}`), {
+              levelCompleted: nextLevel,
+              timestamp: Date.now()
+            });
+          } catch (e) {
+            console.warn("Save skipped:", e);
+          }
+        };
+
+        window.stLoadLeaderboard = async () => {
+          const listEl = document.getElementById("lbList");
+          try {
+            const topQuery = query(ref(db, "leaderboard"), orderByChild("level"), limitToLast(10));
+            const snap = await get(topQuery);
+            if (!snap.exists()) {
+              listEl.innerHTML = `<div class="lb-item"><span>No escapes recorded yet. Be the first!</span></div>`;
+              return;
+            }
+            const rows = [];
+            snap.forEach((child) => rows.push(child.val()));
+            rows.sort((a, b) => (b.level || 0) - (a.level || 0));
+            listEl.innerHTML = rows.map((r, i) => `
+              <div class="lb-item">
+                <span><strong>#${i + 1}</strong> ${String(r.username || "Player").replace(/</g, "&lt;")}</span>
+                <span style="color:#fda4af;font-weight:700;">Escapes / Lvl ${r.level || 1}</span>
+              </div>
+            `).join("");
+          } catch (e) {
+            listEl.innerHTML = `<div class="lb-item"><span>Unable to fetch leaderboard right now.</span></div>`;
+          }
+        };
+      });
+    } catch (err) {
+      document.getElementById("firebaseStatus").textContent = "Local Standalone Mode";
+    }
+  </script>
+
+  <!-- ================= 3D HORROR ENGINE & GAMEPLAY LOGIC ================= -->
+  <script>
+    class HorrorAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.rainGain = null;
+      }
+      init() {
+        if (!this.enabled) return;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+          this.startRain();
+        }
+        if (this.ctx.state === "suspended") this.ctx.resume();
+      }
+      startRain() {
+        const bufferSize = this.ctx.sampleRate * 2;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 950;
+        filter.Q.value = 0.7;
+
+        this.rainGain = this.ctx.createGain();
+        this.rainGain.gain.value = 0.045;
+
+        noise.connect(filter);
+        filter.connect(this.rainGain);
+        this.rainGain.connect(this.ctx.destination);
+        noise.start();
+      }
+      playStep(crouching) {
+        if (!this.enabled || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(crouching ? 65 : 95, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(30, this.ctx.currentTime + 0.09);
+        gain.gain.setValueAtTime(crouching ? 0.025 : 0.08, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.1);
+      }
+      playPickup() {
+        if (!this.enabled || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.16);
+      }
+      playCreak() {
+        if (!this.enabled || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(140, this.ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(75, this.ctx.currentTime + 0.35);
+        gain.gain.setValueAtTime(0.07, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.36);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.37);
+      }
+      playHeartbeat() {
+        if (!this.enabled || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(58, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(32, this.ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.22, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.2);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.21);
+      }
+      playHit() {
+        if (!this.enabled || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(190, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(38, this.ctx.currentTime + 0.45);
+        gain.gain.setValueAtTime(0.32, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.46);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.48);
+      }
+    }
+    const audio = new HorrorAudio();
+
+    function makeWoodTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const g = c.getContext("2d");
+      g.fillStyle = "#2b1c12";
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 8; i++) {
+        const y = i * 32;
+        g.fillStyle = i % 2 === 0 ? "#24160d" : "#322014";
+        g.fillRect(0, y, 256, 30);
+        g.fillStyle = "#120a06";
+        g.fillRect(0, y + 30, 256, 2);
+      }
+      for (let i = 0; i < 450; i++) {
+        g.fillStyle = `rgba(0,0,0,${Math.random() * 0.25})`;
+        g.fillRect(Math.random() * 256, Math.random() * 256, 18, 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 6);
+      return tex;
+    }
+
+    function makeWallTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const g = c.getContext("2d");
+      g.fillStyle = "#3a3530";
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 600; i++) {
+        const shade = 35 + Math.floor(Math.random() * 35);
+        g.fillStyle = `rgba(${shade},${shade - 3},${shade - 6},0.28)`;
+        g.beginPath();
+        g.arc(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 12, 0, Math.PI * 2);
+        g.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 2);
+      return tex;
+    }
+
+    const canvas = document.getElementById("gameCanvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x07090d);
+    scene.fog = new THREE.FogExp2(0x090c12, 0.068);
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 60);
+
+    const ambientLight = new THREE.AmbientLight(0x283244, 0.75);
+    scene.add(ambientLight);
+
+    const lantern1 = new THREE.PointLight(0xff9b42, 1.8, 14);
+    lantern1.position.set(0, 3.1, 0);
+    scene.add(lantern1);
+
+    const lantern2 = new THREE.PointLight(0xff8c38, 1.5, 13);
+    lantern2.position.set(0, 3.1, -11);
+    scene.add(lantern2);
+
+    const lantern3 = new THREE.PointLight(0x7dd3fc, 1.1, 14);
+    lantern3.position.set(9.5, 2.8, -5);
+    scene.add(lantern3);
+
+    const playerFlashlight = new THREE.SpotLight(0xfff5e4, 1.35, 16, Math.PI / 4.2, 0.45, 1.2);
+    camera.add(playerFlashlight);
+    camera.add(playerFlashlight.target);
+    playerFlashlight.target.position.set(0, 0, -5);
+    scene.add(camera);
+
+    const woodTex = makeWoodTexture();
+    const wallTex = makeWallTexture();
+
+    const floorMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.32, metalness: 0.15 });
+    const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 });
+    const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x2a180e, roughness: 0.65 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.35 });
+
+    function addBox(w, h, d, x, y, z, mat) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      scene.add(mesh);
+      return mesh;
+    }
+
+    // Floors & Ceilings
+    addBox(12, 0.2, 22, 0, -0.1, -5, floorMat);
+    addBox(9, 0.2, 14, 10.5, -0.1, -5, floorMat);
+    addBox(22, 0.2, 22, 4.5, 3.8, -5, darkWoodMat);
+
+    // Outer Walls
+    addBox(12, 3.8, 0.4, 0, 1.9, 6, wallMat);
+    addBox(12, 3.8, 0.4, 0, 1.9, -16, wallMat);
+    addBox(0.4, 3.8, 22, -6, 1.9, -5, wallMat);
+    addBox(0.4, 3.8, 14, 15, 1.9, -5, wallMat);
+    addBox(9, 3.8, 0.4, 10.5, 1.9, 2, wallMat);
+    addBox(9, 3.8, 0.4, 10.5, 1.9, -12, wallMat);
+
+    // Interior Divider Walls with Doorways
+    addBox(4.5, 3.8, 0.35, -3.75, 1.9, -6, wallMat);
+    addBox(4.5, 3.8, 0.35, 3.75, 1.9, -6, wallMat);
+    addBox(3.0, 1.2, 0.35, 0, 3.2, -6, wallMat);
+
+    addBox(0.35, 3.8, 7.5, 6, 1.9, 2.25, wallMat);
+    addBox(0.35, 3.8, 11.5, 6, 1.9, -10.25, wallMat);
+    addBox(0.35, 1.2, 3.0, 6, 3.2, -3, wallMat);
+
+    // Furniture Props
+    addBox(0.8, 2.6, 3.2, -5.4, 1.3, 1.5, darkWoodMat);
+    addBox(1.4, 0.85, 1.4, 3.5, 0.42, 2.8, darkWoodMat);
+    addBox(2.2, 0.9, 1.1, -3.2, 0.45, -13.5, darkWoodMat);
+    addBox(1.3, 1.3, 1.3, 12.5, 0.65, -9.5, darkWoodMat);
+    addBox(1.1, 1.1, 1.1, 13.2, 0.55, -8.1, darkWoodMat);
+
+    for (let bx = 8; bx <= 11; bx += 0.6) {
+      addBox(0.08, 3.6, 0.08, bx, 1.8, -10.2, metalMat);
+    }
+
+    const interactables = [];
+
+    const exitDoorMesh = addBox(1.8, 2.8, 0.18, 0, 1.4, 5.75, new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.5 }));
+    const lock1 = addBox(0.35, 0.25, 0.25, -0.5, 1.6, 5.62, new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+    const lock2 = addBox(0.35, 0.25, 0.25, 0.0, 1.35, 5.62, new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+    const lock3 = addBox(0.35, 0.25, 0.25, 0.5, 1.1, 5.62, new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+
+    interactables.push({
+      mesh: exitDoorMesh,
+      type: "exit_door",
+      label: "Main Exit Door (Requires Wrench, Rusty Key & Master Key)"
+    });
+
+    const wardrobeMesh = addBox(1.3, 2.7, 1.5, -5.1, 1.35, -3.2, new THREE.MeshStandardMaterial({ color: 0x1e110a, roughness: 0.6 }));
+    interactables.push({
+      mesh: wardrobeMesh,
+      type: "hide_spot",
+      label: "Hide Inside Wardrobe"
+    });
+
+    const itemMeshes = {};
+    function createPickupItem(id, name, color, pos) {
+      const geo = id === "wrench"
+        ? new THREE.BoxGeometry(0.14, 0.08, 0.52)
+        : new THREE.TorusGeometry(0.14, 0.04, 8, 16);
+      const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35, metalness: 0.8, roughness: 0.2 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(pos);
+      scene.add(mesh);
+      itemMeshes[id] = mesh;
+      interactables.push({
+        mesh,
+        type: "pickup",
+        itemId: id,
+        label: `Pick Up ${name}`
+      });
+    }
+
+    const spawnLocations = [
+      new THREE.Vector3(3.5, 0.92, 2.8),
+      new THREE.Vector3(-3.2, 0.98, -13.5),
+      new THREE.Vector3(12.5, 1.38, -9.5),
+      new THREE.Vector3(11.8, 0.2, 0.5),
+      new THREE.Vector3(-4.5, 0.2, -10.5)
+    ];
+
+    function placeItemsRandomly() {
+      for (const key in itemMeshes) {
+        scene.remove(itemMeshes[key]);
+      }
+      for (let i = interactables.length - 1; i >= 0; i--) {
+        if (interactables[i].type === "pickup") interactables.splice(i, 1);
+      }
+      const shuffled = [...spawnLocations].sort(() => Math.random() - 0.5);
+      createPickupItem("wrench", "Heavy Wrench", 0x38bdf8, shuffled[0]);
+      createPickupItem("rusty_key", "Rusty Padlock Key", 0xf59e0b, shuffled[1]);
+      createPickupItem("master_key", "Crimson Master Key", 0xf43f5e, shuffled[2]);
+    }
+
+    // ---------- GRANNY 3D CHARACTER ----------
+    const granny = new THREE.Group();
+    const gownGeo = new THREE.CylinderGeometry(0.28, 0.48, 1.45, 14);
+    const gownMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
+    const gown = new THREE.Mesh(gownGeo, gownMat);
+    gown.position.y = 0.78;
+    granny.add(gown);
+
+    const stain = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0x7f1d1d })
+    );
+    stain.scale.set(1, 1.2, 0.3);
+    stain.position.set(0.1, 0.72, 0.33);
+    granny.add(stain);
+
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 })
+    );
+    head.position.y = 1.68;
+    granny.add(head);
+
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
+    eyeL.position.set(-0.08, 1.71, 0.21);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
+    eyeR.position.set(0.08, 1.71, 0.21);
+    granny.add(eyeL, eyeR);
+
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.65, 8), gownMat);
+    arm.position.set(-0.36, 1.55, 0.15);
+    arm.rotation.x = -0.6;
+    granny.add(arm);
+
+    const bat = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.03, 0.85, 10),
+      new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.6 })
+    );
+    bat.position.set(-0.38, 1.98, 0.32);
+    bat.rotation.x = -0.35;
+    granny.add(bat);
+
+    granny.position.set(0, 0, -12);
+    scene.add(granny);
+
+    const wallColliders = [
+      { minX: -6.5, maxX: 6.5, minZ: 5.5, maxZ: 6.5 },
+      { minX: -6.5, maxX: 6.5, minZ: -16.5, maxZ: -15.5 },
+      { minX: -6.5, maxX: -5.5, minZ: -16.5, maxZ: 6.5 },
+      { minX: 14.5, maxX: 15.5, minZ: -12.5, maxZ: 2.5 },
+      { minX: 5.5, maxX: 15.5, minZ: 1.5, maxZ: 2.5 },
+      { minX: 5.5, maxX: 15.5, minZ: -12.5, maxZ: -11.5 },
+      { minX: -6.2, maxX: -1.4, minZ: -6.35, maxZ: -5.65 },
+      { minX: 1.4, maxX: 6.2, minZ: -6.35, maxZ: -5.65 },
+      { minX: 5.65, maxX: 6.35, minZ: -1.5, maxZ: 6.2 },
+      { minX: 5.65, maxX: 6.35, minZ: -16.2, maxZ: -4.5 }
+    ];
+
+    function collidesAt(x, z, r = 0.42) {
+      for (const b of wallColliders) {
+        if (x + r > b.minX && x - r < b.maxX && z + r > b.minZ && z - r < b.maxZ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    const state = {
+      mode: "menu",
+      day: 1,
+      maxDays: 5,
+      yaw: 0,
+      pitch: 0,
+      pos: new THREE.Vector3(0, 1.65, 2.5),
+      crouching: false,
+      hiding: false,
+      heldItem: null,
+      unlocked: { wrench: false, rusty_key: false, master_key: false },
+      grannyTarget: new THREE.Vector3(0, 0, -12),
+      grannyAlertTimer: 0,
+      stepTimer: 0,
+      heartbeatTimer: 0,
+      difficulty: "normal",
+      sensitivity: 1.2
+    };
+
+    const keys = {};
+    let joyVec = { x: 0, y: 0 };
+    let lookTouchId = null;
+    let lastTouchX = 0, lastTouchY = 0;
+
+    function showToast(text) {
+      const t = document.getElementById("toastMsg");
+      t.textContent = text;
+      t.classList.add("show");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function updateHud() {
+      document.getElementById("dayDisplay").textContent = `DAY ${state.day} / ${state.maxDays}`;
+      const count = Object.values(state.unlocked).filter(Boolean).length;
+      document.getElementById("locksStatus").textContent = `Exit Locks: ${count} / 3`;
+
+      const names = {
+        wrench: "Heavy Wrench",
+        rusty_key: "Rusty Key",
+        master_key: "Master Key"
+      };
+      document.getElementById("heldItemName").textContent = state.hiding
+        ? "Hiding (Tap Interact to Exit)"
+        : (state.heldItem ? names[state.heldItem] : "Hands Empty");
+
+      document.getElementById("crouchBtn").classList.toggle("active-state", state.crouching);
+    }
+
+    function startNewGame() {
+      audio.init();
+      state.difficulty = document.getElementById("difficultySelect").value;
+      state.sensitivity = parseFloat(document.getElementById("sensRange").value);
+      audio.enabled = document.getElementById("audioSelect").value === "on";
+
+      state.day = 1;
+      state.heldItem = null;
+      state.hiding = false;
+      state.crouching = false;
+      state.unlocked = { wrench: false, rusty_key: false, master_key: false };
+      lock1.visible = lock2.visible = lock3.visible = true;
+
+      placeItemsRandomly();
+      beginDay();
+
+      document.getElementById("mainMenu").classList.add("hidden");
+      document.getElementById("gameHud").classList.add("active");
+      if (window.stLogEvent) window.stLogEvent("game_start");
+    }
+
+    function beginDay() {
+      state.mode = "transition";
+      state.pos.set(0, 1.65, 2.8);
+      state.yaw = Math.PI;
+      state.pitch = 0;
+      state.hiding = false;
+      granny.position.set(10, 0, -8);
+      state.grannyAlertTimer = 0;
+      updateHud();
+
+      const ov = document.getElementById("overlayScreen");
+      document.getElementById("overlayTitle").textContent = `DAY ${state.day}`;
+      document.getElementById("overlayTitle").style.color = "#ef4444";
+      document.getElementById("overlaySub").textContent =
+        state.day === 1
+          ? "Find the Wrench, Rusty Key, and Master Key to unlock the front exit door."
+          : "Granny heard you... Be more careful!";
+      document.getElementById("overlayBtn").style.display = "none";
+      ov.classList.add("active");
+
+      setTimeout(() => {
+        ov.classList.remove("active");
+        state.mode = "playing";
+        showToast("Objective: Unlock all 3 locks on the Main Exit Door");
+      }, 1900);
+    }
+
+    function triggerCaught() {
+      if (state.mode !== "playing") return;
+      audio.playHit();
+      const flash = document.getElementById("damageFlash");
+      flash.style.opacity = "1";
+      setTimeout(() => { flash.style.opacity = "0"; }, 450);
+
+      if (state.day < state.maxDays) {
+        state.day++;
+        beginDay();
+      } else {
+        state.mode = "gameover";
+        const ov = document.getElementById("overlayScreen");
+        document.getElementById("overlayTitle").textContent = "GAME OVER";
+        document.getElementById("overlayTitle").style.color = "#ef4444";
+        document.getElementById("overlaySub").textContent = "Granny caught you on Day 5. Try crouching to stay silent!";
+        document.getElementById("overlayBtn").style.display = "flex";
+        ov.classList.add("active");
+        if (window.stLogEvent) window.stLogEvent("game_over");
+      }
+    }
+
+    async function triggerVictory() {
+      state.mode = "victory";
+      audio.playPickup();
+      const ov = document.getElementById("overlayScreen");
+      document.getElementById("overlayTitle").textContent = "YOU ESCAPED!";
+      document.getElementById("overlayTitle").style.color = "#4ade80";
+      document.getElementById("overlaySub").textContent = `Escaped on Day ${state.day}! Your score is saved to the ST Games Leaderboard.`;
+      document.getElementById("overlayBtn").style.display = "flex";
+      ov.classList.add("active");
+
+      const pName = document.getElementById("playerNameInput").value.trim() || "Abhi_Player";
+      if (window.stSaveEscape) await window.stSaveEscape(pName, 6 - state.day);
+      if (window.stLogEvent) window.stLogEvent("game_escaped");
+    }
+
+    const raycaster = new THREE.Raycaster();
+    let currentTarget = null;
+
+    function checkLookTarget() {
+      if (state.hiding) {
+        currentTarget = { type: "exit_hide", label: "Exit Wardrobe" };
+        document.getElementById("promptText").textContent = currentTarget.label;
+        document.getElementById("promptText").classList.add("visible");
+        document.getElementById("interactBtn").classList.add("highlight");
+        return;
+      }
+
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      const meshes = interactables.map((it) => it.mesh);
+      const hits = raycaster.intersectObjects(meshes);
+
+      const reticle = document.getElementById("reticle");
+      const prompt = document.getElementById("promptText");
+      const btn = document.getElementById("interactBtn");
+
+      if (hits.length > 0 && hits[0].distance <= 3.2) {
+        const found = interactables.find((it) => it.mesh === hits[0].object);
+        if (found) {
+          currentTarget = found;
+          reticle.classList.add("interactable");
+          prompt.textContent = found.label;
+          prompt.classList.add("visible");
+          btn.classList.add("highlight");
+          return;
+        }
+      }
+
+      currentTarget = null;
+      reticle.classList.remove("interactable");
+      prompt.classList.remove("visible");
+      btn.classList.remove("highlight");
+    }
+
+    function handleInteract() {
+      if (state.mode !== "playing") return;
+
+      if (state.hiding) {
+        state.hiding = false;
+        state.pos.set(-3.9, 1.65, -3.2);
+        audio.playCreak();
+        updateHud();
+        return;
+      }
+
+      if (!currentTarget) return;
+
+      if (currentTarget.type === "pickup") {
+        audio.playPickup();
+        const prevItem = state.heldItem;
+        const pickedId = currentTarget.itemId;
+        const pickedPos = currentTarget.mesh.position.clone();
+
+        currentTarget.mesh.visible = false;
+        const idx = interactables.indexOf(currentTarget);
+        if (idx > -1) interactables.splice(idx, 1);
+
+        if (prevItem && itemMeshes[prevItem]) {
+          itemMeshes[prevItem].position.copy(pickedPos);
+          itemMeshes[prevItem].visible = true;
+          const labelMap = { wrench: "Heavy Wrench", rusty_key: "Rusty Padlock Key", master_key: "Crimson Master Key" };
+          interactables.push({ mesh: itemMeshes[prevItem], type: "pickup", itemId: prevItem, label: `Pick Up ${labelMap[prevItem]}` });
+        }
+
+        state.heldItem = pickedId;
+        showToast(`Picked up ${currentTarget.label.replace("Pick Up ", "")}`);
+        updateHud();
+      } else if (currentTarget.type === "hide_spot") {
+        state.hiding = true;
+        state.pos.set(-5.0, 1.5, -3.2);
+        audio.playCreak();
+        showToast("You are hidden inside the wardrobe.");
+        updateHud();
+      } else if (currentTarget.type === "exit_door") {
+        if (state.heldItem && !state.unlocked[state.heldItem]) {
+          state.unlocked[state.heldItem] = true;
+          if (state.heldItem === "wrench") lock3.visible = false;
+          if (state.heldItem === "rusty_key") lock2.visible = false;
+          if (state.heldItem === "master_key") lock1.visible = false;
+          state.heldItem = null;
+          audio.playCreak();
+          updateHud();
+
+          const totalUnlocked = Object.values(state.unlocked).filter(Boolean).length;
+          if (totalUnlocked === 3) {
+            triggerVictory();
+          } else {
+            showToast(`Lock opened! (${totalUnlocked}/3 locks unlocked)`);
+          }
+        } else {
+          audio.playCreak();
+          showToast("Locked! Bring the Wrench, Rusty Key, and Master Key here.");
+        }
+      }
+    }
+
+    document.getElementById("playBtn").addEventListener("click", startNewGame);
+    document.getElementById("interactBtn").addEventListener("click", handleInteract);
+    document.getElementById("crouchBtn").addEventListener("click", () => {
+      state.crouching = !state.crouching;
+      updateHud();
+    });
+
+    document.getElementById("pauseBtn").addEventListener("click", () => {
+      state.mode = "menu";
+      document.getElementById("gameHud").classList.remove("active");
+      document.getElementById("mainMenu").classList.remove("hidden");
+    });
+
+    document.getElementById("overlayBtn").addEventListener("click", () => {
+      document.getElementById("overlayScreen").classList.remove("active");
+      document.getElementById("gameHud").classList.remove("active");
+      document.getElementById("mainMenu").classList.remove("hidden");
+      state.mode = "menu";
+    });
+
+    document.getElementById("openSettingsBtn").addEventListener("click", () => {
+      document.getElementById("settingsModal").classList.add("open");
+    });
+
+    document.getElementById("leaderboardBtn").addEventListener("click", () => {
+      document.getElementById("leaderboardModal").classList.add("open");
+      if (window.stLoadLeaderboard) window.stLoadLeaderboard();
+    });
+
+    document.getElementById("moreGamesBtn").addEventListener("click", () => {
+      window.open("https://stgames.online", "_blank");
+    });
+
+    document.getElementById("quitBtn").addEventListener("click", () => {
+      showToast("Close tab or visit stgames.online for more games!");
+    });
+
+    document.querySelectorAll(".close-modal").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.close).classList.remove("open");
+      });
+    });
+
+    window.addEventListener("keydown", (e) => {
+      keys[e.code] = true;
+      if (e.code === "KeyC") {
+        state.crouching = !state.crouching;
+        updateHud();
+      }
+      if (e.code === "KeyE") handleInteract();
+    });
+    window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+    let isMouseDragging = false;
+    canvas.addEventListener("mousedown", () => {
+      if (state.mode === "playing") isMouseDragging = true;
+    });
+    window.addEventListener("mouseup", () => { isMouseDragging = false; });
+    window.addEventListener("mousemove", (e) => {
+      if (state.mode !== "playing" || !isMouseDragging) return;
+      state.yaw -= e.movementX * 0.003 * state.sensitivity;
+      state.pitch = Math.max(-1.1, Math.min(1.1, state.pitch - e.movementY * 0.003 * state.sensitivity));
+    });
+
+    const joyZone = document.getElementById("joystickZone");
+    const joyKnob = document.getElementById("joystickKnob");
+    let joyTouchId = null;
+
+    joyZone.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      joyTouchId = t.identifier;
+      updateJoystick(t);
+    });
+    joyZone.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) updateJoystick(t);
+      }
+    });
+    joyZone.addEventListener("touchend", (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          joyTouchId = null;
+          joyVec = { x: 0, y: 0 };
+          joyKnob.style.transform = "translate(0px, 0px)";
+        }
+      }
+    });
+
+    function updateJoystick(touch) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = 38;
+      let dx = touch.clientX - cx;
+      let dy = touch.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec.x = dx / maxR;
+      joyVec.y = dy / maxR;
+    }
+
+    const lookZone = document.getElementById("lookZone");
+    lookZone.addEventListener("touchstart", (e) => {
+      const t = e.changedTouches[0];
+      lookTouchId = t.identifier;
+      lastTouchX = t.clientX;
+      lastTouchY = t.clientY;
+    });
+    lookZone.addEventListener("touchmove", (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) {
+          const dx = t.clientX - lastTouchX;
+          const dy = t.clientY - lastTouchY;
+          lastTouchX = t.clientX;
+          lastTouchY = t.clientY;
+          state.yaw -= dx * 0.0055 * state.sensitivity;
+          state.pitch = Math.max(-1.1, Math.min(1.1, state.pitch - dy * 0.0055 * state.sensitivity));
+        }
+      }
+    });
+    lookZone.addEventListener("touchend", (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) lookTouchId = null;
+      }
+    });
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      lantern1.intensity = 1.65 + Math.sin(elapsed * 9) * 0.15;
+      lantern2.intensity = 1.45 + Math.cos(elapsed * 7) * 0.14;
+
+      if (state.mode === "menu") {
+        granny.position.set(1.6, 0, -1.8);
+        granny.lookAt(0, 1.4, 3.2);
+        camera.position.set(Math.sin(elapsed * 0.4) * 0.45, 1.55, 3.2);
+        camera.lookAt(0.8, 1.35, -1.8);
+        renderer.render(scene, camera);
+        return;
+      }
+
+      if (state.mode === "playing") {
+        let moveForward = -joyVec.y;
+        let moveRight = joyVec.x;
+        if (keys["KeyW"] || keys["ArrowUp"]) moveForward += 1;
+        if (keys["KeyS"] || keys["ArrowDown"]) moveForward -= 1;
+        if (keys["KeyD"] || keys["ArrowRight"]) moveRight += 1;
+        if (keys["KeyA"] || keys["ArrowLeft"]) moveRight -= 1;
+
+        const targetEyeY = state.crouching ? 0.95 : 1.65;
+        state.pos.y += (targetEyeY - state.pos.y) * 10 * dt;
+
+        if (!state.hiding && (Math.abs(moveForward) > 0.05 || Math.abs(moveRight) > 0.05)) {
+          const speed = state.crouching ? 2.1 : 4.2;
+          const forwardVec = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+          const rightVec = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+
+          const velocity = new THREE.Vector3()
+            .addScaledVector(forwardVec, moveForward)
+            .addScaledVector(rightVec, moveRight);
+          if (velocity.length() > 1) velocity.normalize();
+          velocity.multiplyScalar(speed * dt);
+
+          if (!collidesAt(state.pos.x + velocity.x, state.pos.z)) state.pos.x += velocity.x;
+          if (!collidesAt(state.pos.x, state.pos.z + velocity.z)) state.pos.z += velocity.z;
+
+          state.stepTimer += dt * (state.crouching ? 1.1 : 2.1);
+          if (state.stepTimer >= 0.95) {
+            state.stepTimer = 0;
+            audio.playStep(state.crouching);
+            if (!state.crouching && granny.position.distanceTo(state.pos) < 11) {
+              state.grannyTarget.copy(state.pos);
+              state.grannyAlertTimer = 5;
+            }
+          }
+        }
+
+        const euler = new THREE.Euler(state.pitch, state.yaw, 0, "YXZ");
+        camera.quaternion.setFromEuler(euler);
+        camera.position.copy(state.pos);
+
+        const distToPlayer = granny.position.distanceTo(state.pos);
+        const speedMap = { easy: 2.1, normal: 2.85, hard: 3.65 };
+        const baseGrannySpeed = speedMap[state.difficulty] || 2.85;
+
+        if (!state.hiding && distToPlayer < (state.crouching ? 5.2 : 8.5)) {
+          state.grannyTarget.copy(state.pos);
+          state.grannyAlertTimer = 4.5;
+        }
+
+        if (state.grannyAlertTimer > 0) {
+          state.grannyAlertTimer -= dt;
+        } else if (granny.position.distanceTo(state.grannyTarget) < 1.1) {
+          const patrolPoints = [
+            new THREE.Vector3(0, 0, 2),
+            new THREE.Vector3(0, 0, -12),
+            new THREE.Vector3(10, 0, -7),
+            new THREE.Vector3(-3, 0, -2)
+          ];
+          state.grannyTarget.copy(patrolPoints[Math.floor(Math.random() * patrolPoints.length)]);
+        }
+
+        const dir = new THREE.Vector3().subVectors(state.grannyTarget, granny.position);
+        dir.y = 0;
+        if (dir.length() > 0.2) {
+          dir.normalize();
+          const gSpeed = state.grannyAlertTimer > 0 ? baseGrannySpeed * 1.18 : baseGrannySpeed * 0.72;
+          const nx = granny.position.x + dir.x * gSpeed * dt;
+          const nz = granny.position.z + dir.z * gSpeed * dt;
+          if (!collidesAt(nx, granny.position.z, 0.35)) granny.position.x = nx;
+          if (!collidesAt(granny.position.x, nz, 0.35)) granny.position.z = nz;
+          granny.lookAt(granny.position.x + dir.x, 0, granny.position.z + dir.z);
+        }
+
+        if (distToPlayer < 7.5 && !state.hiding) {
+          state.heartbeatTimer += dt * (8.5 - distToPlayer) * 0.65;
+          if (state.heartbeatTimer >= 1) {
+            state.heartbeatTimer = 0;
+            audio.playHeartbeat();
+          }
+        }
+
+        if (!state.hiding && distToPlayer < 1.15) {
+          triggerCaught();
+        }
+
+        for (const id in itemMeshes) {
+          if (itemMeshes[id].visible) itemMeshes[id].rotation.y += dt * 1.8;
+        }
+
+        checkLookTarget();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
