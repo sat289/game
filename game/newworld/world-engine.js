@@ -5,11 +5,11 @@ import {
   getSkyPalette,
   createGLSLOceanMaterial,
   createGLSLContactShadowMaterial
-} from "./shaders-glsl.js?v=52";
-import { createProceduralTextureSuite } from "./textures-pbr.js?v=52";
-import { WasmPerfEngine } from "./wasm-perf.js?v=52";
-import { optimizeStaticPlotMeshes } from "./mesh-batcher.js?v=52";
-import { QualityManager } from "./quality-manager.js?v=52";
+} from "./shaders-glsl.js?v=53";
+import { createProceduralTextureSuite } from "./textures-pbr.js?v=53";
+import { WasmPerfEngine } from "./wasm-perf.js?v=53";
+import { optimizeStaticPlotMeshes } from "./mesh-batcher.js?v=53";
+import { QualityManager } from "./quality-manager.js?v=53";
 import {
   SIXTEEN_PLOT_TYPES,
   EIGHT_PLOT_TYPES,
@@ -24,20 +24,21 @@ import {
   getTwoPlotGroup,
   getEightPlotGroup,
   getSixteenPlotGroup
-} from "./world-constants.js?v=52";
-import { zoneMethods } from "./world-zones.js?v=52";
-import { buildingMethods } from "./world-buildings.js?v=52";
-import { cinematicMethods } from "./world-cinematics.js?v=52";
-import { loopMethods } from "./world-loop.js?v=52";
-import { outskirtsMethods } from "./world-outskirts.js?v=52";
-import { v37LandmarkMethods } from "./world-landmarks-v37.js?v=52";
-import { v40VillaMethods } from "./world-villa-v40.js?v=52";
-import { v41MetroPlayerMethods } from "./world-metro-player-v41.js?v=52";
-import { v43StreetLifeMethods } from "./world-streetlife-v43.js?v=52";
-import { v47GiveawayMethods } from "./world-giveaway-v47.js?v=52";
-import { v48StreamlineMethods } from "./world-streamline-v48.js?v=52";
-import { v51GiveawayVillaMethods } from "./world-giveaway-villa-v51.js?v=52";
-import { v52MayorMethods } from "./world-mayor-v52.js?v=52";
+} from "./world-constants.js?v=53";
+import { zoneMethods } from "./world-zones.js?v=53";
+import { buildingMethods } from "./world-buildings.js?v=53";
+import { cinematicMethods } from "./world-cinematics.js?v=53";
+import { loopMethods } from "./world-loop.js?v=53";
+import { outskirtsMethods } from "./world-outskirts.js?v=53";
+import { v37LandmarkMethods } from "./world-landmarks-v37.js?v=53";
+import { v40VillaMethods } from "./world-villa-v40.js?v=53";
+import { v41MetroPlayerMethods } from "./world-metro-player-v41.js?v=53";
+import { v43StreetLifeMethods } from "./world-streetlife-v43.js?v=53";
+import { v47GiveawayMethods } from "./world-giveaway-v47.js?v=53";
+import { v48StreamlineMethods } from "./world-streamline-v48.js?v=53";
+import { v51GiveawayVillaMethods } from "./world-giveaway-villa-v51.js?v=53";
+import { v52MayorMethods } from "./world-mayor-v52.js?v=53";
+import { v53TeluguYtArenaMethods } from "./world-telugu-yt-arena-v53.js?v=53";
 
 export {
   SIXTEEN_PLOT_TYPES,
@@ -84,13 +85,24 @@ export class FollowerTownEngine {
     try {
       this.renderer = new THREE.WebGLRenderer({
         antialias: !this.isVeryLowRam,
-        powerPreference: "default",
+        powerPreference: "high-performance",
         precision: this.hqMode ? "highp" : "mediump",
         stencil: false
       });
-    } catch (err) {
-      if (typeof window.showWebGLFallback === "function") window.showWebGLFallback();
-      throw err;
+    } catch (webglErr) {
+      try {
+        this.renderer = new THREE.WebGLRenderer({
+          antialias: false,
+          powerPreference: "default",
+          precision: "mediump",
+          stencil: false
+        });
+      } catch (fallbackErr) {
+        if (typeof window !== "undefined" && typeof window.showWebGLFallback === "function") {
+          window.showWebGLFallback();
+        }
+        throw new Error("WebGL context unavailable: " + (fallbackErr?.message || webglErr?.message || "WebGL disabled"));
+      }
     }
     this.renderer.setSize(initW, initH);
     const isMobScreen = Math.min(initW, initH) < 720;
@@ -127,7 +139,7 @@ export class FollowerTownEngine {
     this.composer = null;
     this.bloomPass = null;
     this._bloomLoading = false;
-    this.defaultSheruGlb = "./sheru-bhai-animated.glb?v=52";
+    this.defaultSheruGlb = "./sheru-bhai-animated.glb?v=53";
     this.heroModelUrls = { statue: "", audi: "", heli: "" };
     this.glbCache = new Map();
     this._glbPending = new Map();
@@ -222,6 +234,8 @@ export class FollowerTownEngine {
     this.ferrisWheelSim = null;
     this.ferrisWheelPos = { x: -102, z: 44 };
     this.outskirtsStadiumPos = { x: 112, z: 116 };
+    this.ytArenaPos = { x: -136, z: -146 };
+    this.ytArenaSim = null;
     this.outskirtsStadiumSim = null;
     this.metroSim = null;
     this.streetLifeSim = null;
@@ -1244,7 +1258,7 @@ export class FollowerTownEngine {
     }
     this.lampBulbs = [];
     this.plotHitboxes = this.plotHitboxes.filter(
-      (h) => !["ST_JUNCTION", "AIRPORT", "BEACH", "RAILWAY_STATION", "RAILWAY_SOUTH", "ADD_AIRPORT_PLOT", "ADD_BEACH_PLOT", "HILL_TEMPLE", "ROCKET_PAD", "VIP_ISLAND", "FERRIS_WHEEL", "OUTSKIRTS_STADIUM"].includes(h.userData.plotId)
+      (h) => !["ST_JUNCTION", "AIRPORT", "BEACH", "RAILWAY_STATION", "RAILWAY_SOUTH", "ADD_AIRPORT_PLOT", "ADD_BEACH_PLOT", "HILL_TEMPLE", "ROCKET_PAD", "VIP_ISLAND", "FERRIS_WHEEL", "OUTSKIRTS_STADIUM", "YT_GAMING_ARENA"].includes(h.userData.plotId)
     );
     this.airportSim = null;
     this.beachSim = null;
@@ -1406,6 +1420,7 @@ export class FollowerTownEngine {
     this._buildBeachFerrisWheel(ringRadius);
     this._buildRocketLaunchpad(ringRadius);
     this._buildOutskirtsCricketStadium(ringRadius);
+    this._buildOutskirtsTeluguYtArena(ringRadius);
     this._buildMetroSystem(ringRadius);
     this._buildStreetLifeSystem(ringRadius);
     this._buildArakuLandscape(ringRadius);
@@ -1704,6 +1719,12 @@ export class FollowerTownEngine {
           const sign = this._createNameSign(topLabel, "🏰 GRAND GIVEAWAY VILLA • 16-PLOT", true);
           sign.position.set(0, 15.2, 0);
           buildingObj.add(sign);
+        } else if (data.buildingType === "telugu_yt_arena") {
+          buildingObj = this._buildSixteenPlotTeluguYtArena(plotId, data.ownerName);
+          const topLabel = data.ownerName || "TELUGU YOUTUBERS ARENA";
+          const sign = this._createNameSign(topLabel, "🎮 8 TELUGU YOUTUBERS LIVE • 16-PLOT", true);
+          sign.position.set(0, 18.2, 0);
+          buildingObj.add(sign);
         } else {
           buildingObj = this._buildSixteenPlotStreamlineHQ(plotId, data.ownerName);
           const topLabel = data.ownerName || "STREAMLINE SOLUTIONS";
@@ -1901,5 +1922,6 @@ Object.assign(
   v47GiveawayMethods,
   v48StreamlineMethods,
   v51GiveawayVillaMethods,
-  v52MayorMethods
+  v52MayorMethods,
+  v53TeluguYtArenaMethods
 );

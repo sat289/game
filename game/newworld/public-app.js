@@ -1,5 +1,5 @@
-import { db, ref, onValue, push, set, runTransaction } from "./firebase-config.js?v=52";
-import { FollowerTownEngine, BUILDING_LABELS, getRequiredSize } from "./world-engine.js?v=52";
+import { db, ref, onValue, push, set, runTransaction } from "./firebase-config.js?v=53";
+import { FollowerTownEngine, BUILDING_LABELS, getRequiredSize } from "./world-engine.js?v=53";
 
 let allPlots = {};
 const container = document.getElementById("canvas-container");
@@ -28,6 +28,18 @@ const engine = new FollowerTownEngine(container, (plotId, data) => {
 }, { visitorHD: true });
 
 function openPlotCard(plotId, data) {
+  if (plotId === "YT_GAMING_ARENA") {
+    document.getElementById("card-badge").textContent = "NW CITY OUTSKIRTS • LIVE 4v4 ESPORTS";
+    document.getElementById("card-owner").textContent = "🎮 TELUGU YOUTUBERS GAMING ARENA";
+    document.getElementById("card-role").textContent = "Dhanu Dino, Munna Bhai, Dhanush FF, Madhu Pennem, DMN Dheeraj, TPG Sidhu, Telugu Gaming Zone & Dragonboy Gaming playing live 4v4 with animated characters, RGB gaming pods & live BOOYAH! Jumbotron!";
+    document.getElementById("card-type").textContent = "TELUGU CREATORS ESPORTS ARENA";
+    document.getElementById("card-day").textContent = "🔴 LIVE 4v4 MATCH";
+    if (sheru3dBtn) sheru3dBtn.classList.add("hidden");
+    websiteBtn.classList.add("hidden");
+    plotCard.classList.remove("hidden");
+    return;
+  }
+
   if (plotId === "OUTSKIRTS_STADIUM") {
     document.getElementById("card-badge").textContent = "SE CITY OUTSKIRTS • INTERNATIONAL ARENA";
     document.getElementById("card-owner").textContent = "🏏 SHERU BHAI CRICKET STADIUM";
@@ -285,7 +297,7 @@ onValue(ref(db, "worldSettings"), (snapshot) => {
 function runSearch() {
   const q = document.getElementById("search-input").value;
   const foundId = engine.findPlotByQuery(q);
-  if (foundId === "ST_JUNCTION" || foundId === "AIRPORT" || foundId === "BEACH" || foundId === "RAILWAY_STATION" || foundId === "RAILWAY_SOUTH") {
+  if (foundId === "ST_JUNCTION" || foundId === "AIRPORT" || foundId === "BEACH" || foundId === "RAILWAY_STATION" || foundId === "RAILWAY_SOUTH" || foundId === "YT_GAMING_ARENA" || foundId === "OUTSKIRTS_STADIUM") {
     engine.focusPlot(foundId);
     openPlotCard(foundId, null);
   } else if (foundId) {
@@ -555,6 +567,13 @@ if (btnPubGfx) {
     showToast(p.toast);
   });
 }
+
+// 🎮 TELUGU YOUTUBERS GAMING ARENA QUICK JUMP
+document.getElementById("btn-public-yt-arena")?.addEventListener("click", () => {
+  engine.focusPlot("YT_GAMING_ARENA", 0.12);
+  openPlotCard("YT_GAMING_ARENA", null);
+  showToast("🎮 Telugu YouTubers Gaming Arena — Dhanu Dino, Munna Bhai, Dhanush FF Live!");
+});
 
 // 🏏 OUTSKIRTS INTERNATIONAL CRICKET STADIUM QUICK JUMP
 document.getElementById("btn-public-stadium")?.addEventListener("click", () => {

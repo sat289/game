@@ -1,5 +1,5 @@
 // Shared City Plot Constants & Spiral Grid Coordinates (v35)
-export const SIXTEEN_PLOT_TYPES = new Set(["streamline_hq", "giveaway_villa"]);
+export const SIXTEEN_PLOT_TYPES = new Set(["streamline_hq", "giveaway_villa", "telugu_yt_arena"]);
 
 export const EIGHT_PLOT_TYPES = new Set(["ground", "audi_showroom", "movie_theater", "imax_theater", "mahindra_showroom", "bmw_showroom", "swamy_school", "dmart_mega", "inorbit_mall", "function_hall", "billionaire_villa"]);
 
@@ -57,6 +57,7 @@ export const BUILDING_LABELS = {
   billionaire_villa: "👑 బిలియనీర్ విల్లా • ULTRA-PREMIUM BILLIONAIRE VILLA (8 PLOTS)",
   streamline_hq: "🌐 స్ట్రీమ్‌లైన్ హెచ్‌క్యూ • STREAMLINE SOLUTIONS GLOBAL HQ (16 PLOTS)",
   giveaway_villa: "🏰 గ్రాండ్ గివ్‌అవే విల్లా • GRAND GIVEAWAY VILLA (16 PLOTS)",
+  telugu_yt_arena: "🎮 తెలుగు యూట్యూబర్స్ అరీనా • TELUGU YOUTUBERS GAMING ARENA (16 PLOTS)",
   ff_office: "🎮 ఫ్రీ ఫైర్ ఆఫీస్ • GARENA FREE FIRE 3-FLOOR HQ (4 PLOTS)",
   ayyappa_temple: "🛕 అయ్యప్ప టెంపుల్ • AYYAPPA SWAMY 18 STEPS (4 PLOTS)",
   yamaha_showroom: "🏍️ యమహా షోరూమ్ • YAMAHA RACING SHOWROOM (4 PLOTS)",

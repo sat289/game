@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getSkyPalette } from "./shaders-glsl.js?v=52";
+import { getSkyPalette } from "./shaders-glsl.js?v=53";
 import {
   BUILDING_LABELS,
   getRequiredSize,
@@ -7,7 +7,7 @@ import {
   getTwoPlotGroup,
   getBlockPlotIds,
   getEightPlotGroup
-} from "./world-constants.js?v=52";
+} from "./world-constants.js?v=53";
 
 export const cinematicMethods = {
   setTimeOfDay(mode) {
@@ -111,6 +111,7 @@ export const cinematicMethods = {
     if (plotId === "VIP_ISLAND") return { x: this.vipIslandPos.x + 18, y: 8, z: this.vipIslandPos.z, size: 12 };
     if (plotId === "FERRIS_WHEEL") return { x: this.ferrisWheelPos.x, y: 14, z: this.ferrisWheelPos.z, size: 12 };
     if (plotId === "OUTSKIRTS_STADIUM") return { x: this.outskirtsStadiumPos.x, y: 12, z: this.outskirtsStadiumPos.z, size: 12 };
+    if (plotId === "YT_GAMING_ARENA") return { x: this.ytArenaPos.x, y: 6, z: this.ytArenaPos.z, size: 12 };
     if (plotId === "ADD_AIRPORT_PLOT") return { x: this.airportX - 39, y: 2, z: 56, size: 1 };
     if (plotId === "ADD_BEACH_PLOT") return { x: this.beachX + 22, y: 2, z: 16, size: 1 };
     const customData = this.plotDataMap.get(plotId);
@@ -218,6 +219,7 @@ export const cinematicMethods = {
     if (plotId === "VIP_ISLAND") return { dist: this._getWideDist(78), heightRatio: 0.56 };
     if (plotId === "FERRIS_WHEEL") return { dist: this._getWideDist(56), heightRatio: 0.58 };
     if (plotId === "OUTSKIRTS_STADIUM") return { dist: this._getWideDist(82), heightRatio: 0.56 };
+    if (plotId === "YT_GAMING_ARENA") return { dist: this._getWideDist(62), heightRatio: 0.52 };
     if (size === 8) return { dist: this._getWideDist(48), heightRatio: 0.72 };
     if (size === 4) return { dist: this._getWideDist(35), heightRatio: 0.76 };
     if (size === 2) return { dist: this._getWideDist(29), heightRatio: 0.78 };
@@ -1103,7 +1105,7 @@ export const cinematicMethods = {
 
     const stops = shotItems.map((item, i) => {
       const c = this.getPlotWorldCenter(item.id);
-      const isSpecial = ["ST_JUNCTION", "AIRPORT", "BEACH", "RAILWAY_STATION", "RAILWAY_SOUTH", "HILL_TEMPLE", "ROCKET_PAD", "VIP_ISLAND", "FERRIS_WHEEL", "OUTSKIRTS_STADIUM"].includes(item.id);
+      const isSpecial = ["ST_JUNCTION", "AIRPORT", "BEACH", "RAILWAY_STATION", "RAILWAY_SOUTH", "HILL_TEMPLE", "ROCKET_PAD", "VIP_ISLAND", "FERRIS_WHEEL", "OUTSKIRTS_STADIUM", "YT_GAMING_ARENA"].includes(item.id);
       const fr = this._getTargetFraming(item.id, c.size);
       const ang = i % 2 === 0 ? 0.65 : 2.35;
       return {
@@ -1267,7 +1269,7 @@ export const cinematicMethods = {
   },
 
   getSheruGlbUrl() {
-    return (this.heroModelUrls && this.heroModelUrls.statue) || this.defaultSheruGlb || "./sheru-bhai-animated.glb?v=52";
+    return (this.heroModelUrls && this.heroModelUrls.statue) || this.defaultSheruGlb || "./sheru-bhai-animated.glb?v=53";
   },
 
   setHeroModelUrls(urls = {}) {
@@ -1398,6 +1400,7 @@ export const cinematicMethods = {
   findPlotByQuery(query) {
     const q = query.trim().toLowerCase().replace(/^@/, "");
     if (!q) return null;
+    if (q.includes("dhanu") || q.includes("dino") || q.includes("munna") || q.includes("dhanush") || q.includes("madhu") || q.includes("pennem") || q.includes("dheeraj") || q.includes("sidhu") || q.includes("dragonboy") || q.includes("youtuber") || q.includes("yt arena") || q.includes("booyah") || q.includes("esports")) return "YT_GAMING_ARENA";
     if (q.includes("airport") || q.includes("plane") || q.includes("flight") || q.includes("heli") || q.includes("diamond")) return "AIRPORT";
     const beachClean = (this.beachOwner || "").toLowerCase().replace(/^@/, "");
     if (q.includes("beach") || q.includes("ocean") || q.includes("sea") || (beachClean && beachClean.includes(q))) return "BEACH";

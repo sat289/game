@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getSkyPalette } from "./shaders-glsl.js?v=52";
+import { getSkyPalette } from "./shaders-glsl.js?v=53";
 
 export const loopMethods = {
   _animate() {
@@ -268,6 +268,10 @@ export const loopMethods = {
 
 
     // 🏏 OUTSKIRTS INTERNATIONAL CRICKET STADIUM — LIVE UPDATING SCOREBOARD & PLAYERS!
+    if (this.lifeEnabled && this.ytArenaSim && typeof this.ytArenaSim.tickArena === "function") {
+      this.ytArenaSim.tickArena(rawDt, elapsed);
+    }
+
     if (this.lifeEnabled && this.outskirtsStadiumSim) {
       const os = this.outskirtsStadiumSim;
       os.timer += rawDt;
@@ -1117,6 +1121,10 @@ export const loopMethods = {
       for (const a of this.landmarkActors) {
         const pGrp = this.plotMeshes.get(a.plotId);
         if (pGrp && !pGrp.visible) continue;
+        if (typeof a.update === "function") {
+          a.update(dt, elapsed);
+          continue;
+        }
         const t = elapsed * a.speed + a.phase;
         if (a.mode === "patrol_x") {
           const offset = Math.sin(t) * a.range;

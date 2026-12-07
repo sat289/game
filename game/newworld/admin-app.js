@@ -9,7 +9,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
-} from "./firebase-config.js?v=52";
+} from "./firebase-config.js?v=53";
 import {
   FollowerTownEngine,
   BUILDING_LABELS,
@@ -18,7 +18,7 @@ import {
   getBlockPlotIds,
   getEightPlotGroup,
   getSixteenPlotGroup
-} from "./world-engine.js?v=52";
+} from "./world-engine.js?v=53";
 
 let isAdmin = false;
 let selectedPlotId = "plot_0001";
@@ -162,6 +162,22 @@ engine.onAddPlotTap = (result) => {
 };
 
 function openPlotCard(plotId, data) {
+  if (plotId === "YT_GAMING_ARENA") {
+    document.getElementById("card-badge").textContent = "NW CITY OUTSKIRTS • LIVE 4v4 ESPORTS";
+    document.getElementById("card-owner").textContent = "🎮 TELUGU YOUTUBERS GAMING ARENA";
+    document.getElementById("card-role").textContent = "8 Animated Telugu Gaming YouTubers (Dhanu Dino, Munna Bhai, Dhanush FF, Madhu Pennem, DMN Dheeraj, TPG Sidhu, Telugu Gaming Zone & Dragonboy Gaming) playing live 4v4!";
+    document.getElementById("card-type").textContent = "TELUGU CREATORS ESPORTS ARENA";
+    document.getElementById("card-day").textContent = "🔴 LIVE 4v4 MATCH";
+    editBtn.classList.add("hidden");
+    if (beachEditBtn) beachEditBtn.classList.add("hidden");
+    if (railwayEditBtn) railwayEditBtn.classList.add("hidden");
+    if (replayBuildBtn) replayBuildBtn.classList.add("hidden");
+    websiteBtn.classList.add("hidden");
+    if (sheru3dBtn) sheru3dBtn.classList.add("hidden");
+    plotCard.classList.remove("hidden");
+    return;
+  }
+
   if (plotId === "OUTSKIRTS_STADIUM") {
     document.getElementById("card-badge").textContent = "SE CITY OUTSKIRTS • INTERNATIONAL ARENA";
     document.getElementById("card-owner").textContent = "🏏 SHERU BHAI CRICKET STADIUM";
@@ -1158,7 +1174,7 @@ document.getElementById("btn-save-world").addEventListener("click", async () => 
 function runSearch() {
   const q = document.getElementById("search-input").value;
   const foundId = engine.findPlotByQuery(q);
-  if (foundId === "ST_JUNCTION" || foundId === "AIRPORT" || foundId === "BEACH" || foundId === "RAILWAY_STATION" || foundId === "RAILWAY_SOUTH") {
+  if (foundId === "ST_JUNCTION" || foundId === "AIRPORT" || foundId === "BEACH" || foundId === "RAILWAY_STATION" || foundId === "RAILWAY_SOUTH" || foundId === "YT_GAMING_ARENA" || foundId === "OUTSKIRTS_STADIUM") {
     engine.focusPlot(foundId);
     openPlotCard(foundId, null);
   } else if (foundId) {
@@ -1876,7 +1892,8 @@ function renderShotlistItems(filterText = "") {
     { id: "ROCKET_PAD", label: "🚀 ISRO Rocket Launchpad", sub: "SPACEPORT", day: 0 },
     { id: "VIP_ISLAND", label: "🌉 RGB Sea Bridge & VIP Island", sub: "VIP ISLAND", day: 0 },
     { id: "FERRIS_WHEEL", label: "🎡 Beach Giant Ferris Wheel", sub: "GIANT WHEEL", day: 0 },
-    { id: "OUTSKIRTS_STADIUM", label: "🏏 Outskirts International Stadium", sub: "LIVE CRICKET", day: 0 }
+    { id: "OUTSKIRTS_STADIUM", label: "🏏 Outskirts International Stadium", sub: "LIVE CRICKET", day: 0 },
+    { id: "YT_GAMING_ARENA", label: "🎮 Telugu YouTubers Gaming Arena", sub: "LIVE 4v4 ESPORTS", day: 0 }
   ];
 
   const builtPlots = [];
@@ -2065,6 +2082,7 @@ const reqFilterEl = document.getElementById("req-filter");
 
 function mapRequestedBuildingToType(text = "") {
   const s = text.toLowerCase();
+  if (s.includes("youtuber") || s.includes("yt arena") || s.includes("gaming arena")) return "telugu_yt_arena";
   if (s.includes("billionaire") || s.includes("premium villa") || s.includes("luxury villa")) return "billionaire_villa";
   if (s.includes("swamy")) return "swamy_school";
   if (s.includes("mega d-mart") || s.includes("mega dmart") || s.includes("large dmart")) return "dmart_mega";
@@ -2371,6 +2389,12 @@ document.getElementById("reel-wheel-cam")?.addEventListener("click", () => {
   showToast("🎡 Beach Giant Ferris Wheel & Amusement Park!");
 });
 
+
+document.getElementById("reel-yt-arena-cam")?.addEventListener("click", () => {
+  engine.stopAllReelModes();
+  engine.focusPlot("YT_GAMING_ARENA", 0.12);
+  showToast("🎮 Telugu YouTubers Gaming Arena — 8 Creators Playing Live!");
+});
 
 document.getElementById("reel-stadium-cam")?.addEventListener("click", () => {
   engine.stopAllReelModes();
