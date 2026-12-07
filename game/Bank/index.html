@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>STGAMES Bank Tycoon 3D</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- 3D WebGL Canvas & 2D Projected FX Overlay -->
+    <canvas id="gameCanvas"></canvas>
+    <canvas id="fxCanvas"></canvas>
+
+    <!-- LOADING SCREEN -->
+    <div id="loading-screen">
+      <div class="loader-card">
+        <img src="stgames_logo.png" alt="STGAMES" class="loader-logo" />
+        <h1>STGAMES BANK <span>3D</span></h1>
+        <p id="loader-status">Initializing 3D World &amp; Textures...</p>
+        <div class="loader-bar"><div id="loader-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- TOP HUD -->
+    <div id="hud-top">
+      <div class="hud-left-group">
+        <button id="btn-settings" class="icon-btn" title="Settings">
+          <img src="settings.png" alt="Settings" />
+        </button>
+        <div id="brand-chip">
+          <img src="stgames_logo.png" alt="STGAMES" />
+          <span>STGAMES</span>
+        </div>
+      </div>
+
+      <div id="level-box">
+        <div class="star-badge">
+          <img src="star.png" alt="Level" />
+          <span id="hud-level">1</span>
+        </div>
+        <div class="xp-bar-bg">
+          <div id="xp-bar-fill"></div>
+          <span id="hud-xp-text">0/25</span>
+        </div>
+      </div>
+
+      <div id="currency-col">
+        <div class="currency-pill cash-pill">
+          <img src="cash.png" alt="Cash" />
+          <span id="hud-cash">$200</span>
+        </div>
+        <div class="currency-pill gem-pill">
+          <img src="gem.png" alt="Gems" />
+          <span id="hud-gems">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MISSION BANNER -->
+    <div id="mission-banner">
+      <span id="mission-text">Build Cashier Desk 1!</span>
+    </div>
+
+    <!-- ROBBER ALERT BANNER -->
+    <div id="alert-banner" class="hidden">
+      ⚠️ ROBBER IN THE BANK! CATCH THEM!
+    </div>
+
+    <!-- RIGHT FLOATING CONTROLS -->
+    <div id="hud-right">
+      <button id="btn-shop" class="side-btn gold-btn" title="Shop">
+        <img src="shop.png" alt="Shop" />
+        <span>SHOP</span>
+      </button>
+      <button id="btn-cam" class="side-btn cyan-btn" title="Camera Angle">
+        <span class="emoji-ico">🎥</span>
+        <span>VIEW</span>
+      </button>
+    </div>
+
+    <!-- BOTTOM RIGHT COMPASS -->
+    <button id="btn-compass" class="compass-btn" title="Objective Ping">
+      <img src="compass.png" alt="Compass" />
+    </button>
+
+    <!-- FLOATING JOYSTICK VISUAL -->
+    <div id="joystick-base" class="hidden">
+      <div id="joystick-knob"></div>
+    </div>
+
+    <!-- MODAL: LEVEL UP (EARNED MILESTONE ONLY - NO FREE 2x/3x!) -->
+    <div id="modal-levelup" class="modal-overlay hidden">
+      <div class="modal-card levelup-card">
+        <div class="big-star">
+          <img src="star.png" alt="Star" />
+          <span id="lu-level">2</span>
+        </div>
+        <div class="ribbon">LEVEL UP!</div>
+        <div class="lu-subtitle">NEW UNLOCKS AVAILABLE</div>
+        <div class="lu-unlocks" id="lu-unlocks">
+          <div class="unlock-item"><span>🚪</span><p>HR WING</p></div>
+          <div class="unlock-item"><span>👔</span><p>STAFF</p></div>
+          <div class="unlock-item"><span>🛡️</span><p>SECURITY</p></div>
+        </div>
+        <div class="lu-subtitle">MILESTONE BONUS</div>
+        <div class="reward-row">
+          <div class="reward-box">
+            <img src="cash.png" alt="Cash" />
+            <span id="lu-reward-amt">+$150</span>
+          </div>
+          <div class="reward-box gem-box">
+            <img src="gem.png" alt="Gem" />
+            <span>+1</span>
+          </div>
+        </div>
+        <button id="btn-lu-claim" class="btn-primary btn-cyan">COLLECT &amp; CONTINUE</button>
+      </div>
+    </div>
+
+    <!-- MODAL: HR OFFICE -->
+    <div id="modal-hr" class="modal-overlay bottom-sheet hidden">
+      <div class="sheet-card">
+        <div class="sheet-header green-header">
+          <span>👔 STGAMES HR OFFICE</span>
+          <button class="btn-close" data-close="modal-hr">✖</button>
+        </div>
+        <div class="upgrade-grid cols-3" id="hr-grid"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: UPGRADE OFFICE -->
+    <div id="modal-player" class="modal-overlay bottom-sheet hidden">
+      <div class="sheet-card">
+        <div class="sheet-header cyan-header">
+          <span>⚡ STGAMES UPGRADE TECH</span>
+          <button class="btn-close" data-close="modal-player">✖</button>
+        </div>
+        <div class="upgrade-grid cols-2" id="player-grid"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: SHOP (EARNED CURRENCY ONLY - NO FREE CASH!) -->
+    <div id="modal-shop" class="modal-overlay hidden">
+      <div class="modal-card shop-card">
+        <div class="shop-header">
+          <button class="btn-close" data-close="modal-shop">✖</button>
+          <h2>STGAMES VIP SHOP</h2>
+        </div>
+        <p class="shop-note">Earn Cash via Vault Deposits &amp; Gems via Level-Ups or Catching Robbers.</p>
+        <div class="shop-list">
+          <div class="shop-item pink-grad">
+            <div class="shop-info">
+              <h3>🛵 3D VIP SCOOTER</h3>
+              <p>Rideable 3D scooter! Speed x1.45 &amp; Capacity +4</p>
+            </div>
+            <button id="btn-buy-scooter" class="btn-shop-buy">💎 5</button>
+          </div>
+          <div class="shop-item gold-grad">
+            <div class="shop-info">
+              <h3>👑 GOLD STGAMES SUIT</h3>
+              <p>Executive Gold Suit + Visor! Bank Profit x1.35</p>
+            </div>
+            <button id="btn-buy-gold" class="btn-shop-buy">$3.5K</button>
+          </div>
+          <div class="shop-item cyan-grad">
+            <div class="shop-info">
+              <h3>🧲 CASH MAGNET RING</h3>
+              <p>Wider cash pickup range &amp; 30% faster stacking</p>
+            </div>
+            <button id="btn-buy-magnet" class="btn-shop-buy">💎 4</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: SETTINGS -->
+    <div id="modal-settings" class="modal-overlay hidden">
+      <div class="modal-card settings-card">
+        <div class="shop-header">
+          <button class="btn-close" data-close="modal-settings">✖</button>
+          <h2>SETTINGS</h2>
+        </div>
+        <div class="setting-row">
+          <span>Sound Effects (SFX)</span>
+          <button id="toggle-sfx" class="toggle-btn on">ON</button>
+        </div>
+        <div class="setting-row">
+          <span>Background Music</span>
+          <button id="toggle-bgm" class="toggle-btn on">ON</button>
+        </div>
+        <div class="setting-row">
+          <span>3D Shadows</span>
+          <button id="toggle-shadows" class="toggle-btn on">HIGH</button>
+        </div>
+        <div class="setting-row">
+          <span>Controls</span>
+          <span class="hint-tag">Touch Drag / WASD</span>
+        </div>
+        <button id="btn-reset-save" class="btn-primary btn-red">RESET PROGRESS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r128 UMD with automatic CDN fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"
+          onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
