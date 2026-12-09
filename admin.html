@@ -22,6 +22,9 @@
   <!-- Chart.js for Real-Time Telemetry Charts -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
+  <!-- JSZip for Bulk ZIP Extraction & Upload -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
   <!-- Google Fonts & Font Awesome -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -402,6 +405,9 @@
       <button type="button" id="navBtn_studio" onclick="switchAdminMainTab('studio')" class="main-nav-tab active-main-tab">
         <i class="fa-solid fa-gamepad"></i> Games &amp; Studio
       </button>
+      <button type="button" id="navBtn_upload" onclick="switchAdminMainTab('upload')" class="main-nav-tab">
+        <i class="fa-solid fa-cloud-arrow-up text-cyan-400"></i> Upload Files &amp; ZIP
+      </button>
       <button type="button" id="navBtn_about" onclick="switchAdminMainTab('about')" class="main-nav-tab">
         <i class="fa-solid fa-users-gear"></i> Developers &amp; About
       </button>
@@ -456,6 +462,9 @@
           </button>
           <button type="button" onclick="verifyGitHubConnection(true)" class="chip-btn">
             <i class="fa-solid fa-plug-circle-check"></i> Test GitHub Connection
+          </button>
+          <button type="button" onclick="switchAdminMainTab('upload')" class="chip-btn">
+            <i class="fa-solid fa-file-zipper"></i> Open File &amp; ZIP Uploader
           </button>
           <span id="credSaveStatus" class="text-xs font-bold theme-label"></span>
         </div>
@@ -695,6 +704,7 @@
           <div class="flex items-center flex-wrap gap-2">
             <button type="button" onclick="openLivePreview()" class="chip-btn"><i class="fa-solid fa-eye"></i> Live Preview</button>
             <button type="button" onclick="browseRepoDirectory('')" class="chip-btn"><i class="fa-solid fa-folder-tree"></i> Browse Files</button>
+            <button type="button" onclick="switchAdminMainTab('upload')" class="chip-btn"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Files / ZIP</button>
           </div>
         </div>
 
@@ -717,6 +727,195 @@
           <input id="ghCommitMsg" class="neon-input" placeholder="Commit message (e.g., Update file)">
           <button type="button" onclick="pushFileToGitHub()" class="neon-action !bg-gradient-to-r !from-teal-600 !to-cyan-600"><i class="fa-solid fa-cloud-arrow-up"></i> Commit &amp; Push</button>
         </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         TAB 1B: UNIVERSAL GITHUB FILE, FOLDER & ZIP UPLOADER (ANY REPO / FOLDER)
+    ====================================================================== -->
+    <div id="tabPanel_upload" class="hidden">
+
+      <!-- TARGET REPOSITORY & FOLDER DESTINATION -->
+      <section class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-teal-500/25">
+          <div>
+            <h2 class="brand-font text-base sm:text-lg font-bold theme-heading flex items-center gap-2">
+              <i class="fa-solid fa-cloud-arrow-up text-[#32ffdc]"></i> Universal GitHub File &amp; ZIP Uploader
+            </h2>
+            <p class="text-[11px] theme-subtext mt-0.5 font-medium">
+              Upload single files, multiple files, entire folders, or auto-extract <code class="code-font">.zip</code> archives into <strong>any folder or any repository</strong> in your GitHub in 1 single commit.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="loadUserGitHubRepos()" class="chip-btn">
+              <i class="fa-solid fa-list"></i> Load My Repos
+            </button>
+            <button type="button" onclick="syncUploaderCredsFromStudio(true)" class="chip-btn">
+              <i class="fa-solid fa-arrows-rotate"></i> Sync Section 1
+            </button>
+          </div>
+        </div>
+
+        <!-- Token Status Notice inside Uploader -->
+        <div id="upTokenAlert" class="hidden mb-3 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold text-amber-300">
+            <i class="fa-solid fa-key mr-1"></i> GitHub Token not set yet. Paste your <code class="code-font">ghp_...</code> token below or in Section 1:
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <input id="upQuickToken" type="password" class="neon-input !py-1.5 text-xs flex-1 sm:w-56" placeholder="Paste ghp_... or github_pat_...">
+            <button type="button" onclick="saveQuickUploaderToken()" class="neon-action !py-1.5 !px-3 !text-[11px]">Save Token</button>
+          </div>
+        </div>
+
+        <!-- Optional Repo Picker Dropdown (populated by Load My Repos) -->
+        <div id="upRepoPickerWrap" class="hidden mb-3 p-3 rounded-xl sub-panel">
+          <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">
+            <i class="fa-brands fa-github mr-1"></i> Choose Any Repository From Your GitHub Account
+          </label>
+          <select id="upRepoPicker" onchange="applySelectedGitHubRepo()" class="neon-input"></select>
+        </div>
+
+        <!-- Owner / Repo / Branch / Target Folder -->
+        <div class="grid sm:grid-cols-4 gap-3 mb-3">
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">GitHub Owner</label>
+            <input id="upGhOwner" class="neon-input code-font" value="sat289" placeholder="sat289">
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Target Repository</label>
+            <input id="upGhRepo" class="neon-input code-font" value="game" placeholder="game (or any repo)">
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Branch</label>
+            <input id="upGhBranch" class="neon-input code-font" value="main" placeholder="main">
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Target Folder Path</label>
+            <input id="upTargetFolder" class="neon-input code-font" placeholder="Blank = root (e.g., my-game)" oninput="renderUploadQueue()">
+          </div>
+        </div>
+
+        <!-- Quick Folder Shortcuts & Repo Folder Browser -->
+        <div class="flex flex-wrap items-center gap-1.5 mb-2">
+          <span class="text-[10px] font-extrabold uppercase theme-subtext mr-1">Quick Folder:</span>
+          <button type="button" onclick="setUploadTargetFolder('')" class="chip-btn !py-1 !px-2.5 !text-[10px]">/ (Root)</button>
+          <button type="button" onclick="setUploadTargetFolder('game')" class="chip-btn !py-1 !px-2.5 !text-[10px]">game/</button>
+          <button type="button" onclick="setUploadTargetFolder('logo')" class="chip-btn !py-1 !px-2.5 !text-[10px]">logo/</button>
+          <button type="button" onclick="setUploadTargetFolder('assets')" class="chip-btn !py-1 !px-2.5 !text-[10px]">assets/</button>
+          <button type="button" onclick="browseUploadTargetFolders('')" class="chip-btn !py-1 !px-2.5 !text-[10px]">
+            <i class="fa-solid fa-folder-open"></i> Browse GitHub Folders
+          </button>
+        </div>
+
+        <!-- Interactive GitHub Folder Browser for Uploader -->
+        <div id="upFolderBrowser" class="hidden mt-3 p-3 rounded-xl border border-teal-500/30 sub-panel">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-extrabold theme-label code-font">
+              <i class="fa-solid fa-folder-tree mr-1"></i> <span id="upBrowserPath">/root</span>
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="useCurrentBrowsedFolder()" class="neon-action !py-1 !px-2.5 !text-[10px]">
+                <i class="fa-solid fa-check"></i> Use This Folder
+              </button>
+              <button type="button" onclick="document.getElementById('upFolderBrowser').classList.add('hidden')" class="chip-btn !py-1 !px-2 !text-[10px] !text-rose-400">Close ✕</button>
+            </div>
+          </div>
+          <div id="upBrowserList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto"></div>
+        </div>
+      </section>
+
+      <!-- FILE / ZIP / FOLDER PICKERS -->
+      <section class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <h3 class="brand-font text-base font-bold theme-heading mb-3">
+          <i class="fa-solid fa-file-arrow-up text-[#32ffdc]"></i> Select ZIP, Files, or Local Folder
+        </h3>
+
+        <div class="grid sm:grid-cols-3 gap-3 mb-4">
+          <!-- 1. ZIP Picker -->
+          <label class="sub-panel rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer hover:border-[#32ffdc] transition border-dashed border-2 border-teal-500/40">
+            <div class="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-xl mb-2">
+              <i class="fa-solid fa-file-zipper"></i>
+            </div>
+            <div class="text-xs font-extrabold theme-text">Upload ZIP Archive</div>
+            <div class="text-[10px] theme-subtext mt-0.5">Auto-extracts all files &amp; subfolders</div>
+            <input id="upZipInput" type="file" accept=".zip,application/zip" class="hidden" onchange="handleUploaderFilesSelected(event, 'zip')">
+          </label>
+
+          <!-- 2. Any Files Picker (Multiple) -->
+          <label class="sub-panel rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer hover:border-[#32ffdc] transition border-dashed border-2 border-teal-500/40">
+            <div class="w-11 h-11 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-xl mb-2">
+              <i class="fa-solid fa-file-circle-plus"></i>
+            </div>
+            <div class="text-xs font-extrabold theme-text">Upload Single / Many Files</div>
+            <div class="text-[10px] theme-subtext mt-0.5">HTML, CSS, JS, MP3, WAV, MP4, IMG, GLB...</div>
+            <input id="upFilesInput" type="file" multiple class="hidden" onchange="handleUploaderFilesSelected(event, 'files')">
+          </label>
+
+          <!-- 3. Local Folder Picker -->
+          <label class="sub-panel rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer hover:border-[#32ffdc] transition border-dashed border-2 border-teal-500/40">
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xl mb-2">
+              <i class="fa-solid fa-folder-plus"></i>
+            </div>
+            <div class="text-xs font-extrabold theme-text">Upload Whole Folder</div>
+            <div class="text-[10px] theme-subtext mt-0.5">Keeps nested folder structure intact</div>
+            <input id="upFolderInput" type="file" webkitdirectory directory multiple class="hidden" onchange="handleUploaderFilesSelected(event, 'folder')">
+          </label>
+        </div>
+
+        <!-- ZIP & Commit Options -->
+        <div class="sub-panel rounded-xl p-3 mb-4 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-4">
+            <label class="inline-flex items-center gap-2 text-xs font-bold theme-text cursor-pointer select-none">
+              <input id="upExtractZip" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded">
+              <span>Auto-extract <code class="code-font">.zip</code> contents (uncheck to upload raw <code class="code-font">.zip</code>)</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs font-bold theme-text cursor-pointer select-none">
+              <input id="upStripOuterFolder" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded">
+              <span>Avoid duplicate outer folder (e.g., <code class="code-font">game/game/</code>)</span>
+            </label>
+          </div>
+          <div class="grid sm:grid-cols-[1fr_auto] gap-2.5 items-center pt-1">
+            <input id="upCommitMsg" class="neon-input" placeholder="Commit message (auto-filled if left blank)">
+            <button type="button" id="upStartBtn" onclick="executeBulkGitHubUpload()" class="neon-action !bg-gradient-to-r !from-emerald-600 !to-teal-600 !py-2.5 !px-5">
+              <i class="fa-solid fa-rocket"></i> Upload All to GitHub
+            </button>
+          </div>
+        </div>
+
+        <!-- Queued Files Preview -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="text-xs font-extrabold uppercase tracking-wider theme-label">
+            Queued Files (<span id="upQueueCount">0</span>) · Total Size: <span id="upQueueSize" class="code-font">0 KB</span>
+          </div>
+          <button type="button" onclick="clearUploadQueue()" class="text-xs font-bold text-rose-400 hover:underline">
+            <i class="fa-solid fa-trash-can mr-1"></i> Clear Queue
+          </button>
+        </div>
+
+        <div id="upQueueList" class="space-y-1.5 max-h-60 overflow-y-auto pr-1 mb-4">
+          <div class="text-xs theme-subtext text-center py-6 sub-panel rounded-xl">
+            No files queued yet. Choose a <strong>.zip</strong> archive, files, or a folder above.
+          </div>
+        </div>
+
+        <!-- Progress Bar & Live Console -->
+        <div id="upProgressWrap" class="hidden mb-3">
+          <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+            <span id="upProgressLabel" class="theme-heading">Preparing upload...</span>
+            <span id="upProgressPct" class="code-font theme-label">0%</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-slate-900 border border-teal-500/30 overflow-hidden">
+            <div id="upProgressBar" class="h-full bg-gradient-to-r from-[#32ffdc] to-emerald-400 transition-all duration-200" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Success Result Banner -->
+        <div id="upResultBanner" class="hidden mb-3 p-3.5 rounded-xl border border-emerald-400/50 bg-emerald-500/15 space-y-2">
+          <div id="upResultText" class="text-xs font-extrabold text-emerald-300"></div>
+          <div id="upResultActions" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <pre id="upConsoleLog" class="code-font text-[11px] bg-[#030c12] text-[#32ffdc] border border-teal-500/30 rounded-xl p-3 max-h-44 overflow-y-auto whitespace-pre-wrap">Ready. Select a ZIP file, any files, or a folder to push to any folder in your GitHub.</pre>
       </section>
     </div>
 
@@ -1413,7 +1612,7 @@ Testing and new ideas</textarea>
        TOP NAVIGATION TAB SWITCHER (4 CLEAN SECTIONS)
     ========================================================== */
     let currentMainTab = 'studio';
-    const ADMIN_TABS = ['studio', 'about', 'settings', 'tracking'];
+    const ADMIN_TABS = ['studio', 'upload', 'about', 'settings', 'tracking'];
 
     function switchAdminMainTab(tabName) {
       if (!ADMIN_TABS.includes(tabName)) tabName = 'studio';
@@ -1423,7 +1622,9 @@ Testing and new ideas</textarea>
         document.getElementById('navBtn_' + t)?.classList.toggle('active-main-tab', t === tabName);
       });
 
-      if (tabName === 'tracking') {
+      if (tabName === 'upload') {
+        syncUploaderCredsFromStudio(false);
+      } else if (tabName === 'tracking') {
         setTimeout(() => {
           updateRealCharts();
           fetchAllRealTelemetry(false);
@@ -2992,6 +3193,496 @@ Testing and new ideas</textarea>
     }
 
     /* ==========================================================
+       UNIVERSAL GITHUB FILE, FOLDER & ZIP UPLOADER (ANY REPO/FOLDER)
+       Uses GitHub Git Trees API for 1-commit multi-file uploads
+    ========================================================== */
+    let uploadQueue = []; // [{ id, relPath, size, buffer }]
+    let upBrowserCurrentPath = '';
+    let upUploadRunning = false;
+
+    function upLog(msg, reset = false) {
+      const el = document.getElementById('upConsoleLog');
+      if (!el) return;
+      if (reset) el.textContent = msg;
+      else el.textContent += '\n' + msg;
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    // Binary-safe chunked Base64 encoder (handles multi-MB WAV/MP4/GLB files without call stack overflow)
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const chunkSize = 0x8000;
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        const chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+        binary += String.fromCharCode.apply(null, chunk);
+      }
+      return btoa(binary);
+    }
+
+    function syncUploaderCredsFromStudio(forceOverwrite = false) {
+      const c = getCreds();
+      const ownerEl = document.getElementById('upGhOwner');
+      const repoEl = document.getElementById('upGhRepo');
+      const branchEl = document.getElementById('upGhBranch');
+      if (ownerEl && (forceOverwrite || !ownerEl.value.trim())) ownerEl.value = c.owner;
+      if (repoEl && (forceOverwrite || !repoEl.value.trim())) repoEl.value = c.repo;
+      if (branchEl && (forceOverwrite || !branchEl.value.trim())) branchEl.value = c.branch;
+
+      const tokenAlert = document.getElementById('upTokenAlert');
+      if (tokenAlert) tokenAlert.classList.toggle('hidden', Boolean(c.token));
+      if (forceOverwrite) showToast(`Synced target: ${c.owner}/${c.repo} (${c.branch})`, 'info');
+    }
+
+    async function saveQuickUploaderToken() {
+      const val = (document.getElementById('upQuickToken')?.value || '').replace(/\s+/g, '');
+      if (!val) { showToast('Paste your GitHub token first!', 'warn'); return; }
+      document.getElementById('ghToken').value = val;
+      document.getElementById('upQuickToken').value = '';
+      await saveGitHubCreds();
+      syncUploaderCredsFromStudio(false);
+    }
+
+    function getUploaderTarget() {
+      const studio = getCreds();
+      return {
+        owner: (document.getElementById('upGhOwner')?.value || '').trim() || studio.owner,
+        repo: (document.getElementById('upGhRepo')?.value || '').trim() || studio.repo,
+        branch: (document.getElementById('upGhBranch')?.value || '').trim() || studio.branch,
+        folder: (document.getElementById('upTargetFolder')?.value || '').trim().replace(/^\/+|\/+$/g, ''),
+        token: studio.token
+      };
+    }
+
+    function setUploadTargetFolder(folderPath) {
+      const el = document.getElementById('upTargetFolder');
+      if (el) el.value = String(folderPath || '').replace(/^\/+|\/+$/g, '');
+      renderUploadQueue();
+    }
+
+    async function loadUserGitHubRepos() {
+      const t = getUploaderTarget();
+      if (!t.token) {
+        showToast('Paste your GitHub Personal Token first!', 'warn');
+        document.getElementById('upTokenAlert')?.classList.remove('hidden');
+        return;
+      }
+      const wrap = document.getElementById('upRepoPickerWrap');
+      const select = document.getElementById('upRepoPicker');
+      try {
+        showToast('Loading your GitHub repositories...', 'info');
+        const res = await fetch('https://api.github.com/user/repos?per_page=100&sort=updated', {
+          cache: 'no-store',
+          headers: buildGitHubHeaders(t.token)
+        });
+        const repos = await res.json();
+        if (!res.ok || !Array.isArray(repos)) throw new Error(repos.message || `HTTP ${res.status}`);
+        select.innerHTML = repos.map(r => {
+          const selected = (r.owner?.login === t.owner && r.name === t.repo) ? 'selected' : '';
+          return `<option value="${escapeGameText(r.owner?.login || '')}|${escapeGameText(r.name || '')}|${escapeGameText(r.default_branch || 'main')}" ${selected}>${escapeGameText(r.full_name)} (${escapeGameText(r.default_branch || 'main')})${r.private ? ' 🔒' : ''}</option>`;
+        }).join('');
+        wrap.classList.remove('hidden');
+        showToast(`Loaded ${repos.length} repositories from your GitHub!`, 'success');
+      } catch (err) {
+        showToast('Could not load repos: ' + err.message, 'error');
+      }
+    }
+
+    function applySelectedGitHubRepo() {
+      const val = document.getElementById('upRepoPicker')?.value || '';
+      const [owner, repo, branch] = val.split('|');
+      if (owner) document.getElementById('upGhOwner').value = owner;
+      if (repo) document.getElementById('upGhRepo').value = repo;
+      if (branch) document.getElementById('upGhBranch').value = branch;
+      document.getElementById('upFolderBrowser')?.classList.add('hidden');
+      renderUploadQueue();
+      showToast(`Target switched to ${owner}/${repo} (${branch})`, 'info');
+    }
+
+    async function browseUploadTargetFolders(path = '') {
+      const t = getUploaderTarget();
+      const box = document.getElementById('upFolderBrowser');
+      const list = document.getElementById('upBrowserList');
+      const pathEl = document.getElementById('upBrowserPath');
+      upBrowserCurrentPath = String(path || '').replace(/^\/+|\/+$/g, '');
+      box.classList.remove('hidden');
+      pathEl.textContent = '/' + (upBrowserCurrentPath || 'root');
+      list.innerHTML = '<div class="text-xs theme-subtext p-2">Loading folders...</div>';
+
+      try {
+        const clean = encodeRepoPath(upBrowserCurrentPath);
+        const url = clean
+          ? `https://api.github.com/repos/${encodeURIComponent(t.owner)}/${encodeURIComponent(t.repo)}/contents/${clean}?ref=${encodeURIComponent(t.branch)}`
+          : `https://api.github.com/repos/${encodeURIComponent(t.owner)}/${encodeURIComponent(t.repo)}/contents?ref=${encodeURIComponent(t.branch)}`;
+        const res = await fetch(url, { cache: 'no-store', headers: buildGitHubHeaders(t.token) });
+        const data = await res.json();
+        if (!res.ok || !Array.isArray(data)) throw new Error(data.message || 'Folder not found or empty repo');
+
+        const dirs = data.filter(i => i.type === 'dir');
+        let html = '';
+        if (upBrowserCurrentPath) {
+          const parent = upBrowserCurrentPath.split('/').slice(0, -1).join('/');
+          html += `<button type="button" onclick="browseUploadTargetFolders('${escapeGameText(parent)}')" class="flex items-center gap-2 p-2 rounded-lg text-xs font-bold theme-label sub-panel hover:border-teal-500 text-left"><i class="fa-solid fa-level-up-alt"></i> .. (Parent Folder)</button>`;
+        }
+        if (!dirs.length) {
+          html += '<div class="text-xs theme-subtext p-2">No subfolders here. Click "Use This Folder" above!</div>';
+        } else {
+          html += dirs.map(d => `
+            <button type="button" onclick="browseUploadTargetFolders('${escapeGameText(d.path)}')" class="flex items-center gap-2 p-2 rounded-lg text-xs font-bold theme-text sub-panel hover:border-teal-500 truncate text-left">
+              <i class="fa-solid fa-folder text-amber-400 shrink-0"></i>
+              <span class="truncate">${escapeGameText(d.name)}</span>
+            </button>
+          `).join('');
+        }
+        list.innerHTML = html;
+      } catch (err) {
+        list.innerHTML = `<div class="text-xs text-rose-400 p-2">${escapeGameText(err.message)}</div>`;
+      }
+    }
+
+    function useCurrentBrowsedFolder() {
+      setUploadTargetFolder(upBrowserCurrentPath);
+      document.getElementById('upFolderBrowser').classList.add('hidden');
+      showToast(`Target folder set to: /${upBrowserCurrentPath || 'root'}`, 'success');
+    }
+
+    function computeFinalRepoPath(relPath) {
+      const targetFolder = (document.getElementById('upTargetFolder')?.value || '').trim().replace(/^\/+|\/+$/g, '');
+      const cleanRel = String(relPath || '').replace(/^\/+/, '');
+      if (!targetFolder) return cleanRel;
+      if (document.getElementById('upStripOuterFolder')?.checked) {
+        const prefix = targetFolder.split('/').pop() + '/';
+        if (cleanRel.toLowerCase().startsWith(prefix.toLowerCase())) {
+          return targetFolder + '/' + cleanRel.slice(prefix.length);
+        }
+      }
+      return targetFolder + '/' + cleanRel;
+    }
+
+    async function handleUploaderFilesSelected(event, mode) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = '';
+      if (!files.length) return;
+
+      const extractZip = document.getElementById('upExtractZip')?.checked !== false;
+      const stripOuter = document.getElementById('upStripOuterFolder')?.checked !== false;
+
+      let addedCount = 0;
+      upLog(`📂 Reading ${files.length} selected item(s)...`);
+
+      for (const file of files) {
+        const isZip = file.name.toLowerCase().endsWith('.zip') || mode === 'zip';
+        if (isZip && extractZip) {
+          if (typeof JSZip === 'undefined') {
+            showToast('JSZip library is still loading. Check internet and retry.', 'error');
+            return;
+          }
+          try {
+            upLog(`📦 Extracting ZIP: ${file.name} (${formatBytes(file.size)})...`);
+            const zip = await JSZip.loadAsync(file);
+            let entries = Object.values(zip.files).filter(e => {
+              if (e.dir) return false;
+              const n = e.name.replace(/^\/+/, '');
+              if (!n || n.startsWith('__MACOSX/') || n.endsWith('.DS_Store')) return false;
+              return true;
+            });
+
+            // Auto-suggest folder name from ZIP filename if target folder is blank
+            const folderInput = document.getElementById('upTargetFolder');
+            const zipBaseName = file.name.replace(/\.zip$/i, '').replace(/[^a-zA-Z0-9._-]/g, '_');
+
+            // Detect if every entry inside ZIP sits inside one single outer folder
+            const topParts = new Set(entries.map(e => e.name.replace(/^\/+/, '').split('/')[0]));
+            const allNestedInOne = topParts.size === 1 && entries.every(e => e.name.replace(/^\/+/, '').includes('/'));
+            const singleOuterName = allNestedInOne ? [...topParts][0] : '';
+
+            if (folderInput && !folderInput.value.trim() && !allNestedInOne) {
+              folderInput.value = zipBaseName;
+              upLog(`📁 Auto-set target folder to "${zipBaseName}" (edit anytime).`);
+            }
+
+            for (const entry of entries) {
+              let rel = entry.name.replace(/^\/+/, '');
+              if (stripOuter && allNestedInOne && folderInput && folderInput.value.trim()) {
+                if (rel.startsWith(singleOuterName + '/')) {
+                  rel = rel.slice(singleOuterName.length + 1);
+                }
+              }
+              const buf = await entry.async('arraybuffer');
+              uploadQueue.push({
+                id: 'uq_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
+                relPath: rel,
+                size: buf.byteLength,
+                buffer: buf
+              });
+              addedCount++;
+            }
+            upLog(`✅ Extracted ${entries.length} file(s) from ${file.name}`);
+          } catch (err) {
+            upLog(`❌ Failed to read ZIP "${file.name}": ${err.message}`);
+            showToast('ZIP read error: ' + err.message, 'error');
+          }
+        } else {
+          // Regular file or folder upload
+          const rel = (mode === 'folder' && file.webkitRelativePath)
+            ? file.webkitRelativePath.replace(/^\/+/, '')
+            : file.name;
+          const buf = await file.arrayBuffer();
+          uploadQueue.push({
+            id: 'uq_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
+            relPath: rel,
+            size: buf.byteLength,
+            buffer: buf
+          });
+          addedCount++;
+        }
+      }
+
+      // Deduplicate by final path (keep newest)
+      const byPath = new Map();
+      uploadQueue.forEach(item => byPath.set(computeFinalRepoPath(item.relPath), item));
+      uploadQueue = Array.from(byPath.values());
+
+      renderUploadQueue();
+      if (addedCount > 0) showToast(`Added ${addedCount} file(s) to upload queue!`, 'success');
+    }
+
+    function removeQueuedFile(id) {
+      uploadQueue = uploadQueue.filter(i => i.id !== id);
+      renderUploadQueue();
+    }
+
+    function clearUploadQueue() {
+      uploadQueue = [];
+      document.getElementById('upResultBanner')?.classList.add('hidden');
+      document.getElementById('upProgressWrap')?.classList.add('hidden');
+      renderUploadQueue();
+    }
+
+    function renderUploadQueue() {
+      const listEl = document.getElementById('upQueueList');
+      const countEl = document.getElementById('upQueueCount');
+      const sizeEl = document.getElementById('upQueueSize');
+      const totalBytes = uploadQueue.reduce((s, f) => s + (f.size || 0), 0);
+      if (countEl) countEl.textContent = String(uploadQueue.length);
+      if (sizeEl) sizeEl.textContent = formatBytes(totalBytes);
+      if (!listEl) return;
+
+      if (!uploadQueue.length) {
+        listEl.innerHTML = '<div class="text-xs theme-subtext text-center py-6 sub-panel rounded-xl">No files queued yet. Choose a <strong>.zip</strong> archive, files, or a folder above.</div>';
+        return;
+      }
+
+      listEl.innerHTML = uploadQueue.map(item => {
+        const finalPath = computeFinalRepoPath(item.relPath);
+        const isBig = item.size > 25 * 1024 * 1024;
+        return `
+          <div class="sub-panel rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0 flex-1">
+              <div class="code-font font-bold theme-text truncate">${escapeGameText(finalPath)}</div>
+              <div class="text-[10px] ${isBig ? 'text-amber-400 font-bold' : 'theme-subtext'}">${formatBytes(item.size)}${isBig ? ' · ⚠️ Large file (>25 MB)' : ''}</div>
+            </div>
+            <button type="button" onclick="removeQueuedFile('${escapeGameText(item.id)}')" class="text-rose-400 hover:text-rose-300 font-bold px-2 py-1" title="Remove">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function ghApiJson(url, token, method = 'GET', body = null) {
+      const res = await fetch(url, {
+        method,
+        cache: 'no-store',
+        headers: buildGitHubHeaders(token, Boolean(body)),
+        body: body ? JSON.stringify(body) : null
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(`${res.status}: ${data.message || 'GitHub API error'}`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    async function executeBulkGitHubUpload() {
+      if (upUploadRunning) return;
+      const t = getUploaderTarget();
+      if (!t.token) {
+        showToast('Enter and save your GitHub Personal Token first!', 'warn');
+        document.getElementById('upTokenAlert')?.classList.remove('hidden');
+        return;
+      }
+      if (!uploadQueue.length) {
+        showToast('Please select a ZIP, files, or a folder first!', 'warn');
+        return;
+      }
+
+      const btn = document.getElementById('upStartBtn');
+      const progWrap = document.getElementById('upProgressWrap');
+      const progBar = document.getElementById('upProgressBar');
+      const progLbl = document.getElementById('upProgressLabel');
+      const progPct = document.getElementById('upProgressPct');
+      const resBanner = document.getElementById('upResultBanner');
+      const resText = document.getElementById('upResultText');
+      const resActions = document.getElementById('upResultActions');
+
+      upUploadRunning = true;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Uploading...';
+      progWrap.classList.remove('hidden');
+      resBanner.classList.add('hidden');
+      progBar.style.width = '5%';
+      progPct.textContent = '5%';
+
+      const repoBase = `https://api.github.com/repos/${encodeURIComponent(t.owner)}/${encodeURIComponent(t.repo)}`;
+      const commitMessage = (document.getElementById('upCommitMsg')?.value || '').trim()
+        || `Upload ${uploadQueue.length} file(s) to ${t.folder || 'root'} via ST Games Admin Studio`;
+
+      const prepared = uploadQueue.map(item => ({
+        path: computeFinalRepoPath(item.relPath),
+        buffer: item.buffer,
+        size: item.size
+      }));
+
+      upLog(`🚀 Target: ${t.owner}/${t.repo} (branch: ${t.branch}) -> /${t.folder || 'root'}`, true);
+      upLog(`📦 Files to push: ${prepared.length}`);
+
+      try {
+        // 1. Check target branch ref (handles both normal repos & brand-new empty repos)
+        let latestCommitSha = null;
+        let baseTreeSha = null;
+        let startIndex = 0;
+
+        try {
+          const refData = await ghApiJson(`${repoBase}/git/ref/heads/${encodeURIComponent(t.branch)}`, t.token);
+          latestCommitSha = refData.object.sha;
+          const commitObj = await ghApiJson(`${repoBase}/git/commits/${latestCommitSha}`, t.token);
+          baseTreeSha = commitObj.tree.sha;
+        } catch (refErr) {
+          if (refErr.status === 404 || refErr.status === 409) {
+            // Empty repo or new branch: bootstrap with first file via Contents API
+            upLog(`ℹ️ Initializing branch "${t.branch}" with first file...`);
+            const first = prepared[0];
+            const firstB64 = arrayBufferToBase64(first.buffer);
+            await ghApiJson(`${repoBase}/contents/${encodeRepoPath(first.path)}`, t.token, 'PUT', {
+              message: commitMessage,
+              content: firstB64,
+              branch: t.branch
+            });
+            upLog(`⬆️ [1/${prepared.length}] ${first.path}`);
+            startIndex = 1;
+            if (prepared.length > 1) {
+              const refData = await ghApiJson(`${repoBase}/git/ref/heads/${encodeURIComponent(t.branch)}`, t.token);
+              latestCommitSha = refData.object.sha;
+              const commitObj = await ghApiJson(`${repoBase}/git/commits/${latestCommitSha}`, t.token);
+              baseTreeSha = commitObj.tree.sha;
+            }
+          } else {
+            throw refErr;
+          }
+        }
+
+        // 2. Upload remaining files as Git Blobs and commit in ONE atomic Git Tree
+        if (startIndex < prepared.length) {
+          const treeItems = [];
+          for (let i = startIndex; i < prepared.length; i++) {
+            const item = prepared[i];
+            const pct = Math.min(90, Math.round(((i + 1) / prepared.length) * 85) + 5);
+            progBar.style.width = pct + '%';
+            progPct.textContent = pct + '%';
+            progLbl.textContent = `Uploading [${i + 1}/${prepared.length}] ${item.path}`;
+
+            const b64 = arrayBufferToBase64(item.buffer);
+            let blob = null;
+            try {
+              blob = await ghApiJson(`${repoBase}/git/blobs`, t.token, 'POST', {
+                content: b64,
+                encoding: 'base64'
+              });
+            } catch (blobErr) {
+              // Single retry on transient mobile network hiccup
+              upLog(`⚠️ Retrying ${item.path}...`);
+              blob = await ghApiJson(`${repoBase}/git/blobs`, t.token, 'POST', {
+                content: b64,
+                encoding: 'base64'
+              });
+            }
+
+            treeItems.push({ path: item.path, mode: '100644', type: 'blob', sha: blob.sha });
+            upLog(`⬆️ [${i + 1}/${prepared.length}] ${item.path} (${formatBytes(item.size)})`);
+          }
+
+          progBar.style.width = '94%';
+          progPct.textContent = '94%';
+          progLbl.textContent = 'Finalizing single Git commit...';
+          upLog('🌳 Creating Git tree & committing all files together...');
+
+          const newTree = await ghApiJson(`${repoBase}/git/trees`, t.token, 'POST', {
+            base_tree: baseTreeSha,
+            tree: treeItems
+          });
+          const newCommit = await ghApiJson(`${repoBase}/git/commits`, t.token, 'POST', {
+            message: commitMessage,
+            tree: newTree.sha,
+            parents: [latestCommitSha]
+          });
+          await ghApiJson(`${repoBase}/git/refs/heads/${encodeURIComponent(t.branch)}`, t.token, 'PATCH', {
+            sha: newCommit.sha
+          });
+        }
+
+        progBar.style.width = '100%';
+        progPct.textContent = '100%';
+        progLbl.textContent = `Completed! ${prepared.length} file(s) uploaded.`;
+        upLog(`\n🎉 SUCCESS! All ${prepared.length} file(s) pushed in 1 commit!`);
+
+        const ghTreeUrl = `https://github.com/${encodeURIComponent(t.owner)}/${encodeURIComponent(t.repo)}/tree/${encodeURIComponent(t.branch)}${t.folder ? '/' + encodeRepoPath(t.folder) : ''}`;
+        const indexEntry = prepared.find(f => f.path.toLowerCase().endsWith('index.html'));
+        const isMainSite = (t.owner.toLowerCase() === 'sat289' && t.repo.toLowerCase() === 'game');
+
+        resText.textContent = `✅ Uploaded ${prepared.length} file(s) to ${t.owner}/${t.repo}/${t.folder || ''}`;
+        let actionsHtml = `<a href="${ghTreeUrl}" target="_blank" rel="noopener" class="chip-btn"><i class="fa-brands fa-github"></i> View on GitHub</a>`;
+        if (isMainSite && indexEntry) {
+          const liveUrl = `https://stgames.online/${indexEntry.path}`;
+          actionsHtml += `<a href="${liveUrl}" target="_blank" rel="noopener" class="neon-action !py-1.5 !px-3 !text-[11px]"><i class="fa-solid fa-play"></i> Open Live Game</a>`;
+          actionsHtml += `<button type="button" onclick="prefillGamePublisherFromUpload('${escapeGameText(indexEntry.path)}')" class="chip-btn"><i class="fa-solid fa-plus"></i> Add to games.json</button>`;
+        }
+        resActions.innerHTML = actionsHtml;
+        resBanner.classList.remove('hidden');
+
+        uploadQueue = [];
+        renderUploadQueue();
+        showToast(`Pushed ${prepared.length} file(s) to GitHub!`, 'success');
+      } catch (err) {
+        upLog(`\n❌ UPLOAD FAILED: ${err.message}`);
+        progLbl.textContent = 'Upload failed — see console log below.';
+        showToast('Upload failed: ' + err.message, 'error');
+      } finally {
+        upUploadRunning = false;
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-rocket"></i> Upload All to GitHub';
+      }
+    }
+
+    function prefillGamePublisherFromUpload(indexPath) {
+      const folderPart = indexPath.split('/')[0] || 'New Game';
+      const niceTitle = folderPart.replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      switchAdminMainTab('studio');
+      const titleEl = document.getElementById('gameTitle');
+      const pathEl = document.getElementById('gamePath');
+      if (titleEl && !titleEl.value.trim()) titleEl.value = niceTitle;
+      if (pathEl) pathEl.value = indexPath;
+      document.getElementById('addGameForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Pre-filled Add Game Publisher! Add a logo and click Publish.', 'info');
+    }
+
+    /* ==========================================================
        INIT ON DOM READY
     ========================================================== */
     window.addEventListener('DOMContentLoaded', () => {
@@ -3010,6 +3701,7 @@ Testing and new ideas</textarea>
         if (s.token) document.getElementById('ghToken').value = s.token;
       } catch (_) {}
 
+      syncUploaderCredsFromStudio(false);
       initAdminFirebaseAuth();
       loadMilestoneSettingsFromLocal();
       initFirebaseLiveSync();
