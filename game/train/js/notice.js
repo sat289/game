@@ -89,5 +89,15 @@ window.RailTycoon.Notice = (function() {
     }
   }
 
-  return { setLiveAnnouncement, triggerSCRAnnouncement, toast, showPrereq, update };
+  function showTaskComplete(subText) {
+    const el = document.getElementById("taskCompleteBanner");
+    const sub = document.getElementById("tcSub");
+    if (!el || !sub) return;
+    sub.textContent = subText;
+    el.classList.remove("hidden");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.add("hidden"), 3400);
+  }
+
+  return { setLiveAnnouncement, triggerSCRAnnouncement, toast, showPrereq, showTaskComplete, update };
 })();

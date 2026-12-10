@@ -7,6 +7,8 @@ window.RailTycoon.Parking = (function() {
 
   let rootGroup = null;
   let baysGroup = null;
+  let busShelterGroup = null;
+  let lastEntranceBuilt = false;
   let lampGlows = [];
   let lastSlotsBuilt = -1;
 
@@ -33,7 +35,7 @@ window.RailTycoon.Parking = (function() {
     // Wide lush grass ground plane
     const grass = new THREE.Mesh(
       new THREE.PlaneGeometry(220, 180),
-      new THREE.MeshStandardMaterial({ color: 0x56a35a, roughness: 0.95 })
+      new THREE.MeshStandardMaterial({ color: 0x6bbf59, roughness: 0.95 })
     );
     grass.rotation.x = -Math.PI / 2;
     grass.position.set(0, -0.05, 8);
@@ -124,6 +126,8 @@ window.RailTycoon.Parking = (function() {
     busPad.receiveShadow = true;
     rootGroup.add(busPad);
 
+    busShelterGroup = new THREE.Group();
+    rootGroup.add(busShelterGroup);
     // Two Bus Canopy Shelters (Warm timber roof like Video 13457!)
     [-2.8, 2.8].forEach(ox => {
       const sh = new THREE.Group();
@@ -159,7 +163,7 @@ window.RailTycoon.Parking = (function() {
       bench.position.set(0, 0.35, -0.1);
       bench.castShadow = true;
       sh.add(bench);
-      rootGroup.add(sh);
+      busShelterGroup.add(sh);
     });
 
     // 3D Street Lamps along the Highway (glow at night!)
@@ -197,13 +201,16 @@ window.RailTycoon.Parking = (function() {
 
   function rebuildBays(state) {
     if (!baysGroup) return;
-    const slots = state.rooms.parking.slots;
-    if (slots === lastSlotsBuilt) return;
+    const slots = state.rooms.parking.unlocked ? state.rooms.parking.slots : 0;
+    if (busShelterGroup) busShelterGroup.visible = state.rooms.entrance.unlocked;
+    if (slots === lastSlotsBuilt && state.rooms.entrance.unlocked === lastEntranceBuilt) return;
     lastSlotsBuilt = slots;
+    lastEntranceBuilt = state.rooms.entrance.unlocked;
     while (baysGroup.children.length) baysGroup.remove(baysGroup.children[0]);
 
     const S = window.RailTycoon.Sites;
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    if (slots <= 0) return;
     const bays = getParkingBays(slots);
     bays.forEach(b => {
       const c = S.to3D(b.x + b.w / 2, b.y + b.h / 2, 0.14);

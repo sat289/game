@@ -79,13 +79,15 @@ window.RailTycoon.Peoples = (function() {
   }
 
   function pickNextActivity(p, state) {
-    const options = ["waiting"];
+    const options = [];
+    if (state.rooms.waiting.unlocked) options.push("waiting");
     if (state.rooms.supermarket.unlocked) options.push("supermarket");
     if (state.rooms.dining.unlocked) options.push("dining");
     if (state.rooms.cafe.unlocked) options.push("cafe");
     if (state.rooms.restroom.unlocked) options.push("restroom");
     if (state.rooms.lounge.unlocked) options.push("lounge");
 
+    if (options.length === 0) { p.state = "waiting"; p.waitTimer = 6; return; }
     const choice = options[Math.floor(Math.random() * options.length)];
     const rect = window.RailTycoon.Sites.getRect(choice);
     p.targetRoom = choice;
@@ -146,11 +148,16 @@ window.RailTycoon.Peoples = (function() {
             const fee = 25 + state.rooms.ticketing.level * 18;
             window.RailTycoon.Main.addMoney(fee, p.x, p.y - 12, true);
             window.RailTycoon.Audio.play("beep");
-            const sec = S.getRect("security");
-            const slotIdx = Math.floor(Math.random() * Math.min(5, Math.max(1, state.rooms.security.slots)));
-            p.tx = sec.x + 46 + slotIdx * 58;
-            p.ty = sec.y + 72;
-            p.state = "toSecurity";
+            if (state.rooms.security.unlocked) {
+              const sec = S.getRect("security");
+              const slotIdx = Math.floor(Math.random() * Math.min(5, Math.max(1, state.rooms.security.slots)));
+              p.tx = sec.x + 46 + slotIdx * 58;
+              p.ty = sec.y + 72;
+              p.state = "toSecurity";
+            } else {
+              p.state = "waiting";
+              p.waitTimer = 6;
+            }
           } else if (p.state === "usingSecurity") {
             const sub = 15 + state.rooms.security.level * 12;
             window.RailTycoon.Main.addMoney(sub, p.x, p.y - 12, true);

@@ -3,10 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Telugu States Railway Station Tycoon 3D — Indian Rail Empire</title>
+  <title>Telugu States Railway Station Tycoon 3D — Build From Scratch</title>
   <link rel="stylesheet" href="css/main.css" />
   <link rel="stylesheet" href="css/modals.css" />
-  <!-- Three.js r147 UMD (Global THREE — works on mobile local files & GitHub Pages!) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"
           onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/build/three.min.js'"></script>
 </head>
@@ -17,14 +16,14 @@
       <div class="scr-board">
         <div class="scr-te">తెలుగు రాష్ట్రాల 3D రైల్వే స్టేషన్</div>
         <div class="scr-en">TELUGU STATES RAIL TYCOON 3D</div>
-        <div class="scr-sub">VIJAYAWADA • SECUNDERABAD • VISAKHAPATNAM • TIRUPATI</div>
+        <div class="scr-sub">BUILD FROM SCRATCH • VIJAYAWADA • SECUNDERABAD • VIZAG • TIRUPATI</div>
       </div>
       <div class="intro-video-wrap">
         <video id="introVideo" src="assets/video/station_intro.mp4" playsinline muted autoplay loop></video>
         <canvas id="introFallbackCanvas" width="640" height="360"></canvas>
       </div>
-      <p class="intro-tip">True 3D Isometric Indian Trains (Vande Bharat, WAP-7 Rajdhani, Godavari ICF, Tejas) + Telugu Station Music! Auto-saves to Local Storage.</p>
-      <button id="btnStartGame" class="btn-primary-xl">🚂 ENTER 3D STATION (START)</button>
+      <p class="intro-tip">Start from an empty station! Build Main Gate, Ticket Taker, Security, Waiting Hall, Supermarket &amp; Dining one by one — then buy &amp; schedule real 3D Indian Trains!</p>
+      <button id="btnStartGame" class="btn-primary-xl">🚂 START BUILDING STATION</button>
     </div>
   </div>
 
@@ -37,29 +36,29 @@
     <div class="hud-row-1">
       <div id="ratingBadge" class="rating-badge" title="Station Rating">
         <div class="rating-star">★</div>
-        <div id="hudRating" class="rating-val">12</div>
+        <div id="hudRating" class="rating-val">9</div>
         <div class="rating-lbl">RATING</div>
       </div>
 
       <div class="res-pill cash-pill" id="btnCashPill">
         <span class="res-icon">₹</span>
-        <span id="hudMoney" class="res-val">5,500</span>
+        <span id="hudMoney" class="res-val">5,000</span>
         <span class="res-plus">+</span>
       </div>
 
       <div class="res-pill power-pill" id="btnPowerPill" title="Station Power (Tap to upgrade Power Room)">
         <span class="res-icon">⚡</span>
-        <span id="hudPower" class="res-val">18/54</span>
+        <span id="hudPower" class="res-val">0/52</span>
       </div>
 
       <div class="res-pill gem-pill" id="btnGemPill">
         <span class="res-icon">💎</span>
-        <span id="hudGems" class="res-val">45</span>
+        <span id="hudGems" class="res-val">40</span>
         <span class="res-plus">+</span>
       </div>
     </div>
 
-    <!-- Live LED Notice Ticker + Speed / Rotate / Stats / Settings -->
+    <!-- Live LED Notice Ticker + Controls -->
     <div class="hud-row-2">
       <div class="led-ticker-bar">
         <div class="clock-chip">
@@ -68,7 +67,7 @@
         </div>
         <div class="led-marquee-wrap">
           <div id="ledNoticeText" class="led-marquee-text">
-            🔔 Yatrikulaku Mukhya Gamanika: Welcome to 3D Telugu States Railway Junction! Vande Bharat &amp; WAP-7 Rajdhani ready on Platform 1!
+            🔔 Yatrikulaku Mukhya Gamanika: Build Main Gate &amp; Bus Stop first to welcome passengers!
           </div>
         </div>
       </div>
@@ -79,13 +78,29 @@
         <button id="btnSettings" class="mini-icon-btn" title="Settings">⚙️</button>
       </div>
     </div>
+
+    <!-- Step-by-Step Active Objective Tracker Pill (Tap to jump straight to next step!) -->
+    <div id="objectiveBar" class="objective-bar">
+      <span id="objectiveIcon" class="obj-icon">🎯</span>
+      <span id="objectiveText" class="obj-text">Step 1: Build Main Gate &amp; Bus Stop</span>
+      <button id="btnObjectiveGo" class="obj-go-btn">GO ▶</button>
+    </div>
   </header>
 
   <!-- Floating Toasts & Prerequisite Banner -->
   <div id="toastStack" class="toast-stack"></div>
   <div id="prereqBanner" class="prereq-banner hidden">
-    <span id="prereqText">⚠️ REQUIRE: TICKETING LV 2</span>
+    <span id="prereqText">⚠️ REQUIRE: WAITING HALL LV 1</span>
     <button id="btnPrereqGo" class="btn-go-now">GO NOW</button>
+  </div>
+
+  <!-- Task Complete Celebration Banner (Exact match to Video 13457!) -->
+  <div id="taskCompleteBanner" class="task-complete-banner hidden">
+    <div class="tc-check">✓</div>
+    <div class="tc-body">
+      <div class="tc-title">COMPLETE TASK</div>
+      <div id="tcSub" class="tc-sub">Build Main Gate &amp; Bus Stop</div>
+    </div>
   </div>
 
   <!-- Left HUD Controls -->
@@ -98,6 +113,11 @@
     <button id="btnDailyGift" class="rail-btn gift-btn">
       <span class="rail-emoji">🎁</span>
       <span id="giftTimerLbl" class="rail-lbl">FREE!</span>
+    </button>
+    <button id="btnShopChest" class="rail-btn shop-btn">
+      <span class="rail-emoji">🛒</span>
+      <span class="rail-lbl">SHOP</span>
+      <span id="chestBadge" class="notif-dot">1</span>
     </button>
     <button id="btnBoost" class="rail-btn boost-btn">
       <span class="rail-emoji">⚡</span>
@@ -132,14 +152,14 @@
 
   <!-- Bottom Camera Quick-Jump Bar -->
   <div class="bottom-nav-bar">
-    <button class="nav-chip" data-jump="parking">🅿️ Parking</button>
-    <button class="nav-chip" data-jump="entrance">🏛️ Hall</button>
-    <button class="nav-chip" data-jump="dining">🍽️ Dining</button>
-    <button class="nav-chip" data-jump="platforms">🚉 Platforms</button>
-    <button id="btnAnnounce" class="nav-chip announce-chip">📢 SCR Chime</button>
+    <button class="nav-chip" data-jump="entrance">🚪 Gate</button>
+    <button class="nav-chip" data-jump="ticketing">🎫 Ticket</button>
+    <button class="nav-chip" data-jump="waiting">🛋️ Hall</button>
+    <button class="nav-chip" data-jump="platforms">🚉 Tracks</button>
+    <button id="btnAnnounce" class="nav-chip announce-chip">📢 SCR</button>
   </div>
 
-  <!-- Station Master Guide Dialogue Overlay -->
+  <!-- Station Master Guide Dialogue Overlay (Matches Ryan tutorial from Video 13457!) -->
   <div id="guideOverlay" class="guide-overlay hidden">
     <div class="guide-portrait">
       <div class="guide-avatar">👨‍✈️</div>
@@ -147,7 +167,7 @@
     </div>
     <div class="guide-box">
       <div class="guide-name">Station Master Rao Garu</div>
-      <div id="guideText" class="guide-text">Namaskaram! Welcome to your 3D Telugu States Railway Junction!</div>
+      <div id="guideText" class="guide-text">Namaskaram! The first step in station operation is getting passengers coming in!</div>
       <div class="guide-next">Tap to continue ▼</div>
     </div>
   </div>

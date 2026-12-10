@@ -83,6 +83,7 @@ window.RailTycoon.Buses = (function() {
     if (!rootGroup) return;
     const S = window.RailTycoon.Sites;
     timer -= dt;
+    if (!state.rooms.entrance.unlocked) return;
     if (timer <= 0 && buses.length < 2) {
       timer = Math.max(5.5, 11.0 - state.rooms.entrance.level * 0.55);
       const liv = LIVERIES[Math.floor(Math.random() * LIVERIES.length)];

@@ -1,7 +1,6 @@
 window.RailTycoon = window.RailTycoon || {};
 
 window.RailTycoon.Sites = (function() {
-  // Shared 2D->3D Coordinate Converter (18px = 1 Three.js unit, centered at x=700, y=310)
   const SCALE = 18;
   const CX = 700;
   const CY = 310;
@@ -16,7 +15,6 @@ window.RailTycoon.Sites = (function() {
     return { x: wx * SCALE + CX, y: wz * SCALE + CY };
   }
 
-  // Interactive Room Site Bounds (in logical world units matching all modules)
   const SITE_RECTS = {
     parking:     { x: 110,  y: 615, w: 390, h: 140, color: 0x64748b },
     entrance:    { x: 700,  y: 530, w: 240, h: 85,  color: 0x0ea5e9 },
@@ -43,46 +41,55 @@ window.RailTycoon.Sites = (function() {
     return null;
   }
 
-  // Build 3D Locked Construction Site (wooden crates + hazard tape border)
-  function buildLockedSite3D(rect) {
+  // Exact match to Video 13461: Raised 3D Plus Pad on empty room floor + wooden crates + steel pipes!
+  function buildLockedSite3D(rect, isReadyToBuild) {
     const g = new THREE.Group();
     const s = size3D(rect.w, rect.h);
-    const c = to3D(rect.x + rect.w / 2, rect.y + rect.h / 2, 0.08);
+    const c = to3D(rect.x + rect.w / 2, rect.y + rect.h / 2, 0);
     g.position.set(c.x, 0, c.z);
 
-    // Concrete sub-floor pad
+    // Subtle concrete room floor slab
     const pad = new THREE.Mesh(
-      new THREE.BoxGeometry(s.w - 0.15, 0.12, s.d - 0.15),
-      new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 })
+      new THREE.BoxGeometry(s.w - 0.2, 0.12, s.d - 0.2),
+      new THREE.MeshStandardMaterial({ color: 0x9aa3af, roughness: 0.9 })
     );
-    pad.position.y = 0.08;
+    pad.position.y = 0.2;
     pad.receiveShadow = true;
     g.add(pad);
 
-    // Wooden construction crates
-    const crateMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 });
-    const crateMat2 = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 });
-    [[-s.w * 0.28, 0.55, -s.d * 0.2, 1.1], [-s.w * 0.16, 0.45, -s.d * 0.12, 0.85], [s.w * 0.25, 0.45, s.d * 0.18, 0.95]].forEach(([cx, cy, cz, sz], i) => {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(sz, sz * 0.85, sz), i % 2 === 0 ? crateMat : crateMat2);
-      box.position.set(cx, cy, cz);
-      box.castShadow = true;
-      box.receiveShadow = true;
-      g.add(box);
+    // Iconic 3D Raised "+" Cross Slab in center of empty room (Exact match to Video 13457 00:58 & Video 13461!)
+    const plusMat = new THREE.MeshStandardMaterial({
+      color: isReadyToBuild ? 0xf8fafc : 0x6b7280,
+      emissive: isReadyToBuild ? 0x38bdf8 : 0x000000,
+      emissiveIntensity: isReadyToBuild ? 0.35 : 0,
+      roughness: 0.35
     });
+    const plusBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.32, 0.85), plusMat);
+    plusBase.position.y = 0.4;
+    plusBase.castShadow = true;
+    g.add(plusBase);
+    const plusCross = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.32, 2.6), plusMat);
+    plusCross.position.y = 0.4;
+    plusCross.castShadow = true;
+    g.add(plusCross);
 
-    // Yellow/Black construction bollards at corners
-    const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dz]) => {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.7, 8), coneMat);
-      cone.position.set(dx * (s.w * 0.43), 0.45, dz * (s.d * 0.43));
-      cone.castShadow = true;
-      g.add(cone);
-    });
+    // Corner Wooden Crates & Steel Pipes
+    const crateMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 });
+    const pipeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.55, roughness: 0.4 });
+    const cr = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.78, 0.95), crateMat);
+    cr.position.set(-s.w * 0.34, 0.65, -s.d * 0.3);
+    cr.castShadow = true;
+    g.add(cr);
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, Math.min(3.2, s.w * 0.42), 8), pipeMat);
+    pipe.rotation.z = Math.PI / 2;
+    pipe.position.set(s.w * 0.18, 0.42, -s.d * 0.32);
+    pipe.castShadow = true;
+    g.add(pipe);
 
     return g;
   }
 
-  // Build 3D Purple Translucent Blueprint Building Site (Matches Video 5!)
+  // Translucent Purple 3D Blueprint Construction Shell (Exact match to Video 13461 00:33!)
   function buildConstructingSite3D(rect) {
     const g = new THREE.Group();
     const s = size3D(rect.w, rect.h);
@@ -90,30 +97,61 @@ window.RailTycoon.Sites = (function() {
     g.position.set(c.x, 0, c.z);
 
     const holo = new THREE.Mesh(
-      new THREE.BoxGeometry(s.w - 0.2, 2.2, s.d - 0.2),
+      new THREE.BoxGeometry(s.w - 0.25, 2.1, s.d - 0.25),
       new THREE.MeshStandardMaterial({
-        color: 0xa855f7,
-        emissive: 0x6b21a8,
-        emissiveIntensity: 0.45,
-        transparent: true,
-        opacity: 0.42,
-        roughness: 0.3
+        color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.45,
+        transparent: true, opacity: 0.45, roughness: 0.3
       })
     );
-    holo.position.y = 1.15;
+    holo.position.y = 1.25;
     g.add(holo);
 
     const wire = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(s.w - 0.15, 2.25, s.d - 0.15)),
-      new THREE.LineBasicMaterial({ color: 0xe9d5ff })
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(s.w - 0.2, 2.15, s.d - 0.2)),
+      new THREE.LineBasicMaterial({ color: 0xf3e8ff })
     );
-    wire.position.y = 1.15;
+    wire.position.y = 1.25;
     g.add(wire);
-
     return g;
   }
 
-  // Create a crisp CanvasTexture for 3D signs/boards
+  // Reusable 3D Uniformed Staff Member (Ticket Taker, RPF Officer, Cashier, Chef, Gate Attendant!)
+  function buildStaff3D(shirtColor, hatColor) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.62, 0.3),
+      new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.55 })
+    );
+    body.position.y = 0.66;
+    body.castShadow = true;
+    g.add(body);
+
+    const legs = new THREE.Mesh(
+      new THREE.BoxGeometry(0.4, 0.38, 0.26),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
+    );
+    legs.position.y = 0.19;
+    g.add(legs);
+
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xe6b88a, roughness: 0.6 })
+    );
+    head.position.y = 1.16;
+    head.castShadow = true;
+    g.add(head);
+
+    if (hatColor) {
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.23, 0.14, 10),
+        new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.45 })
+      );
+      cap.position.y = 1.32;
+      g.add(cap);
+    }
+    return g;
+  }
+
   function makeSignTexture(bgColor, borderColor, textColor, line1, line2 = "", w = 512, h = 128) {
     const cv = document.createElement("canvas");
     cv.width = w; cv.height = h;
@@ -139,5 +177,8 @@ window.RailTycoon.Sites = (function() {
     return tex;
   }
 
-  return { SCALE, CX, CY, to3D, size3D, from3D, SITE_RECTS, getRect, hitTest, buildLockedSite3D, buildConstructingSite3D, makeSignTexture };
+  return {
+    SCALE, CX, CY, to3D, size3D, from3D, SITE_RECTS, getRect, hitTest,
+    buildLockedSite3D, buildConstructingSite3D, buildStaff3D, makeSignTexture
+  };
 })();

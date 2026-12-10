@@ -4,6 +4,7 @@ window.RailTycoon.Buildings = (function() {
   const STATION = { x: 100, y: 175, w: 1220, h: 425 };
   let clockHandMesh = null;
   let indoorLight = null;
+  let entranceGateGroup = null;
 
   function makeTree3D(x, y, scale = 1.0) {
     const S = window.RailTycoon.Sites;
@@ -21,7 +22,7 @@ window.RailTycoon.Buildings = (function() {
 
     const foliage1 = new THREE.Mesh(
       new THREE.DodecahedronGeometry(1.15 * scale, 1),
-      new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.78 })
+      new THREE.MeshStandardMaterial({ color: 0x2e8b44, roughness: 0.78 })
     );
     foliage1.position.y = 1.85 * scale;
     foliage1.castShadow = true;
@@ -29,7 +30,7 @@ window.RailTycoon.Buildings = (function() {
 
     const foliage2 = new THREE.Mesh(
       new THREE.DodecahedronGeometry(0.8 * scale, 1),
-      new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.75 })
+      new THREE.MeshStandardMaterial({ color: 0x3ea655, roughness: 0.75 })
     );
     foliage2.position.set(0.35 * scale, 2.35 * scale, 0.25 * scale);
     foliage2.castShadow = true;
@@ -42,7 +43,7 @@ window.RailTycoon.Buildings = (function() {
     const cv = document.createElement("canvas");
     cv.width = 256; cv.height = 256;
     const ctx = cv.getContext("2d");
-    ctx.fillStyle = "#efe5d5"; // Warm polished cream granite like Video 13457 & 13463!
+    ctx.fillStyle = "#e2e7ed"; // Warm polished cream granite like Video 13457 & 13463!
     ctx.fillRect(0, 0, 256, 256);
     ctx.strokeStyle = "rgba(180, 165, 145, 0.45)";
     ctx.lineWidth = 3;
@@ -84,7 +85,7 @@ window.RailTycoon.Buildings = (function() {
     g.add(floor);
 
     // Thick Extruded Cutaway Exterior Walls (Classic Isometric Tycoon Cutaway!)
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xe7e0d3, roughness: 0.72 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1ebe1, roughness: 0.72 });
     const trimMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 });
     const wallH = 2.6;
 
@@ -129,25 +130,27 @@ window.RailTycoon.Buildings = (function() {
     rightFront.castShadow = true;
     g.add(rightFront);
 
+    entranceGateGroup = new THREE.Group();
+    g.add(entranceGateGroup);
     // Iconic Terracotta-Orange Sloped Entrance Canopy Awning (Matches Video 13457!)
     const awningMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45 });
     const awningRoof = new THREE.Mesh(new THREE.BoxGeometry(26, 0.65, 4.4), awningMat);
     awningRoof.position.set(entCenter.x, 3.35, southZ + 0.6);
     awningRoof.rotation.x = 0.22;
     awningRoof.castShadow = true;
-    g.add(awningRoof);
+    entranceGateGroup.add(awningRoof);
 
     // Navy trim under awning
     const awningBase = new THREE.Mesh(new THREE.BoxGeometry(26.2, 0.4, 3.8), trimMat);
     awningBase.position.set(entCenter.x, 2.75, southZ + 0.4);
     awningBase.castShadow = true;
-    g.add(awningBase);
+    entranceGateGroup.add(awningBase);
 
     // Sliding Glass Entrance Doors
     const doorMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, roughness: 0.15, metalness: 0.3 });
     const door = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.3, 0.18), doorMat);
     door.position.set(entCenter.x, 1.35, southZ);
-    g.add(door);
+    entranceGateGroup.add(door);
 
     // Yellow Indian Railways Station Name Board ("VIJAYAWADA JN • SCR")
     const scrTex = S.makeSignTexture("#facc15", "#111827", "#111827", "VIJAYAWADA JN", "SOUTH CENTRAL RAILWAY", 512, 128);
@@ -157,7 +160,7 @@ window.RailTycoon.Buildings = (function() {
     );
     scrBoard.position.set(entCenter.x, 4.55, southZ + 0.9);
     scrBoard.castShadow = true;
-    g.add(scrBoard);
+    entranceGateGroup.add(scrBoard);
 
     // Extruded 3D Analog Station Clock mounted on Entrance Facade!
     const clockRim = new THREE.Mesh(
@@ -166,7 +169,7 @@ window.RailTycoon.Buildings = (function() {
     );
     clockRim.rotation.x = Math.PI / 2;
     clockRim.position.set(entCenter.x - 8.2, 3.1, southZ + 2.45);
-    g.add(clockRim);
+    entranceGateGroup.add(clockRim);
 
     const clockFace = new THREE.Mesh(
       new THREE.CylinderGeometry(0.78, 0.78, 0.34, 20),
@@ -174,14 +177,14 @@ window.RailTycoon.Buildings = (function() {
     );
     clockFace.rotation.x = Math.PI / 2;
     clockFace.position.copy(clockRim.position);
-    g.add(clockFace);
+    entranceGateGroup.add(clockFace);
 
     clockHandMesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.1, 0.58, 0.08),
       new THREE.MeshBasicMaterial({ color: 0x111827 })
     );
     clockHandMesh.position.set(clockRim.position.x, clockRim.position.y, clockRim.position.z + 0.22);
-    g.add(clockHandMesh);
+    entranceGateGroup.add(clockHandMesh);
 
     // Decorative Hedge Planters outside Entrance
     const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 });
@@ -204,6 +207,7 @@ window.RailTycoon.Buildings = (function() {
   }
 
   function update3D(state, nightAlpha) {
+    if (entranceGateGroup) entranceGateGroup.visible = state.rooms.entrance.unlocked;
     if (clockHandMesh) {
       clockHandMesh.rotation.z = -((state.gameMinutes % 720) / 720) * Math.PI * 2;
     }

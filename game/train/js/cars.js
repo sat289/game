@@ -77,9 +77,9 @@ window.RailTycoon.Cars = (function() {
     if (!rootGroup) return;
     const S = window.RailTycoon.Sites;
     spawnTimer -= dt;
-    const bays = window.RailTycoon.Parking.getParkingBays(state.rooms.parking.slots);
+    const bays = state.rooms.parking.unlocked ? window.RailTycoon.Parking.getParkingBays(state.rooms.parking.slots) : [];
 
-    if (spawnTimer <= 0 && vehicles.length < 7 + state.rooms.parking.slots) {
+    if (spawnTimer <= 0 && vehicles.length < 5 + (state.rooms.parking.unlocked ? state.rooms.parking.slots : 0)) {
       spawnTimer = Math.max(1.4, 3.6 - state.rooms.parking.level * 0.22);
       const spec = CAR_TYPES[Math.floor(Math.random() * CAR_TYPES.length)];
       const freeBay = bays.find(b => !vehicles.some(v => v.bayIndex === b.index));

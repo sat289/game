@@ -22,8 +22,8 @@ window.RailTycoon.Main = (function() {
 
   // True 45° Isometric Orthographic Camera (Exact look of Idle Train Empire videos!)
   const cam = {
-    x: 0, z: 4,
-    targetX: 0, targetZ: 4,
+    x: 6, z: 12,
+    targetX: 6, targetZ: 12,
     zoom: 1.05,
     angleIdx: 0, // 0..3 for 90° rotation
     yaw: Math.PI / 4,
@@ -183,17 +183,8 @@ window.RailTycoon.Main = (function() {
       window.RailTycoon.Storage.save(state);
     }
 
-    for (let i = 0; i < 6; i++) {
-      window.RailTycoon.Peoples.spawnAt(740 + i * 24, 640);
-    }
-    // Immediately dispatch a 3D Vande Bharat Express on Platform 1 so the player sees the 3D train right away!
-    const vb = state.ownedTrains.find(t => t.modelId === "vande_bharat") || state.ownedTrains[0];
-    if (vb) {
-      setTimeout(() => {
-        window.RailTycoon.Trains.dispatchTrain(vb, 0);
-      }, 900);
-    }
-    window.RailTycoon.Missions.startGuideIfNeeded(state);
+    window.RailTycoon.Missions.checkStoryProgress(state);
+    window.RailTycoon.Missions.updateObjectiveBar(state);
   };
 
   function addMoney(amount, wx, wy, silent = false) {
@@ -211,10 +202,12 @@ window.RailTycoon.Main = (function() {
   function jumpCamera(zone) {
     const S = window.RailTycoon.Sites;
     let p = S.to3D(720, 410, 0);
-    if (zone === "parking") p = S.to3D(450, 740, 0);
-    else if (zone === "entrance") p = S.to3D(760, 410, 0);
-    else if (zone === "dining") p = S.to3D(280, 450, 0);
-    else if (zone === "platforms") p = S.to3D(680, -35, 0);
+    if (zone === "parking") p = S.to3D(320, 680, 0);
+    else if (zone === "entrance") p = S.to3D(810, 560, 0);
+    else if (zone === "ticketing") p = S.to3D(780, 420, 0);
+    else if (zone === "waiting") p = S.to3D(500, 300, 0);
+    else if (zone === "dining") p = S.to3D(260, 460, 0);
+    else if (zone === "platforms") p = S.to3D(680, -25, 0);
     cam.targetX = p.x;
     cam.targetZ = p.z;
   }
@@ -252,6 +245,7 @@ window.RailTycoon.Main = (function() {
   document.getElementById("btnRoutes").onclick = () => window.RailTycoon.Trains.openRoutesModal();
   document.getElementById("btnSchedule").onclick = () => window.RailTycoon.Schedule.openModal();
   document.getElementById("btnTrains").onclick = () => window.RailTycoon.Trains.openTrainsModal();
+  document.getElementById("btnShopChest").onclick = () => window.RailTycoon.Trains.openShopChestModal();
   document.getElementById("btnDailyGift").onclick = () => window.RailTycoon.Gifts.claimDailyGift();
   document.getElementById("btnBoost").onclick = () => window.RailTycoon.Gifts.activateBoost();
   document.getElementById("btnCashTruck").onclick = () => window.RailTycoon.Gifts.collectCashTruck();
@@ -363,7 +357,7 @@ window.RailTycoon.Main = (function() {
 
   function updateHUD(state, nightAlpha) {
     document.getElementById("hudRating").textContent = state.rating;
-    document.getElementById("hudMoney").textContent = Math.floor(state.money).toLocaleString("en-IN");
+    document.getElementById("hudMoney").textContent = window.RailTycoon.Storage.formatCash(state.money);
     document.getElementById("hudGems").textContent = state.gems;
     const usedP = window.RailTycoon.Rooms.getPowerUsed(state);
     const maxP = window.RailTycoon.Rooms.getPowerMax(state);
@@ -374,6 +368,12 @@ window.RailTycoon.Main = (function() {
     document.getElementById("hudClock").textContent = `${hh}:${mm}`;
     document.getElementById("hudDayIcon").textContent = nightAlpha > 0.35 ? "🌙" : "☀️";
 
+    const cBadge = document.getElementById("chestBadge");
+    if (cBadge) {
+      if (state.freeChestsLeft > 0) { cBadge.textContent = state.freeChestsLeft; cBadge.classList.remove("hidden"); }
+      else cBadge.classList.add("hidden");
+    }
+    window.RailTycoon.Missions.updateObjectiveBar(state);
     const badge = document.getElementById("missionBadge");
     const claimable = window.RailTycoon.Missions.countClaimable(state);
     if (claimable > 0) {

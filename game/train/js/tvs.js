@@ -66,7 +66,7 @@ window.RailTycoon.TVs = (function() {
     const statusText = step % 2 === 0 ? "ON TIME" : "BOARDING";
 
     screens.forEach(s => {
-      s.grp.visible = !(s.idx === 1 && state.rooms.waiting.level < 2);
+      s.grp.visible = state.rooms.waiting.unlocked && !(s.idx === 1 && state.rooms.waiting.level < 2);
       const ctx = s.cv.getContext("2d");
       ctx.fillStyle = "#042f2e";
       ctx.fillRect(0, 0, 256, 96);

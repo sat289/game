@@ -1,16 +1,24 @@
 window.RailTycoon = window.RailTycoon || {};
 
 window.RailTycoon.Storage = (function() {
-  const SAVE_KEY = "telugu_states_railway_tycoon_v1";
+  // Fresh v2 key so the station starts cleanly from Step 1 (Build Main Gate -> Ticket Taker -> Security -> Waiting Hall -> Buy First Train!)
+  const SAVE_KEY = "telugu_states_railway_tycoon_3d_v2";
+
+  function formatCash(num) {
+    const n = Math.floor(num || 0);
+    if (n >= 10000000) return (n / 10000000).toFixed(2) + "Cr";
+    if (n >= 100000) return (n / 100000).toFixed(2) + "L";
+    return n.toLocaleString("en-IN");
+  }
 
   function getDefaultState() {
     return {
-      version: 1,
+      version: 2,
       stationName: "Vijayawada - SCR Grand Junction",
-      money: 5500,
-      gems: 45,
-      rating: 12,
-      totalEarned: 5500,
+      money: 5000,
+      gems: 40,
+      rating: 9,
+      totalEarned: 5000,
       totalPassengersServed: 0,
       reviewsCollected: 0,
       day: 1,
@@ -18,108 +26,133 @@ window.RailTycoon.Storage = (function() {
       speedMultiplier: 1,
       boostEndTime: 0,
       lastGiftClaimTime: 0,
+      freeChestsLeft: 1, // 1 Free Starter Indian Train Chest after building Waiting Hall!
       lastSaveTimestamp: Date.now(),
 
-      // Settings stored in localStorage
       settings: {
         musicEnabled: true,
         sfxEnabled: true,
         musicVol: 0.55,
         sfxVol: 0.75,
-        language: "tenglish", // "tenglish" or "english"
+        language: "tenglish",
         dayNightAuto: true,
         forceNight: false
       },
 
-      // Platforms unlocked (1..4)
+      // Platforms unlocked: Platform 1 track is physically present; Platforms 2-4 locked
       platformsUnlocked: 1,
 
-      // All Station Rooms & Sites (Separate levels, machines/sofas/tables, construction timers)
+      // TRUE BUILD-ONE-BY-ONE STATION! Starts empty — you build Main Gate, Ticket Taker, Security, Waiting Hall, Supermarket, Dining, etc. one by one!
       rooms: {
-        parking: {
-          id: "parking", name: "Parking & Bus Bay", icon: "🅿️",
-          unlocked: true, level: 1, slots: 3, maxSlots: 8,
-          baseCost: 1200, powerBase: 2, buildingUntil: 0
-        },
         entrance: {
-          id: "entrance", name: "Entrance Square", icon: "🏛️",
-          unlocked: true, level: 1, slots: 2, maxSlots: 6,
-          baseCost: 1800, powerBase: 3, buildingUntil: 0
+          id: "entrance", name: "Main Gate & Bus Stop", icon: "🚪",
+          desc: "Build the Main Gate & APSRTC Bus Stop so passengers start arriving at your junction!",
+          unitName: "Bus Stop & Gate",
+          unlocked: false, level: 0, slots: 0, maxSlots: 6,
+          baseCost: 800, powerBase: 4, buildingUntil: 0, buildSec: 4
         },
         ticketing: {
-          id: "ticketing", name: "Ticketing Hall", icon: "🎫",
-          unlocked: true, level: 1, slots: 2, maxSlots: 8,
-          baseCost: 2200, powerBase: 4, buildingUntil: 0
+          id: "ticketing", name: "Ticket Taker & Counters", icon: "🎫",
+          desc: "Build Ticket Counters & hire Ticket Taker staff (TTE) to sell railway tickets!",
+          unitName: "Ticket Counter",
+          unlocked: false, level: 0, slots: 0, maxSlots: 8,
+          baseCost: 1000, powerBase: 6, buildingUntil: 0, buildSec: 5,
+          reqRoom: "entrance", reqLevel: 1
         },
         security: {
-          id: "security", name: "Security Checkpoint", icon: "🛂",
-          unlocked: true, level: 1, slots: 1, maxSlots: 6,
-          baseCost: 2600, powerBase: 5, buildingUntil: 0
+          id: "security", name: "Security Check (RPF)", icon: "🛂",
+          desc: "Install X-Ray Baggage Scanners & RPF Security Officers for safe platform entry.",
+          unitName: "X-Ray Scanner",
+          unlocked: false, level: 0, slots: 0, maxSlots: 6,
+          baseCost: 1100, powerBase: 6, buildingUntil: 0, buildSec: 5,
+          reqRoom: "ticketing", reqLevel: 1
         },
         waiting: {
-          id: "waiting", name: "Waiting Hall & TVs", icon: "🛋️",
-          unlocked: true, level: 1, slots: 2, maxSlots: 8,
-          baseCost: 1900, powerBase: 4, buildingUntil: 0
+          id: "waiting", name: "Waiting Hall & Sofas", icon: "🛋️",
+          desc: "Build comfortable Waiting Chairs & LED TVs so passengers relax before boarding!",
+          unitName: "Waiting Bench",
+          unlocked: false, level: 0, slots: 0, maxSlots: 8,
+          baseCost: 1000, powerBase: 6, buildingUntil: 0, buildSec: 5,
+          reqRoom: "security", reqLevel: 1
+        },
+        parking: {
+          id: "parking", name: "Parking & Auto Stand", icon: "🅿️",
+          desc: "Open Parking Bays for Indian Auto-rickshaws, Taxis & Cars for extra passenger flow & fees.",
+          unitName: "Parking Bay",
+          unlocked: false, level: 0, slots: 0, maxSlots: 8,
+          baseCost: 1200, powerBase: 4, buildingUntil: 0, buildSec: 6,
+          reqRoom: "entrance", reqLevel: 1
         },
         supermarket: {
           id: "supermarket", name: "Station Supermarket", icon: "🛒",
+          desc: "Sell snacks, water bottles & travel essentials with a Cashier and Snack Racks.",
+          unitName: "Snack Rack",
           unlocked: false, level: 0, slots: 0, maxSlots: 6,
-          baseCost: 1400, powerBase: 5, buildingUntil: 0,
-          reqRoom: "waiting", reqLevel: 1, buildSec: 12
+          baseCost: 1400, powerBase: 8, buildingUntil: 0, buildSec: 8,
+          reqRoom: "waiting", reqLevel: 1
         },
         dining: {
           id: "dining", name: "Andhra Tiffin & Dining", icon: "🍽️",
+          desc: "Serve hot Idli, Dosa & Biryani on an automated food conveyor belt with Chef staff!",
+          unitName: "Dining Table",
           unlocked: false, level: 0, slots: 0, maxSlots: 8,
-          earningsLv: 1, speedLv: 1, kioskCount: 1,
-          baseCost: 3200, powerBase: 6, buildingUntil: 0,
-          reqRoom: "supermarket", reqLevel: 1, buildSec: 18
+          earningsLv: 1, speedLv: 1,
+          baseCost: 3200, powerBase: 8, buildingUntil: 0, buildSec: 12,
+          reqRoom: "supermarket", reqLevel: 1
         },
         restroom: {
           id: "restroom", name: "Clean Restrooms", icon: "🚻",
+          desc: "Personal hygiene is very important! Clean restrooms boost Station Rating & Subsidy.",
+          unitName: "Restroom Stall",
           unlocked: false, level: 0, slots: 0, maxSlots: 6,
-          baseCost: 4800, powerBase: 4, buildingUntil: 0,
-          reqRoom: "ticketing", reqLevel: 2, buildSec: 20
+          baseCost: 4800, powerBase: 5, buildingUntil: 0, buildSec: 14,
+          reqRoom: "ticketing", reqLevel: 2
         },
         cafe: {
           id: "cafe", name: "Irani Chai & Cafe", icon: "☕",
+          desc: "Serve hot Irani Chai & Filter Coffee to waiting travelers for big profits!",
+          unitName: "Chai Table",
           unlocked: false, level: 0, slots: 0, maxSlots: 6,
-          baseCost: 8500, powerBase: 6, buildingUntil: 0,
-          reqRoom: "dining", reqLevel: 2, buildSec: 25
+          baseCost: 8500, powerBase: 6, buildingUntil: 0, buildSec: 16,
+          reqRoom: "dining", reqLevel: 2
         },
         lounge: {
-          id: "lounge", name: "AC VIP & Smoking Lounge", icon: "💼",
+          id: "lounge", name: "AC VIP Lounge", icon: "💼",
+          desc: "Luxury AC Executive Lounge with plush sofas for Vande Bharat & Rajdhani passengers.",
+          unitName: "VIP Sofa",
           unlocked: false, level: 0, slots: 0, maxSlots: 6,
-          baseCost: 14500, powerBase: 8, buildingUntil: 0,
-          reqRoom: "cafe", reqLevel: 1, buildSec: 30
+          baseCost: 14500, powerBase: 8, buildingUntil: 0, buildSec: 20,
+          reqRoom: "cafe", reqLevel: 1
         },
         power: {
           id: "power", name: "Power Substation", icon: "⚡",
+          desc: "Supplies electricity (⚡) to all rooms, X-ray scanners, LED TVs & shops.",
+          unitName: "Generator",
           unlocked: true, level: 1, slots: 1, maxSlots: 10,
-          baseCost: 1600, powerBase: 0, buildingUntil: 0
+          baseCost: 1400, powerBase: 0, buildingUntil: 0
         }
       },
 
-      // Telugu States Railway Lines
+      // Telugu States Railway Lines (Vijayawada open first)
       routesUnlocked: ["vijayawada"],
 
-      // Real Indian Trains Owned
-      ownedTrains: [
-        { uid: "t1", modelId: "godavari_icf", routeId: "vijayawada", level: 1 },
-        { uid: "t2", modelId: "vande_bharat", routeId: "vijayawada", level: 1 }
-      ],
+      // STARTS WITH 0 TRAINS! Build station first, then open Train Chest / Buy Your First Indian Train!
+      ownedTrains: [],
 
-      // 24-Hour Schedule: map of "hour_platform" -> train uid
-      // e.g. "9_0": "t1" (09:00 on Platform 1)
-      schedule: {
-        "9_0": "t1",
-        "12_0": "t2",
-        "15_0": "t1",
-        "18_0": "t2",
-        "21_0": "t1"
-      },
+      // STARTS WITH EMPTY SCHEDULE! Assign your train after buying it!
+      schedule: {},
 
-      // Missions & Guide Progress
-      guideStep: 0,
+      // Step-by-Step Story Guide Progress
+      // 0: Intro -> Build Main Gate
+      // 1: Build Ticket Taker
+      // 2: Build Security Check
+      // 3: Build Waiting Hall
+      // 4: Buy / Claim First Indian Train
+      // 5: Schedule Train on Platform 1
+      // 6: Free Play Tycoon!
+      storyStep: 0,
+      guideShownStep: -1,
+
       missionsClaimed: [],
       trainsDispatched: 0,
       seasonClaimedFree: [],
@@ -148,7 +181,6 @@ window.RailTycoon.Storage = (function() {
       const parsed = JSON.parse(raw);
       return deepMerge(def, parsed);
     } catch (e) {
-      console.warn("Storage load fallback:", e);
       return def;
     }
   }
@@ -159,22 +191,18 @@ window.RailTycoon.Storage = (function() {
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
       return true;
     } catch (e) {
-      console.warn("Storage save failed:", e);
       return false;
     }
   }
 
   function computeOfflineEarnings(state) {
+    if (state.ownedTrains.length === 0 || Object.keys(state.schedule).length === 0) return 0;
     const now = Date.now();
     const diffSec = Math.floor((now - (state.lastSaveTimestamp || now)) / 1000);
-    if (diffSec < 45) return 0;
-    const cappedSec = Math.min(diffSec, 8 * 3600); // max 8h offline
-    const ratePerSec = 1.5 + state.rating * 0.45 + Object.keys(state.schedule).length * 2.2;
-    return Math.floor(cappedSec * ratePerSec * 0.35);
-  }
-
-  function exportSave(state) {
-    return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    if (diffSec < 60) return 0;
+    const cappedSec = Math.min(diffSec, 4 * 3600);
+    const ratePerSec = 0.8 + state.rating * 0.25 + Object.keys(state.schedule).length * 1.4;
+    return Math.min(25000, Math.floor(cappedSec * ratePerSec * 0.25));
   }
 
   function resetAll() {
@@ -182,5 +210,5 @@ window.RailTycoon.Storage = (function() {
     return getDefaultState();
   }
 
-  return { SAVE_KEY, getDefaultState, load, save, computeOfflineEarnings, exportSave, resetAll };
+  return { SAVE_KEY, formatCash, getDefaultState, load, save, computeOfflineEarnings, resetAll };
 })();

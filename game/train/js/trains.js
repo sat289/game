@@ -689,6 +689,131 @@ window.RailTycoon.Trains = (function() {
     mountModalPreview3D(modelId);
   }
 
+  
+  // ===== SHOP / INDIAN TRAIN CHESTS MODAL (Exact match to Video 13457 01:15 - 01:23!) =====
+  function openShopChestModal() {
+    const state = window.RailTycoon.State;
+    const hasFree = state.freeChestsLeft > 0;
+    const dailyTrains = ["godavari_icf", "vande_bharat", "rajdhani_lhb"].map(id => {
+      const m = getModel(id);
+      return `
+        <div class="chest-card" onclick="RailTycoon.Trains.buyTrain('${m.id}')" style="cursor:pointer;">
+          <div style="width:70px;height:10px;border-radius:4px;background:${m.coachColor};border-bottom:3px solid ${m.stripeColor};"></div>
+          <div class="chest-name">${m.name.split(" ")[0]}</div>
+          <div class="chest-sub">${m.trainNo} • ${m.bonusPct}%</div>
+          <button class="btn-green" style="padding:5px 8px;font-size:10px;">₹${m.cost.toLocaleString("en-IN")}</button>
+        </div>
+      `;
+    }).join("");
+
+    window.RailTycoon.Main.openModal(`
+      <div class="modal-header">
+        <div class="modal-title">🛒 Indian Train Chest &amp; Depot Shop</div>
+        <button class="modal-close" onclick="RailTycoon.Main.closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12px;font-weight:900;color:#facc15;">TRAIN CHESTS (UNLOCK REAL 3D INDIAN TRAINS)</div>
+        <div class="chest-grid">
+          <div class="chest-card ${hasFree ? "free-ready" : ""}">
+            <div class="chest-emoji">🧰</div>
+            <div class="chest-name">Starter Chest</div>
+            <div class="chest-sub">Godavari / MMTS</div>
+            <button class="btn-green" style="padding:6px 10px;font-size:10.5px;" onclick="RailTycoon.Trains.openChest('basic')">
+              ${hasFree ? "FREE OPEN!" : "₹1,600"}
+            </button>
+          </div>
+          <div class="chest-card">
+            <div class="chest-emoji">💼</div>
+            <div class="chest-name">Express Chest</div>
+            <div class="chest-sub">Vande Bharat / Shatabdi</div>
+            <button class="btn-gem" style="padding:6px 10px;font-size:10.5px;" onclick="RailTycoon.Trains.openChest('premium')">💎 20</button>
+          </div>
+          <div class="chest-card">
+            <div class="chest-emoji">👑</div>
+            <div class="chest-name">Royal Chest</div>
+            <div class="chest-sub">Rajdhani / Tejas</div>
+            <button class="btn-gold" style="padding:6px 10px;font-size:10.5px;" onclick="RailTycoon.Trains.openChest('royal')">💎 45</button>
+          </div>
+        </div>
+
+        <div style="font-size:12px;font-weight:900;color:#38bdf8;margin-top:6px;">DAILY DIRECT INDIAN TRAINS</div>
+        <div class="chest-grid">${dailyTrains}</div>
+
+        <button class="btn-blue" onclick="RailTycoon.Trains.openTrainsModal()">👁️ VIEW ALL 7 MODELS IN 3D SHOWCASE</button>
+      </div>
+    `);
+  }
+
+  function openChest(tier) {
+    const state = window.RailTycoon.State;
+    let pool = ["godavari_icf", "mmts_local"];
+    if (tier === "basic") {
+      if (state.freeChestsLeft > 0) {
+        state.freeChestsLeft--;
+        pool = ["godavari_icf"]; // Guaranteed iconic Godavari Express as first starter train!
+      } else {
+        if (state.money < 1600) {
+          window.RailTycoon.Notice.toast("Need ₹1,600 for Starter Chest!", "warn");
+          return;
+        }
+        state.money -= 1600;
+      }
+    } else if (tier === "premium") {
+      if (state.gems < 20) {
+        window.RailTycoon.Notice.toast("Need 💎20 Diamonds!", "warn");
+        return;
+      }
+      state.gems -= 20;
+      pool = ["vande_bharat", "shatabdi_lhb", "garib_rath"];
+    } else {
+      if (state.gems < 45) {
+        window.RailTycoon.Notice.toast("Need 💎45 Diamonds!", "warn");
+        return;
+      }
+      state.gems -= 45;
+      pool = ["rajdhani_lhb", "tejas_lhb", "vande_bharat"];
+    }
+
+    const chosenId = pool[Math.floor(Math.random() * pool.length)];
+    const m = getModel(chosenId);
+    const uid = "t" + (Date.now() % 100000);
+    state.ownedTrains.push({
+      uid, modelId: chosenId,
+      routeId: state.routesUnlocked[state.routesUnlocked.length - 1] || "vijayawada",
+      level: 1
+    });
+    state.rating += 10;
+    selectedPreviewModelId = chosenId;
+    window.RailTycoon.Audio.play("horn");
+    window.RailTycoon.Missions.burstConfetti();
+    window.RailTycoon.Notice.showTaskComplete(`Unlocked 3D ${m.name}!`);
+    window.RailTycoon.Storage.save(state);
+    if (window.RailTycoon.Missions) window.RailTycoon.Missions.checkStoryProgress(state);
+
+    // Show celebratory 3D Reveal Modal!
+    window.RailTycoon.Main.openModal(`
+      <div class="modal-header">
+        <div class="modal-title">🎉 NEW 3D INDIAN TRAIN UNLOCKED!</div>
+        <button class="modal-close" onclick="RailTycoon.Main.closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="train-3d-stage">
+          <canvas id="train3dPreviewCanvas"></canvas>
+          <div id="train3dPreviewBadge" class="train-3d-badge">${m.trainNo} ${m.name}</div>
+          <div class="train-3d-hint">${m.locoName}</div>
+        </div>
+        <div class="upgrade-box">
+          <div class="upgrade-info">
+            <h4>🚆 ${m.trainNo} ${m.name}</h4>
+            <p>Loco: ${m.locoName} • Fare Bonus: ${m.bonusPct}% • Capacity: ${m.capacity} Pax. Now assign it in the 24h Train Schedule so it arrives on Platform 1!</p>
+          </div>
+        </div>
+        <button class="btn-primary-xl" onclick="RailTycoon.Schedule.openModal()">🕒 ASSIGN IN TRAIN SCHEDULE NOW</button>
+      </div>
+    `);
+    setTimeout(() => mountModalPreview3D(chosenId), 40);
+  }
+
   // ===== RAILWAY ROUTES MODAL =====
   function openRoutesModal() {
     const state = window.RailTycoon.State;
@@ -802,7 +927,7 @@ window.RailTycoon.Trains = (function() {
           <div class="train-3d-hint">Tap any train below to inspect in 3D</div>
         </div>
         <div style="font-size:12px;font-weight:800;color:#facc15;">YOUR 3D TRAINS IN SERVICE</div>
-        ${ownedHtml}
+        ${ownedHtml || '<div class="upgrade-box"><div class="upgrade-info"><h4>🚧 No Trains Owned Yet!</h4><p>Open your FREE Starter Train Chest in the Shop or buy a real 3D Indian Train below!</p></div><button class="btn-gold" onclick="RailTycoon.Trains.openShopChestModal()">🛒 OPEN FREE CHEST</button></div>'}
         <div style="font-size:12px;font-weight:800;color:#38bdf8;margin-top:8px;">BUY NEW 3D INDIAN TRAINS</div>
         ${shopHtml}
       </div>
@@ -831,6 +956,7 @@ window.RailTycoon.Trains = (function() {
     window.RailTycoon.Missions.burstConfetti();
     window.RailTycoon.Notice.toast(`🚆 Purchased 3D ${m.name}! Assign it in Schedule!`, "train");
     window.RailTycoon.Storage.save(state);
+    if (window.RailTycoon.Missions) window.RailTycoon.Missions.checkStoryProgress(state);
     openTrainsModal();
   }
 
@@ -849,6 +975,7 @@ window.RailTycoon.Trains = (function() {
     state.rating += 4;
     window.RailTycoon.Audio.play("upgrade");
     window.RailTycoon.Storage.save(state);
+    if (window.RailTycoon.Missions) window.RailTycoon.Missions.checkStoryProgress(state);
     openTrainsModal();
   }
 
@@ -879,6 +1006,6 @@ window.RailTycoon.Trains = (function() {
   return {
     ROUTES, MODELS, activeTrains, getRoute, getModel, getActiveDisplayCode,
     init3D, dispatchTrain, getBoardingTrain, boardPassenger, update, drawOverlay,
-    stopModalPreview3D, previewModel, openRoutesModal, unlockRoute, openTrainsModal, buyTrain, upgradeTrain, setTrainRoute, dispatchNow
+    stopModalPreview3D, previewModel, openShopChestModal, openChest, openRoutesModal, unlockRoute, openTrainsModal, buyTrain, upgradeTrain, setTrainRoute, dispatchNow
   };
 })();
