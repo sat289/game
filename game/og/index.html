@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#121212">
+<meta name="mobile-web-app-capable" content="yes">
+<title>OG Katana! - TFI Games</title>
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #121212;
+  color: #ffffff;
+  touch-action: manipulation;
+}
+body {
+  height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.app-wrapper {
+  width: 100%;
+  max-width: 450px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: max(8px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+  gap: 8px;
+}
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  gap: 6px;
+}
+.top-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.top-link {
+  color: #e5e7eb;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 800;
+  background: #1f1f27;
+  border: 1px solid #353545;
+  padding: 6px 9px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.top-link:active { transform: scale(0.94); }
+.top-title {
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  text-align: center;
+  flex: 1;
+}
+.top-title span { color: #f43f5e; }
+
+.stage-container {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0d0c14;
+  border: 1.5px solid #2b2638;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* Floating HUD */
+.hud-box {
+  position: absolute;
+  top: 10px;
+  background: rgba(18, 16, 26, 0.9);
+  border: 1.5px solid rgba(244, 63, 94, 0.45);
+  color: #ffffff;
+  padding: 5px 10px;
+  border-radius: 12px;
+  min-width: 72px;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}
+.hud-left { left: 10px; }
+.hud-right { right: 10px; text-align: right; }
+.hud-label {
+  font-size: 9px;
+  font-weight: 800;
+  color: #fda4af;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.hud-value {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.08;
+}
+.hearts-pill {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(18, 16, 26, 0.92);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 14px;
+  letter-spacing: 2px;
+  pointer-events: none;
+}
+.theme-pill {
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 15, 24, 0.88);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #fde047;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.rage-wrap {
+  position: absolute;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 50%;
+  pointer-events: none;
+  text-align: center;
+}
+.rage-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 99px;
+  overflow: hidden;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+}
+.rage-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #f59e0b, #f43f5e, #fef08a);
+  transition: width 0.12s ease;
+}
+.rage-label {
+  font-size: 8.5px;
+  font-weight: 900;
+  color: #fcd34d;
+  letter-spacing: 0.7px;
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+
+/* Live Movie Dialogue Banner */
+.dialogue-bar {
+  position: absolute;
+  top: 96px;
+  left: 10px;
+  right: 10px;
+  background: rgba(12, 12, 20, 0.9);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-left: 3.5px solid #f43f5e;
+  border-radius: 11px;
+  padding: 6px 10px;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  opacity: 0;
+  transform: translateY(-4px);
+}
+.dialogue-bar.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.dlg-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #fbbf24;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.dlg-song {
+  color: #fda4af;
+  font-weight: 800;
+}
+.dlg-text {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+/* Modals */
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 6, 10, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: 0.2s;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.modal-card {
+  width: 100%;
+  max-width: 330px;
+  background: #181820;
+  border: 1.5px solid rgba(244, 63, 94, 0.5);
+  border-radius: 20px;
+  padding: 16px;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+}
+.modal-title {
+  font-size: 22px;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+.modal-sub {
+  font-size: 12px;
+  color: #fca5a5;
+  font-weight: 700;
+  margin-bottom: 10px;
+  line-height: 1.35;
+}
+.modal-img-wrap {
+  width: 104px;
+  height: 104px;
+  margin: 0 auto 10px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: radial-gradient(circle, #3b0d1b, #111118);
+  border: 2px solid rgba(244, 63, 94, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-img-wrap img {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+}
+.rules-box {
+  background: #101018;
+  border: 1px solid #2b2b3a;
+  border-radius: 12px;
+  padding: 9px 10px;
+  text-align: left;
+  margin-bottom: 12px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #e4e4e7;
+}
+.rules-box div { margin-bottom: 3px; }
+.rules-box div:last-child { margin-bottom: 0; }
+.rules-box b { color: #fde047; }
+
+.modal-scores {
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 12px;
+  background: #101016;
+  padding: 9px;
+  border-radius: 12px;
+  border: 1px solid #262633;
+}
+.modal-score-label {
+  color: #a1a1aa;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.modal-score-val {
+  font-size: 26px;
+  font-weight: 900;
+  color: #ffffff;
+}
+.play-again-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #f43f5e, #be123c);
+  color: #ffffff;
+  border: none;
+  padding: 13px;
+  border-radius: 14px;
+  font-size: 15.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(244, 63, 94, 0.42);
+}
+.play-again-btn:active { transform: scale(0.96); }
+
+/* Bottom 3-Button Mobile Arcade Controls */
+.controls-bar {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 8px;
+}
+.ctrl-btn {
+  background: #1e1e26;
+  color: #ffffff;
+  border: 1.5px solid #323240;
+  border-radius: 16px;
+  padding: 13px 6px;
+  font-size: 17px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.08s, box-shadow 0.12s, border-color 0.12s;
+}
+.ctrl-btn small {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #a1a1aa;
+  letter-spacing: 0.5px;
+}
+.ctrl-btn.slash-btn {
+  background: linear-gradient(135deg, #e11d48, #9f1239);
+  border-color: #fb7185;
+  box-shadow: 0 4px 16px rgba(225, 29, 72, 0.35);
+}
+.ctrl-btn.slash-btn small { color: #ffe4e6; }
+.ctrl-btn.slash-btn.ready-slash {
+  background: linear-gradient(135deg, #f59e0b, #e11d48);
+  border-color: #fef08a;
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.85);
+  transform: scale(1.03);
+}
+.ctrl-btn:active { transform: scale(0.93); }
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="top-group">
+      <button id="restartTopBtn" type="button" class="top-link">↻ Reset</button>
+    </div>
+    <div class="top-title">OG <span>KATANA!</span></div>
+    <div class="top-group">
+      <button id="songBtn" type="button" class="top-link">🎵 Song</button>
+      <button id="soundBtn" type="button" class="top-link">🔊</button>
+    </div>
+  </div>
+
+  <!-- Main Arcade Canvas Stage -->
+  <div class="stage-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud-box hud-left">
+      <div class="hud-label">SCORE</div>
+      <div id="scoreVal" class="hud-value">0</div>
+    </div>
+    <div id="heartsEl" class="hearts-pill">❤️❤️❤️</div>
+    <div id="themePill" class="theme-pill">🌧️ RAINY ALLEY · 20s</div>
+    <div class="hud-box hud-right">
+      <div class="hud-label">BEST</div>
+      <div id="bestVal" class="hud-value">0</div>
+    </div>
+
+    <div class="rage-wrap">
+      <div class="rage-track"><div id="rageFill" class="rage-fill"></div></div>
+      <div id="rageLabel" class="rage-label">FIRESTORM 0%</div>
+    </div>
+
+    <!-- Live Movie Dialogue & Song Banner -->
+    <div id="dialogueBar" class="dialogue-bar">
+      <div class="dlg-head">
+        <span id="dlgSpeaker">OJAS GAMBHEERA</span>
+        <span id="dlgSong" class="dlg-song">♪ In The Streets Of Fire</span>
+      </div>
+      <div id="dlgText" class="dlg-text">"Nenu tirigi vachanu ani Bombay mottam cheppandi."</div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="startModal" class="modal-overlay active">
+      <div class="modal-card">
+        <div class="modal-title">OG KATANA! ⚔️</div>
+        <div class="modal-sub">TFI Arcade Mini-Game · 5 Themes Every 20s!</div>
+        <div class="modal-img-wrap">
+          <img src="sprite_hero.png" alt="OG Katana Hero">
+        </div>
+        <div class="rules-box">
+          <div>1. <b>◀ / ▶ Move</b> to dodge enemies safely!</div>
+          <div>2. <b>Missed enemies</b> in other lanes = <b>No heart lost!</b></div>
+          <div>3. Tap <b>⚔️ SLASH</b> when it glows gold (+10 / +25)!</div>
+          <div>4. Only lose ❤️ if an enemy <b>touches you!</b></div>
+        </div>
+        <button id="startPlayBtn" type="button" class="play-again-btn">🔥 PLAY NOW</button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="overModal" class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-title" style="color:#fb7185;">GAME OVER!</div>
+        <div id="overQuote" class="modal-sub">"Katha inka aipoledu... nenu malli vasthanu!"</div>
+        <div class="modal-img-wrap">
+          <img src="sprite_boss.png" alt="Omi Boss">
+        </div>
+        <div class="modal-scores">
+          <div>
+            <div class="modal-score-label">Score</div>
+            <div id="finalScore" class="modal-score-val">0</div>
+          </div>
+          <div>
+            <div class="modal-score-label">Best</div>
+            <div id="finalBest" class="modal-score-val" style="color:#fbbf24;">0</div>
+          </div>
+        </div>
+        <button id="playAgainBtn" type="button" class="play-again-btn">⚔️ PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-Button Mobile Arcade Controls -->
+  <div class="controls-bar">
+    <button id="btnLeft" type="button" class="ctrl-btn">◀<small>DODGE LEFT</small></button>
+    <button id="btnSlash" type="button" class="ctrl-btn slash-btn">⚔️ SLASH<small>HIT / PARRY</small></button>
+    <button id="btnRight" type="button" class="ctrl-btn">▶<small>DODGE RIGHT</small></button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // --- LocalStorage Key Matching stgames.online/game/tfi/ ---
+  const SCORE_KEY = 'tfi_og_best';
+  function getBest() {
+    try { return Number(localStorage.getItem(SCORE_KEY) || 0) || 0; } catch (e) { return 0; }
+  }
+  function saveBest(val) {
+    try { localStorage.setItem(SCORE_KEY, String(val)); } catch (e) {}
+  }
+
+  // --- Sprites ---
+  const SPRITES = {
+    hero: 'sprite_hero.png',
+    thug: 'sprite_thug.png',
+    gunman: 'sprite_gunman.png',
+    boss: 'sprite_boss.png',
+  };
+  const imgs = {};
+  Object.keys(SPRITES).forEach((k) => {
+    const im = new Image();
+    im.src = SPRITES[k];
+    imgs[k] = im;
+  });
+
+  // --- 5 Cinematic Stage Themes (Auto-Switches Every 20 Seconds!) ---
+  const THEME_DURATION = 20;
+  const THEMES = [
+    {
+      name: '🌧️ RAINY ALLEY',
+      bgTop: '#0d1021',
+      bgBot: '#1f1024',
+      laneGlow: 'rgba(244, 63, 94, 0.11)',
+      lineColor: 'rgba(255, 255, 255, 0.13)',
+      zoneBg: 'rgba(244, 63, 94, 0.11)',
+      zoneStroke: 'rgba(251, 113, 133, 0.5)',
+      particleType: 'rain',
+      particleColor: 'rgba(186, 214, 255, 0.22)',
+      trackIdx: 0,
+      entrySpeaker: 'OJAS GAMBHEERA',
+      entryLine: '"Padi yellu taruvata malli ee Bombay veedhullo adugu pettanu."',
+    },
+    {
+      name: '🏥 CITY HOSPITAL',
+      bgTop: '#061f26',
+      bgBot: '#0f2d38',
+      laneGlow: 'rgba(45, 212, 191, 0.12)',
+      lineColor: 'rgba(153, 246, 228, 0.18)',
+      zoneBg: 'rgba(45, 212, 191, 0.12)',
+      zoneStroke: 'rgba(94, 234, 212, 0.55)',
+      particleType: 'pulse',
+      particleColor: 'rgba(248, 113, 113, 0.22)',
+      trackIdx: 1,
+      entrySpeaker: 'DOCTOR',
+      entryLine: '"Hospital corridor mottam blockade! Ojas okkade lopala velladu!"',
+    },
+    {
+      name: '🔥 INTERVAL BLOCK',
+      bgTop: '#2b0909',
+      bgBot: '#16060b',
+      laneGlow: 'rgba(251, 146, 60, 0.14)',
+      lineColor: 'rgba(253, 186, 116, 0.18)',
+      zoneBg: 'rgba(249, 115, 22, 0.14)',
+      zoneStroke: 'rgba(251, 146, 60, 0.6)',
+      particleType: 'embers',
+      particleColor: 'rgba(251, 191, 36, 0.55)',
+      trackIdx: 2,
+      entrySpeaker: 'INSPECTOR',
+      entryLine: '"Station gates close cheyandi! Ojas bayataki vaste evaru aapaleru!"',
+    },
+    {
+      name: '⚓ BOMBAY PORT',
+      bgTop: '#081830',
+      bgBot: '#12223d',
+      laneGlow: 'rgba(56, 189, 248, 0.13)',
+      lineColor: 'rgba(186, 230, 253, 0.18)',
+      zoneBg: 'rgba(56, 189, 248, 0.12)',
+      zoneStroke: 'rgba(125, 211, 252, 0.55)',
+      particleType: 'rain',
+      particleColor: 'rgba(125, 211, 252, 0.25)',
+      trackIdx: 3,
+      entrySpeaker: 'PORT BOSS',
+      entryLine: '"Container yard lo consignment ready... kani katana sound vinipistundi!"',
+    },
+    {
+      name: '🩸 OMI BLOOD MOON',
+      bgTop: '#2d0618',
+      bgBot: '#12040a',
+      laneGlow: 'rgba(250, 204, 21, 0.13)',
+      lineColor: 'rgba(253, 224, 71, 0.2)',
+      zoneBg: 'rgba(234, 179, 8, 0.13)',
+      zoneStroke: 'rgba(253, 224, 71, 0.6)',
+      particleType: 'embers',
+      particleColor: 'rgba(244, 63, 94, 0.55)',
+      trackIdx: 5,
+      entrySpeaker: 'OMI',
+      entryLine: '"Bombay naadi Ojas! Ee ratri evaru migulutaro chooddam!"',
+    },
+  ];
+
+  // --- All 7 Uploaded BGM Tracks ---
+  const TRACKS = [
+    { name: 'In The Streets Of Fire', src: 'bgm_alley.mp3' },
+    { name: 'Hungry Cheetah', src: 'bgm_hospital.mp3' },
+    { name: 'Fire Storm', src: 'bgm_interval.mp3' },
+    { name: 'Guns And Roses', src: 'bgm_rage.mp3' },
+    { name: 'Kiss Kiss Bang Bang', src: 'bgm_kiss.mp3' },
+    { name: 'Trance of OMI', src: 'bgm_boss.mp3' },
+    { name: 'Washi O Washi', src: 'dlg_omi.mp3' },
+  ];
+
+  const trackAudios = TRACKS.map((t) => {
+    const a = new Audio(t.src);
+    a.loop = true;
+    a.volume = 0.55;
+    return a;
+  });
+  const sfxOmiOver = new Audio('dlg_omi.mp3');
+  sfxOmiOver.volume = 0.72;
+
+  let currentTrackIdx = 0;
+  let soundOn = true;
+  let audioCtx = null;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+
+  function stopAllAudio() {
+    trackAudios.forEach((a) => { a.pause(); a.currentTime = 0; });
+    sfxOmiOver.pause();
+    sfxOmiOver.currentTime = 0;
+  }
+
+  function playTrack(idx) {
+    currentTrackIdx = ((idx % TRACKS.length) + TRACKS.length) % TRACKS.length;
+    trackAudios.forEach((a, i) => {
+      if (i !== currentTrackIdx) { a.pause(); a.currentTime = 0; }
+    });
+    if (soundOn && state === 'playing') {
+      trackAudios[currentTrackIdx].currentTime = 0;
+      trackAudios[currentTrackIdx].play().catch(() => {});
+    }
+    document.getElementById('dlgSong').textContent = `♪ ${TRACKS[currentTrackIdx].name}`;
+  }
+
+  function playSfx(type) {
+    if (!soundOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    if (type === 'slash') {
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(680, now);
+      o.frequency.exponentialRampToValueAtTime(160, now + 0.09);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.1);
+    } else if (type === 'parry') {
+      o.type = 'sine';
+      o.frequency.setValueAtTime(1400, now);
+      o.frequency.exponentialRampToValueAtTime(520, now + 0.2);
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.005, now + 0.21);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.22);
+    } else if (type === 'boom') {
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(115, now);
+      o.frequency.exponentialRampToValueAtTime(26, now + 0.35);
+      g.gain.setValueAtTime(0.28, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.36);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.37);
+    } else if (type === 'hurt') {
+      o.type = 'square';
+      o.frequency.setValueAtTime(175, now);
+      o.frequency.exponentialRampToValueAtTime(55, now + 0.18);
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.19);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.2);
+    } else if (type === 'heal') {
+      o.type = 'sine';
+      o.frequency.setValueAtTime(520, now);
+      o.frequency.exponentialRampToValueAtTime(980, now + 0.18);
+      g.gain.setValueAtTime(0.2, now);
+      g.gain.exponentialRampToValueAtTime(0.008, now + 0.2);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.21);
+    } else if (type === 'shift') {
+      o.type = 'sine';
+      o.frequency.setValueAtTime(320, now);
+      o.frequency.exponentialRampToValueAtTime(760, now + 0.24);
+      g.gain.setValueAtTime(0.2, now);
+      g.gain.exponentialRampToValueAtTime(0.008, now + 0.26);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.27);
+    }
+  }
+
+  // --- Movie-Style Gangster Action Dialogues (Character Scenes, Not Song Lyrics) ---
+  const MOVIE_KILL_DIALOGUES = [
+    ['OJAS GAMBHEERA', '"Naa katana teeyadam naa ishtam... malli pettadam devudi ishtam."'],
+    ['OJAS GAMBHEERA', '"Nenu silent ga unnanu ante padukunnanu ani kadu."'],
+    ['OMI GANG', '"Sir! Ojas okkade mana mottam squad ni narikesthunnadu!"'],
+    ['OJAS GAMBHEERA', '"Mee boss ki cheppu... lekka eeroju nunde start."'],
+    ['INSPECTOR', '"Bombay lo ee range lo terror eppudu choodaledu!"'],
+    ['OJAS GAMBHEERA', '"Tala dinchukoni vellipo... lekapothe tala undadu."'],
+    ['OMI', '"Vaadu manishi kadu... okka toofan! Andarini pampinchandi!"'],
+    ['OJAS GAMBHEERA', '"Naa peru chepthe chalu... port mottam calm aipothundi."'],
+    ['BOMBAY GANG', '"Arey venakki tiragandi ra! Vaadi katana ki evaru aagaleru!"'],
+    ['OJAS GAMBHEERA', '"Nenu raktam choodakunda padi yellu ayyindi... ippudu choodalsinde."'],
+    ['OJAS GAMBHEERA', '"Ee city lo rules rasedi okkade — Ojas Gambheera."'],
+    ['OMI', '"Nuvvu tirigi raavadam pedda tappu chesav Ojas!"'],
+  ];
+
+  const MOVIE_PARRY_DIALOGUES = [
+    ['OJAS GAMBHEERA', '"Mee gun lo bullets aipothayi... naa katti lo vedi aipodu."'],
+    ['OMI GANG', '"Bullet ni madhyalo rendu mukkalu chesadu sir!!"'],
+    ['OJAS GAMBHEERA', '"Goli speed kante naa cheyyi speed ekkuva."'],
+    ['INSPECTOR', '"Bullet ni katana tho aapaadu... evadu veedu?!"'],
+  ];
+
+  const MOVIE_RDX_DIALOGUES = [
+    ['OJAS GAMBHEERA', '"Mee RDX meeke gift ga isthunnanu... BOOM!"'],
+    ['OMI', '"Naa godown mottam pelchesadu! Stop him now!"'],
+    ['OJAS GAMBHEERA', '"Okka debba... mottam gang clean sweep!"'],
+  ];
+
+  const MOVIE_BOSS_DIALOGUES = [
+    ['OMI', '"Nenu vachanu Ojas! Naa mundu nee katana panicheyadu!"'],
+    ['OJAS GAMBHEERA', '"Nuvve vachava Omi? Nenu nee kosame wait chesthunnanu."'],
+  ];
+
+  const MOVIE_HIT_DIALOGUES = [
+    ['OMI', '"Haha! Padi yellu gap lo slow ayyav Ojas!"'],
+    ['OJAS GAMBHEERA', '"Chinna debba... ippudu choodu naa asli roopam."'],
+    ['TIP', '"Enemy touch ayyindi! Left/Right dodge chey leda time lo SLASH chey!"'],
+  ];
+
+  const MOVIE_OVER_QUOTES = [
+    '"Katha inka aipoledu... Ojas Gambheera malli vasthanu!"',
+    '"Ee sari nenu tirigi vaste Bombay mottam vanukuthundi!"',
+    '"Okkasari padina malli legavadam naa alavaatu... Try again!"',
+    '"Omi, nee time inka aipoledu... next round lo chooddam!"',
+    '"Katana inka vedi ga ne undi... inkoka round aadu!"',
+  ];
+
+  // --- Game State ---
+  let W = 380, H = 620;
+  let state = 'start';
+  let score = 0;
+  let best = getBest();
+  let lives = 3;
+  let kills = 0;
+  let lane = 1;
+  let heroX = 190;
+  let slashAnim = 0;
+  let invulnTimer = 0;
+  let rage = 0;
+  let firestormTimer = 0;
+  let spawnTimer = 0.7;
+  let shake = 0;
+  let flash = 0;
+  let themeIdx = 0;
+  let themeTimer = THEME_DURATION;
+  let dlgTimer = 0;
+  let killDlgIdx = 0;
+  let items = [];
+  let sparks = [];
+  let floats = [];
+  let particles = Array.from({ length: 42 }, () => ({
+    x: Math.random() * 450,
+    y: Math.random() * 700,
+    l: 10 + Math.random() * 14,
+    s: 1.5 + Math.random() * 2.5,
+  }));
+
+  const scoreVal = document.getElementById('scoreVal');
+  const bestVal = document.getElementById('bestVal');
+  const heartsEl = document.getElementById('heartsEl');
+  const themePill = document.getElementById('themePill');
+  const rageFill = document.getElementById('rageFill');
+  const rageLabel = document.getElementById('rageLabel');
+  const startModal = document.getElementById('startModal');
+  const overModal = document.getElementById('overModal');
+  const dialogueBar = document.getElementById('dialogueBar');
+  const dlgSpeaker = document.getElementById('dlgSpeaker');
+  const dlgText = document.getElementById('dlgText');
+  const btnSlash = document.getElementById('btnSlash');
+
+  bestVal.textContent = best;
+
+  function showDialogue(speaker, text, duration = 2.8) {
+    dlgSpeaker.textContent = speaker;
+    dlgText.textContent = text;
+    dlgTimer = duration;
+    dialogueBar.classList.add('show');
+  }
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = Math.max(260, Math.round(rect.width));
+    H = Math.max(360, Math.round(rect.height));
+    canvas.width = W;
+    canvas.height = H;
+    heroX = laneCenter(lane);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function laneCenter(l) {
+    return (W / 3) * (l + 0.5);
+  }
+
+  function applyTheme(idx, announce) {
+    themeIdx = ((idx % THEMES.length) + THEMES.length) % THEMES.length;
+    themeTimer = THEME_DURATION;
+    const th = THEMES[themeIdx];
+    themePill.textContent = `${th.name} · ${Math.ceil(themeTimer)}s`;
+    if (firestormTimer <= 0) {
+      playTrack(th.trackIdx);
+    }
+    if (announce) {
+      playSfx('shift');
+      flash = 0.22;
+      addFloat(W / 2, H * 0.42, `${th.name}!`, '#fde047');
+      showDialogue(th.entrySpeaker, th.entryLine, 3.6);
+    }
+  }
+
+  function startGame() {
+    initAudio();
+    state = 'playing';
+    score = 0;
+    lives = 3;
+    kills = 0;
+    lane = 1;
+    heroX = laneCenter(1);
+    slashAnim = 0;
+    invulnTimer = 0;
+    rage = 0;
+    firestormTimer = 0;
+    spawnTimer = 0.65;
+    shake = 0;
+    flash = 0;
+    items = [];
+    sparks = [];
+    floats = [];
+    startModal.classList.remove('active');
+    overModal.classList.remove('active');
+    btnSlash.classList.remove('ready-slash');
+    syncHud();
+    stopAllAudio();
+    applyTheme(0, false);
+    showDialogue(THEMES[0].entrySpeaker, THEMES[0].entryLine, 3.6);
+  }
+
+  function gameOver() {
+    state = 'over';
+    stopAllAudio();
+    btnSlash.classList.remove('ready-slash');
+    if (soundOn) sfxOmiOver.play().catch(() => {});
+    if (score > best) {
+      best = score;
+      saveBest(best);
+    }
+    document.getElementById('overQuote').textContent = MOVIE_OVER_QUOTES[Math.floor(Math.random() * MOVIE_OVER_QUOTES.length)];
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('finalBest').textContent = best;
+    bestVal.textContent = best;
+    overModal.classList.add('active');
+  }
+
+  function syncHud() {
+    scoreVal.textContent = score;
+    bestVal.textContent = Math.max(best, score);
+    heartsEl.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+    rageFill.style.width = `${Math.min(100, firestormTimer > 0 ? (firestormTimer / 5.5) * 100 : rage)}%`;
+    rageLabel.textContent = firestormTimer > 0 ? '🔥 FIRESTORM ACTIVE!' : `FIRESTORM ${Math.round(rage)}%`;
+  }
+
+  function addFloat(x, y, txt, color) {
+    floats.push({ x, y, txt, color, life: 0.85 });
+  }
+  function addSparks(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = 60 + Math.random() * 170;
+      sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color, life: 0.35 + Math.random() * 0.22 });
+    }
+  }
+
+  function triggerSlash() {
+    if (state !== 'playing') return;
+    slashAnim = 0.2;
+    playSfx('slash');
+    const strikeY = H - 106;
+    let hitAny = false;
+
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      if (it.lane === lane && Math.abs(it.y - strikeY) < 94) {
+        hitAny = true;
+        if (it.type === 'heart') {
+          if (lives < 3) lives++;
+          playSfx('heal');
+          addSparks(it.x, it.y, '#4ade80', 14);
+          addFloat(it.x, it.y, '+1 HEART ❤️', '#4ade80');
+          showDialogue('OJAS GAMBHEERA', '"Balam tirigi vachindi... inka evaru aagaleru!"', 2.2);
+          items.splice(i, 1);
+        } else if (it.type === 'rdx') {
+          playSfx('boom');
+          shake = 12;
+          flash = 0.16;
+          score += 50;
+          kills++;
+          addFloat(it.x, it.y, 'RDX BLAST +50!', '#fb923c');
+          const [sp, tx] = MOVIE_RDX_DIALOGUES[kills % MOVIE_RDX_DIALOGUES.length];
+          showDialogue(sp, tx, 2.8);
+          items.forEach((o) => addSparks(o.x, o.y, '#f97316', 10));
+          items = [];
+          break;
+        } else if (it.type === 'bullet') {
+          playSfx('parry');
+          shake = 8;
+          flash = 0.1;
+          score += 25;
+          kills++;
+          rage = Math.min(100, rage + 24);
+          addSparks(it.x, it.y, '#fbbf24', 16);
+          addFloat(it.x, it.y, 'PARRY +25!', '#fde047');
+          const [sp, tx] = MOVIE_PARRY_DIALOGUES[kills % MOVIE_PARRY_DIALOGUES.length];
+          showDialogue(sp, tx, 2.6);
+          items.splice(i, 1);
+        } else {
+          playSfx('slash');
+          shake = 5;
+          const pts = it.type === 'boss' ? 30 : it.type === 'gunman' ? 15 : 10;
+          score += pts;
+          kills++;
+          rage = Math.min(100, rage + 16);
+          addSparks(it.x, it.y, '#f43f5e', 12);
+          addFloat(it.x, it.y, `+${pts}`, '#ffffff');
+          if (kills % 3 === 0) {
+            const [sp, tx] = MOVIE_KILL_DIALOGUES[killDlgIdx % MOVIE_KILL_DIALOGUES.length];
+            killDlgIdx++;
+            showDialogue(sp, tx, 2.7);
+          }
+          items.splice(i, 1);
+        }
+      }
+    }
+
+    if (rage >= 100 && firestormTimer <= 0) {
+      rage = 0;
+      firestormTimer = 5.5;
+      flash = 0.2;
+      shake = 10;
+      addFloat(W / 2, H * 0.45, '🔥 FIRESTORM MODE!', '#fbbf24');
+      playTrack(2);
+      showDialogue('OJAS GAMBHEERA', '"Ippudu modalu... naa mundu vachina prathi okkadu khatam!"', 3.4);
+    }
+
+    if (hitAny) syncHud();
+  }
+
+  function moveLane(delta) {
+    if (state !== 'playing') return;
+    lane = Math.max(0, Math.min(2, lane + delta));
+  }
+
+  // Controls
+  document.getElementById('btnLeft').addEventListener('click', () => moveLane(-1));
+  document.getElementById('btnRight').addEventListener('click', () => moveLane(1));
+  document.getElementById('btnSlash').addEventListener('click', triggerSlash);
+  document.getElementById('startPlayBtn').addEventListener('click', startGame);
+  document.getElementById('playAgainBtn').addEventListener('click', startGame);
+  document.getElementById('restartTopBtn').addEventListener('click', startGame);
+  document.getElementById('songBtn').addEventListener('click', () => {
+    initAudio();
+    playTrack(currentTrackIdx + 1);
+    showDialogue('BGM CHANGED', `Now Playing: ${TRACKS[currentTrackIdx].name}`, 2.0);
+  });
+  document.getElementById('soundBtn').addEventListener('click', (e) => {
+    soundOn = !soundOn;
+    e.target.textContent = soundOn ? '🔊' : '🔇';
+    if (!soundOn) stopAllAudio();
+    else if (state === 'playing') trackAudios[currentTrackIdx].play().catch(() => {});
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state !== 'playing') return;
+    initAudio();
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    lane = Math.max(0, Math.min(2, Math.floor((x / rect.width) * 3)));
+    triggerSlash();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (state !== 'playing') return;
+    if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') moveLane(-1);
+    if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') moveLane(1);
+    if (e.key === ' ' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') {
+      e.preventDefault();
+      triggerSlash();
+    }
+  });
+
+  // --- Game Loop ---
+  let last = performance.now();
+
+  function update(dt) {
+    if (state !== 'playing') return;
+
+    heroX += (laneCenter(lane) - heroX) * Math.min(1, dt * 18);
+    if (slashAnim > 0) slashAnim = Math.max(0, slashAnim - dt);
+    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+    if (shake > 0) shake = Math.max(0, shake - dt * 28);
+    if (flash > 0) flash = Math.max(0, flash - dt);
+    if (dlgTimer > 0) {
+      dlgTimer = Math.max(0, dlgTimer - dt);
+      if (dlgTimer === 0) dialogueBar.classList.remove('show');
+    }
+
+    // Auto-Switch Theme Every 20 Seconds!
+    themeTimer -= dt;
+    if (themeTimer <= 0) {
+      applyTheme(themeIdx + 1, true);
+    } else {
+      themePill.textContent = `${THEMES[themeIdx].name} · ${Math.ceil(themeTimer)}s`;
+    }
+
+    if (firestormTimer > 0) {
+      firestormTimer = Math.max(0, firestormTimer - dt);
+      if (firestormTimer === 0) {
+        playTrack(THEMES[themeIdx].trackIdx);
+      }
+      syncHud();
+    }
+
+    // Friendly, easy-to-read spawning
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      const speedScale = 1 + Math.min(1.15, score / 550);
+      spawnTimer = Math.max(0.45, 1.08 / speedScale);
+      const l = Math.floor(Math.random() * 3);
+      const r = Math.random();
+      let type = 'thug';
+      if (lives < 3 && r < 0.08) type = 'heart';
+      else if (r < 0.16) type = 'rdx';
+      else if (r < 0.42) type = 'bullet';
+      else if (score >= 90 && r < 0.56) {
+        type = 'boss';
+        if (dlgTimer <= 0.2) {
+          const [sp, tx] = MOVIE_BOSS_DIALOGUES[Math.floor(Math.random() * MOVIE_BOSS_DIALOGUES.length)];
+          showDialogue(sp, tx, 2.6);
+        }
+      } else if (r < 0.72) type = 'gunman';
+
+      const baseSpeed = type === 'bullet' ? 220 : type === 'gunman' ? 185 : 165;
+      items.push({
+        type,
+        lane: l,
+        x: laneCenter(l),
+        y: -42,
+        vy: baseSpeed * speedScale,
+      });
+    }
+
+    const strikeY = H - 106;
+    let targetInStrikeZone = false;
+
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.y += it.vy * dt;
+
+      if (it.lane === lane && Math.abs(it.y - strikeY) < 94 && it.type !== 'heart') {
+        targetInStrikeZone = true;
+      }
+
+      if (it.type === 'heart' && it.lane === lane && Math.abs(it.y - strikeY) < 46) {
+        if (lives < 3) lives++;
+        playSfx('heal');
+        addSparks(it.x, it.y, '#4ade80', 14);
+        addFloat(it.x, it.y, '+1 HEART ❤️', '#4ade80');
+        showDialogue('OJAS GAMBHEERA', '"Balam tirigi vachindi... fight continue cheddham!"', 2.2);
+        items.splice(i, 1);
+        syncHud();
+        continue;
+      }
+
+      if (firestormTimer > 0 && it.lane === lane && Math.abs(it.y - strikeY) < 62) {
+        score += 15;
+        kills++;
+        addSparks(it.x, it.y, '#fbbf24', 12);
+        addFloat(it.x, it.y, 'FIRESTORM +15', '#fde047');
+        items.splice(i, 1);
+        syncHud();
+        continue;
+      }
+
+      // COLLISION ONLY DAMAGE: Heart drops ONLY when enemy touches hero in SAME lane!
+      if (it.type !== 'rdx' && it.type !== 'heart' && it.lane === lane && it.y >= strikeY + 6 && it.y <= strikeY + 46) {
+        items.splice(i, 1);
+        if (invulnTimer <= 0 && firestormTimer <= 0) {
+          lives--;
+          invulnTimer = 0.85;
+          shake = 11;
+          playSfx('hurt');
+          addSparks(heroX, strikeY + 12, '#f43f5e', 16);
+          addFloat(heroX, strikeY - 12, 'HIT! -1 ❤️', '#f43f5e');
+          const [sp, tx] = MOVIE_HIT_DIALOGUES[Math.floor(Math.random() * MOVIE_HIT_DIALOGUES.length)];
+          showDialogue(sp, tx, 2.5);
+          syncHud();
+          if (lives <= 0) {
+            gameOver();
+            return;
+          }
+        }
+        continue;
+      }
+
+      // MISSED IN ANOTHER LANE: NO HEART LOST!
+      if (it.y > H + 36) {
+        items.splice(i, 1);
+      }
+    }
+
+    if (targetInStrikeZone) btnSlash.classList.add('ready-slash');
+    else btnSlash.classList.remove('ready-slash');
+
+    sparks.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
+    sparks = sparks.filter((p) => p.life > 0);
+    floats.forEach((f) => { f.y -= 48 * dt; f.life -= dt; });
+    floats = floats.filter((f) => f.life > 0);
+  }
+
+  function render() {
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+    const th = THEMES[themeIdx];
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, firestormTimer > 0 ? '#3b0712' : th.bgTop);
+    bg.addColorStop(1, firestormTimer > 0 ? '#18040a' : th.bgBot);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Theme-Specific Ambient Details
+    if (th.particleType === 'pulse') {
+      const alpha = 0.06 + 0.05 * Math.sin(performance.now() * 0.008);
+      ctx.fillStyle = `rgba(244, 63, 94, ${alpha})`;
+      ctx.fillRect(0, 0, W, 110);
+    }
+
+    // 3 Street Lanes
+    const laneW = W / 3;
+    ctx.strokeStyle = th.lineColor;
+    ctx.setLineDash([12, 12]);
+    ctx.lineWidth = 2;
+    [1, 2].forEach((i) => {
+      ctx.beginPath();
+      ctx.moveTo(laneW * i, 0);
+      ctx.lineTo(laneW * i, H);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // Active Hero Lane Highlight
+    ctx.fillStyle = firestormTimer > 0 ? 'rgba(251, 191, 36, 0.11)' : th.laneGlow;
+    ctx.fillRect(lane * laneW, 0, laneW, H);
+
+    // Strike Zone Band
+    const strikeY = H - 106;
+    ctx.fillStyle = th.zoneBg;
+    ctx.fillRect(0, strikeY - 46, W, 92);
+    ctx.strokeStyle = th.zoneStroke;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, strikeY - 46); ctx.lineTo(W, strikeY - 46);
+    ctx.moveTo(0, strikeY + 46); ctx.lineTo(W, strikeY + 46);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.65)';
+    ctx.font = '800 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('⚔️ SLASH ZONE', W / 2, strikeY - 52);
+
+    // Weather / Embers Particles Per Theme
+    if (th.particleType === 'embers') {
+      ctx.fillStyle = th.particleColor;
+      particles.forEach((p) => {
+        p.y -= 2.2;
+        p.x += Math.sin(p.y * 0.03) * 0.7;
+        if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else {
+      ctx.strokeStyle = th.particleColor;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      particles.forEach((p) => {
+        p.y += 8.5;
+        if (p.y > H) { p.y = -15; p.x = Math.random() * W; }
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - 2, p.y + p.l);
+      });
+      ctx.stroke();
+    }
+
+    // Draw Falling Items
+    items.forEach((it) => {
+      const inReadyZone = it.lane === lane && Math.abs(it.y - strikeY) < 94 && it.type !== 'heart';
+      if (inReadyZone) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(it.x, it.y, 38, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('TAP SLASH!', it.x, it.y - 44);
+      }
+
+      if (it.type === 'thug' || it.type === 'gunman' || it.type === 'boss') {
+        const im = imgs[it.type];
+        const sz = it.type === 'boss' ? 82 : 70;
+        if (im && im.complete && im.naturalWidth) {
+          ctx.drawImage(im, it.x - sz / 2, it.y - sz / 2, sz, sz);
+        } else {
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath(); ctx.arc(it.x, it.y, 20, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (it.type === 'bullet') {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.roundRect(it.x - 7, it.y - 18, 14, 34, 7);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(it.x - 2, it.y - 12, 4, 20);
+        if (!inReadyZone) {
+          ctx.fillStyle = '#fde047';
+          ctx.font = '900 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('PARRY +25', it.x, it.y - 24);
+        }
+      } else if (it.type === 'rdx') {
+        ctx.fillStyle = '#991b1b';
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(it.x - 22, it.y - 20, 44, 40, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '900 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('RDX', it.x, it.y + 4);
+      } else if (it.type === 'heart') {
+        ctx.font = '28px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('❤️', it.x, it.y + 10);
+      }
+    });
+
+    // Hero Sprite
+    const blinkHide = invulnTimer > 0 && Math.floor(invulnTimer * 16) % 2 === 0;
+    if (!blinkHide) {
+      const heroY = strikeY + 14;
+      if (firestormTimer > 0) {
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+        ctx.beginPath();
+        ctx.arc(heroX, heroY, 48, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const hm = imgs.hero;
+      if (hm && hm.complete && hm.naturalWidth) {
+        ctx.drawImage(hm, heroX - 44, heroY - 46, 88, 88);
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(heroX, heroY, 24, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Katana Slash Arc
+    if (slashAnim > 0) {
+      const a = slashAnim / 0.2;
+      ctx.strokeStyle = firestormTimer > 0 ? `rgba(251,191,36,${a})` : `rgba(255,255,255,${a})`;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(heroX, strikeY + 4, 54, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    }
+
+    // Sparks
+    sparks.forEach((p) => {
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life * 2);
+      ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
+    });
+    ctx.globalAlpha = 1;
+
+    // Floating Text
+    floats.forEach((f) => {
+      ctx.fillStyle = f.color;
+      ctx.globalAlpha = Math.max(0, f.life * 1.3);
+      ctx.font = '900 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(f.txt, f.x, f.y);
+    });
+    ctx.globalAlpha = 1;
+
+    if (flash > 0) {
+      ctx.fillStyle = `rgba(255, 230, 180, ${flash})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    ctx.restore();
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

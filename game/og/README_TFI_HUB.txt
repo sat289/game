@@ -1,17 +1,16 @@
-OG KATANA! - TFI Games Hub Package (stgames.online/game/tfi/)
-==============================================================
-All files are in a flat folder for easy editing in Acode & upload via Termux.
+OG KATANA! - TFI Games Hub Package (stgames.online/game/tfi/og/index.html)
+==========================================================================
+All files are in a flat folder for easy Acode editing & Termux upload.
 
-1. Upload all files from this ZIP into your folder (e.g. game/tfi/og/ or game/tfi/).
-2. In your TFI Games Hub (game/tfi/index.html), add this entry to your games array:
+1. Create a folder `og/` inside `game/tfi/` and unzip all files inside it
+   so the main file is at: game/tfi/og/index.html
+2. Add this entry to the `games` array in `game/tfi/index.html`:
 
 {
   id: "og",
   name: "OG Katana!",
-  desc: "Dodge or slash thugs, parry gold bullets & blast RDX crates!",
-  file: "og.html",
+  desc: "5 rotating Bombay themes every 20s, movie dialogues & katana action!",
+  file: "og/index.html",
   scoreKey: "tfi_og_best",
   badge: "NEW"
 }
-
-(If you place the files inside a subfolder like game/tfi/og/, set file: "og/og.html".)
