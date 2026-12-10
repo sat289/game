@@ -3,664 +3,1942 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#071d22">
-<meta name="description" content="Sign in or create your ST Games account.">
+<meta name="theme-color" content="#050e13">
+<meta name="description" content="Sign in or create your ST Games account — Skill, Strategy, Victory.">
 <link rel="canonical" href="https://stgames.online/login.html">
-<title>Login / Sign Up - ST Games</title>
+<title>Login / Sign Up — ST Games</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
 <style>
 :root {
-  --bg:#06171c;
-  --panel:#092b31;
-  --panel2:#071f27;
-  --cyan:#36f0d0;
-  --teal:#0da998;
-  --text:#f4ffff;
-  --muted:#a6c5c9;
-  --border:rgba(54,240,208,.25);
-  --danger:#ff7c91;
+  --bg: #040b0f;
+  --bg-2: #071921;
+  --panel: rgba(8, 28, 36, 0.78);
+  --panel-solid: #081d25;
+  --input-bg: rgba(4, 15, 20, 0.85);
+  --accent: #36f0d0;
+  --accent-2: #0da998;
+  --accent-rgb: 54, 240, 208;
+  --accent-ink: #032224;
+  --text: #f3ffff;
+  --muted: #98b9be;
+  --border: rgba(var(--accent-rgb), 0.24);
+  --danger: #ff6b86;
+  --warn: #ffb84d;
+  --ok: #36f0a5;
+  --radius-xl: 28px;
+  --radius-md: 15px;
 }
 
-* { box-sizing:border-box; }
+body[data-theme="violet"] {
+  --accent: #b77cff;
+  --accent-2: #6c4dff;
+  --accent-rgb: 183, 124, 255;
+  --accent-ink: #120624;
+}
 
-body {
-  margin:0;
-  min-height:100vh;
-  font-family:Inter,sans-serif;
-  color:var(--text);
+body[data-theme="solar"] {
+  --accent: #ffbe3b;
+  --accent-2: #ff6f3c;
+  --accent-rgb: 255, 190, 59;
+  --accent-ink: #241302;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ico {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.spin {
+  animation: spinAnim 0.85s linear infinite;
+}
+
+@keyframes spinAnim {
+  to { transform: rotate(360deg); }
+}
+
+/* Interactive Neon Particle Canvas */
+#bgCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Ambient Aurora Blobs */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background:
-    radial-gradient(ellipse at 10% 10%,rgba(15,180,160,.23),transparent 45%),
-    radial-gradient(ellipse at 90% 90%,rgba(35,220,190,.17),transparent 45%),
-    linear-gradient(145deg,#06151c,#092b31 55%,#06151c);
-  overflow-x:hidden;
+    radial-gradient(650px circle at 12% 14%, rgba(var(--accent-rgb), 0.16), transparent 55%),
+    radial-gradient(560px circle at 88% 85%, rgba(var(--accent-rgb), 0.12), transparent 55%),
+    linear-gradient(150deg, #040b0f 0%, #071921 52%, #040b0f 100%);
+  transition: background 0.4s ease;
 }
 
-body::before,
-body::after {
-  content:"";
-  position:fixed;
-  width:360px;
-  height:360px;
-  border:1px solid rgba(54,240,208,.12);
-  border-radius:50%;
-  pointer-events:none;
-  animation:float 12s ease-in-out infinite;
-}
+button, input { font: inherit; }
+button { cursor: pointer; }
 
-body::before { top:-210px;left:-130px; }
-body::after { bottom:-230px;right:-130px;animation-delay:-6s; }
-
-@keyframes float {
-  50% { transform:translate(20px,25px) scale(1.08); }
-}
-
-button,input { font:inherit; }
-
-button { cursor:pointer; }
-
+/* Top Navigation Bar */
 .topbar {
-  position:relative;
-  z-index:2;
-  width:min(100% - 28px,1050px);
-  margin:auto;
-  padding:20px 0;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
+  position: relative;
+  z-index: 5;
+  width: min(100% - 28px, 1020px);
+  margin: 0 auto;
+  padding: 18px 0 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
 }
 
-.back {
-  text-decoration:none;
-  color:var(--muted);
-  border:1px solid var(--border);
-  background:rgba(255,255,255,.04);
-  padding:11px 15px;
-  border-radius:12px;
-  font-size:13px;
-  font-weight:700;
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  background: rgba(8, 28, 36, 0.72);
+  backdrop-filter: blur(12px);
+  padding: 10px 15px;
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 700;
+  transition: color 0.2s, border-color 0.2s, transform 0.2s;
 }
 
-.back:hover { color:var(--cyan); }
+.back-btn:hover {
+  color: var(--accent);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  transform: translateX(-2px);
+}
 
+.top-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: rgba(8, 28, 36, 0.72);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+
+.theme-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  padding: 0;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.theme-dot[data-set-theme="cyan"] { background: linear-gradient(135deg, #36f0d0, #0da998); }
+.theme-dot[data-set-theme="violet"] { background: linear-gradient(135deg, #b77cff, #6c4dff); }
+.theme-dot[data-set-theme="solar"] { background: linear-gradient(135deg, #ffbe3b, #ff6f3c); }
+
+.theme-dot.active {
+  border-color: #ffffff;
+  transform: scale(1.16);
+}
+
+.icon-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(8, 28, 36, 0.72);
+  color: var(--muted);
+  backdrop-filter: blur(12px);
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.icon-pill:hover, .icon-pill.on {
+  color: var(--accent);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+
+/* Main Stage */
 .main {
-  position:relative;
-  z-index:1;
-  width:min(100% - 28px,470px);
-  margin:25px auto 45px;
+  position: relative;
+  z-index: 2;
+  width: min(100% - 28px, 980px);
+  margin: 14px auto 34px;
 }
 
-.card {
-  position:relative;
-  padding:32px;
-  border-radius:28px;
-  background:linear-gradient(145deg,rgba(10,49,55,.97),rgba(5,31,39,.97));
-  border:1px solid rgba(54,240,208,.4);
-  box-shadow:0 25px 80px rgba(0,0,0,.4),0 0 35px rgba(54,240,208,.08);
-  overflow:hidden;
-  animation:appear .7s ease both;
+/* Border-Beam Animated Card Shell */
+.shell {
+  position: relative;
+  border-radius: var(--radius-xl);
+  padding: 1.5px;
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.55), rgba(var(--accent-rgb), 0.08) 45%, rgba(var(--accent-rgb), 0.4));
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.55),
+    0 0 48px rgba(var(--accent-rgb), 0.12);
+  overflow: hidden;
+  animation: shellAppear 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes appear {
-  from { opacity:0;transform:translateY(22px); }
-  to { opacity:1;transform:translateY(0); }
+@keyframes shellAppear {
+  from { opacity: 0; transform: translateY(20px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.card::before {
-  content:"";
-  position:absolute;
-  top:0;left:0;bottom:0;
-  width:5px;
-  background:linear-gradient(var(--cyan),var(--teal));
+.shell::before {
+  content: "";
+  position: absolute;
+  inset: -120%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 285deg,
+    rgba(var(--accent-rgb), 0.9) 325deg,
+    transparent 360deg
+  );
+  animation: borderBeam 6.5s linear infinite;
+  pointer-events: none;
 }
 
-.logo {
-  display:flex;
-  justify-content:center;
-  margin-bottom:20px;
+@keyframes borderBeam {
+  to { transform: rotate(360deg); }
 }
 
-.logo img {
-  width:88px;
-  height:88px;
-  object-fit:contain;
-  border-radius:22px;
-  border:2px solid var(--cyan);
-  box-shadow:0 0 28px rgba(54,240,208,.23);
+.shell-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: 0.96fr 1.04fr;
+  border-radius: calc(var(--radius-xl) - 1.5px);
+  background: linear-gradient(155deg, rgba(9, 34, 42, 0.95), rgba(4, 17, 23, 0.97));
+  backdrop-filter: blur(22px);
+  overflow: hidden;
+}
+
+/* Spotlight Follow Overlay */
+.spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 30%),
+    rgba(var(--accent-rgb), 0.09),
+    transparent 65%
+  );
+}
+
+/* LEFT PANEL: Interactive Viral Mascot Stage */
+.showcase {
+  position: relative;
+  z-index: 2;
+  padding: 36px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(var(--accent-rgb), 0.14), transparent 62%),
+    linear-gradient(180deg, rgba(6, 23, 30, 0.65), rgba(3, 12, 17, 0.85));
+  border-right: 1px solid rgba(var(--accent-rgb), 0.16);
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  justify-content: center;
+}
+
+.brand-logo-wrap {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  border: 2px solid var(--accent);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: rgba(var(--accent-rgb), 0.12);
+  box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.28);
+  flex-shrink: 0;
+}
+
+.brand-logo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.brand-logo-fallback {
+  font-family: Fredoka, Inter, sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--accent);
+  letter-spacing: 0.5px;
+}
+
+.brand-text {
+  text-align: left;
+}
+
+.brand-title {
+  font-family: Fredoka, Inter, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  line-height: 1.1;
+}
+
+.brand-tagline {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: 3px;
+}
+
+/* Interactive ST-Bot Mascot */
+.mascot-stage {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  margin: 18px auto 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.speech-bubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.12);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+  min-height: 35px;
+}
+
+.speech-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 10px;
+  height: 10px;
+  background: #08232c;
+  border-right: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.35);
+}
+
+.speech-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  flex-shrink: 0;
+}
+
+.mascot-svg {
+  width: 215px;
+  height: 200px;
+  overflow: visible;
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.45));
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mascot-body-group {
+  animation: botFloat 4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes botFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+.mascot-stage.mood-error .mascot-svg {
+  animation: botShake 0.42s ease;
+}
+
+@keyframes botShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-9px) rotate(-3deg); }
+  45% { transform: translateX(9px) rotate(3deg); }
+  70% { transform: translateX(-5px) rotate(-1.5deg); }
+}
+
+.mascot-stage.mood-success .mascot-svg {
+  animation: botJump 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes botJump {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-16px) scale(1.06); }
+  75% { transform: translateY(3px) scale(0.98); }
+}
+
+/* Hands covering eyes */
+.bot-hand-left, .bot-hand-right {
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.mascot-stage.mood-password .bot-hand-left {
+  transform: translate(34px, -54px) rotate(18deg);
+}
+
+.mascot-stage.mood-password .bot-hand-right {
+  transform: translate(-34px, -54px) rotate(-18deg);
+}
+
+/* Peeking when password is revealed */
+.mascot-stage.mood-peek .bot-hand-left {
+  transform: translate(34px, -54px) rotate(18deg);
+}
+
+.mascot-stage.mood-peek .bot-hand-right {
+  transform: translate(-20px, -24px) rotate(-8deg);
+}
+
+/* Eyelid blink */
+.bot-eyelid {
+  transform-box: fill-box;
+  transform-origin: top center;
+  transform: scaleY(0);
+  transition: transform 0.14s ease;
+}
+
+.mascot-stage.blinking .bot-eyelid {
+  transform: scaleY(1);
+}
+
+.mascot-stage.mood-error .speech-bubble {
+  border-color: rgba(255, 107, 134, 0.6);
+  background: rgba(255, 107, 134, 0.13);
+}
+
+.mascot-stage.mood-error .speech-dot {
+  background: var(--danger);
+  box-shadow: 0 0 10px var(--danger);
+}
+
+.mascot-stage.mood-success .speech-bubble {
+  border-color: rgba(54, 240, 165, 0.65);
+  background: rgba(54, 240, 165, 0.14);
+}
+
+/* Feature Perks Chips */
+.perks-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.perk-card {
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(var(--accent-rgb), 0.16);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.perk-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(var(--accent-rgb), 0.13);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.perk-card strong {
+  display: block;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.perk-card span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* RIGHT PANEL: Auth Form Area */
+.auth-panel {
+  position: relative;
+  z-index: 2;
+  padding: 36px 34px 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 h1 {
-  font-family:Fredoka,Inter,sans-serif;
-  font-size:32px;
-  text-align:center;
-  margin:0 0 10px;
+  font-family: Fredoka, Inter, sans-serif;
+  font-size: 30px;
+  line-height: 1.15;
+  margin: 0 0 8px;
 }
 
 .subtitle {
-  text-align:center;
-  color:var(--muted);
-  line-height:1.7;
-  font-size:14px;
-  margin:0 0 25px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.6;
+  margin: 0 0 22px;
 }
 
 .alert {
-  padding:13px 15px;
-  border-radius:13px;
-  margin-bottom:18px;
-  font-size:13px;
-  line-height:1.5;
+  padding: 12px 14px;
+  border-radius: 13px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  animation: fadeSlide 0.25s ease both;
+}
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .alert.error {
-  color:#ffb5c0;
-  background:rgba(255,80,110,.1);
-  border:1px solid rgba(255,100,120,.55);
+  color: #ffc0cb;
+  background: rgba(255, 80, 110, 0.12);
+  border: 1px solid rgba(255, 107, 134, 0.5);
 }
 
 .alert.success {
-  color:#8effdd;
-  background:rgba(30,220,160,.1);
-  border:1px solid rgba(54,240,208,.4);
+  color: #9effdf;
+  background: rgba(30, 220, 160, 0.12);
+  border: 1px solid rgba(54, 240, 208, 0.45);
 }
 
-.hidden { display:none !important; }
+.hidden { display: none !important; }
 
+/* Animated Sliding Tabs */
 .tabs {
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:8px;
-  padding:5px;
-  background:rgba(0,0,0,.23);
-  border-radius:14px;
-  margin-bottom:25px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 5px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(var(--accent-rgb), 0.16);
+  border-radius: 15px;
+  margin-bottom: 22px;
+}
+
+.tab-indicator {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: calc(50% - 5px);
+  height: calc(100% - 10px);
+  border-radius: 11px;
+  background: linear-gradient(95deg, var(--accent), var(--accent-2));
+  box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.28);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.tabs.is-signup .tab-indicator {
+  transform: translateX(100%);
 }
 
 .tab {
-  border:0;
-  padding:13px;
-  border-radius:11px;
-  background:transparent;
-  color:var(--muted);
-  font-weight:800;
+  position: relative;
+  z-index: 1;
+  border: 0;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 800;
+  transition: color 0.22s ease;
 }
 
 .tab.active {
-  color:#06272a;
-  background:linear-gradient(90deg,var(--cyan),var(--teal));
+  color: var(--accent-ink);
 }
 
-.field { margin-bottom:18px; }
+/* Inputs */
+.field {
+  margin-bottom: 15px;
+}
 
 .field label {
-  display:block;
-  font-size:12px;
-  font-weight:800;
-  color:#c9e8e8;
-  margin-bottom:9px;
-  letter-spacing:.4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #cbe7ea;
+  margin-bottom: 7px;
+  letter-spacing: 0.6px;
 }
 
-.input-wrap { position:relative; }
+.input-wrap {
+  position: relative;
+}
+
+.field-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #70989e;
+  pointer-events: none;
+  transition: color 0.2s;
+  display: grid;
+  place-items: center;
+}
 
 .input {
-  width:100%;
-  padding:17px 15px;
-  border-radius:15px;
-  border:1px solid rgba(54,240,208,.23);
-  background:#061e27;
-  color:white;
-  outline:none;
-  font-size:14px;
-  transition:.2s;
+  width: 100%;
+  padding: 14px 15px 14px 42px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(var(--accent-rgb), 0.22);
+  background: var(--input-bg);
+  color: #ffffff;
+  outline: none;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
 .input:focus {
-  border-color:var(--cyan);
-  box-shadow:0 0 0 3px rgba(54,240,208,.1);
+  border-color: var(--accent);
+  background: rgba(6, 22, 29, 0.96);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.14);
 }
 
-.input::placeholder { color:#78979d; }
+.input-wrap:focus-within .field-icon {
+  color: var(--accent);
+}
 
-.password-input { padding-right:52px; }
+.input::placeholder { color: #6c8e94; }
+
+.password-input { padding-right: 48px; }
 
 .eye {
-  position:absolute;
-  right:15px;
-  top:50%;
-  transform:translateY(-50%);
-  background:none;
-  border:0;
-  color:#a9d0d2;
-  font-size:17px;
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  color: #9ec5c9;
+  transition: color 0.2s, background 0.2s;
+}
+
+.eye:hover {
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+
+/* Password Strength Meter */
+.strength-wrap {
+  margin-top: 8px;
+}
+
+.strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.strength-bar {
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  transition: background 0.25s ease;
+}
+
+.strength-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 5px;
+  display: flex;
+  justify-content: space-between;
 }
 
 .forgot-row {
-  display:flex;
-  justify-content:flex-end;
-  margin-top:-5px;
-  margin-bottom:20px;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+  margin-bottom: 16px;
 }
 
 .text-btn {
-  border:0;
-  background:none;
-  color:var(--cyan);
-  font-size:13px;
-  font-weight:600;
-  padding:5px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 4px 0;
+  transition: opacity 0.2s;
 }
 
+.text-btn:hover { opacity: 0.82; text-decoration: underline; }
+
+/* Primary Shimmer CTA */
 .primary {
-  width:100%;
-  padding:17px;
-  border:0;
-  border-radius:15px;
-  background:linear-gradient(100deg,#35f0d0,#0caa9b);
-  color:#042b2c;
-  font-size:16px;
-  font-weight:800;
-  box-shadow:0 9px 25px rgba(13,169,152,.22);
-  transition:.2s;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  padding: 15px 18px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: linear-gradient(100deg, var(--accent), var(--accent-2));
+  color: var(--accent-ink);
+  font-size: 15px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  box-shadow: 0 10px 28px rgba(var(--accent-rgb), 0.26);
+  transition: transform 0.2s, filter 0.2s, box-shadow 0.2s;
+  text-decoration: none;
 }
 
-.primary:hover { transform:translateY(-2px);filter:brightness(1.07); }
-.primary:disabled { opacity:.6;cursor:wait;transform:none; }
+.primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -110%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-22deg);
+  transition: left 0.55s ease;
+}
 
+.primary:hover::after { left: 135%; }
+.primary:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.primary:active { transform: translateY(0); }
+.primary:disabled { opacity: 0.65; cursor: wait; transform: none; }
+
+/* Divider */
 .divider {
-  display:flex;
-  align-items:center;
-  gap:15px;
-  color:#88aeb1;
-  font-size:12px;
-  margin:23px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #7ea3a8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  margin: 20px 0 16px;
 }
 
-.divider::before,.divider::after {
-  content:"";
-  height:1px;
-  flex:1;
-  background:rgba(160,210,210,.2);
+.divider::before, .divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: rgba(160, 210, 210, 0.16);
+}
+
+/* Social Buttons */
+.social-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .social {
-  width:100%;
-  padding:15px;
-  border:1px solid var(--cyan);
-  border-radius:15px;
-  color:white;
-  background:rgba(0,0,0,.12);
-  font-weight:700;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  gap:12px;
-  margin-bottom:13px;
-  transition:.2s;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+  border-radius: 14px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.035);
+  font-size: 13.5px;
+  font-weight: 700;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
 }
 
 .social:hover {
-  background:rgba(54,240,208,.1);
-  transform:translateY(-1px);
-}
-
-.google-g {
-  font-size:21px;
-  font-weight:900;
-  color:#fff;
+  background: rgba(var(--accent-rgb), 0.1);
+  border-color: var(--accent);
+  transform: translateY(-1.5px);
 }
 
 .phone-link {
-  width:100%;
-  text-align:center;
-  padding:12px;
-  color:var(--cyan);
-  background:transparent;
-  border:0;
-  font-weight:700;
+  width: 100%;
+  text-align: center;
+  padding: 12px;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .small-note {
-  text-align:center;
-  color:#85a9ad;
-  font-size:11px;
-  line-height:1.6;
-  margin-top:20px;
+  text-align: center;
+  color: #7da2a7;
+  font-size: 11.5px;
+  line-height: 1.6;
+  margin: 18px 0 0;
 }
 
-.footer {
-  text-align:center;
-  color:#8aaeb2;
-  font-size:12px;
-  padding:20px 10px 30px;
+.small-note a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
 }
 
-.footer a {
-  color:#b8d9db;
-  text-decoration:underline;
-}
+.small-note a:hover { text-decoration: underline; }
 
+/* Logged In Profile */
 .profile {
-  text-align:center;
-  padding:10px 0;
+  text-align: center;
+  padding: 8px 0 18px;
+}
+
+.avatar-ring {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 28px rgba(var(--accent-rgb), 0.35);
 }
 
 .avatar {
-  width:85px;
-  height:85px;
-  border-radius:50%;
-  object-fit:cover;
-  border:3px solid var(--cyan);
-  margin-bottom:15px;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
 }
 
 .avatar-letter {
-  width:85px;
-  height:85px;
-  border-radius:50%;
-  display:grid;
-  place-items:center;
-  background:linear-gradient(120deg,var(--cyan),var(--teal));
-  color:#05282b;
-  font-size:34px;
-  font-weight:900;
-  margin:0 auto 15px;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #062129;
+  color: var(--accent);
+  font-family: Fredoka, Inter, sans-serif;
+  font-size: 36px;
+  font-weight: 700;
 }
 
-.profile h2 { margin:5px 0; }
-.profile p { color:var(--muted);font-size:13px; }
+.online-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #8effdd;
+  background: rgba(54, 240, 165, 0.12);
+  border: 1px solid rgba(54, 240, 165, 0.35);
+  margin-bottom: 10px;
+}
+
+.online-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #36f0a5;
+}
+
+.profile h2 {
+  font-family: Fredoka, Inter, sans-serif;
+  margin: 4px 0;
+  font-size: 24px;
+}
+
+.profile p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 4px 0;
+}
 
 .logout {
-  width:100%;
-  padding:15px;
-  border:1px solid var(--danger);
-  color:#ffb3bf;
-  background:rgba(255,80,100,.08);
-  border-radius:13px;
-  font-weight:800;
-  margin-top:20px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid rgba(255, 107, 134, 0.55);
+  color: #ffb8c4;
+  background: rgba(255, 80, 100, 0.08);
+  border-radius: 14px;
+  font-weight: 800;
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.2s, transform 0.2s;
 }
 
-#recaptcha-container { margin:12px 0; }
-
-@media(max-width:520px) {
-  .main { margin-top:10px; }
-  .card { padding:25px 20px; }
-  h1 { font-size:29px; }
-  .logo img { width:78px;height:78px; }
+.logout:hover {
+  background: rgba(255, 80, 100, 0.16);
+  transform: translateY(-1px);
 }
 
-@media(prefers-reduced-motion:reduce) {
-  *,*::before,*::after {
-    animation:none !important;
-    transition:none !important;
+#recaptcha-container { margin: 12px 0; }
+
+/* Footer */
+.footer {
+  text-align: center;
+  color: #7ea3a8;
+  font-size: 12px;
+  padding: 20px 10px 14px;
+}
+
+.footer a {
+  color: #b4d8dc;
+  text-decoration: none;
+}
+
+.footer a:hover { color: var(--accent); text-decoration: underline; }
+
+/* Responsive Tablet & Mobile */
+@media (max-width: 860px) {
+  .shell-inner {
+    grid-template-columns: 1fr;
+  }
+  .showcase {
+    padding: 22px 20px 16px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(var(--accent-rgb), 0.16);
+  }
+  .mascot-stage {
+    margin: 12px auto 4px;
+  }
+  .mascot-svg {
+    width: 162px;
+    height: 150px;
+  }
+  .perks-grid {
+    display: none;
+  }
+  .auth-panel {
+    padding: 26px 22px 26px;
+  }
+  h1 {
+    font-size: 26px;
+    text-align: center;
+  }
+  .subtitle {
+    text-align: center;
+  }
+}
+
+@media (max-width: 440px) {
+  .social-row {
+    grid-template-columns: 1fr;
+  }
+  .topbar {
+    padding: 14px 0 8px;
+  }
+  .back-btn span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 </style>
 </head>
 
-<body>
+<body data-theme="cyan">
+
+<div class="aurora" aria-hidden="true"></div>
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
 
 <header class="topbar">
-  <a class="back" href="/">
-    <i class="fa-solid fa-arrow-left"></i>
-    Back to ST Games
+  <a class="back-btn" href="https://stgames.online/">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
+    </svg>
+    <span>Back to ST Games</span>
   </a>
+
+  <div class="top-controls">
+    <div class="theme-pills" role="group" aria-label="Theme color">
+      <button type="button" class="theme-dot active" data-set-theme="cyan" title="Cyber Cyan" aria-label="Cyber Cyan theme"></button>
+      <button type="button" class="theme-dot" data-set-theme="violet" title="Neon Violet" aria-label="Neon Violet theme"></button>
+      <button type="button" class="theme-dot" data-set-theme="solar" title="Solar Gold" aria-label="Solar Gold theme"></button>
+    </div>
+    <button type="button" class="icon-pill" id="sfxToggle" title="Toggle UI Sound Effects" aria-label="Toggle UI Sound Effects" aria-pressed="false">
+      <svg id="sfxIconOff" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5 6 9H2v6h4l5 4V5z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>
+      </svg>
+      <svg id="sfxIconOn" class="ico hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      </svg>
+    </button>
+  </div>
 </header>
 
 <main class="main">
-<section class="card">
+  <div class="shell" id="cardShell">
+    <div class="shell-inner">
+      <div class="spotlight" id="spotlight" aria-hidden="true"></div>
 
-  <div class="logo">
-    <img src="/logo/logo.jpg" alt="ST Games Logo">
-  </div>
+      <!-- LEFT SHOWCASE: INTERACTIVE ST-BOT MASCOT -->
+      <aside class="showcase">
+        <div class="brand-row">
+          <div class="brand-logo-wrap">
+            <img id="brandLogoImg" src="https://stgames.online/logo/logo.jpg" alt="ST Games Logo">
+            <span id="brandLogoFallback" class="brand-logo-fallback hidden">ST</span>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title">ST GAMES</div>
+            <div class="brand-tagline">Skill · Strategy · Victory</div>
+          </div>
+        </div>
 
-  <h1 id="heading">Welcome Back!</h1>
-  <p class="subtitle" id="subtitle">
-    Sign in to your ST Games account and continue playing.
-  </p>
+        <div class="mascot-stage" id="mascotStage">
+          <div class="speech-bubble" id="speechBubble">
+            <span class="speech-dot"></span>
+            <span id="speechText">Ready to play? Log in!</span>
+          </div>
 
-  <div id="errorBox" class="alert error hidden" role="alert"></div>
-  <div id="successBox" class="alert success hidden" role="status"></div>
+          <!-- Interactive SVG Cyber-Arcade Mascot -->
+          <svg class="mascot-svg" viewBox="0 0 220 205" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ST-Bot Interactive Mascot">
+            <defs>
+              <linearGradient id="botShellGrad" x1="35" y1="30" x2="185" y2="175" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#143d48"/>
+                <stop offset="100%" stop-color="#071a22"/>
+              </linearGradient>
+              <linearGradient id="visorGrad" x1="55" y1="62" x2="165" y2="122" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#041016"/>
+                <stop offset="100%" stop-color="#09242e"/>
+              </linearGradient>
+            </defs>
 
-  <!-- LOGGED OUT AREA -->
-  <div id="loggedOutState">
+            <!-- Soft Ground Shadow -->
+            <ellipse cx="110" cy="192" rx="58" ry="8" fill="rgba(0,0,0,0.45)"/>
 
-    <div class="tabs">
-      <button type="button" class="tab active" id="loginTab">Login</button>
-      <button type="button" class="tab" id="signupTab">Sign Up</button>
-    </div>
+            <g class="mascot-body-group">
+              <!-- Antenna -->
+              <line x1="110" y1="36" x2="110" y2="18" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
+              <circle id="antennaOrb" cx="110" cy="14" r="7" fill="var(--accent)"/>
+              <circle cx="110" cy="14" r="13" fill="var(--accent)" opacity="0.22"/>
 
-    <!-- LOGIN FORM -->
-    <form id="loginForm">
-      <div class="field">
-        <label for="loginEmail">EMAIL ADDRESS</label>
-        <input class="input" id="loginEmail" type="email"
-          placeholder="Enter your email" autocomplete="email" required>
-      </div>
+              <!-- Side Headphones / Ears -->
+              <rect x="26" y="74" width="16" height="40" rx="8" fill="#0d2f3a" stroke="var(--accent)" stroke-width="2"/>
+              <rect x="178" y="74" width="16" height="40" rx="8" fill="#0d2f3a" stroke="var(--accent)" stroke-width="2"/>
 
-      <div class="field">
-        <label for="loginPassword">PASSWORD</label>
-        <div class="input-wrap">
-          <input class="input password-input" id="loginPassword"
-            type="password" placeholder="Enter your password"
-            autocomplete="current-password" required minlength="6">
-          <button class="eye" type="button" data-toggle="loginPassword"
-            aria-label="Show password">
-            <i class="fa-regular fa-eye"></i>
+              <!-- Robot Head -->
+              <rect x="40" y="38" width="140" height="114" rx="36" fill="url(#botShellGrad)" stroke="var(--accent)" stroke-width="2.5"/>
+
+              <!-- Visor Screen -->
+              <rect x="54" y="58" width="112" height="66" rx="22" fill="url(#visorGrad)" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+
+              <!-- Left Eye Socket + Tracking Pupil -->
+              <g id="leftEyeGroup">
+                <circle cx="84" cy="90" r="15" fill="rgba(255,255,255,0.06)"/>
+                <g id="leftPupil">
+                  <circle cx="84" cy="90" r="9.5" fill="var(--accent)"/>
+                  <circle cx="87.5" cy="86.5" r="3.2" fill="#ffffff"/>
+                </g>
+                <rect class="bot-eyelid" x="68" y="74" width="32" height="32" rx="14" fill="#071a22"/>
+              </g>
+
+              <!-- Right Eye Socket + Tracking Pupil -->
+              <g id="rightEyeGroup">
+                <circle cx="136" cy="90" r="15" fill="rgba(255,255,255,0.06)"/>
+                <g id="rightPupil">
+                  <circle cx="136" cy="90" r="9.5" fill="var(--accent)"/>
+                  <circle cx="139.5" cy="86.5" r="3.2" fill="#ffffff"/>
+                </g>
+                <rect class="bot-eyelid" x="120" y="74" width="32" height="32" rx="14" fill="#071a22"/>
+              </g>
+
+              <!-- Mouth Expression -->
+              <path id="botMouth" d="M96 135 Q110 144 124 135" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+
+              <!-- Cheek Glows -->
+              <ellipse cx="64" cy="112" rx="6" ry="3.2" fill="var(--accent)" opacity="0.28"/>
+              <ellipse cx="156" cy="112" rx="6" ry="3.2" fill="var(--accent)" opacity="0.28"/>
+
+              <!-- Torso Badge -->
+              <rect x="76" y="152" width="68" height="24" rx="12" fill="#0a2731" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+              <circle cx="98" cy="164" r="3.5" fill="var(--accent)"/>
+              <circle cx="110" cy="164" r="3.5" fill="var(--accent)" opacity="0.55"/>
+              <circle cx="122" cy="164" r="3.5" fill="var(--accent)" opacity="0.25"/>
+
+              <!-- Left & Right Hands (Slide up to cover eyes on Password focus) -->
+              <g class="bot-hand-left">
+                <rect x="34" y="132" width="36" height="28" rx="13" fill="#123a46" stroke="var(--accent)" stroke-width="2.2"/>
+                <line x1="44" y1="141" x2="44" y2="151" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+                <line x1="52" y1="140" x2="52" y2="152" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+                <line x1="60" y1="141" x2="60" y2="151" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+              </g>
+
+              <g class="bot-hand-right">
+                <rect x="150" y="132" width="36" height="28" rx="13" fill="#123a46" stroke="var(--accent)" stroke-width="2.2"/>
+                <line x1="160" y1="141" x2="160" y2="151" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+                <line x1="168" y1="140" x2="168" y2="152" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+                <line x1="176" y1="141" x2="176" y2="151" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="perks-grid">
+          <div class="perk-card">
+            <div class="perk-icon">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+              </svg>
+            </div>
+            <div>
+              <strong>Live XP Ranks</strong>
+              <span>Sync high scores</span>
+            </div>
+          </div>
+          <div class="perk-card">
+            <div class="perk-icon">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+            </div>
+            <div>
+              <strong>Instant Play</strong>
+              <span>Zero-lag HTML5</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT PANEL: AUTH FORMS & PROFILE -->
+      <section class="auth-panel">
+        <h1 id="heading">Welcome Back!</h1>
+        <p class="subtitle" id="subtitle">
+          Sign in to your ST Games account and continue playing.
+        </p>
+
+        <div id="errorBox" class="alert error hidden" role="alert">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:1px" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span id="errorText"></span>
+        </div>
+
+        <div id="successBox" class="alert success hidden" role="status">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:1px" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          <span id="successText"></span>
+        </div>
+
+        <!-- LOGGED OUT AREA -->
+        <div id="loggedOutState">
+
+          <div class="tabs" id="tabBar">
+            <div class="tab-indicator" aria-hidden="true"></div>
+            <button type="button" class="tab active" id="loginTab">Login</button>
+            <button type="button" class="tab" id="signupTab">Sign Up</button>
+          </div>
+
+          <!-- LOGIN FORM -->
+          <form id="loginForm">
+            <div class="field">
+              <label for="loginEmail">EMAIL ADDRESS</label>
+              <div class="input-wrap">
+                <input class="input" id="loginEmail" type="email"
+                  placeholder="player@stgames.online" autocomplete="email" required>
+                <span class="field-icon" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="loginPassword">PASSWORD</label>
+              <div class="input-wrap">
+                <input class="input password-input" id="loginPassword"
+                  type="password" placeholder="Enter your password"
+                  autocomplete="current-password" required minlength="6">
+                <span class="field-icon" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                </span>
+                <button class="eye" type="button" data-toggle="loginPassword"
+                  aria-label="Show password">
+                  <svg class="ico eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg class="ico eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="forgot-row">
+              <button type="button" class="text-btn" id="forgotBtn">
+                Forgot password?
+              </button>
+            </div>
+
+            <button class="primary" id="loginSubmit" type="submit">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/>
+              </svg>
+              <span>Login to ST Games</span>
+            </button>
+          </form>
+
+          <!-- SIGNUP FORM -->
+          <form id="signupForm" class="hidden">
+            <div class="field">
+              <label for="signupName">PLAYER NAME</label>
+              <div class="input-wrap">
+                <input class="input" id="signupName" type="text"
+                  placeholder="Choose your gamer tag" autocomplete="name" required maxlength="40">
+                <span class="field-icon" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="signupEmail">EMAIL ADDRESS</label>
+              <div class="input-wrap">
+                <input class="input" id="signupEmail" type="email"
+                  placeholder="player@stgames.online" autocomplete="email" required>
+                <span class="field-icon" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="signupPassword">PASSWORD</label>
+              <div class="input-wrap">
+                <input class="input password-input" id="signupPassword"
+                  type="password" placeholder="Create a strong password"
+                  autocomplete="new-password" minlength="6" required>
+                <span class="field-icon" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                </span>
+                <button class="eye" type="button" data-toggle="signupPassword"
+                  aria-label="Show password">
+                  <svg class="ico eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg class="ico eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="strength-wrap" id="strengthWrap">
+                <div class="strength-bars">
+                  <div class="strength-bar" id="str1"></div>
+                  <div class="strength-bar" id="str2"></div>
+                  <div class="strength-bar" id="str3"></div>
+                  <div class="strength-bar" id="str4"></div>
+                </div>
+                <div class="strength-label">
+                  <span>Password strength</span>
+                  <strong id="strengthText">Min 6 chars</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="confirmPassword">CONFIRM PASSWORD</label>
+              <div class="input-wrap">
+                <input class="input" id="confirmPassword" type="password"
+                  placeholder="Confirm your password"
+                  autocomplete="new-password" minlength="6" required>
+                <span class="field-icon" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+
+            <button class="primary" id="signupSubmit" type="submit">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>
+              </svg>
+              <span>Create ST Games Account</span>
+            </button>
+          </form>
+
+          <!-- PHONE LOGIN -->
+          <div id="phoneArea" class="hidden">
+            <div class="field">
+              <label for="phoneNumber">PHONE NUMBER</label>
+              <div class="input-wrap">
+                <input class="input" id="phoneNumber" type="tel"
+                  placeholder="+91 9876543210" autocomplete="tel">
+                <span class="field-icon" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><line x1="12" x2="12.01" y1="18" y2="18"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+
+            <div id="recaptcha-container"></div>
+
+            <button class="primary" id="sendOtpBtn" type="button">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+              <span>Send OTP</span>
+            </button>
+
+            <div id="otpArea" class="hidden" style="margin-top:16px">
+              <div class="field">
+                <label for="otpCode">VERIFICATION CODE</label>
+                <div class="input-wrap">
+                  <input class="input" id="otpCode" type="text"
+                    inputmode="numeric" autocomplete="one-time-code"
+                    placeholder="Enter 6-digit SMS code" maxlength="6">
+                  <span class="field-icon" aria-hidden="true">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>
+                    </svg>
+                  </span>
+                </div>
+              </div>
+
+              <button class="primary" id="verifyOtpBtn" type="button">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span>Verify OTP</span>
+              </button>
+            </div>
+
+            <button type="button" class="phone-link" id="backToLogin">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
+              </svg>
+              <span>Back to Email Login</span>
+            </button>
+          </div>
+
+          <div id="socialSection">
+            <div class="divider">OR CONTINUE WITH</div>
+
+            <div class="social-row">
+              <button type="button" class="social" id="googleBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#EA4335" d="M12 5.04c1.94 0 3.51.68 4.75 1.81l3.51-3.51C18.14 1.36 15.34 0 12 0 7.31 0 3.25 2.69 1.28 6.6l4.08 3.17C6.32 6.89 8.93 5.04 12 5.04z"/>
+                  <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.76 2.91c2.2-2.03 3.66-5.02 3.66-8.73z"/>
+                  <path fill="#FBBC05" d="M5.36 14.23a7.12 7.12 0 0 1 0-4.46L1.28 6.6a11.99 11.99 0 0 0 0 10.8l4.08-3.17z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.76-2.91c-1.08.72-2.45 1.16-4.17 1.16-3.07 0-5.68-1.85-6.64-4.73L1.28 17.78C3.25 21.69 7.31 24 12 24z"/>
+                </svg>
+                <span>Google</span>
+              </button>
+
+              <button type="button" class="social" id="phoneBtn">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><line x1="12" x2="12.01" y1="18" y2="18"/>
+                </svg>
+                <span>Phone OTP</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="small-note">
+            By continuing, you agree to our
+            <a href="https://stgames.online/terms.html">Terms</a>
+            and
+            <a href="https://stgames.online/privacy.html">Privacy Policy</a>.
+          </p>
+        </div>
+
+        <!-- LOGGED IN PROFILE -->
+        <div id="loggedInState" class="hidden">
+          <div class="profile">
+            <div class="avatar-ring">
+              <img id="userPhoto" class="avatar hidden" alt="Profile picture">
+              <div id="userLetter" class="avatar-letter">S</div>
+            </div>
+            <div class="online-badge">
+              <span class="online-dot"></span>
+              Player Online
+            </div>
+            <h2 id="profileName">ST Games Player</h2>
+            <p id="profileEmail"></p>
+            <p>You are signed in and ready to play!</p>
+          </div>
+
+          <a href="https://stgames.online/" class="primary">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/>
+            </svg>
+            <span>Explore Games</span>
+          </a>
+
+          <button type="button" class="logout" id="logoutBtn">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>
+            </svg>
+            <span>Logout</span>
           </button>
         </div>
-      </div>
-
-      <div class="forgot-row">
-        <button type="button" class="text-btn" id="forgotBtn">
-          Forgot password?
-        </button>
-      </div>
-
-      <button class="primary" id="loginSubmit" type="submit">
-        <i class="fa-solid fa-right-to-bracket"></i>
-        <span>Login to ST Games</span>
-      </button>
-    </form>
-
-    <!-- SIGNUP FORM -->
-    <form id="signupForm" class="hidden">
-      <div class="field">
-        <label for="signupName">PLAYER NAME</label>
-        <input class="input" id="signupName" type="text"
-          placeholder="Enter your name" autocomplete="name" required maxlength="40">
-      </div>
-
-      <div class="field">
-        <label for="signupEmail">EMAIL ADDRESS</label>
-        <input class="input" id="signupEmail" type="email"
-          placeholder="Enter your email" autocomplete="email" required>
-      </div>
-
-      <div class="field">
-        <label for="signupPassword">PASSWORD</label>
-        <div class="input-wrap">
-          <input class="input password-input" id="signupPassword"
-            type="password" placeholder="Create a password"
-            autocomplete="new-password" minlength="6" required>
-          <button class="eye" type="button" data-toggle="signupPassword"
-            aria-label="Show password">
-            <i class="fa-regular fa-eye"></i>
-          </button>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="confirmPassword">CONFIRM PASSWORD</label>
-        <input class="input" id="confirmPassword" type="password"
-          placeholder="Confirm your password"
-          autocomplete="new-password" minlength="6" required>
-      </div>
-
-      <button class="primary" id="signupSubmit" type="submit">
-        <i class="fa-solid fa-user-plus"></i>
-        <span>Create ST Games Account</span>
-      </button>
-    </form>
-
-    <div class="divider">OR CONTINUE WITH</div>
-
-    <button type="button" class="social" id="googleBtn">
-      <span class="google-g">G</span>
-      Continue with Google
-    </button>
-
-    <button type="button" class="social" id="phoneBtn">
-      <i class="fa-solid fa-phone"></i>
-      Continue with Phone
-    </button>
-
-    <!-- PHONE LOGIN -->
-    <div id="phoneArea" class="hidden">
-      <div class="field">
-        <label for="phoneNumber">PHONE NUMBER</label>
-        <input class="input" id="phoneNumber" type="tel"
-          placeholder="+91 9876543210" autocomplete="tel">
-      </div>
-
-      <div id="recaptcha-container"></div>
-
-      <button class="primary" id="sendOtpBtn" type="button">
-        Send OTP
-      </button>
-
-      <div id="otpArea" class="hidden" style="margin-top:18px">
-        <div class="field">
-          <label for="otpCode">VERIFICATION CODE</label>
-          <input class="input" id="otpCode" type="text"
-            inputmode="numeric" autocomplete="one-time-code"
-            placeholder="Enter the SMS code" maxlength="6">
-        </div>
-
-        <button class="primary" id="verifyOtpBtn" type="button">
-          Verify OTP
-        </button>
-      </div>
-
-      <button type="button" class="phone-link" id="backToLogin">
-        <i class="fa-solid fa-arrow-left"></i> Back to login
-      </button>
+      </section>
     </div>
-
-    <p class="small-note">
-      By continuing, you agree to our
-      <a href="/terms.html" style="color:var(--cyan)">Terms</a>
-      and
-      <a href="/privacy.html" style="color:var(--cyan)">Privacy Policy</a>.
-    </p>
   </div>
 
-  <!-- LOGGED IN PROFILE -->
-  <div id="loggedInState" class="hidden">
-    <div class="profile">
-      <img id="userPhoto" class="avatar hidden" alt="Profile picture">
-      <div id="userLetter" class="avatar-letter">S</div>
-      <h2 id="profileName">ST Games Player</h2>
-      <p id="profileEmail"></p>
-      <p>You are successfully signed in!</p>
-    </div>
-
-    <a href="/" class="primary" style="display:block;text-align:center;text-decoration:none">
-      <i class="fa-solid fa-gamepad"></i> Explore Games
-    </a>
-
-    <button type="button" class="logout" id="logoutBtn">
-      <i class="fa-solid fa-right-from-bracket"></i> Logout
-    </button>
-  </div>
-
-</section>
-
-<footer class="footer">
-  © <span id="year"></span> ST Games ·
-  <a href="/privacy.html">Privacy Policy</a> ·
-  <a href="/terms.html">Terms</a>
-</footer>
+  <footer class="footer">
+    © <span id="year"></span> ST Games ·
+    <a href="https://stgames.online/privacy.html">Privacy Policy</a> ·
+    <a href="https://stgames.online/terms.html">Terms</a>
+  </footer>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
 <script>
-document.getElementById("year").textContent = new Date().getFullYear();
+(() => {
+  const $ = id => document.getElementById(id);
+  $("year").textContent = new Date().getFullYear();
 
-const $ = id => document.getElementById(id);
-
-function showError(message) {
-  $("successBox").classList.add("hidden");
-  $("errorBox").textContent = message;
-  $("errorBox").classList.remove("hidden");
-}
-
-function showSuccess(message) {
-  $("errorBox").classList.add("hidden");
-  $("successBox").textContent = message;
-  $("successBox").classList.remove("hidden");
-}
-
-function clearMessages() {
-  $("errorBox").classList.add("hidden");
-  $("successBox").classList.add("hidden");
-}
-
-function setLoading(button, loading, label) {
-  button.disabled = loading;
-  button.innerHTML = loading
-    ? '<i class="fa-solid fa-spinner fa-spin"></i> Please wait...'
-    : label;
-}
-
-function switchMode(mode) {
-  clearMessages();
-  const signup = mode === "signup";
-
-  $("loginForm").classList.toggle("hidden", signup);
-  $("signupForm").classList.toggle("hidden", !signup);
-  $("loginTab").classList.toggle("active", !signup);
-  $("signupTab").classList.toggle("active", signup);
-
-  $("heading").textContent = signup ? "Create Account" : "Welcome Back!";
-  $("subtitle").textContent = signup
-    ? "Join ST Games and start playing!"
-    : "Sign in to your ST Games account and continue playing.";
-
-  $("phoneArea").classList.add("hidden");
-}
-
-$("loginTab").addEventListener("click", () => switchMode("login"));
-$("signupTab").addEventListener("click", () => switchMode("signup"));
-
-document.querySelectorAll("[data-toggle]").forEach(button => {
-  button.addEventListener("click", () => {
-    const input = $(button.dataset.toggle);
-    const icon = button.querySelector("i");
-    input.type = input.type === "password" ? "text" : "password";
-    icon.className = input.type === "password"
-      ? "fa-regular fa-eye"
-      : "fa-regular fa-eye-slash";
+  /* Logo image fallback for offline/preview */
+  const brandLogoImg = $("brandLogoImg");
+  const brandLogoFallback = $("brandLogoFallback");
+  brandLogoImg.addEventListener("error", () => {
+    brandLogoImg.classList.add("hidden");
+    brandLogoFallback.classList.remove("hidden");
   });
-});
 
-$("phoneBtn").addEventListener("click", () => {
-  clearMessages();
-  $("loginForm").classList.add("hidden");
-  $("signupForm").classList.add("hidden");
-  $("phoneArea").classList.remove("hidden");
-  $("heading").textContent = "Phone Verification";
-  $("subtitle").textContent = "Enter your phone number to receive a verification code.";
-});
+  /* Subtle Web Audio Synth SFX (Optional Toggle) */
+  let sfxEnabled = false;
+  let audioCtx = null;
 
-$("backToLogin").addEventListener("click", () => {
-  $("phoneArea").classList.add("hidden");
-  switchMode("login");
-});
+  try {
+    sfxEnabled = localStorage.getItem("st_login_sfx") === "1";
+  } catch (_) {}
+
+  function updateSfxUI() {
+    $("sfxToggle").classList.toggle("on", sfxEnabled);
+    $("sfxToggle").setAttribute("aria-pressed", String(sfxEnabled));
+    $("sfxIconOn").classList.toggle("hidden", !sfxEnabled);
+    $("sfxIconOff").classList.toggle("hidden", sfxEnabled);
+  }
+  updateSfxUI();
+
+  function playSfx(type) {
+    if (!sfxEnabled) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === "tap") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.start(now);
+        osc.stop(now + 0.075);
+      } else if (type === "hide") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(360, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.09);
+        gain.gain.setValueAtTime(0.045, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      } else if (type === "error") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.linearRampToValueAtTime(135, now + 0.18);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      } else if (type === "success") {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = "sine";
+          o.frequency.setValueAtTime(freq, now + idx * 0.07);
+          g.gain.setValueAtTime(0.055, now + idx * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.18);
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.start(now + idx * 0.07);
+          o.stop(now + idx * 0.07 + 0.19);
+        });
+      }
+    } catch (_) {}
+  }
+
+  $("sfxToggle").addEventListener("click", () => {
+    sfxEnabled = !sfxEnabled;
+    try { localStorage.setItem("st_login_sfx", sfxEnabled ? "1" : "0"); } catch (_) {}
+    updateSfxUI();
+    if (sfxEnabled) playSfx("tap");
+  });
+
+  /* Theme Accent Switcher */
+  const themeDots = document.querySelectorAll("[data-set-theme]");
+  function applyTheme(theme) {
+    document.body.setAttribute("data-theme", theme);
+    themeDots.forEach(dot => dot.classList.toggle("active", dot.dataset.setTheme === theme));
+    try { localStorage.setItem("st_login_theme", theme); } catch (_) {}
+  }
+
+  try {
+    const savedTheme = localStorage.getItem("st_login_theme");
+    if (savedTheme && ["cyan", "violet", "solar"].includes(savedTheme)) {
+      applyTheme(savedTheme);
+    }
+  } catch (_) {}
+
+  themeDots.forEach(dot => {
+    dot.addEventListener("click", () => {
+      applyTheme(dot.dataset.setTheme);
+      playSfx("tap");
+    });
+  });
+
+  /* Interactive ST-Bot Mascot Controller */
+  const mascotStage = $("mascotStage");
+  const leftPupil = $("leftPupil");
+  const rightPupil = $("rightPupil");
+  const botMouth = $("botMouth");
+  const speechText = $("speechText");
+
+  const MOUTHS = {
+    idle: "M96 135 Q110 144 124 135",
+    typing: "M98 136 Q110 141 122 136",
+    password: "M102 138 Q110 135 118 138",
+    peek: "M99 135 Q110 146 121 135",
+    error: "M97 142 Q110 132 123 142",
+    success: "M93 132 Q110 150 127 132"
+  };
+
+  let currentMood = "idle";
+
+  function setEyes(dx, dy) {
+    const clampedX = Math.max(-6, Math.min(6, dx));
+    const clampedY = Math.max(-5, Math.min(5, dy));
+    const tf = `translate(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px)`;
+    leftPupil.style.transform = tf;
+    rightPupil.style.transform = tf;
+  }
+
+  function setMascotMood(mood, text) {
+    currentMood = mood;
+    mascotStage.classList.remove("mood-password", "mood-peek", "mood-error", "mood-success");
+    if (mood === "password") mascotStage.classList.add("mood-password");
+    if (mood === "peek") mascotStage.classList.add("mood-peek");
+    if (mood === "error") {
+      void mascotStage.offsetWidth;
+      mascotStage.classList.add("mood-error");
+    }
+    if (mood === "success") {
+      void mascotStage.offsetWidth;
+      mascotStage.classList.add("mood-success");
+    }
+    botMouth.setAttribute("d", MOUTHS[mood] || MOUTHS.idle);
+    if (text) speechText.textContent = text;
+  }
+
+  /* Natural Blinking */
+  setInterval(() => {
+    if (currentMood === "password") return;
+    mascotStage.classList.add("blinking");
+    setTimeout(() => mascotStage.classList.remove("blinking"), 150);
+  }, 4200);
+
+  /* Mouse Eye-Tracking + Card Spotlight */
+  const cardShell = $("cardShell");
+  const spotlight = $("spotlight");
+
+  document.addEventListener("pointermove", e => {
+    const rect = cardShell.getBoundingClientRect();
+    spotlight.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    spotlight.style.setProperty("--my", `${e.clientY - rect.top}px`);
+
+    if (currentMood === "password") return;
+    const svgRect = mascotStage.getBoundingClientRect();
+    const cx = svgRect.left + svgRect.width / 2;
+    const cy = svgRect.top + svgRect.height / 2;
+    const angle = Math.atan2(e.clientY - cy, e.clientX - cx);
+    const dist = Math.min(5.5, Math.hypot(e.clientX - cx, e.clientY - cy) / 45);
+    setEyes(Math.cos(angle) * dist, Math.sin(angle) * dist);
+  });
+
+  /* Input Tracking for Email / Name / Phone */
+  ["loginEmail", "signupName", "signupEmail", "phoneNumber", "otpCode"].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener("focus", () => {
+      const msg = id === "signupName"
+        ? "Nice gamer tag!"
+        : id === "phoneNumber" || id === "otpCode"
+          ? "SMS verification mode"
+          : "Checking your email...";
+      setMascotMood("typing", msg);
+      setEyes(-3.5, 3.5);
+    });
+    el.addEventListener("input", () => {
+      const progress = Math.min(1, el.value.length / 26);
+      setEyes(-5 + progress * 10, 4);
+    });
+    el.addEventListener("blur", () => {
+      if (currentMood === "typing") {
+        setMascotMood("idle", "Ready to play? Log in!");
+        setEyes(0, 0);
+      }
+    });
+  });
+
+  /* Password Focus -> Mascot Covers Eyes */
+  ["loginPassword", "signupPassword", "confirmPassword"].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener("focus", () => {
+      if (el.type === "text") {
+        setMascotMood("peek", "Peeking at your secret...");
+        setEyes(2, 3);
+      } else {
+        setMascotMood("password", "Eyes covered! Secret safe.");
+        playSfx("hide");
+      }
+    });
+    el.addEventListener("blur", () => {
+      setTimeout(() => {
+        const active = document.activeElement;
+        if (!active || !["loginPassword", "signupPassword", "confirmPassword"].includes(active.id)) {
+          if (currentMood === "password" || currentMood === "peek") {
+            setMascotMood("idle", "Ready to play? Log in!");
+            setEyes(0, 0);
+          }
+        }
+      }, 120);
+    });
+  });
+
+  /* Password Toggle Eye Button -> Mascot Peeks */
+  document.querySelectorAll("[data-toggle]").forEach(button => {
+    button.addEventListener("click", () => {
+      const input = $(button.dataset.toggle);
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.querySelector(".eye-open").classList.toggle("hidden", show);
+      button.querySelector(".eye-closed").classList.toggle("hidden", !show);
+      button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      playSfx("tap");
+      if (show) {
+        setMascotMood("peek", "Just taking a quick peek!");
+        setEyes(2, 3);
+      } else {
+        setMascotMood("password", "Eyes covered again!");
+      }
+    });
+  });
+
+  /* Live Password Strength Meter */
+  const strBars = [$("str1"), $("str2"), $("str3"), $("str4")];
+  const strengthText = $("strengthText");
+
+  $("signupPassword").addEventListener("input", e => {
+    const val = e.target.value;
+    let score = 0;
+    if (val.length >= 6) score++;
+    if (val.length >= 10) score++;
+    if (/[A-Z]/.test(val) && /[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+
+    const colors = ["#ff6b86", "#ffb84d", "#36f0d0", "#36f0a5"];
+    const labels = ["Too short", "Weak", "Fair", "Strong", "Pro Gamer"];
+
+    strBars.forEach((bar, idx) => {
+      bar.style.background = idx < score ? colors[Math.max(0, score - 1)] : "rgba(255,255,255,0.1)";
+    });
+    strengthText.textContent = val.length === 0 ? "Min 6 chars" : labels[score];
+    strengthText.style.color = val.length === 0 ? "var(--muted)" : colors[Math.max(0, score - 1)];
+  });
+
+  /* Alerts & Loading */
+  const SPINNER_SVG = '<svg class="ico spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+
+  function showError(message) {
+    $("successBox").classList.add("hidden");
+    $("errorText").textContent = message;
+    $("errorBox").classList.remove("hidden");
+    setMascotMood("error", "Oops! Check that again.");
+    playSfx("error");
+  }
+
+  function showSuccess(message) {
+    $("errorBox").classList.add("hidden");
+    $("successText").textContent = message;
+    $("successBox").classList.remove("hidden");
+    setMascotMood("success", "GG! Welcome to ST Games!");
+    playSfx("success");
+  }
+
+  function clearMessages() {
+    $("errorBox").classList.add("hidden");
+    $("successBox").classList.add("hidden");
+  }
+
+  function setLoading(button, loading, restoreHtml) {
+    if (loading) {
+      button.dataset.prevHtml = button.innerHTML;
+      button.disabled = true;
+      button.innerHTML = `${SPINNER_SVG} <span>Please wait...</span>`;
+    } else {
+      button.disabled = false;
+      button.innerHTML = restoreHtml || button.dataset.prevHtml || "";
+    }
+  }
+
+  function launchConfetti() {
+    if (typeof window.confetti === "function") {
+      window.confetti({
+        particleCount: 55,
+        spread: 68,
+        origin: { y: 0.65 },
+        colors: ["#36f0d0", "#0da998", "#b77cff", "#ffbe3b", "#ffffff"]
+      });
+    }
+  }
+
+  /* Mode Switching (Login / Sign Up / Phone) */
+  function switchMode(mode) {
+    clearMessages();
+    const signup = mode === "signup";
+    $("loginForm").classList.toggle("hidden", signup);
+    $("signupForm").classList.toggle("hidden", !signup);
+    $("phoneArea").classList.add("hidden");
+    $("socialSection").classList.remove("hidden");
+    $("tabBar").classList.remove("hidden");
+    $("tabBar").classList.toggle("is-signup", signup);
+    $("loginTab").classList.toggle("active", !signup);
+    $("signupTab").classList.toggle("active", signup);
+
+    $("heading").textContent = signup ? "Create Account" : "Welcome Back!";
+    $("subtitle").textContent = signup
+      ? "Join ST Games and start climbing the leaderboard!"
+      : "Sign in to your ST Games account and continue playing.";
+
+    setMascotMood("idle", signup ? "Let's build your profile!" : "Ready to play? Log in!");
+    setEyes(0, 0);
+    playSfx("tap");
+  }
+
+  $("loginTab").addEventListener("click", () => switchMode("login"));
+  $("signupTab").addEventListener("click", () => switchMode("signup"));
+
+  $("phoneBtn").addEventListener("click", () => {
+    clearMessages();
+    $("loginForm").classList.add("hidden");
+    $("signupForm").classList.add("hidden");
+    $("tabBar").classList.add("hidden");
+    $("socialSection").classList.add("hidden");
+    $("phoneArea").classList.remove("hidden");
+    $("heading").textContent = "Phone Verification";
+    $("subtitle").textContent = "Enter your phone number to receive a 6-digit SMS code.";
+    setMascotMood("typing", "Ready for your SMS code!");
+    playSfx("tap");
+  });
+
+  $("backToLogin").addEventListener("click", () => switchMode("login"));
+
+  /* Expose UI Helpers to Firebase Module */
+  window.__stUI = {
+    $,
+    showError,
+    showSuccess,
+    clearMessages,
+    setLoading,
+    setMascotMood,
+    launchConfetti
+  };
+
+  /* Lightweight Interactive Neon Particle Grid Canvas */
+  const canvas = $("bgCanvas");
+  const ctx = canvas.getContext("2d");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let particles = [];
+  let rafId = null;
+  let pointer = { x: -999, y: -999 };
+
+  function getAccentRGB() {
+    return getComputedStyle(document.body).getPropertyValue("--accent-rgb").trim() || "54, 240, 208";
+  }
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const count = window.innerWidth < 640 ? 22 : 42;
+    particles = Array.from({ length: count }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: (Math.random() - 0.5) * 0.45,
+      r: 1.4 + Math.random() * 1.8
+    }));
+  }
+
+  function drawFrame() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    const rgb = getAccentRGB();
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0 || p.x > window.innerWidth) p.vx *= -1;
+      if (p.y < 0 || p.y > window.innerHeight) p.vy *= -1;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${rgb}, 0.45)`;
+      ctx.fill();
+
+      for (let j = i + 1; j < particles.length; j++) {
+        const q = particles[j];
+        const d = Math.hypot(p.x - q.x, p.y - q.y);
+        if (d < 120) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = `rgba(${rgb}, ${(1 - d / 120) * 0.14})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      const dp = Math.hypot(p.x - pointer.x, p.y - pointer.y);
+      if (dp < 140) {
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(pointer.x, pointer.y);
+        ctx.strokeStyle = `rgba(${rgb}, ${(1 - dp / 140) * 0.25})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    if (!reducedMotion) {
+      rafId = requestAnimationFrame(drawFrame);
+    }
+  }
+
+  window.addEventListener("pointermove", e => {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+  });
+
+  window.addEventListener("resize", () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    resizeCanvas();
+    drawFrame();
+  });
+
+  resizeCanvas();
+  drawFrame();
+})();
 </script>
 
 <script type="module">
@@ -681,11 +1959,20 @@ import {
   signInWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 
+const {
+  $,
+  showError,
+  showSuccess,
+  clearMessages,
+  setLoading,
+  setMascotMood,
+  launchConfetti
+} = window.__stUI;
+
 /*
   ST GAMES FIREBASE PROJECT
-  This matches the stgames-289 configuration found in index.html.
+  Matches the stgames-289 configuration used across stgames.online.
 */
-
 const firebaseConfig = {
   apiKey: "AIzaSyDOFx0_vpPDRDCkUW-deQjMNK5msOsGSnI",
   authDomain: "stgames-289.firebaseapp.com",
@@ -720,7 +2007,7 @@ function friendlyError(error) {
     "auth/network-request-failed": "Network error. Check your internet connection.",
     "auth/unauthorized-domain": "This website domain is not authorized in Firebase.",
     "auth/operation-not-allowed": "This sign-in method is not enabled in Firebase.",
-    "auth/popup-blocked": "Your browser blocked the sign-in window. Try again in the deployed website.",
+    "auth/popup-blocked": "Your browser blocked the sign-in window. Try again on the deployed website.",
     "auth/invalid-phone-number": "Enter a valid phone number with country code.",
     "auth/invalid-verification-code": "The verification code is incorrect.",
     "auth/code-expired": "The verification code expired. Please request a new one."
@@ -748,10 +2035,10 @@ function displayProfile(user) {
   $("loggedOutState").classList.add("hidden");
   $("loggedInState").classList.remove("hidden");
   $("heading").textContent = "Welcome to ST Games!";
-  $("subtitle").textContent = "Your account is ready. Enjoy playing!";
+  $("subtitle").textContent = "Your account is ready. Jump back into the arena!";
+  setMascotMood("success", `Welcome back, ${name.split(" ")[0]}!`);
 }
 
-/* Record only confirmed authentication events. */
 function trackLogin(user) {
   try {
     if (typeof window.stTrackLogin === "function") {
@@ -762,17 +2049,19 @@ function trackLogin(user) {
   }
 }
 
-/* Handle Google redirect result after returning from Google. */
+/* Handle Google redirect result */
 try {
   const redirectResult = await getRedirectResult(auth);
   if (redirectResult?.user) {
+    trackLogin(redirectResult.user);
     showSuccess("Google sign-in successful!");
+    launchConfetti();
   }
 } catch (error) {
   showError(friendlyError(error));
 }
 
-/* Monitor authentication state. */
+/* Monitor authentication state */
 onAuthStateChanged(auth, user => {
   if (user) {
     displayProfile(user);
@@ -798,12 +2087,12 @@ $("loginForm").addEventListener("submit", async event => {
 
     trackLogin(result.user);
     showSuccess("Login successful! Welcome to ST Games.");
+    launchConfetti();
     displayProfile(result.user);
   } catch (error) {
     showError(friendlyError(error));
   } finally {
-    setLoading(button, false,
-      '<i class="fa-solid fa-right-to-bracket"></i> Login to ST Games');
+    setLoading(button, false);
   }
 });
 
@@ -835,11 +2124,11 @@ $("signupForm").addEventListener("submit", async event => {
     trackLogin(result.user);
     displayProfile(result.user);
     showSuccess("Your ST Games account has been created!");
+    launchConfetti();
   } catch (error) {
     showError(friendlyError(error));
   } finally {
-    setLoading(button, false,
-      '<i class="fa-solid fa-user-plus"></i> Create ST Games Account');
+    setLoading(button, false);
   }
 });
 
@@ -887,8 +2176,7 @@ $("sendOtpBtn").addEventListener("click", async () => {
   }
 
   const button = $("sendOtpBtn");
-  button.disabled = true;
-  button.textContent = "Sending OTP...";
+  setLoading(button, true);
 
   try {
     if (!recaptchaVerifier) {
@@ -914,8 +2202,7 @@ $("sendOtpBtn").addEventListener("click", async () => {
       $("recaptcha-container").innerHTML = "";
     }
   } finally {
-    button.disabled = false;
-    button.textContent = "Send OTP";
+    setLoading(button, false);
   }
 });
 
@@ -930,13 +2217,19 @@ $("verifyOtpBtn").addEventListener("click", async () => {
     return;
   }
 
+  const button = $("verifyOtpBtn");
+  setLoading(button, true);
+
   try {
     const result = await confirmationResult.confirm(code);
     trackLogin(result.user);
     displayProfile(result.user);
     showSuccess("Phone number verified. Welcome to ST Games!");
+    launchConfetti();
   } catch (error) {
     showError(friendlyError(error));
+  } finally {
+    setLoading(button, false);
   }
 });
 
@@ -949,6 +2242,7 @@ $("logoutBtn").addEventListener("click", async () => {
     $("subtitle").textContent = "Sign in to your ST Games account and continue playing.";
     $("loginForm").reset();
     $("signupForm").reset();
+    setMascotMood("idle", "See you next match!");
   } catch (error) {
     showError(friendlyError(error));
   }
