@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>My Pocket Farm — 4-Map World Edition</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #1b2416;
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    touch-action: none;
+  }
+  #game-wrap {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    max-width: 540px;
+    margin: 0 auto;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(0,0,0,0.65);
+    background: #7bc043;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game"></canvas>
+</div>
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const wrap = document.getElementById('game-wrap');
+
+  // --- SAFE NUMBER & FORMATTER ---
+  const SUFFIXES = ['', 'K', 'M', 'B', 'T', 'aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah', 'ai', 'aj', 'ak', 'al', 'am', 'an', 'ao', 'ap', 'aq', 'ar', 'as', 'at', 'au', 'av', 'aw', 'ax', 'ay', 'az'];
+  function fmt(n) {
+    if (!Number.isFinite(n) || n < 0) return '0';
+    if (n < 1000) return Math.floor(n).toString();
+    const tier = Math.min(SUFFIXES.length - 1, Math.floor(Math.log10(n) / 3));
+    const scaled = n / Math.pow(1000, tier);
+    const str = scaled >= 100 ? scaled.toFixed(0) : scaled >= 10 ? scaled.toFixed(1) : scaled.toFixed(2);
+    return str.replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1') + SUFFIXES[tier];
+  }
+
+  // --- WEB AUDIO SYNTHESIZER ---
+  let audioCtx = null;
+  let muted = false;
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+  function playTone(freq, type = 'sine', dur = 0.08, vol = 0.07, slide = 0) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    } catch (_) {}
+  }
+  const sfx = {
+    tap: () => playTone(520, 'triangle', 0.05, 0.05, 120),
+    coin: () => { playTone(880, 'sine', 0.07, 0.06, 220); setTimeout(() => playTone(1174, 'sine', 0.09, 0.05, 160), 45); },
+    upgrade: () => { playTone(440, 'triangle', 0.08, 0.07, 150); setTimeout(() => playTone(660, 'triangle', 0.1, 0.07, 220), 60); },
+    unlock: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 'triangle', 0.12, 0.07), i * 55)); },
+    boost: () => { [400, 600, 900].forEach((f, i) => setTimeout(() => playTone(f, 'sawtooth', 0.1, 0.045, 150), i * 45)); }
+  };
+
+  // --- WORLD & MAP DEFINITIONS ---
+  const WORLD_W = 460;
+  const MAPS = [
+    {
+      id: 'farm',
+      code: '1-1',
+      name: 'Sunny Farm Estate',
+      subtitle: 'Golden Fields & Drive-Thru',
+      theme: 'farm',
+      unlockCost: 0,
+      worldH: 1380,
+      bg: '#7ec850',
+      bgAlt: '#72bc44',
+      road: '#f2df9b',
+      roadBorder: '#d3b86e',
+      floor: '#f6efe4',
+      counterY: 1020,
+      hasDriveThru: true,
+      stations: [
+        { id: 'carrot', name: 'Carrot Patch', icon: 'carrot', x: 335, y: 245, baseCost: 0, baseProfit: 14, prepTime: 1.5, color: '#ff8a2b' },
+        { id: 'chicken', name: 'Chicken Coop', icon: 'egg', x: 130, y: 245, baseCost: 60, baseProfit: 32, prepTime: 1.8, color: '#fff3d1' },
+        { id: 'berry', name: 'Raspberry Bush', icon: 'berry', x: 335, y: 390, baseCost: 260, baseProfit: 78, prepTime: 2.0, color: '#e63962' },
+        { id: 'cow', name: 'Dairy Pasture', icon: 'milk', x: 130, y: 390, baseCost: 950, baseProfit: 195, prepTime: 2.3, color: '#e3f4ff' },
+        { id: 'corn', name: 'Sweet Corn', icon: 'corn', x: 335, y: 540, baseCost: 3400, baseProfit: 480, prepTime: 2.5, color: '#ffd43b' },
+        { id: 'apple', name: 'Apple Orchard', icon: 'apple', x: 130, y: 540, baseCost: 12000, baseProfit: 1180, prepTime: 2.7, color: '#ff4d4d' },
+        { id: 'pumpkin', name: 'Pumpkin Patch', icon: 'pumpkin', x: 335, y: 690, baseCost: 42000, baseProfit: 2900, prepTime: 3.0, color: '#f76707' },
+        { id: 'honey', name: 'Honey Apiary', icon: 'honey', x: 130, y: 690, baseCost: 150000, baseProfit: 7200, prepTime: 3.2, color: '#fcc419' },
+        { id: 'bakery', name: 'Artisan Bakery', icon: 'bread', x: 335, y: 840, baseCost: 540000, baseProfit: 18500, prepTime: 3.5, color: '#d99b52' },
+        { id: 'jam', name: 'Juice & Jam Bar', icon: 'juice', x: 130, y: 840, baseCost: 1900000, baseProfit: 48000, prepTime: 3.8, color: '#ff6b8b' }
+      ],
+      zones: [
+        { label: 'Ranch', y: 120 },
+        { label: 'Fields', y: 520 },
+        { label: 'Market', y: 900 }
+      ]
+    },
+    {
+      id: 'beach',
+      code: '2-1',
+      name: 'Tropical Beach Pier',
+      subtitle: 'Lagoon Boardwalk & Tiki Bar',
+      theme: 'beach',
+      unlockCost: 25000,
+      worldH: 1140,
+      bg: '#24c6b8',
+      bgAlt: '#1db5a8',
+      road: '#d99b52',
+      roadBorder: '#9e682b',
+      floor: '#f7d89c',
+      counterY: 820,
+      hasDriveThru: false,
+      stations: [
+        { id: 'coconut', name: 'Coconut Palm', icon: 'coconut', x: 130, y: 245, baseCost: 0, baseProfit: 45, prepTime: 1.5, color: '#f8f9fa' },
+        { id: 'butterfly', name: 'Lagoon Net', icon: 'butterfly', x: 330, y: 245, baseCost: 180, baseProfit: 110, prepTime: 1.8, color: '#4dabf7' },
+        { id: 'pineapple', name: 'Pineapple Cove', icon: 'pineapple', x: 130, y: 390, baseCost: 750, baseProfit: 280, prepTime: 2.0, color: '#ffd43b' },
+        { id: 'pearl', name: 'Oyster Reef', icon: 'pearl', x: 330, y: 390, baseCost: 2800, baseProfit: 710, prepTime: 2.2, color: '#f3d9fa' },
+        { id: 'mango', name: 'Mango Grove', icon: 'mango', x: 130, y: 535, baseCost: 10500, baseProfit: 1800, prepTime: 2.5, color: '#ffa94d' },
+        { id: 'crab', name: 'Crab Trap', icon: 'crab', x: 330, y: 535, baseCost: 39000, baseProfit: 4500, prepTime: 2.8, color: '#ff6b6b' },
+        { id: 'smoothie', name: 'Tiki Smoothie', icon: 'juice', x: 130, y: 680, baseCost: 145000, baseProfit: 11500, prepTime: 3.1, color: '#ff8787' },
+        { id: 'gelato', name: 'Sunset Gelato', icon: 'icecream', x: 330, y: 680, baseCost: 520000, baseProfit: 29000, prepTime: 3.4, color: '#faa2c1' }
+      ],
+      zones: [
+        { label: 'Lagoon', y: 120 },
+        { label: 'Pier', y: 460 },
+        { label: 'Tiki Bar', y: 740 }
+      ]
+    },
+    {
+      id: 'arctic',
+      code: '3-1',
+      name: 'Arctic Frost Outpost',
+      subtitle: 'Glacier Camp & Mammoth Ridge',
+      theme: 'arctic',
+      unlockCost: 250000,
+      worldH: 1140,
+      bg: '#dff4ff',
+      bgAlt: '#ccebff',
+      road: '#b5e2fa',
+      roadBorder: '#74b9e6',
+      floor: '#eef8ff',
+      counterY: 820,
+      hasDriveThru: false,
+      stations: [
+        { id: 'amber', name: 'Amber Ice Mine', icon: 'amber', x: 130, y: 245, baseCost: 0, baseProfit: 140, prepTime: 1.5, color: '#fcc419' },
+        { id: 'icefish', name: 'Glacier Hole', icon: 'fish', x: 330, y: 245, baseCost: 520, baseProfit: 350, prepTime: 1.8, color: '#4dabf7' },
+        { id: 'snowberry', name: 'Frost Berries', icon: 'berry', x: 130, y: 390, baseCost: 2100, baseProfit: 880, prepTime: 2.0, color: '#9775fa' },
+        { id: 'wool', name: 'Yak Ranch', icon: 'milk', x: 330, y: 390, baseCost: 8200, baseProfit: 2200, prepTime: 2.3, color: '#e9ecef' },
+        { id: 'cocoa', name: 'Hot Cocoa Hut', icon: 'cocoa', x: 130, y: 535, baseCost: 31000, baseProfit: 5600, prepTime: 2.6, color: '#a6633c' },
+        { id: 'crystal', name: 'Crystal Cavern', icon: 'gem', x: 330, y: 535, baseCost: 115000, baseProfit: 14200, prepTime: 2.9, color: '#da77f2' },
+        { id: 'pie', name: 'Fireside Bakery', icon: 'bread', x: 130, y: 680, baseCost: 430000, baseProfit: 36000, prepTime: 3.2, color: '#e8590c' },
+        { id: 'sundae', name: 'Snow Cone Bar', icon: 'icecream', x: 330, y: 680, baseCost: 1600000, baseProfit: 92000, prepTime: 3.5, color: '#74c0fc' }
+      ],
+      zones: [
+        { label: 'Glacier', y: 120 },
+        { label: 'Igloo', y: 460 },
+        { label: 'Lodge', y: 740 }
+      ]
+    },
+    {
+      id: 'yacht',
+      code: '4-1',
+      name: 'Sunset Party Yacht',
+      subtitle: 'VIP Cruise Deck & DJ Lounge',
+      theme: 'yacht',
+      unlockCost: 2500000,
+      worldH: 1140,
+      bg: '#16a085',
+      bgAlt: '#138d75',
+      road: '#f3b664',
+      roadBorder: '#b87a2e',
+      floor: '#fdf2e3',
+      counterY: 820,
+      hasDriveThru: false,
+      stations: [
+        { id: 'dragonfruit', name: 'Exotic Planter', icon: 'dragon', x: 130, y: 245, baseCost: 0, baseProfit: 450, prepTime: 1.5, color: '#f06595' },
+        { id: 'mocktail', name: 'Sunset Shaker', icon: 'juice', x: 330, y: 245, baseCost: 1600, baseProfit: 1120, prepTime: 1.7, color: '#ff922b' },
+        { id: 'sushi', name: 'Oceanic Bar', icon: 'fish', x: 130, y: 390, baseCost: 6400, baseProfit: 2850, prepTime: 2.0, color: '#ff6b6b' },
+        { id: 'cotton', name: 'Cloud Candy', icon: 'cotton', x: 330, y: 390, baseCost: 25000, baseProfit: 7200, prepTime: 2.2, color: '#faa2c1' },
+        { id: 'pizza', name: 'Deck Brick Oven', icon: 'pizza', x: 130, y: 535, baseCost: 95000, baseProfit: 18500, prepTime: 2.5, color: '#ffd43b' },
+        { id: 'cake', name: 'VIP Patisserie', icon: 'cake', x: 330, y: 535, baseCost: 360000, baseProfit: 47000, prepTime: 2.8, color: '#ff8787' },
+        { id: 'truffle', name: 'Truffle Lounge', icon: 'honey', x: 130, y: 680, baseCost: 1350000, baseProfit: 120000, prepTime: 3.1, color: '#d99b52' },
+        { id: 'champagne', name: 'Starlight Punch', icon: 'pearl', x: 330, y: 680, baseCost: 5000000, baseProfit: 310000, prepTime: 3.4, color: '#ffe066' }
+      ],
+      zones: [
+        { label: 'DJ Bow', y: 120 },
+        { label: 'Sun Deck', y: 460 },
+        { label: 'Lounge', y: 740 }
+      ]
+    }
+  ];
+
+  const OUTFITS = [
+    { id: 'straw', name: 'Straw Hat', bonus: 0.15, cost: 0, hatColor: '#f4c44e', shirtColor: '#3b82f6' },
+    { id: 'sammy', name: 'Uncle Sammy', bonus: 0.45, cost: 40, hatColor: '#ef4444', shirtColor: '#f8fafc' },
+    { id: 'goose', name: 'Silly Goose', bonus: 0.90, cost: 110, hatColor: '#ffffff', shirtColor: '#38bdf8' },
+    { id: 'chef', name: 'Master Chef', bonus: 1.60, cost: 240, hatColor: '#ffffff', shirtColor: '#f97316' },
+    { id: 'royal', name: 'Crown Tycoon', bonus: 2.80, cost: 480, hatColor: '#facc15', shirtColor: '#9333ea' }
+  ];
+
+  const PETS = [
+    { id: 'none', name: 'No Pet', bonus: 0, cost: 0 },
+    { id: 'goose', name: 'Honky Goose', bonus: 0.25, cost: 50 },
+    { id: 'goat', name: 'Billy Kid', bonus: 0.65, cost: 130 },
+    { id: 'penguin', name: 'Pebble Penguin', bonus: 1.25, cost: 280 },
+    { id: 'cow', name: 'Mini Moo', bonus: 2.20, cost: 550 }
+  ];
+
+  // --- PERSISTENT STATE ---
+  const SAVE_KEY = 'mpf_world_v4';
+  function defaultMapState(map) {
+    const stations = {};
+    map.stations.forEach((s, idx) => {
+      stations[s.id] = { level: idx === 0 ? 1 : 0, boostTimer: 0 };
+    });
+    return {
+      unlocked: map.unlockCost === 0,
+      preview: false,
+      stations,
+      farmers: 1,
+      sellers: 1,
+      speedLv: 0,
+      customersServed: 0,
+      goalIndex: 0
+    };
+  }
+
+  let state = {
+    coins: 35,
+    gems: 150,
+    stars: 0,
+    activeMapId: 'farm',
+    equippedOutfit: 'straw',
+    ownedOutfits: ['straw'],
+    equippedPet: 'none',
+    ownedPets: ['none'],
+    boostTimer: 0,
+    boostCharges: 5,
+    lastSave: Date.now(),
+    maps: {}
+  };
+  MAPS.forEach(m => { state.maps[m.id] = defaultMapState(m); });
+
+  let offlineBanner = null;
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+      if (Number.isFinite(parsed.coins)) state.coins = Math.max(0, parsed.coins);
+      if (Number.isFinite(parsed.gems)) state.gems = Math.max(0, parsed.gems);
+      if (Number.isFinite(parsed.stars)) state.stars = Math.max(0, parsed.stars);
+      if (parsed.activeMapId && MAPS.some(m => m.id === parsed.activeMapId)) state.activeMapId = parsed.activeMapId;
+      if (Array.isArray(parsed.ownedOutfits)) state.ownedOutfits = parsed.ownedOutfits;
+      if (parsed.equippedOutfit) state.equippedOutfit = parsed.equippedOutfit;
+      if (Array.isArray(parsed.ownedPets)) state.ownedPets = parsed.ownedPets;
+      if (parsed.equippedPet) state.equippedPet = parsed.equippedPet;
+      if (Number.isFinite(parsed.boostTimer)) state.boostTimer = Math.max(0, parsed.boostTimer);
+      if (Number.isFinite(parsed.boostCharges)) state.boostCharges = Math.min(5, Math.max(0, parsed.boostCharges));
+      if (parsed.maps) {
+        MAPS.forEach(m => {
+          const savedM = parsed.maps[m.id];
+          if (!savedM) return;
+          const ms = state.maps[m.id];
+          ms.unlocked = !!savedM.unlocked || m.unlockCost === 0;
+          ms.preview = !!savedM.preview;
+          ms.farmers = Math.min(6, Math.max(1, savedM.farmers || 1));
+          ms.sellers = Math.min(5, Math.max(1, savedM.sellers || 1));
+          ms.speedLv = Math.min(20, Math.max(0, savedM.speedLv || 0));
+          ms.customersServed = Math.max(0, savedM.customersServed || 0);
+          ms.goalIndex = Math.max(0, savedM.goalIndex || 0);
+          if (savedM.stations) {
+            m.stations.forEach((s, idx) => {
+              const ss = savedM.stations[s.id];
+              if (ss && Number.isFinite(ss.level)) {
+                ms.stations[s.id].level = idx === 0 ? Math.max(1, ss.level) : Math.max(0, ss.level);
+              }
+            });
+          }
+        });
+      }
+      if (Number.isFinite(parsed.lastSave)) {
+        const elapsed = Math.min(14400, Math.max(0, (Date.now() - parsed.lastSave) / 1000));
+        if (elapsed > 20) {
+          const perSec = estimateTotalIdleRate();
+          const earned = Math.floor(perSec * elapsed * 0.65);
+          if (earned > 0) {
+            state.coins += earned;
+            offlineBanner = { coins: earned, secs: Math.floor(elapsed) };
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  function saveGame() {
+    try {
+      state.lastSave = Date.now();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  // --- ECONOMY HELPERS ---
+  function getActiveMap() {
+    return MAPS.find(m => m.id === state.activeMapId) || MAPS[0];
+  }
+  function getMapState(mapId = state.activeMapId) {
+    return state.maps[mapId];
+  }
+  function getGlobalMultiplier() {
+    const outfit = OUTFITS.find(o => o.id === state.equippedOutfit) || OUTFITS[0];
+    const pet = PETS.find(p => p.id === state.equippedPet) || PETS[0];
+    const starBonus = state.stars * 0.15;
+    const boostMult = state.boostTimer > 0 ? 2 : 1;
+    return (1 + outfit.bonus + pet.bonus + starBonus) * boostMult;
+  }
+  function getStationUpgradeCost(stationDef, level) {
+    if (level <= 0) return stationDef.baseCost;
+    const base = Math.max(12, stationDef.baseCost || 12);
+    return Math.floor(base * Math.pow(1.24, level));
+  }
+  function getStationProfit(stationDef, level, mapId = state.activeMapId) {
+    const lv = Math.max(1, level);
+    const milestoneMult = Math.pow(2, Math.floor(lv / 10));
+    return Math.floor(stationDef.baseProfit * lv * milestoneMult * getGlobalMultiplier());
+  }
+  function getStationPrepTime(stationDef, level, mapState) {
+    const lv = Math.max(1, level);
+    const speedMult = 1 + (lv - 1) * 0.03 + mapState.speedLv * 0.12;
+    const tapBoost = (mapState.stations[stationDef.id]?.boostTimer || 0) > 0 ? 2.5 : 1;
+    return Math.max(0.35, stationDef.prepTime / (speedMult * tapBoost));
+  }
+  function estimateTotalIdleRate() {
+    let total = 0;
+    MAPS.forEach(m => {
+      const ms = state.maps[m.id];
+      if (!ms || (!ms.unlocked && !ms.preview)) return;
+      m.stations.forEach(s => {
+        const lv = ms.stations[s.id]?.level || 0;
+        if (lv > 0) {
+          total += getStationProfit(s, lv, m.id) / Math.max(1.2, s.prepTime);
+        }
+      });
+    });
+    return total * 0.55;
+  }
+
+  // --- ENTITY SIMULATION ---
+  let workers = [];
+  let sellers = [];
+  let customers = [];
+  let cars = [];
+  let critters = [];
+  let particles = [];
+  let floatingTexts = [];
+  let selectedStationId = null;
+  let activeModal = null; // null | 'maps' | 'upgrades' | 'wardrobe' | 'pets' | 'shop'
+
+  function getUnlockedStations(map = getActiveMap(), ms = getMapState()) {
+    return map.stations.filter(s => (ms.stations[s.id]?.level || 0) > 0);
+  }
+
+  function rebuildEntities() {
+    const map = getActiveMap();
+    const ms = getMapState();
+    workers = [];
+    sellers = [];
+    customers = [];
+    cars = [];
+    critters = [];
+    selectedStationId = null;
+
+    const homeY = map.counterY - 75;
+    for (let i = 0; i < ms.farmers; i++) {
+      workers.push({
+        id: i,
+        x: 195 + (i % 3) * 35,
+        y: homeY - Math.floor(i / 3) * 32,
+        homeX: 195 + (i % 3) * 35,
+        homeY: homeY - Math.floor(i / 3) * 32,
+        state: 'IDLE', // IDLE -> TO_STATION -> HARVESTING -> TO_COUNTER -> SERVING
+        targetStation: null,
+        targetCustomer: null,
+        carrying: null,
+        timer: 0,
+        maxTimer: 1,
+        walkPhase: i * 1.3
+      });
+    }
+
+    for (let i = 0; i < ms.sellers; i++) {
+      sellers.push({
+        id: i,
+        x: 170 + i * 55,
+        y: map.counterY + 55,
+        homeX: 170 + i * 55,
+        homeY: map.counterY + 55,
+        state: 'IDLE',
+        targetCustomer: null,
+        timer: 0,
+        walkPhase: i * 1.7
+      });
+    }
+
+    // Spawn initial counter customers
+    const seatCount = 4;
+    for (let i = 0; i < seatCount; i++) {
+      spawnCounterCustomer(i, true);
+    }
+
+    // Spawn drive-thru cars on Farm map
+    if (map.hasDriveThru) {
+      for (let i = 0; i < 3; i++) {
+        spawnDriveCar(i, true);
+      }
+    }
+
+    // Ambient critters
+    const critterTypes = map.theme === 'farm' ? ['goose', 'goat', 'chicken']
+      : map.theme === 'beach' ? ['goose', 'crab']
+      : map.theme === 'arctic' ? ['penguin', 'goose']
+      : ['goose', 'goat'];
+    for (let i = 0; i < 4; i++) {
+      critters.push({
+        type: critterTypes[i % critterTypes.length],
+        x: 70 + Math.random() * 320,
+        y: 160 + Math.random() * (map.counterY - 260),
+        tx: 70 + Math.random() * 320,
+        ty: 160 + Math.random() * (map.counterY - 260),
+        wait: Math.random() * 2,
+        flip: false
+      });
+    }
+  }
+
+  function pickOrderItem() {
+    const unlocked = getUnlockedStations();
+    if (!unlocked.length) return getActiveMap().stations[0];
+    return unlocked[Math.floor(Math.random() * unlocked.length)];
+  }
+
+  const HAIR_COLORS = ['#3b2f2f', '#d97706', '#92400e', '#1e293b', '#dc2626', '#facc15'];
+  const SHIRT_COLORS = ['#3b82f6', '#ec4899', '#10b981', '#8b5cf6', '#f59e0b', '#06b6d4'];
+
+  function spawnCounterCustomer(seatIdx, instant = false) {
+    const map = getActiveMap();
+    const seatX = 165 + seatIdx * 52;
+    const seatY = map.counterY + 12;
+    const item = pickOrderItem();
+    const qty = 1 + Math.floor(Math.random() * 2);
+    customers.push({
+      kind: 'counter',
+      seatIdx,
+      x: instant ? seatX : seatX,
+      y: instant ? seatY : map.worldH + 40,
+      tx: seatX,
+      ty: seatY,
+      state: instant ? 'WAITING' : 'ENTERING', // ENTERING -> WAITING -> LEAVING
+      item,
+      qty,
+      reserved: 0,
+      hair: HAIR_COLORS[(seatIdx + Math.floor(Math.random() * 6)) % HAIR_COLORS.length],
+      shirt: SHIRT_COLORS[(seatIdx + Math.floor(Math.random() * 6)) % SHIRT_COLORS.length],
+      isCop: seatIdx === 2 && Math.random() < 0.45,
+      isElder: seatIdx === 0 && Math.random() < 0.45
+    });
+  }
+
+  const CAR_COLORS = ['#ef4444', '#3b82f6', '#eab308', '#10b981'];
+  function spawnDriveCar(slotIdx, instant = false) {
+    const map = getActiveMap();
+    const slotY = map.counterY + 15 + slotIdx * 112;
+    const item = pickOrderItem();
+    const qty = 1 + Math.floor(Math.random() * 2);
+    cars.push({
+      kind: 'car',
+      slotIdx,
+      x: 46,
+      y: instant ? slotY : map.worldH + 120,
+      tx: 46,
+      ty: slotY,
+      state: instant ? 'WAITING' : 'ENTERING',
+      item,
+      qty,
+      reserved: 0,
+      color: CAR_COLORS[(slotIdx + Math.floor(Math.random() * 4)) % CAR_COLORS.length]
+    });
+  }
+
+  function addFloatingText(x, y, text, color = '#ffe066') {
+    if (floatingTexts.length > 35) floatingTexts.shift();
+    floatingTexts.push({ x, y, text, color, life: 1.0 });
+  }
+
+  function addParticles(x, y, color, count = 6) {
+    for (let i = 0; i < count; i++) {
+      if (particles.length > 60) particles.shift();
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+      const spd = 25 + Math.random() * 45;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 15,
+        color,
+        life: 0.45 + Math.random() * 0.25,
+        r: 3 + Math.random() * 2.5
+      });
+    }
+  }
+
+  function completeOrderUnit(target, x, y) {
+    const map = getActiveMap();
+    const ms = getMapState();
+    const lv = Math.max(1, ms.stations[target.item.id]?.level || 1);
+    const earned = getStationProfit(target.item, lv);
+    state.coins += earned;
+    addFloatingText(x, y - 18, '+' + fmt(earned), '#ffe066');
+    addParticles(x, y, '#ffd43b', 7);
+    sfx.coin();
+
+    target.qty -= 1;
+    target.reserved = Math.max(0, target.reserved - 1);
+    if (target.qty <= 0) {
+      target.state = 'LEAVING';
+      target.ty = map.worldH + 90;
+      ms.customersServed += 1;
+      const goalTarget = 6 + ms.goalIndex * 4;
+      if (ms.customersServed >= goalTarget) {
+        ms.customersServed = 0;
+        ms.goalIndex += 1;
+        state.gems += 12;
+        state.stars += 1;
+        addFloatingText(WORLD_W / 2, map.counterY - 40, 'GOAL COMPLETE! +12💎 +1⭐', '#69db7c');
+        sfx.unlock();
+      }
+    }
+  }
+
+  function moveToward(obj, tx, ty, speed, dt) {
+    const dx = tx - obj.x;
+    const dy = ty - obj.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= speed * dt || dist < 1.5) {
+      obj.x = tx;
+      obj.y = ty;
+      return true;
+    }
+    obj.x += (dx / dist) * speed * dt;
+    obj.y += (dy / dist) * speed * dt;
+    return false;
+  }
+
+  function updateSimulation(dt) {
+    const map = getActiveMap();
+    const ms = getMapState();
+
+    // Global & station timers
+    if (state.boostTimer > 0) state.boostTimer = Math.max(0, state.boostTimer - dt);
+    map.stations.forEach(s => {
+      const ss = ms.stations[s.id];
+      if (ss && ss.boostTimer > 0) ss.boostTimer = Math.max(0, ss.boostTimer - dt);
+    });
+
+    // Update customers
+    for (let i = customers.length - 1; i >= 0; i--) {
+      const c = customers[i];
+      if (c.state === 'ENTERING') {
+        if (moveToward(c, c.tx, c.ty, 160, dt)) c.state = 'WAITING';
+      } else if (c.state === 'LEAVING') {
+        if (moveToward(c, c.tx, c.ty, 180, dt)) {
+          const seatIdx = c.seatIdx;
+          customers.splice(i, 1);
+          spawnCounterCustomer(seatIdx, false);
+        }
+      }
+    }
+
+    // Update drive-thru cars
+    for (let i = cars.length - 1; i >= 0; i--) {
+      const car = cars[i];
+      if (car.state === 'ENTERING') {
+        if (moveToward(car, car.tx, car.ty, 150, dt)) car.state = 'WAITING';
+      } else if (car.state === 'LEAVING') {
+        if (moveToward(car, car.tx, car.ty, 190, dt)) {
+          const slotIdx = car.slotIdx;
+          cars.splice(i, 1);
+          spawnDriveCar(slotIdx, false);
+        }
+      }
+    }
+
+    // Helper to find open order
+    function findNeededOrder() {
+      const waiting = [
+        ...customers.filter(c => c.state === 'WAITING' && c.qty > c.reserved),
+        ...cars.filter(c => c.state === 'WAITING' && c.qty > c.reserved)
+      ];
+      if (!waiting.length) return null;
+      return waiting[Math.floor(Math.random() * waiting.length)];
+    }
+
+    const workerSpeed = 135 * (1 + ms.speedLv * 0.08);
+
+    // Update farmers
+    workers.forEach(w => {
+      if (w.state === 'IDLE') {
+        const order = findNeededOrder();
+        if (order) {
+          // Ensure station is unlocked
+          const st = (ms.stations[order.item.id]?.level || 0) > 0 ? order.item : getUnlockedStations()[0];
+          order.item = st;
+          order.reserved += 1;
+          w.targetCustomer = order;
+          w.targetStation = st;
+          w.state = 'TO_STATION';
+        } else {
+          moveToward(w, w.homeX, w.homeY, workerSpeed * 0.7, dt);
+        }
+      } else if (w.state === 'TO_STATION') {
+        w.walkPhase += dt * 14;
+        const st = w.targetStation;
+        if (!st) { w.state = 'IDLE'; return; }
+        const approachX = st.x < WORLD_W / 2 ? st.x + 36 : st.x - 36;
+        if (moveToward(w, approachX, st.y + 8, workerSpeed, dt)) {
+          const lv = ms.stations[st.id]?.level || 1;
+          w.maxTimer = getStationPrepTime(st, lv, ms);
+          w.timer = w.maxTimer;
+          w.state = 'HARVESTING';
+        }
+      } else if (w.state === 'HARVESTING') {
+        w.timer -= dt;
+        if (w.timer <= 0) {
+          w.carrying = w.targetStation;
+          addParticles(w.x, w.y - 10, w.carrying.color, 4);
+          w.state = 'TO_COUNTER';
+        }
+      } else if (w.state === 'TO_COUNTER') {
+        w.walkPhase += dt * 14;
+        const target = w.targetCustomer;
+        if (!target || target.state === 'LEAVING' || target.qty <= 0) {
+          w.carrying = null;
+          w.targetCustomer = null;
+          w.state = 'IDLE';
+          return;
+        }
+        const destX = target.kind === 'car' ? 105 : target.x;
+        const destY = target.kind === 'car' ? target.y : map.counterY - 22;
+        if (moveToward(w, destX, destY, workerSpeed, dt)) {
+          w.timer = 0.22;
+          w.state = 'SERVING';
+        }
+      } else if (w.state === 'SERVING') {
+        w.timer -= dt;
+        if (w.timer <= 0) {
+          const target = w.targetCustomer;
+          if (target && target.state === 'WAITING' && target.qty > 0) {
+            completeOrderUnit(target, w.x, w.y - 16);
+          }
+          w.carrying = null;
+          w.targetCustomer = null;
+          w.state = 'IDLE';
+        }
+      }
+    });
+
+    // Sellers patrol & cheer near counter
+    sellers.forEach((s, idx) => {
+      s.walkPhase += dt * 6;
+      const targetX = s.homeX + Math.sin(s.walkPhase * 0.35 + idx) * 24;
+      moveToward(s, targetX, s.homeY, 55, dt);
+    });
+
+    // Critters roam gently
+    critters.forEach(cr => {
+      if (cr.wait > 0) {
+        cr.wait -= dt;
+        if (cr.wait <= 0) {
+          cr.tx = 75 + Math.random() * 310;
+          cr.ty = 160 + Math.random() * (map.counterY - 270);
+          cr.flip = cr.tx < cr.x;
+        }
+      } else {
+        if (moveToward(cr, cr.tx, cr.ty, 28, dt)) {
+          cr.wait = 1.5 + Math.random() * 2.5;
+        }
+      }
+    });
+
+    // Particles & floating texts
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 120 * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 34 * dt;
+      ft.life -= dt * 0.9;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+  }
+
+  // --- VECTOR DRAWING HELPERS ---
+  function roundRect(x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function drawItemIcon(type, x, y, scale = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#2b2118';
+
+    switch (type) {
+      case 'carrot':
+        ctx.fillStyle = '#ff7b00';
+        ctx.beginPath();
+        ctx.moveTo(-6, -5); ctx.lineTo(7, -2); ctx.lineTo(-3, 9); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#40c057';
+        ctx.beginPath(); ctx.arc(7, -5, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'egg':
+        ctx.fillStyle = '#fff9db';
+        ctx.beginPath(); ctx.ellipse(0, 1, 7, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'berry':
+        ctx.fillStyle = '#e63962';
+        [[-3, 1], [3, 1], [0, -3], [0, 4]].forEach(([bx, by]) => {
+          ctx.beginPath(); ctx.arc(bx, by, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+        ctx.fillStyle = '#40c057';
+        ctx.beginPath(); ctx.ellipse(0, -7, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'milk':
+        ctx.fillStyle = '#f8f9fa';
+        roundRect(-5, -4, 10, 13, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#4dabf7';
+        roundRect(-4, -8, 8, 4, 1.5); ctx.fill(); ctx.stroke();
+        break;
+      case 'corn':
+        ctx.fillStyle = '#ffd43b';
+        ctx.beginPath(); ctx.ellipse(0, 0, 5.5, 9, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#51cf66';
+        ctx.beginPath(); ctx.ellipse(-4, 3, 3, 7, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'apple':
+        ctx.fillStyle = '#fa5252';
+        ctx.beginPath(); ctx.arc(0, 1, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#51cf66';
+        ctx.beginPath(); ctx.ellipse(3, -7, 4, 2, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'pumpkin':
+        ctx.fillStyle = '#f76707';
+        ctx.beginPath(); ctx.ellipse(0, 1, 9, 7.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#40c057';
+        roundRect(-2, -9, 4, 4, 1); ctx.fill(); ctx.stroke();
+        break;
+      case 'honey':
+        ctx.fillStyle = '#fcc419';
+        roundRect(-7, -5, 14, 13, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#d99b52';
+        roundRect(-6, -8, 12, 4, 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'bread':
+        ctx.fillStyle = '#e09f5a';
+        roundRect(-9, -4, 18, 10, 5); ctx.fill(); ctx.stroke();
+        break;
+      case 'juice':
+        ctx.fillStyle = '#ff8787';
+        roundRect(-6, -4, 12, 13, 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(2, -4); ctx.lineTo(6, -10); ctx.stroke();
+        break;
+      case 'coconut':
+        ctx.fillStyle = '#6f4e37';
+        ctx.beginPath(); ctx.arc(0, 1, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+        break;
+      case 'butterfly':
+        ctx.fillStyle = '#4dabf7';
+        ctx.beginPath(); ctx.ellipse(-4, -1, 5, 6, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(4, -1, 5, 6, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'pineapple':
+        ctx.fillStyle = '#ffd43b';
+        ctx.beginPath(); ctx.ellipse(0, 2, 6.5, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#40c057';
+        ctx.beginPath(); ctx.moveTo(-5, -5); ctx.lineTo(0, -11); ctx.lineTo(5, -5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        break;
+      case 'pearl':
+        ctx.fillStyle = '#f3d9fa';
+        ctx.beginPath(); ctx.arc(0, 1, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-2.5, -1.5, 2.5, 0, Math.PI * 2); ctx.fill();
+        break;
+      case 'mango':
+        ctx.fillStyle = '#ffa94d';
+        ctx.beginPath(); ctx.ellipse(0, 1, 7, 8.5, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'crab':
+        ctx.fillStyle = '#ff6b6b';
+        ctx.beginPath(); ctx.ellipse(0, 2, 8.5, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'icecream':
+        ctx.fillStyle = '#e09f5a';
+        ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.lineTo(0, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#faa2c1';
+        ctx.beginPath(); ctx.arc(0, -2, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'amber':
+        ctx.fillStyle = '#fcc419';
+        ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 8.5, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'fish':
+        ctx.fillStyle = '#4dabf7';
+        ctx.beginPath(); ctx.ellipse(-1, 0, 8, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(11, -5); ctx.lineTo(11, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        break;
+      case 'cocoa':
+        ctx.fillStyle = '#a6633c';
+        roundRect(-6, -4, 12, 11, 3); ctx.fill(); ctx.stroke();
+        break;
+      case 'gem':
+        ctx.fillStyle = '#da77f2';
+        ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(8, -2); ctx.lineTo(0, 9); ctx.lineTo(-8, -2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        break;
+      case 'dragon':
+        ctx.fillStyle = '#f06595';
+        ctx.beginPath(); ctx.ellipse(0, 1, 7, 8.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'cotton':
+        ctx.fillStyle = '#faa2c1';
+        ctx.beginPath(); ctx.arc(0, -2, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      case 'pizza':
+        ctx.fillStyle = '#ffd43b';
+        ctx.beginPath(); ctx.moveTo(-7, -6); ctx.lineTo(8, -2); ctx.lineTo(-2, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+        break;
+      case 'cake':
+        ctx.fillStyle = '#ff8787';
+        roundRect(-7, -4, 14, 11, 2); ctx.fill(); ctx.stroke();
+        break;
+      default:
+        ctx.fillStyle = '#ffd43b';
+        ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawChibi(x, y, opts = {}) {
+    const bob = opts.bob || 0;
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#2b2118';
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath(); ctx.ellipse(0, 14 - bob, 11, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Body
+    ctx.fillStyle = opts.shirtColor || '#3b82f6';
+    roundRect(-9, 0, 18, 13, 5); ctx.fill(); ctx.stroke();
+
+    // Head
+    ctx.fillStyle = '#fed7aa';
+    ctx.beginPath(); ctx.arc(0, -8, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Eyes
+    ctx.fillStyle = '#2b2118';
+    ctx.beginPath(); ctx.arc(-3.5, -7, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(3.5, -7, 1.6, 0, Math.PI * 2); ctx.fill();
+
+    // Hat / Hair
+    if (opts.hatColor) {
+      ctx.fillStyle = opts.hatColor;
+      roundRect(-13, -17, 26, 5, 2.5); ctx.fill(); ctx.stroke();
+      roundRect(-8, -23, 16, 7, 3); ctx.fill(); ctx.stroke();
+    } else if (opts.isCop) {
+      ctx.fillStyle = '#1d4ed8';
+      roundRect(-11, -19, 22, 6, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.arc(0, -16, 2, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = opts.isElder ? '#e2e8f0' : (opts.hairColor || '#4a3525');
+      ctx.beginPath(); ctx.arc(0, -11, 10.5, Math.PI, 0); ctx.fill(); ctx.stroke();
+    }
+
+    // Carrying item
+    if (opts.carrying) {
+      drawItemIcon(opts.carrying.icon, 12, -1, 0.82);
+    }
+    ctx.restore();
+  }
+
+  function drawCritter(cr) {
+    ctx.save();
+    ctx.translate(cr.x, cr.y);
+    if (cr.flip) ctx.scale(-1, 1);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#2b2118';
+
+    if (cr.type === 'goose') {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(0, 3, 9, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      roundRect(4, -8, 5, 11, 2.5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff922b';
+      roundRect(8, -7, 5, 3, 1); ctx.fill(); ctx.stroke();
+    } else if (cr.type === 'goat') {
+      ctx.fillStyle = '#f1e3d3';
+      roundRect(-9, -2, 18, 10, 4); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(8, -5, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (cr.type === 'penguin') {
+      ctx.fillStyle = '#334155';
+      ctx.beginPath(); ctx.ellipse(0, 0, 7, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(1, 1, 4.5, 7, 0, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = '#ff6b6b';
+      ctx.beginPath(); ctx.ellipse(0, 2, 8, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawOrderBubble(x, y, item, qty) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#2b2118';
+    ctx.fillStyle = '#ffffff';
+    roundRect(-19, -24, 38, 34, 10);
+    ctx.fill(); ctx.stroke();
+    // Tail
+    ctx.beginPath();
+    ctx.moveTo(-4, 10); ctx.lineTo(0, 16); ctx.lineTo(4, 10);
+    ctx.fill(); ctx.stroke();
+
+    drawItemIcon(item.icon, -3, -8, 0.85);
+    ctx.fillStyle = '#2b2118';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(qty.toString(), 11, 4);
+    ctx.restore();
+  }
+
+  function drawMapEnvironment(map) {
+    // Base ground
+    ctx.fillStyle = map.bg;
+    ctx.fillRect(0, 0, WORLD_W, map.worldH);
+
+    // Subtle grass/wave texture patches
+    ctx.fillStyle = map.bgAlt;
+    for (let y = 80; y < map.worldH; y += 140) {
+      for (let x = 35; x < WORLD_W; x += 120) {
+        roundRect(x + ((y / 140) % 2) * 30, y, 54, 16, 8);
+        ctx.fill();
+      }
+    }
+
+    // Central path
+    ctx.fillStyle = map.roadBorder;
+    roundRect(194, 130, 72, map.counterY - 120, 16);
+    ctx.fill();
+    ctx.fillStyle = map.road;
+    roundRect(198, 134, 64, map.counterY - 128, 14);
+    ctx.fill();
+
+    // Theme-specific landmarks
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#2b2118';
+    if (map.theme === 'farm') {
+      // Wooden perimeter fence
+      ctx.fillStyle = '#d99b52';
+      roundRect(24, 130, 12, map.counterY - 140, 5); ctx.fill(); ctx.stroke();
+      roundRect(WORLD_W - 36, 130, 12, map.counterY - 140, 5); ctx.fill(); ctx.stroke();
+
+      // Red Barn top-left
+      ctx.fillStyle = '#e03131';
+      roundRect(45, 118, 66, 48, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#991b1b';
+      ctx.beginPath(); ctx.moveTo(40, 122); ctx.lineTo(78, 96); ctx.lineTo(116, 122); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Drive-Thru Asphalt Road on left bottom
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(10, map.counterY - 25, 76, map.worldH - map.counterY + 25);
+      ctx.strokeStyle = '#f8fafc';
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath(); ctx.moveTo(48, map.counterY); ctx.lineTo(48, map.worldH); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#2b2118';
+    } else if (map.theme === 'beach') {
+      // Sandy beach top & floaties
+      ctx.fillStyle = '#ffe082';
+      ctx.fillRect(0, 0, WORLD_W, 145);
+      ctx.fillStyle = '#ff6b6b';
+      ctx.beginPath(); ctx.arc(95, 175, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#24c6b8';
+      ctx.beginPath(); ctx.arc(95, 175, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (map.theme === 'arctic') {
+      // Ice Mammoth Block & Igloo
+      ctx.fillStyle = '#74c0fc';
+      roundRect(45, 105, 95, 58, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(375, 145, 34, Math.PI, 0); ctx.fill(); ctx.stroke();
+    } else if (map.theme === 'yacht') {
+      // Yacht Hull & DJ Booth
+      ctx.fillStyle = '#f8fafc';
+      roundRect(22, 95, WORLD_W - 44, map.worldH - 115, 75); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f3b664';
+      roundRect(34, 110, WORLD_W - 68, map.worldH - 140, 65); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#334155';
+      roundRect(175, 115, 110, 34, 8); ctx.fill(); ctx.stroke();
+    }
+
+    // Market / Lounge Floor Building
+    const floorX = map.hasDriveThru ? 96 : 36;
+    const floorW = map.hasDriveThru ? WORLD_W - 112 : WORLD_W - 72;
+    ctx.fillStyle = map.floor;
+    roundRect(floorX, map.counterY - 35, floorW, map.worldH - map.counterY + 20, 14);
+    ctx.fill(); ctx.stroke();
+
+    // Service Counter
+    ctx.fillStyle = '#c97a3a';
+    roundRect(floorX + 24, map.counterY - 6, floorW - 48, 26, 8);
+    ctx.fill(); ctx.stroke();
+  }
+
+  function drawStation(st, worldY) {
+    const ms = getMapState();
+    const ss = ms.stations[st.id] || { level: 0, boostTimer: 0 };
+    const lv = ss.level;
+    const cost = getStationUpgradeCost(st, lv);
+    const canAfford = state.coins >= cost;
+    const isSelected = selectedStationId === st.id;
+
+    ctx.save();
+    ctx.translate(st.x, worldY);
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#2b2118';
+
+    if (lv <= 0) {
+      // Locked plot sign
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      roundRect(-58, -32, 116, 64, 12); ctx.fill();
+      ctx.strokeStyle = canAfford ? '#ffe066' : 'rgba(255,255,255,0.45)';
+      ctx.setLineDash([6, 4]);
+      roundRect(-56, -30, 112, 60, 11); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(st.name, 0, -8);
+
+      ctx.fillStyle = canAfford ? '#51cf66' : '#64748b';
+      ctx.strokeStyle = '#2b2118';
+      roundRect(-42, 2, 84, 22, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('🪙 ' + fmt(cost), 0, 17);
+    } else {
+      // Unlocked Station Crate / Plot
+      if (isSelected || ss.boostTimer > 0) {
+        ctx.fillStyle = ss.boostTimer > 0 ? 'rgba(255, 212, 59, 0.35)' : 'rgba(255,255,255,0.28)';
+        roundRect(-64, -38, 128, 76, 16); ctx.fill();
+      }
+      ctx.fillStyle = '#8d5524';
+      roundRect(-56, -30, 112, 60, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = st.color;
+      roundRect(-50, -24, 100, 48, 9); ctx.fill();
+
+      drawItemIcon(st.icon, -22, 0, 1.15);
+
+      // Level pill
+      ctx.fillStyle = '#2b2118';
+      roundRect(4, -20, 42, 18, 6); ctx.fill();
+      ctx.fillStyle = '#ffe066';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Lv.' + lv, 25, -7);
+
+      // Quick upgrade badge
+      ctx.fillStyle = canAfford ? '#40c057' : '#475569';
+      roundRect(2, 2, 46, 18, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(fmt(cost), 25, 14);
+    }
+    ctx.restore();
+  }
+
+  function drawCar(car, worldY) {
+    ctx.save();
+    ctx.translate(car.x, worldY);
+    ctx.lineWidth = 2.3;
+    ctx.strokeStyle = '#2b2118';
+
+    // Car body
+    ctx.fillStyle = car.color;
+    roundRect(-24, -36, 48, 72, 12); ctx.fill(); ctx.stroke();
+    // Windshield
+    ctx.fillStyle = '#bae6fd';
+    roundRect(-18, -18, 36, 20, 5); ctx.fill(); ctx.stroke();
+    // Driver head
+    ctx.fillStyle = '#fed7aa';
+    ctx.beginPath(); ctx.arc(-7, -7, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    if (car.state === 'WAITING' && car.qty > 0) {
+      drawOrderBubble(22, -24, car.item, car.qty);
+    }
+    ctx.restore();
+  }
+
+  // --- CAMERA & UI LAYOUT ---
+  let cameraY = 0;
+  let cameraVelY = 0;
+  let viewW = 460;
+  let viewH = 800;
+  let scaleFactor = 1;
+  let uiHitboxes = [];
+
+  function registerHitbox(id, x, y, w, h, action) {
+    uiHitboxes.push({ id, x, y, w, h, action });
+  }
+
+  function clampCamera() {
+    const map = getActiveMap();
+    const visibleWorldH = viewH / scaleFactor;
+    const maxCam = Math.max(0, map.worldH - visibleWorldH + 90);
+    if (cameraY < 0) { cameraY = 0; cameraVelY = 0; }
+    if (cameraY > maxCam) { cameraY = maxCam; cameraVelY = 0; }
+  }
+
+  function resizeCanvas() {
+    const rect = wrap.getBoundingClientRect();
+    viewW = rect.width;
+    viewH = rect.height;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    scaleFactor = viewW / WORLD_W;
+    clampCamera();
+  }
+
+  function render() {
+    uiHitboxes = [];
+    const map = getActiveMap();
+    const ms = getMapState();
+    const outfit = OUTFITS.find(o => o.id === state.equippedOutfit) || OUTFITS[0];
+
+    ctx.clearRect(0, 0, viewW, viewH);
+
+    // --- 1. WORLD SPACE RENDER ---
+    ctx.save();
+    ctx.scale(scaleFactor, scaleFactor);
+    ctx.translate(0, -cameraY);
+
+    drawMapEnvironment(map);
+
+    // Critters
+    critters.forEach(cr => drawCritter(cr));
+
+    // Stations
+    map.stations.forEach(st => drawStation(st, st.y));
+
+    // Farmers
+    workers.forEach(w => {
+      const bob = w.state === 'TO_STATION' || w.state === 'TO_COUNTER' ? Math.sin(w.walkPhase) * 2.5 : 0;
+      drawChibi(w.x, w.y, {
+        bob,
+        hatColor: outfit.hatColor,
+        shirtColor: outfit.shirtColor,
+        carrying: w.carrying
+      });
+      if (w.state === 'HARVESTING') {
+        const pct = 1 - Math.max(0, w.timer / w.maxTimer);
+        ctx.fillStyle = '#2b2118';
+        ctx.beginPath(); ctx.arc(w.x, w.y - 28, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#51cf66';
+        ctx.beginPath();
+        ctx.moveTo(w.x, w.y - 28);
+        ctx.arc(w.x, w.y - 28, 6.5, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // Sellers
+    sellers.forEach(s => {
+      drawChibi(s.x, s.y, {
+        bob: Math.sin(s.walkPhase) * 1.5,
+        hatColor: '#f8fafc',
+        shirtColor: '#f59e0b'
+      });
+    });
+
+    // Counter Customers
+    customers.forEach(c => {
+      drawChibi(c.x, c.y, {
+        hairColor: c.hair,
+        shirtColor: c.shirt,
+        isCop: c.isCop,
+        isElder: c.isElder
+      });
+      if (c.state === 'WAITING' && c.qty > 0) {
+        drawOrderBubble(c.x, c.y - 28, c.item, c.qty);
+      }
+    });
+
+    // Drive-Thru Cars
+    cars.forEach(car => drawCar(car, car.y));
+
+    // Particles & Floating Texts
+    particles.forEach(p => {
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    });
+    floatingTexts.forEach(ft => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#2b2118';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    });
+
+    ctx.restore();
+
+    // --- 2. SCREEN HUD RENDER ---
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#2b2118';
+
+    // Top Currency Bar
+    const pad = 10;
+    const pillH = 34;
+    const pillW = (viewW - pad * 4 - 38) / 3;
+
+    // Tickets / Boost pill
+    ctx.fillStyle = 'rgba(25, 32, 22, 0.85)';
+    roundRect(pad, 10, pillW, pillH, 17); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd43b';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('⚡ ' + state.boostCharges + '/5', pad + pillW / 2, 32);
+
+    // Coins pill
+    const coinX = pad * 2 + pillW;
+    ctx.fillStyle = 'rgba(25, 32, 22, 0.85)';
+    roundRect(coinX, 10, pillW, pillH, 17); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffe066';
+    ctx.fillText('🪙 ' + fmt(state.coins), coinX + pillW / 2, 32);
+
+    // Gems pill
+    const gemX = pad * 3 + pillW * 2;
+    ctx.fillStyle = 'rgba(25, 32, 22, 0.85)';
+    roundRect(gemX, 10, pillW, pillH, 17); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e599f7';
+    ctx.fillText('💎 ' + fmt(state.gems), gemX + pillW / 2, 32);
+
+    // Audio Mute button
+    const muteX = viewW - pad - 34;
+    ctx.fillStyle = 'rgba(25, 32, 22, 0.85)';
+    roundRect(muteX, 10, 34, pillH, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(muted ? '🔇' : '🔊', muteX + 17, 32);
+    registerHitbox('mute', muteX, 10, 34, pillH, () => { muted = !muted; });
+
+    // Map Selector Badge (Left)
+    ctx.fillStyle = '#ffffff';
+    roundRect(pad, 54, 118, 34, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2b2118';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('📍 ' + map.code + ' ' + map.name.split(' ')[0], pad + 10, 75);
+    registerHitbox('map_btn', pad, 54, 118, 34, () => { activeModal = 'maps'; sfx.tap(); });
+
+    // Goal Progress Banner (Center-Right)
+    const goalTarget = 6 + ms.goalIndex * 4;
+    const goalPct = Math.min(1, ms.customersServed / goalTarget);
+    const goalX = pad + 126;
+    const goalW = viewW - goalX - pad;
+    ctx.fillStyle = 'rgba(25, 32, 22, 0.88)';
+    roundRect(goalX, 54, goalW, 34, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#334155';
+    roundRect(goalX + 8, 72, goalW - 16, 10, 5); ctx.fill();
+    ctx.fillStyle = '#4dabf7';
+    roundRect(goalX + 8, 72, Math.max(10, (goalW - 16) * goalPct), 10, 5); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Serve Customers ' + ms.customersServed + '/' + goalTarget + ' (+12💎)', goalX + goalW / 2, 68);
+
+    // Quick-Jump Zone Pills (Left floating)
+    map.zones.forEach((z, idx) => {
+      const zy = 105 + idx * 34;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      roundRect(pad, zy, 64, 26, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2b2118';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(z.label, pad + 32, zy + 17);
+      registerHitbox('zone_' + idx, pad, zy, 64, 26, () => {
+        cameraY = Math.max(0, z.y - 90);
+        clampCamera();
+        sfx.tap();
+      });
+    });
+
+    // Selected Station Popover
+    if (selectedStationId && !activeModal) {
+      const st = map.stations.find(s => s.id === selectedStationId);
+      const ss = st ? ms.stations[st.id] : null;
+      if (st && ss && ss.level > 0) {
+        const popW = Math.min(340, viewW - 24);
+        const popX = (viewW - popW) / 2;
+        const popY = viewH - 155;
+        ctx.fillStyle = 'rgba(25, 32, 22, 0.94)';
+        roundRect(popX, popY, popW, 74, 16); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(st.name + ' (Lv.' + ss.level + ')', popX + 14, popY + 24);
+
+        const profit = getStationProfit(st, ss.level);
+        const prep = getStationPrepTime(st, ss.level, ms).toFixed(1);
+        ctx.fillStyle = '#ffe066';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('🪙 ' + fmt(profit) + '  |  ⏱ ' + prep + 's', popX + 14, popY + 46);
+
+        // Tap Boost Button
+        const bBtnX = popX + popW - 168;
+        ctx.fillStyle = ss.boostTimer > 0 ? '#f59e0b' : '#3b82f6';
+        roundRect(bBtnX, popY + 16, 74, 42, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ss.boostTimer > 0 ? Math.ceil(ss.boostTimer) + 's' : '⚡2.5x', bBtnX + 37, popY + 41);
+        registerHitbox('st_boost', bBtnX, popY + 16, 74, 42, () => {
+          ss.boostTimer = 15;
+          sfx.boost();
+        });
+
+        // Upgrade Button
+        const uCost = getStationUpgradeCost(st, ss.level);
+        const canU = state.coins >= uCost;
+        const uBtnX = popX + popW - 86;
+        ctx.fillStyle = canU ? '#40c057' : '#475569';
+        roundRect(uBtnX, popY + 16, 74, 42, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('UPGRADE', uBtnX + 37, popY + 33);
+        ctx.fillText('🪙' + fmt(uCost), uBtnX + 37, popY + 49);
+        registerHitbox('st_upg', uBtnX, popY + 16, 74, 42, () => {
+          if (state.coins >= uCost) {
+            state.coins -= uCost;
+            ss.level += 1;
+            addParticles(st.x, st.y - cameraY, '#51cf66', 10);
+            sfx.upgrade();
+            saveGame();
+          }
+        });
+      }
+    }
+
+    // Bottom Navigation Dock
+    const dockH = 62;
+    const dockY = viewH - dockH - 10;
+    const btnGap = 8;
+    const sideBtnW = (viewW - pad * 2 - btnGap * 4 - 116) / 4;
+    const leftBtns = [
+      { id: 'pets', label: '🐾', action: () => { activeModal = activeModal === 'pets' ? null : 'pets'; sfx.tap(); } },
+      { id: 'maps', label: '🗺️', action: () => { activeModal = activeModal === 'maps' ? null : 'maps'; sfx.tap(); } }
+    ];
+    leftBtns.forEach((b, i) => {
+      const bx = pad + i * (sideBtnW + btnGap);
+      ctx.fillStyle = '#f8fafc';
+      roundRect(bx, dockY + 6, sideBtnW, 50, 14); ctx.fill(); ctx.stroke();
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.label, bx + sideBtnW / 2, dockY + 39);
+      registerHitbox(b.id, bx, dockY + 6, sideBtnW, 50, b.action);
+    });
+
+    // Center Boost X2 Button
+    const boostX = pad + 2 * (sideBtnW + btnGap);
+    const boostW = 116;
+    ctx.fillStyle = state.boostTimer > 0 ? '#40c057' : '#f59e0b';
+    roundRect(boostX, dockY + 2, boostW, 56, 16); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    if (state.boostTimer > 0) {
+      const mins = Math.floor(state.boostTimer / 60);
+      const secs = Math.floor(state.boostTimer % 60).toString().padStart(2, '0');
+      ctx.fillText('ACTIVE X2', boostX + boostW / 2, dockY + 26);
+      ctx.fillText(mins + ':' + secs, boostX + boostW / 2, dockY + 45);
+    } else {
+      ctx.fillText('BOOST X2', boostX + boostW / 2, dockY + 26);
+      ctx.fillText('▶ +5 MIN', boostX + boostW / 2, dockY + 45);
+    }
+    registerHitbox('boost_x2', boostX, dockY + 2, boostW, 56, () => {
+      if (state.boostCharges > 0 || state.boostTimer > 0) {
+        if (state.boostTimer <= 0) state.boostCharges = Math.max(0, state.boostCharges - 1);
+        state.boostTimer = Math.min(1800, state.boostTimer + 300);
+        sfx.boost();
+        saveGame();
+      }
+    });
+
+    // Right Dock Buttons
+    const rightBtns = [
+      { id: 'wardrobe', label: '🎒', action: () => { activeModal = activeModal === 'wardrobe' ? null : 'wardrobe'; sfx.tap(); } },
+      { id: 'upgrades', label: '⬆️', action: () => { activeModal = activeModal === 'upgrades' ? null : 'upgrades'; sfx.tap(); } }
+    ];
+    rightBtns.forEach((b, i) => {
+      const bx = boostX + boostW + btnGap + i * (sideBtnW + btnGap);
+      ctx.fillStyle = '#f8fafc';
+      roundRect(bx, dockY + 6, sideBtnW, 50, 14); ctx.fill(); ctx.stroke();
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.label, bx + sideBtnW / 2, dockY + 39);
+      registerHitbox(b.id, bx, dockY + 6, sideBtnW, 50, b.action);
+    });
+
+    // --- 3. MODALS & OFFLINE POPUP ---
+    if (offlineBanner) {
+      renderOfflineModal();
+    } else if (activeModal) {
+      renderActiveModal();
+    }
+  }
+
+  function renderOfflineModal() {
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(0, 0, viewW, viewH);
+    const mw = Math.min(340, viewW - 36);
+    const mh = 210;
+    const mx = (viewW - mw) / 2;
+    const my = (viewH - mh) / 2;
+
+    ctx.fillStyle = '#fff9db';
+    roundRect(mx, my, mw, mh, 20); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#2b2118';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Welcome Back, Tycoon!', mx + mw / 2, my + 38);
+
+    ctx.font = '13px sans-serif';
+    ctx.fillText('Your farm worked while you were away:', mx + mw / 2, my + 66);
+
+    ctx.fillStyle = '#d97706';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('🪙 +' + fmt(offlineBanner.coins), mx + mw / 2, my + 108);
+
+    ctx.fillStyle = '#40c057';
+    roundRect(mx + 40, my + 138, mw - 80, 46, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('COLLECT HARVEST', mx + mw / 2, my + 166);
+    registerHitbox('collect_offline', mx + 40, my + 138, mw - 80, 46, () => {
+      offlineBanner = null;
+      sfx.coin();
+      saveGame();
+    });
+  }
+
+  function renderActiveModal() {
+    ctx.fillStyle = 'rgba(0,0,0,0.62)';
+    ctx.fillRect(0, 0, viewW, viewH);
+    registerHitbox('modal_bg', 0, 0, viewW, viewH, () => { activeModal = null; sfx.tap(); });
+
+    const mw = Math.min(380, viewW - 24);
+    const mh = Math.min(470, viewH - 130);
+    const mx = (viewW - mw) / 2;
+    const my = (viewH - mh) / 2 - 10;
+
+    ctx.fillStyle = '#f8fafc';
+    roundRect(mx, my, mw, mh, 20); ctx.fill(); ctx.stroke();
+    // Block click-through on card
+    registerHitbox('modal_card', mx, my, mw, mh, () => {});
+
+    // Close X
+    ctx.fillStyle = '#ef4444';
+    roundRect(mx + mw - 42, my + 12, 30, 30, 9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('✕', mx + mw - 27, my + 32);
+    registerHitbox('modal_close', mx + mw - 42, my + 12, 30, 30, () => { activeModal = null; sfx.tap(); });
+
+    const titles = {
+      maps: '🗺️ World Maps (4 Estates)',
+      upgrades: '⬆️ Hire Staff & Speed',
+      wardrobe: '🎒 Tycoon Outfits',
+      pets: '🐾 Farm Companions'
+    };
+    ctx.fillStyle = '#2b2118';
+    ctx.font = 'bold 17px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(titles[activeModal] || '', mx + 16, my + 34);
+
+    let rowY = my + 56;
+    const rowH = 86;
+
+    if (activeModal === 'maps') {
+      MAPS.forEach(m => {
+        const ms = state.maps[m.id];
+        const isCurrent = state.activeMapId === m.id;
+        ctx.fillStyle = isCurrent ? '#dcfce7' : '#ffffff';
+        roundRect(mx + 14, rowY, mw - 28, rowH - 8, 14); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#2b2118';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(m.code + ' ' + m.name, mx + 24, rowY + 24);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px sans-serif';
+        ctx.fillText(m.subtitle, mx + 24, rowY + 44);
+
+        if (ms.unlocked || ms.preview) {
+          ctx.fillStyle = isCurrent ? '#16a34a' : '#3b82f6';
+          roundRect(mx + mw - 104, rowY + 18, 78, 38, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(isCurrent ? 'ACTIVE' : 'TRAVEL', mx + mw - 65, rowY + 41);
+          registerHitbox('travel_' + m.id, mx + mw - 104, rowY + 18, 78, 38, () => {
+            state.activeMapId = m.id;
+            cameraY = 0;
+            rebuildEntities();
+            activeModal = null;
+            sfx.unlock();
+            saveGame();
+          });
+        } else {
+          // Free Preview + Unlock buttons
+          ctx.fillStyle = '#8b5cf6';
+          roundRect(mx + mw - 178, rowY + 18, 76, 38, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('FREE PREVIEW', mx + mw - 140, rowY + 41);
+          registerHitbox('prev_' + m.id, mx + mw - 178, rowY + 18, 76, 38, () => {
+            ms.preview = true;
+            state.activeMapId = m.id;
+            cameraY = 0;
+            rebuildEntities();
+            activeModal = null;
+            sfx.unlock();
+            saveGame();
+          });
+
+          const canBuy = state.coins >= m.unlockCost;
+          ctx.fillStyle = canBuy ? '#40c057' : '#64748b';
+          roundRect(mx + mw - 96, rowY + 18, 72, 38, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('🪙' + fmt(m.unlockCost), mx + mw - 60, rowY + 41);
+          registerHitbox('buy_map_' + m.id, mx + mw - 96, rowY + 18, 72, 38, () => {
+            if (state.coins >= m.unlockCost) {
+              state.coins -= m.unlockCost;
+              ms.unlocked = true;
+              state.activeMapId = m.id;
+              cameraY = 0;
+              rebuildEntities();
+              activeModal = null;
+              sfx.unlock();
+              saveGame();
+            }
+          });
+        }
+        rowY += rowH;
+      });
+    } else if (activeModal === 'upgrades') {
+      const ms = getMapState();
+      const items = [
+        {
+          id: 'farmer',
+          title: 'Hire Farmhand (' + ms.farmers + '/6)',
+          desc: 'Auto-harvests crops & serves orders',
+          cost: Math.floor(95 * Math.pow(2.4, ms.farmers - 1)),
+          maxed: ms.farmers >= 6,
+          buy: () => { ms.farmers += 1; rebuildEntities(); }
+        },
+        {
+          id: 'seller',
+          title: 'Hire Counter Seller (' + ms.sellers + '/5)',
+          desc: 'Boosts market hospitality & tips',
+          cost: Math.floor(140 * Math.pow(2.5, ms.sellers - 1)),
+          maxed: ms.sellers >= 5,
+          buy: () => { ms.sellers += 1; rebuildEntities(); }
+        },
+        {
+          id: 'speed',
+          title: 'Swift Boots & Tools (Lv.' + ms.speedLv + ')',
+          desc: '+8% walk speed & +12% harvest speed',
+          cost: Math.floor(120 * Math.pow(1.85, ms.speedLv)),
+          maxed: ms.speedLv >= 20,
+          buy: () => { ms.speedLv += 1; }
+        }
+      ];
+      items.forEach(it => {
+        ctx.fillStyle = '#ffffff';
+        roundRect(mx + 14, rowY, mw - 28, rowH - 8, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#2b2118';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(it.title, mx + 24, rowY + 26);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px sans-serif';
+        ctx.fillText(it.desc, mx + 24, rowY + 46);
+
+        const canBuy = !it.maxed && state.coins >= it.cost;
+        ctx.fillStyle = it.maxed ? '#94a3b8' : (canBuy ? '#40c057' : '#64748b');
+        roundRect(mx + mw - 106, rowY + 18, 80, 38, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(it.maxed ? 'MAX' : '🪙' + fmt(it.cost), mx + mw - 66, rowY + 41);
+        registerHitbox('upg_' + it.id, mx + mw - 106, rowY + 18, 80, 38, () => {
+          if (canBuy) {
+            state.coins -= it.cost;
+            it.buy();
+            sfx.upgrade();
+            saveGame();
+          }
+        });
+        rowY += rowH;
+      });
+    } else if (activeModal === 'wardrobe') {
+      OUTFITS.forEach(o => {
+        const owned = state.ownedOutfits.includes(o.id);
+        const equipped = state.equippedOutfit === o.id;
+        ctx.fillStyle = equipped ? '#fef9c3' : '#ffffff';
+        roundRect(mx + 14, rowY, mw - 28, 72, 14); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#2b2118';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(o.name, mx + 24, rowY + 28);
+        ctx.fillStyle = '#16a34a';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('+' + Math.round(o.bonus * 100) + '% Total Profit', mx + 24, rowY + 48);
+
+        ctx.fillStyle = equipped ? '#eab308' : (owned ? '#3b82f6' : (state.gems >= o.cost ? '#a855f7' : '#64748b'));
+        roundRect(mx + mw - 106, rowY + 16, 80, 38, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText(equipped ? 'EQUIPPED' : (owned ? 'EQUIP' : '💎' + o.cost), mx + mw - 66, rowY + 39);
+        registerHitbox('out_' + o.id, mx + mw - 106, rowY + 16, 80, 38, () => {
+          if (owned) {
+            state.equippedOutfit = o.id;
+            sfx.tap();
+            saveGame();
+          } else if (state.gems >= o.cost) {
+            state.gems -= o.cost;
+            state.ownedOutfits.push(o.id);
+            state.equippedOutfit = o.id;
+            sfx.unlock();
+            saveGame();
+          }
+        });
+        rowY += 78;
+      });
+    } else if (activeModal === 'pets') {
+      PETS.forEach(p => {
+        const owned = state.ownedPets.includes(p.id);
+        const equipped = state.equippedPet === p.id;
+        ctx.fillStyle = equipped ? '#fef9c3' : '#ffffff';
+        roundRect(mx + 14, rowY, mw - 28, 72, 14); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#2b2118';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(p.name, mx + 24, rowY + 28);
+        ctx.fillStyle = '#16a34a';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('+' + Math.round(p.bonus * 100) + '% Total Profit', mx + 24, rowY + 48);
+
+        ctx.fillStyle = equipped ? '#eab308' : (owned ? '#3b82f6' : (state.gems >= p.cost ? '#a855f7' : '#64748b'));
+        roundRect(mx + mw - 106, rowY + 16, 80, 38, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText(equipped ? 'ACTIVE' : (owned ? 'SELECT' : '💎' + p.cost), mx + mw - 66, rowY + 39);
+        registerHitbox('pet_' + p.id, mx + mw - 106, rowY + 16, 80, 38, () => {
+          if (owned) {
+            state.equippedPet = p.id;
+            sfx.tap();
+            saveGame();
+          } else if (state.gems >= p.cost) {
+            state.gems -= p.cost;
+            state.ownedPets.push(p.id);
+            state.equippedPet = p.id;
+            sfx.unlock();
+            saveGame();
+          }
+        });
+        rowY += 78;
+      });
+    }
+  }
+
+  // --- INPUT HANDLING (TAP VS MOMENTUM SCROLL) ---
+  let pointerDown = false;
+  let startX = 0, startY = 0;
+  let lastY = 0;
+  let isDragging = false;
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+
+  function handleTap(sx, sy) {
+    ensureAudio();
+    // 1. Check screen-space UI hitboxes in reverse draw order
+    for (let i = uiHitboxes.length - 1; i >= 0; i--) {
+      const hb = uiHitboxes[i];
+      if (sx >= hb.x && sx <= hb.x + hb.w && sy >= hb.y && sy <= hb.y + hb.h) {
+        hb.action();
+        return;
+      }
+    }
+    if (activeModal || offlineBanner) return;
+
+    // 2. Convert to world coordinates
+    const wx = sx / scaleFactor;
+    const wy = sy / scaleFactor + cameraY;
+    const map = getActiveMap();
+    const ms = getMapState();
+
+    // Check station click
+    for (const st of map.stations) {
+      if (Math.abs(wx - st.x) <= 60 && Math.abs(wy - st.y) <= 34) {
+        const ss = ms.stations[st.id];
+        if (ss.level <= 0) {
+          const cost = getStationUpgradeCost(st, 0);
+          if (state.coins >= cost) {
+            state.coins -= cost;
+            ss.level = 1;
+            selectedStationId = st.id;
+            addParticles(st.x, st.y, '#51cf66', 12);
+            sfx.unlock();
+            saveGame();
+          } else {
+            addFloatingText(st.x, st.y - 20, 'Need 🪙 ' + fmt(cost), '#ff6b6b');
+            sfx.tap();
+          }
+        } else {
+          selectedStationId = selectedStationId === st.id ? null : st.id;
+          sfx.tap();
+        }
+        return;
+      }
+    }
+
+    // Tap anywhere else clears station popover & gives tiny coin sparkle on counter
+    selectedStationId = null;
+    if (Math.abs(wy - map.counterY) < 40) {
+      const tip = Math.max(1, Math.floor(getGlobalMultiplier()));
+      state.coins += tip;
+      addFloatingText(wx, wy - 10, '+' + fmt(tip), '#ffe066');
+      sfx.tap();
+    }
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    pointerDown = true;
+    isDragging = false;
+    cameraVelY = 0;
+    const p = getPos(e);
+    startX = p.x;
+    startY = p.y;
+    lastY = p.y;
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!pointerDown || activeModal || offlineBanner) return;
+    const p = getPos(e);
+    const dy = p.y - lastY;
+    if (!isDragging && Math.hypot(p.x - startX, p.y - startY) >= 8) {
+      isDragging = true;
+    }
+    if (isDragging) {
+      const worldDelta = dy / scaleFactor;
+      cameraY -= worldDelta;
+      cameraVelY = -worldDelta * 60;
+      clampCamera();
+    }
+    lastY = p.y;
+  });
+
+  canvas.addEventListener('pointerup', e => {
+    if (!pointerDown) return;
+    pointerDown = false;
+    if (!isDragging) {
+      const rect = canvas.getBoundingClientRect();
+      handleTap(e.clientX - rect.left, e.clientY - rect.top);
+    }
+  });
+
+  canvas.addEventListener('pointercancel', () => {
+    pointerDown = false;
+    isDragging = false;
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (activeModal || offlineBanner) return;
+    cameraY += (e.deltaY * 0.75) / scaleFactor;
+    clampCamera();
+  }, { passive: false });
+
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('beforeunload', saveGame);
+
+  // --- MAIN LOOP ---
+  loadSave();
+  resizeCanvas();
+  rebuildEntities();
+
+  let lastTime = performance.now();
+  let saveAccum = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+
+    if (!pointerDown && Math.abs(cameraVelY) > 1) {
+      cameraY += cameraVelY * dt;
+      cameraVelY *= Math.pow(0.04, dt);
+      clampCamera();
+    }
+
+    updateSimulation(dt);
+    render();
+
+    saveAccum += dt;
+    if (saveAccum >= 10) {
+      saveAccum = 0;
+      saveGame();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
