@@ -8,6 +8,7 @@ import {
   getEffectiveSection, formatStudentClassLabel
 } from "./cloud.js";
 import { showDemoSmsModal } from "./demo-engine.js";
+import { getPrincipalSignatureSrc } from "./idcard-engine.js";
 
 export const STANDARD_EXAMS = [
   { id: "FA1", name: "FA1", label: "FA1 (Formative Assessment 1)" },
@@ -552,10 +553,13 @@ export function renderStudentMarksView(el, { student, cfg, classSections = {}, e
           </table>
         </div>
 
-        <div class="report-sig-row">
+        <div class="report-sig-row" style="align-items:flex-end;">
           <span>Class Teacher Signature</span>
           <span>Parent Signature</span>
-          <span>Principal Signature</span>
+          <span style="display:inline-flex;flex-direction:column;align-items:center;">
+            <img src="${getPrincipalSignatureSrc(cfg)}" alt="Principal Signature" style="height:28px;max-width:96px;object-fit:contain;margin-bottom:2px;" />
+            <strong>Principal Signature</strong>
+          </span>
         </div>
       </div>
 

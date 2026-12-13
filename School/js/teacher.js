@@ -3,21 +3,20 @@ import { initPWA } from "./pwa.js";
 import {
   loadSchoolConfig, applyInstitutionHeader, updateConnectionBadge,
   cloudGet, cloudSet, cloudPush, cloudDelete, toList, normalizeStudent,
-  uploadImageToCloud, uploadFileToCloud, escapeHTML, sanitizeUrl,
+  uploadImageToCloud, escapeHTML, sanitizeUrl,
   showToast, animateCounters, confirmAction, bindPasswordToggles, logActivity, safeKey,
-  getSectionsForClass, getEffectiveSection, formatStudentClassLabel
+  getSectionsForClass, formatStudentClassLabel
 } from "./cloud.js";
 import { validateStudentUniqueness, startIdleLogout } from "./security.js";
 import { requireRole, logoutSession, changeOwnPassword, setAccountPassword, saveSession } from "./auth.js";
 import { renderMarksManager } from "./marks-engine.js";
 import { renderAttendanceManager } from "./attendance-engine.js";
+import { renderTimetableExcel } from "./timetable-engine.js";
+import { renderTeacherIdCardHTML, getPrincipalSignatureSrc } from "./idcard-engine.js";
 import { initDemoShell, showDemoSmsModal } from "./demo-engine.js";
 
 const session = requireRole("teacher");
 if (!session) throw new Error("Unauthorized");
-
-const FILE_CATS = ["Notes", "Syllabus", "Worksheet", "Circular", "Question Bank"];
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const state = {
   cfg: {},
@@ -29,42 +28,40 @@ const state = {
   examTables: {},
   customExams: [],
   homework: [],
-  files: [],
-  timetable: [],
+  timetableSheets: {},
   notices: [],
   smsLogs: [],
   page: "hub",
   search: "",
   filterClass: "All",
-  fileCat: "All",
   wkClass: ""
 };
 
+// Study Material removed; single clean "Add Sections" feature; Excel Timetable; Teacher Photo & Principal Signature
 const MENU = [
   {
     cat: "Academics & Students",
     items: [
       { id: "marks", icon: "📝", label: "Examinations & Marks", desc: "FA1–SA2 & custom exams, dynamic subjects & auto grades" },
       { id: "attendance", icon: "✅", label: "Attendance System", desc: "Present/Absent/Leave, Monthly & Student-wise reports" },
-      { id: "students", icon: "👥", label: "Manage Students", desc: "Add/Edit students, Class, Section, Roll & passwords" },
-      { id: "sections", icon: "🏫", label: "Classes & Sections", desc: "Set or edit Sections (A, B, C) per class — shown only when set" }
+      { id: "timetable", icon: "📊", label: "Timetable (Excel Sheet)", desc: "Editable Excel-style Days × Time Slots sheet + .xls download" },
+      { id: "students", icon: "👥", label: "Manage Students", desc: "Add/Edit students, Class, Section, Roll, Photo & passwords" },
+      { id: "sections", icon: "🏫", label: "Add Sections", desc: "Add or hide Sections per class (enables Section input on Student Login)" }
     ]
   },
   {
-    cat: "Teaching & Communication",
+    cat: "Communication",
     items: [
       { id: "homework", icon: "📚", label: "Homework", desc: "Assign subject homework & due dates by class" },
-      { id: "files", icon: "📁", label: "Study Materials & Files", desc: "Upload PDFs, notes, syllabus & links" },
-      { id: "timetable", icon: "🕒", label: "Class Timetable", desc: "Manage Monday–Saturday periods & teachers" },
       { id: "notices", icon: "📢", label: "Notices & Announcements", desc: "Publish school or class announcements" },
       { id: "weekly", icon: "📨", label: "Weekly SMS Preview", desc: "Preview class-wise weekly summary SMS" }
     ]
   },
   {
-    cat: "Portal & Account",
+    cat: "Branding, ID & Profile",
     items: [
-      { id: "branding", icon: "🎨", label: "School Name & Branding", desc: "Customize school name, tagline, address & logo in Demo" },
-      { id: "profile", icon: "👤", label: "My Profile & Password", desc: "Update your teacher name, phone & password" }
+      { id: "branding", icon: "✍️", label: "School Branding & Principal Sign", desc: "Set Principal Signature, Academic Year, School Name & Logo" },
+      { id: "profile", icon: "👤", label: "My Profile, Photo & ID Card", desc: "Upload teacher photo, view Teacher Digital ID & change password" }
     ]
   }
 ];
@@ -94,8 +91,7 @@ function getAssignedClasses() {
   ];
   const uniqueAll = [...new Set(allCls.filter(Boolean))].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
   if (assigned.length > 0) {
-    const merged = [...new Set([...assigned.map(String), ...uniqueAll])];
-    return merged.sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+    return [...new Set([...assigned.map(String), ...uniqueAll])].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
   }
   return uniqueAll.length ? uniqueAll : ["10", "9", "8"];
 }
@@ -104,15 +100,20 @@ async function syncAll(notify = false) {
   state.cfg = await loadSchoolConfig();
   applyInstitutionHeader(state.cfg);
 
-  const [tRec, clsRaw, secRaw, stRaw, attRaw, etRaw, exRaw, hwRaw, flRaw, ttRaw, ntRaw, slRaw] = await Promise.all([
+  const [tRec, clsRaw, secRaw, stRaw, attRaw, etRaw, exRaw, hwRaw, ttRaw, ntRaw, slRaw] = await Promise.all([
     safeGet(`teachers/${session.teacherId}`),
     safeGet("classes"), safeGet("classSections"), safeGet("students"), safeGet("attendance"),
     safeGet("examTables"), safeGet("exams"), safeGet("homework"),
-    safeGet("files"), safeGet("timetable"), safeGet("notices"), safeGet("smsLogs")
+    safeGet("timetableSheets"), safeGet("notices"), safeGet("smsLogs")
   ]);
 
-  state.teacherRec = tRec || { id: session.teacherId, name: session.name, assignedClasses: session.assignedClasses || [], assignedSubjects: session.assignedSubjects || [] };
+  state.teacherRec = tRec || { id: session.teacherId, name: session.name, designation: "Faculty", photo: "", assignedClasses: session.assignedClasses || [], assignedSubjects: session.assignedSubjects || [] };
   document.getElementById("welcomeTeacher").textContent = `Welcome, ${state.teacherRec.name}`;
+
+  const topPhoto = document.getElementById("teacherTopPhoto");
+  if (topPhoto) {
+    topPhoto.src = sanitizeUrl(state.teacherRec.photo) || sanitizeUrl(state.cfg.logoUrl) || "logos/st-school-logo.png";
+  }
 
   state.classesList = toList(clsRaw);
   state.classSections = secRaw && typeof secRaw === "object" ? secRaw : {};
@@ -121,8 +122,7 @@ async function syncAll(notify = false) {
   state.examTables = etRaw || {};
   state.customExams = toList(exRaw);
   state.homework = toList(hwRaw).reverse();
-  state.files = toList(flRaw).reverse();
-  state.timetable = toList(ttRaw);
+  state.timetableSheets = ttRaw && typeof ttRaw === "object" ? ttRaw : {};
   state.notices = toList(ntRaw).reverse();
   state.smsLogs = toList(slRaw).reverse();
 
@@ -160,21 +160,25 @@ function renderHub(el) {
   const today = new Date().toISOString().slice(0, 10);
   const absentToday = state.attendance.filter(a => a.date === today && a.status === "Absent").length;
   const assignedCls = getAssignedClasses();
+  const tPhoto = sanitizeUrl(state.teacherRec?.photo);
 
   el.innerHTML = `
-    <div class="hub-intro">
-      <h2>Teacher Workspace — ${escapeHTML(state.teacherRec?.name || session.name)}</h2>
-      <p>Classes: <strong>${assignedCls.map(c => {
-        const secs = getSectionsForClass(state.classSections, c);
-        return `Class ${escapeHTML(c)}${secs.length ? ` (Sec ${secs.map(escapeHTML).join(", ")})` : ""}`;
-      }).join(" • ")}</strong></p>
+    <div class="hub-intro" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      ${tPhoto ? `<img src="${tPhoto}" alt="${escapeHTML(state.teacherRec.name)}" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2.5px solid var(--accent);" />` : ""}
+      <div>
+        <h2>Teacher Workspace — ${escapeHTML(state.teacherRec?.name || session.name)}</h2>
+        <p>Classes: <strong>${assignedCls.map(c => {
+          const secs = getSectionsForClass(state.classSections, c);
+          return `Class ${escapeHTML(c)}${secs.length ? ` (Sec ${secs.map(escapeHTML).join(", ")})` : ""}`;
+        }).join(" • ")}</strong></p>
+      </div>
     </div>
 
     <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-label">Total Students</div><div class="kpi-value" data-count-to="${state.students.length}">0</div></div>
       <div class="kpi-card"><div class="kpi-label">Absent Today</div><div class="kpi-value" data-count-to="${absentToday}">0</div></div>
       <div class="kpi-card"><div class="kpi-label">Exam Tables</div><div class="kpi-value" data-count-to="${Object.keys(state.examTables).length}">0</div></div>
-      <div class="kpi-card"><div class="kpi-label">Homework &amp; Files</div><div class="kpi-value" data-count-to="${state.homework.length + state.files.length}">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Homework &amp; Notices</div><div class="kpi-value" data-count-to="${state.homework.length + state.notices.length}">0</div></div>
     </div>
 
     ${MENU.map(g => `
@@ -200,7 +204,7 @@ function renderPage() {
   const allowedClasses = getAssignedClasses();
   switch (state.page) {
     case "hub": renderHub(el); break;
-    case "sections": renderClassesAndSections(el, allowedClasses); break;
+    case "sections": renderAddSections(el, allowedClasses); break;
     case "students": renderStudents(el, allowedClasses); break;
     case "attendance":
       renderAttendanceManager(el, {
@@ -218,9 +222,15 @@ function renderPage() {
         onSaved: () => syncAll()
       });
       break;
+    case "timetable":
+      renderTimetableExcel(el, {
+        state, allowedClasses,
+        editable: true,
+        actorName: state.teacherRec?.name || session.name,
+        onSaved: () => syncAll()
+      });
+      break;
     case "homework": renderHomework(el, allowedClasses); break;
-    case "files": renderFiles(el, allowedClasses); break;
-    case "timetable": renderTimetable(el, allowedClasses); break;
     case "notices": renderNotices(el, allowedClasses); break;
     case "weekly": renderWeekly(el, allowedClasses); break;
     case "branding": renderSchoolBranding(el); break;
@@ -230,59 +240,61 @@ function renderPage() {
 }
 
 // =========================================================================
-// CLASSES & SECTIONS MANAGER (Editable by Teacher — Shown Only When Set!)
+// SINGLE "ADD SECTIONS" FEATURE (Controls Type Section on Student Login!)
 // =========================================================================
-function renderClassesAndSections(el, classes) {
+function renderAddSections(el, classes) {
   el.innerHTML = `
-    <div class="card">
-      <div class="card-header"><div class="card-title">🏫 Add New Class</div></div>
-      <form id="addClassForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
-        <div style="flex:1;min-width:160px;">
-          <label style="font-size:0.8rem;font-weight:700;">Class Number / Name</label>
-          <input id="newClsName" placeholder="e.g. 7 or 11" required />
-        </div>
-        <div style="flex:2;min-width:210px;">
-          <label style="font-size:0.8rem;font-weight:700;">Optional Sections (comma-separated, or leave blank)</label>
-          <input id="newClsSecs" placeholder="e.g. A, B (leave blank for no sections)" />
-        </div>
-        <button type="submit" class="btn btn-primary" style="height:42px;">➕ Add Class</button>
-      </form>
-    </div>
-
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">📋 Configure Sections per Class</div>
-          <div style="font-size:0.80rem;color:var(--muted);margin-top:3px;">
-            Section badges &amp; selectors appear <strong>only</strong> for classes where you set sections below. Student Login always stays clean (Class + Roll + Password only).
+          <div class="card-title">🏫 Add Sections (Controls Student Login Section Input)</div>
+          <div style="font-size:0.82rem;color:var(--muted);margin-top:3px;">
+            When you add sections for a class here, the <strong>Type Section</strong> input automatically appears on the <strong>Student Login</strong> screen for that class. If no sections are set, Student Login asks only for Class, Roll Number &amp; Password.
           </div>
         </div>
+        <button type="button" id="clearAllSecsBtn" class="btn btn-danger btn-sm">🚫 Remove All Sections</button>
       </div>
+
+      <form id="addClassSecForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:18px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);">
+        <div style="flex:1;min-width:140px;">
+          <label style="font-size:0.78rem;font-weight:700;">Class</label>
+          <input id="secClsInput" list="existingClsDatalist" placeholder="e.g. 10 or 7" required />
+          <datalist id="existingClsDatalist">${classes.map(c => `<option value="${escapeHTML(c)}"></option>`).join("")}</datalist>
+        </div>
+        <div style="flex:2;min-width:190px;">
+          <label style="font-size:0.78rem;font-weight:700;">Add Sections (comma-separated, e.g. A, B)</label>
+          <input id="secNamesInput" placeholder="e.g. A, B" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="height:42px;">➕ Add Sections</button>
+      </form>
 
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Class</th><th>Configured Sections</th><th>Students</th><th>Edit Sections</th></tr></thead>
+          <thead><tr><th>Class</th><th>Active Sections</th><th>Student Login Method</th><th>Actions</th></tr></thead>
           <tbody>
             ${classes.map(cls => {
               const secs = getSectionsForClass(state.classSections, cls);
-              const stCount = state.students.filter(s => String(s.className) === String(cls)).length;
               return `
                 <tr>
                   <td><strong>Class ${escapeHTML(cls)}</strong></td>
                   <td>
                     ${secs.length === 0
-                      ? `<span style="color:var(--muted);font-size:0.82rem;">No sections set (Section hidden)</span>`
+                      ? `<span style="color:var(--muted);font-size:0.82rem;">None (Hidden)</span>`
                       : secs.map(sec => `
                           <span class="badge badge-cat" style="margin-right:4px;">
                             Section ${escapeHTML(sec)}
-                            <button type="button" class="rem-sec-btn" data-cls="${escapeHTML(cls)}" data-sec="${escapeHTML(sec)}" style="background:none;border:none;color:inherit;font-weight:900;cursor:pointer;margin-left:4px;" title="Remove Section ${escapeHTML(sec)}">✕</button>
+                            <button type="button" class="rem-sec-btn" data-cls="${escapeHTML(cls)}" data-sec="${escapeHTML(sec)}" style="background:none;border:none;color:inherit;font-weight:900;cursor:pointer;margin-left:4px;">✕</button>
                           </span>
                         `).join("")}
                   </td>
-                  <td>${stCount}</td>
+                  <td style="font-size:0.80rem;">
+                    ${secs.length > 0
+                      ? `<span class="badge badge-present">Class + Type Section + Roll + Pass</span>`
+                      : `<span class="badge badge-cat">Class + Roll + Pass only</span>`}
+                  </td>
                   <td style="white-space:nowrap;">
-                    <button type="button" class="btn btn-primary btn-sm add-sec-btn" data-cls="${escapeHTML(cls)}">➕ Add Section</button>
-                    ${secs.length > 0 ? `<button type="button" class="btn btn-ghost btn-sm clear-sec-btn" data-cls="${escapeHTML(cls)}">Hide Sections</button>` : ""}
+                    <button type="button" class="btn btn-primary btn-sm quick-add-sec" data-cls="${escapeHTML(cls)}">➕ Add</button>
+                    ${secs.length > 0 ? `<button type="button" class="btn btn-ghost btn-sm clear-sec-btn" data-cls="${escapeHTML(cls)}">Clear</button>` : ""}
                   </td>
                 </tr>`;
             }).join("")}
@@ -292,40 +304,45 @@ function renderClassesAndSections(el, classes) {
     </div>
   `;
 
-  document.getElementById("addClassForm").onsubmit = async e => {
+  document.getElementById("addClassSecForm").onsubmit = async e => {
     e.preventDefault();
-    const cls = document.getElementById("newClsName").value.trim();
-    const secs = document.getElementById("newClsSecs").value
-      .split(",")
-      .map(s => s.trim().toUpperCase())
-      .filter(Boolean);
-    if (!cls) return;
+    const cls = document.getElementById("secClsInput").value.trim();
+    const secs = document.getElementById("secNamesInput").value.split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
+    if (!cls || !secs.length) return;
     await cloudSet(`classes/${safeKey(cls)}`, { name: cls, label: `Class ${cls}` });
-    await cloudSet(`classSections/${safeKey(cls)}`, [...new Set(secs)]);
-    await logActivity(state.teacherRec.name, "teacher", `Added Class ${cls}${secs.length ? " with sections " + secs.join(", ") : ""}`);
-    showToast(`✅ Class ${cls} saved!`, "success");
+    const merged = [...new Set([...getSectionsForClass(state.classSections, cls), ...secs])];
+    await cloudSet(`classSections/${safeKey(cls)}`, merged);
+    for (const st of state.students.filter(s => String(s.className) === String(cls) && !s.section)) {
+      const { _key, ...rest } = st;
+      await cloudSet(`students/${_key}`, { ...rest, section: merged[0] });
+    }
+    showToast(`✅ Sections [${merged.join(", ")}] added for Class ${cls}! Student Login will now show Type Section.`, "success");
     await syncAll();
   };
 
-  el.querySelectorAll(".add-sec-btn").forEach(btn => {
+  document.getElementById("clearAllSecsBtn").onclick = async () => {
+    if (!(await confirmAction("Remove All Sections?", "Clear sections across all classes? The Section input will immediately disappear from Student Login."))) return;
+    const cleared = {};
+    classes.forEach(c => { cleared[c] = []; });
+    await cloudSet("classSections", cleared);
+    showToast("All sections removed — Student Login now uses Class + Roll + Password only.", "info");
+    await syncAll();
+  };
+
+  el.querySelectorAll(".quick-add-sec").forEach(btn => {
     btn.onclick = async () => {
       const cls = btn.dataset.cls;
       const existing = getSectionsForClass(state.classSections, cls);
-      const nextDefault = existing.length === 0 ? "A" : String.fromCharCode(65 + existing.length);
-      const input = prompt(`Add Section for Class ${cls} (e.g. A, B, C):`, nextDefault);
-      if (!input || !input.trim()) return;
-      const newSecs = input.split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
-      const merged = [...new Set([...existing, ...newSecs])];
+      const nextDef = existing.length === 0 ? "A" : String.fromCharCode(65 + existing.length);
+      const val = prompt(`Add Section for Class ${cls}:`, nextDef);
+      if (!val || !val.trim()) return;
+      const merged = [...new Set([...existing, ...val.split(",").map(x => x.trim().toUpperCase()).filter(Boolean)])];
       await cloudSet(`classSections/${safeKey(cls)}`, merged);
-
-      // Assign first section to any students in this class who don't have one yet
       for (const st of state.students.filter(s => String(s.className) === String(cls) && !s.section)) {
         const { _key, ...rest } = st;
         await cloudSet(`students/${_key}`, { ...rest, section: merged[0] });
       }
-
-      await logActivity(state.teacherRec.name, "teacher", `Set sections [${merged.join(", ")}] for Class ${cls}`);
-      showToast(`✅ Updated Class ${cls} sections: ${merged.join(", ")}`, "success");
+      showToast(`✅ Class ${cls} sections: ${merged.join(", ")}`, "success");
       await syncAll();
     };
   });
@@ -344,16 +361,15 @@ function renderClassesAndSections(el, classes) {
   el.querySelectorAll(".clear-sec-btn").forEach(btn => {
     btn.onclick = async () => {
       const cls = btn.dataset.cls;
-      if (!(await confirmAction("Hide Sections?", `Remove all sections for Class ${cls}? Section badges will stay hidden until you add sections again.`))) return;
       await cloudSet(`classSections/${safeKey(cls)}`, []);
-      showToast(`Sections hidden for Class ${cls}.`, "info");
+      showToast(`Sections cleared for Class ${cls}.`, "info");
       await syncAll();
     };
   });
 }
 
 // =========================================================================
-// STUDENTS MANAGEMENT (Section Shown & Editable ONLY If Teacher Set Sections)
+// STUDENTS MANAGEMENT
 // =========================================================================
 function renderStudents(el, classes) {
   const filtered = state.students.filter(s => {
@@ -374,7 +390,7 @@ function renderStudents(el, classes) {
     <div class="card">
       <div class="card-header">
         <div class="card-title">➕ Add New Student</div>
-        <button type="button" id="goManageSecsBtn" class="btn btn-ghost btn-sm">🏫 Manage Class Sections</button>
+        <button type="button" id="goManageSecsBtn" class="btn btn-ghost btn-sm">🏫 Add / Edit Sections</button>
       </div>
       <form id="addStudentForm">
         <div class="form-grid">
@@ -383,7 +399,7 @@ function renderStudents(el, classes) {
             <select id="stClass" required>${classes.map(c => `<option value="${escapeHTML(c)}">Class ${escapeHTML(c)}</option>`).join("")}</select>
           </div>
           <div class="form-group ${initSecs.length === 0 ? "hidden" : ""}" id="stSectionWrap">
-            <label>Section (Configured by Teacher)</label>
+            <label>Section</label>
             <select id="stSection">
               ${initSecs.map(sec => `<option value="${escapeHTML(sec)}">Section ${escapeHTML(sec)}</option>`).join("")}
             </select>
@@ -440,7 +456,6 @@ function renderStudents(el, classes) {
   bindPasswordToggles(el);
   document.getElementById("goManageSecsBtn").onclick = () => openPage("sections");
 
-  // Dynamically show/hide Section dropdown based on whether Teacher set sections for the selected Class
   const stClassEl = document.getElementById("stClass");
   const stSecWrap = document.getElementById("stSectionWrap");
   const stSecSel = document.getElementById("stSection");
@@ -491,7 +506,6 @@ function renderStudents(el, classes) {
     finally { btn.disabled = false; btn.textContent = "💾 Add Student"; }
   };
 
-  // Edit Student (with editable Section when Teacher set sections for that class)
   el.querySelectorAll(".edit-st").forEach(b => {
     b.onclick = () => {
       const s = state.students.find(x => x._key === b.dataset.key);
@@ -531,7 +545,6 @@ function renderStudents(el, classes) {
       if (!np) return;
       try {
         await setAccountPassword({ targetRole: "student", targetId: b.dataset.key, newPassword: np });
-        await logActivity(state.teacherRec.name, "teacher", `Updated password for student ${b.dataset.name}`);
         showToast(`✅ Password updated for ${b.dataset.name}!`, "success");
       } catch (err) { showToast("❌ " + err.message, "error"); }
     };
@@ -541,7 +554,6 @@ function renderStudents(el, classes) {
     b.onclick = async () => {
       if (!(await confirmAction("Delete Student?", `Remove ${b.dataset.name}?`))) return;
       await cloudDelete(`students/${b.dataset.key}`);
-      await logActivity(state.teacherRec.name, "teacher", `Deleted student ${b.dataset.name}`);
       showToast("Student deleted.", "info");
       await syncAll();
     };
@@ -582,7 +594,7 @@ document.getElementById("editStudentForm").onsubmit = async e => {
 };
 
 // =========================================================================
-// HOMEWORK, STUDY MATERIALS, TIMETABLE, NOTICES, WEEKLY SMS, BRANDING & PROFILE
+// HOMEWORK, NOTICES, WEEKLY SMS
 // =========================================================================
 function renderHomework(el, classes) {
   el.innerHTML = `
@@ -629,108 +641,6 @@ function renderHomework(el, classes) {
     await cloudDelete(`homework/${b.dataset.key}`);
     await syncAll();
   });
-}
-
-function renderFiles(el, classes) {
-  const filtered = state.files.filter(f => state.fileCat === "All" || f.category === state.fileCat);
-  el.innerHTML = `
-    <div class="card">
-      <div class="card-header"><div class="card-title">📁 Upload Study Materials &amp; Files</div></div>
-      <form id="flForm">
-        <div class="form-grid">
-          <div class="form-group"><label>Title</label><input id="flTitle" placeholder="Chapter 2 Notes PDF" required /></div>
-          <div class="form-group"><label>Category</label><select id="flCat">${FILE_CATS.map(c => `<option>${c}</option>`).join("")}</select></div>
-          <div class="form-group"><label>Target Class</label><select id="flCls"><option value="All">All Classes</option>${classes.map(c => `<option value="${escapeHTML(c)}">Class ${escapeHTML(c)}</option>`).join("")}</select></div>
-          <div class="form-group"><label>Upload File (max 1.2MB)</label><input id="flIn" type="file" /></div>
-          <div class="form-group"><label>OR External Link</label><input id="flLink" type="url" placeholder="https://drive.google.com/..." /></div>
-        </div>
-        <button type="submit" id="flBtn" class="btn btn-primary">💾 Publish Material</button>
-      </form>
-    </div>
-    <div class="card">
-      <div class="card-header"><div class="card-title">Uploaded Materials (${filtered.length})</div></div>
-      <div class="filter-pills">${["All", ...FILE_CATS].map(c => `<button class="pill-btn ${state.fileCat === c ? "active" : ""}" data-cat="${c}">${c}</button>`).join("")}</div>
-      ${filtered.length === 0 ? `<div class="empty-state"><strong>No Study Materials Yet</strong></div>` : `
-        <div class="media-grid">
-          ${filtered.map(f => `
-            <div class="media-card">
-              <div class="media-body"><span class="badge badge-cat">${escapeHTML(f.category)}</span><h4 style="margin-top:8px;">📄 ${escapeHTML(f.title)}</h4><p style="font-size:0.78rem;color:var(--muted);">${f.className === "All" ? "All Classes" : "Class " + escapeHTML(f.className)} • ${escapeHTML(f.uploadedAt || "")}</p></div>
-              <div class="media-actions"><a class="btn btn-primary btn-sm" href="${sanitizeUrl(f.fileUrl)}" download="${escapeHTML(f.fileName || "file")}" target="_blank" rel="noopener">⬇ Open</a><button class="btn btn-danger btn-sm del-fl" data-key="${escapeHTML(f._key)}">🗑️</button></div>
-            </div>`).join("")}
-        </div>
-      `}
-    </div>
-  `;
-  el.querySelectorAll(".pill-btn").forEach(b => b.onclick = () => { state.fileCat = b.dataset.cat; renderFiles(el, classes); });
-  el.querySelectorAll(".del-fl").forEach(b => b.onclick = async () => {
-    if (!(await confirmAction("Delete File?", "Remove this study material?"))) return;
-    await cloudDelete(`files/${b.dataset.key}`);
-    await syncAll();
-  });
-  document.getElementById("flForm").onsubmit = async e => {
-    e.preventDefault();
-    const btn = document.getElementById("flBtn");
-    btn.disabled = true; btn.textContent = "⏳ Saving...";
-    try {
-      const file = document.getElementById("flIn").files[0];
-      const link = document.getElementById("flLink").value.trim();
-      if (!file && !link) throw new Error("Choose a file or paste a link.");
-      const fileUrl = file ? await uploadFileToCloud(file) : link;
-      await cloudPush("files", {
-        title: document.getElementById("flTitle").value.trim(),
-        category: document.getElementById("flCat").value,
-        className: document.getElementById("flCls").value,
-        fileUrl, fileName: file ? file.name : "External Link",
-        uploadedBy: state.teacherRec.name,
-        uploadedAt: new Date().toISOString().slice(0, 10)
-      });
-      showToast("✅ Material published!", "success");
-      await syncAll();
-    } catch (err) { showToast("❌ " + err.message, "error"); }
-    finally { btn.disabled = false; btn.textContent = "💾 Publish Material"; }
-  };
-}
-
-function renderTimetable(el, classes) {
-  el.innerHTML = `
-    <div class="card">
-      <div class="card-header"><div class="card-title">🕒 Add Class Timetable Period</div></div>
-      <form id="ttForm">
-        <div class="form-grid">
-          <div class="form-group"><label>Class</label><select id="ttCls">${classes.map(c => `<option value="${escapeHTML(c)}">Class ${escapeHTML(c)}</option>`).join("")}</select></div>
-          <div class="form-group"><label>Day</label><select id="ttDay">${DAYS.map(d => `<option>${d}</option>`).join("")}</select></div>
-          <div class="form-group"><label>Time Slot</label><input id="ttTime" placeholder="09:30 AM - 10:15 AM" required /></div>
-          <div class="form-group"><label>Subject</label><input id="ttSub" placeholder="Mathematics" required /></div>
-          <div class="form-group"><label>Teacher Name</label><input id="ttTch" value="${escapeHTML(state.teacherRec.name)}" required /></div>
-        </div>
-        <button type="submit" class="btn btn-primary">💾 Add Period</button>
-      </form>
-    </div>
-    <div class="card">
-      <div class="card-header"><div class="card-title">Class Timetable (${state.timetable.length} periods)</div></div>
-      ${state.timetable.length === 0 ? `<div class="empty-state"><strong>No Timetable Added Yet</strong></div>` : `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Class</th><th>Day</th><th>Time</th><th>Subject</th><th>Teacher</th><th></th></tr></thead>
-            <tbody>${state.timetable.map(t => `<tr><td>Class ${escapeHTML(t.className)}</td><td><strong>${escapeHTML(t.day)}</strong></td><td>${escapeHTML(t.time)}</td><td><strong>${escapeHTML(t.subject)}</strong></td><td>${escapeHTML(t.teacher)}</td><td><button class="btn btn-danger btn-sm del-tt" data-key="${escapeHTML(t._key)}">🗑️</button></td></tr>`).join("")}</tbody>
-          </table>
-        </div>
-      `}
-    </div>
-  `;
-  document.getElementById("ttForm").onsubmit = async e => {
-    e.preventDefault();
-    await cloudPush("timetable", {
-      className: document.getElementById("ttCls").value,
-      day: document.getElementById("ttDay").value,
-      time: document.getElementById("ttTime").value.trim(),
-      subject: document.getElementById("ttSub").value.trim(),
-      teacher: document.getElementById("ttTch").value.trim()
-    });
-    showToast("✅ Timetable slot saved!", "success");
-    await syncAll();
-  };
-  el.querySelectorAll(".del-tt").forEach(b => b.onclick = async () => { await cloudDelete(`timetable/${b.dataset.key}`); await syncAll(); });
 }
 
 function renderNotices(el, classes) {
@@ -797,33 +707,127 @@ function renderWeekly(el, classes) {
   if (btn) btn.onclick = () => showDemoSmsModal("Weekly Attendance SMS Report");
 }
 
+// =========================================================================
+// SCHOOL BRANDING & PRINCIPAL SIGNATURE (Upload OR Draw on Touch/Mouse Pad)
+// =========================================================================
 function renderSchoolBranding(el) {
   const c = state.cfg;
+  const curSig = getPrincipalSignatureSrc(c);
   el.innerHTML = `
     <div class="card">
-      <div class="card-header"><div class="card-title">🎨 Customize School Name &amp; Branding (Demo Remake)</div></div>
+      <div class="card-header"><div class="card-title">✍️ Principal Signature for Digital ID Cards &amp; Report Cards</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;">
+        <div>
+          <div style="font-size:0.78rem;font-weight:800;color:var(--muted);margin-bottom:6px;">Current Principal Signature Preview</div>
+          <div style="background:#ffffff;border:1.5px solid var(--border-strong);border-radius:10px;padding:10px 18px;text-align:center;min-width:190px;">
+            <img id="sigPreviewImg" src="${curSig}" alt="Principal Signature" style="height:48px;max-width:160px;object-fit:contain;display:block;margin:0 auto;" />
+            <div style="font-size:0.74rem;font-weight:900;color:#111827;border-top:1px solid #94a3b8;margin-top:4px;padding-top:2px;">Principal</div>
+          </div>
+          <div class="form-group" style="margin-top:10px;">
+            <label>Option A: Upload Signature Image (PNG/JPG)</label>
+            <input id="tbSigFile" type="file" accept="image/*" />
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:0.78rem;font-weight:800;color:var(--muted);margin-bottom:6px;">Option B: Draw Principal Signature Here (Finger / Mouse)</div>
+          <div class="sig-pad-wrap">
+            <canvas id="sigPadCanvas" class="sig-pad-canvas" width="320" height="110"></canvas>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <button type="button" id="sigClearBtn" class="btn btn-ghost btn-sm">🧹 Clear Pad</button>
+            <button type="button" id="sigSaveDrawnBtn" class="btn btn-primary btn-sm">✅ Save Drawn Signature</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">🎨 School Name, Academic Year &amp; Branding</div></div>
       <form id="tBrandForm">
         <div class="form-grid">
           <div class="form-group"><label>School Name</label><input id="tbName" value="${escapeHTML(c.schoolName)}" required /></div>
-          <div class="form-group"><label>Subtitle / Tagline</label><input id="tbSub" value="${escapeHTML(c.affiliation)}" required /></div>
+          <div class="form-group"><label>Subtitle / Affiliation</label><input id="tbSub" value="${escapeHTML(c.affiliation)}" required /></div>
+          <div class="form-group"><label>Academic Year (Shown on ID Card)</label><input id="tbYear" value="${escapeHTML(c.academicYear || "2026-2027")}" placeholder="2026-2027" required /></div>
+          <div class="form-group"><label>ID Card Motto</label><input id="tbMotto" value="${escapeHTML(c.idCardMotto || "ENLIGHTENING YOUNG MINDS")}" /></div>
           <div class="form-group"><label>Address</label><input id="tbAddr" value="${escapeHTML(c.address)}" required /></div>
           <div class="form-group"><label>Phone</label><input id="tbPhone" value="${escapeHTML(c.phone)}" required /></div>
-          <div class="form-group"><label>Upload Custom Logo (Optional)</label><input id="tbLogo" type="file" accept="image/*" /></div>
+          <div class="form-group"><label>Upload School Logo (Optional)</label><input id="tbLogo" type="file" accept="image/*" /></div>
         </div>
         <div class="form-group"><label>Scrolling Notice Bar</label><input id="tbMarq" value="${escapeHTML(c.marqueeText)}" /></div>
-        <button type="submit" class="btn btn-primary">💾 Save School Branding</button>
+        <button type="submit" class="btn btn-primary">💾 Save School Branding &amp; Signature</button>
       </form>
     </div>
   `;
+
+  // Wire touch/mouse signature drawing pad
+  const canvas = document.getElementById("sigPadCanvas");
+  const ctx2d = canvas.getContext("2d");
+  ctx2d.strokeStyle = "#0f172a";
+  ctx2d.lineWidth = 2.6;
+  ctx2d.lineCap = "round";
+  ctx2d.lineJoin = "round";
+  let drawing = false;
+  let hasStrokes = false;
+
+  const getPos = e => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+  };
+
+  canvas.addEventListener("pointerdown", e => {
+    drawing = true; hasStrokes = true;
+    canvas.setPointerCapture(e.pointerId);
+    const p = getPos(e);
+    ctx2d.beginPath(); ctx2d.moveTo(p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!drawing) return;
+    const p = getPos(e);
+    ctx2d.lineTo(p.x, p.y); ctx2d.stroke();
+  });
+  canvas.addEventListener("pointerup", () => { drawing = false; });
+  canvas.addEventListener("pointercancel", () => { drawing = false; });
+
+  document.getElementById("sigClearBtn").onclick = () => {
+    ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+    hasStrokes = false;
+  };
+
+  document.getElementById("sigSaveDrawnBtn").onclick = async () => {
+    if (!hasStrokes) return showToast("Draw a signature on the white pad first.", "info");
+    const dataUrl = canvas.toDataURL("image/png");
+    const nextCfg = { ...state.cfg, principalSignatureUrl: dataUrl };
+    await cloudSet("publicConfig", nextCfg);
+    state.cfg = nextCfg;
+    document.getElementById("sigPreviewImg").src = dataUrl;
+    showToast("✅ Principal Signature saved to all Digital ID Cards & Report Cards!", "success");
+  };
+
+  document.getElementById("tbSigFile").onchange = async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const url = await uploadImageToCloud(f, state.cfg, 360);
+    const nextCfg = { ...state.cfg, principalSignatureUrl: url };
+    await cloudSet("publicConfig", nextCfg);
+    state.cfg = nextCfg;
+    document.getElementById("sigPreviewImg").src = url;
+    showToast("✅ Uploaded Principal Signature saved!", "success");
+  };
+
   document.getElementById("tBrandForm").onsubmit = async e => {
     e.preventDefault();
-    let logoUrl = c.logoUrl;
+    let logoUrl = state.cfg.logoUrl;
     const lf = document.getElementById("tbLogo").files[0];
-    if (lf) logoUrl = await uploadImageToCloud(lf, c, 320);
+    if (lf) logoUrl = await uploadImageToCloud(lf, state.cfg, 320);
     const nextCfg = {
-      ...c,
+      ...state.cfg,
       schoolName: document.getElementById("tbName").value.trim(),
       affiliation: document.getElementById("tbSub").value.trim(),
+      academicYear: document.getElementById("tbYear").value.trim() || "2026-2027",
+      idCardMotto: document.getElementById("tbMotto").value.trim() || "ENLIGHTENING YOUNG MINDS",
       address: document.getElementById("tbAddr").value.trim(),
       phone: document.getElementById("tbPhone").value.trim(),
       marqueeText: document.getElementById("tbMarq").value.trim(),
@@ -832,24 +836,44 @@ function renderSchoolBranding(el) {
     await cloudSet("publicConfig", nextCfg);
     state.cfg = nextCfg;
     applyInstitutionHeader(nextCfg);
-    showToast("✅ School branding updated in Demo Mode!", "success");
+    showToast("✅ School branding saved!", "success");
   };
 }
 
+// =========================================================================
+// TEACHER PROFILE + TEACHER PHOTO UPLOAD + TEACHER DIGITAL ID CARD
+// =========================================================================
 function renderProfile(el) {
   const t = state.teacherRec;
+  const curPhoto = sanitizeUrl(t.photo) || sanitizeUrl(state.cfg.logoUrl) || "logos/st-school-logo.png";
+
   el.innerHTML = `
-    <div class="card">
-      <div class="card-header"><div class="card-title">👤 Update My Teacher Profile</div></div>
+    <div class="card no-print">
+      <div class="card-header"><div class="card-title">👤 My Teacher Profile &amp; Photo</div></div>
       <form id="tProfForm">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap;">
+          <img id="tpPhotoPreview" src="${curPhoto}" alt="Teacher Photo" style="width:76px;height:88px;object-fit:cover;border-radius:10px;border:2.5px solid var(--accent);background:var(--surface-2);" />
+          <div style="flex:1;min-width:200px;">
+            <label style="display:block;font-size:0.80rem;font-weight:700;margin-bottom:4px;">Upload / Change Teacher Photo</label>
+            <input id="tpPhotoFile" type="file" accept="image/*" />
+          </div>
+        </div>
         <div class="form-grid">
           <div class="form-group"><label>Teacher Name</label><input id="tpName" value="${escapeHTML(t.name)}" required /></div>
+          <div class="form-group"><label>Designation / Role</label><input id="tpDesig" value="${escapeHTML(t.designation || "Senior Faculty")}" placeholder="e.g. Maths Teacher / HOD" /></div>
           <div class="form-group"><label>Contact Phone</label><input id="tpPhone" value="${escapeHTML(t.phone || "")}" /></div>
+          <div class="form-group"><label>Subjects (comma-separated)</label><input id="tpSubs" value="${escapeHTML((t.assignedSubjects || []).join(", "))}" placeholder="Maths, Science" /></div>
         </div>
-        <button type="submit" class="btn btn-primary">💾 Update Profile</button>
+        <button type="submit" class="btn btn-primary">💾 Save Teacher Profile &amp; Photo</button>
       </form>
     </div>
+
     <div class="card">
+      <div class="card-header no-print"><div class="card-title">🪪 My Teacher Digital ID Card (With Principal Signature)</div></div>
+      ${renderTeacherIdCardHTML({ teacher: t, cfg: state.cfg, showPrintBtn: true })}
+    </div>
+
+    <div class="card no-print">
       <div class="card-header"><div class="card-title">🔑 Change My Password</div></div>
       <form id="tPwForm">
         <div class="form-grid">
@@ -861,15 +885,35 @@ function renderProfile(el) {
     </div>
   `;
   bindPasswordToggles(el);
+
+  document.getElementById("tpPhotoFile").onchange = async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const preview = await uploadImageToCloud(f, state.cfg, 360);
+    document.getElementById("tpPhotoPreview").src = preview;
+  };
+
   document.getElementById("tProfForm").onsubmit = async e => {
     e.preventDefault();
     const newName = document.getElementById("tpName").value.trim();
-    await cloudSet(`teachers/${session.teacherId}`, { ...t, name: newName, phone: document.getElementById("tpPhone").value.trim() });
+    const file = document.getElementById("tpPhotoFile").files[0];
+    const photo = file ? await uploadImageToCloud(file, state.cfg, 360) : (t.photo || "");
+    const assignedSubjects = document.getElementById("tpSubs").value.split(",").map(s => s.trim()).filter(Boolean);
+    const updated = {
+      ...t,
+      name: newName,
+      designation: document.getElementById("tpDesig").value.trim() || "Faculty",
+      phone: document.getElementById("tpPhone").value.trim(),
+      assignedSubjects,
+      photo
+    };
+    await cloudSet(`teachers/${session.teacherId}`, updated);
     saveSession({ ...session, name: newName });
-    await logActivity(newName, "teacher", "Updated own teacher profile");
-    showToast("✅ Profile updated!", "success");
+    await logActivity(newName, "teacher", "Updated teacher profile & photo");
+    showToast("✅ Teacher profile & photo saved!", "success");
     await syncAll();
   };
+
   document.getElementById("tPwForm").onsubmit = async e => {
     e.preventDefault();
     try {

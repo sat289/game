@@ -267,8 +267,8 @@ export function initDemoShell({ showTopBar = true } = {}) {
     document.getElementById("stOpenContactBtn").onclick = () => showStGamesContactModal();
     document.getElementById("stResetDemoBtn").onclick = () => {
       if (confirm("Reset ST SCHOOL localStorage demo data back to fresh sample students, sections, marks & attendance?")) {
-        localStorage.removeItem("stschool_remake_db_v1");
-        sessionStorage.removeItem("stschool_remake_session_v1");
+        localStorage.removeItem("stschool_remake_db_v3");
+        sessionStorage.removeItem("stschool_remake_session_v3");
         location.reload();
       }
     };

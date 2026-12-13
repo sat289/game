@@ -1,21 +1,24 @@
 // =========================================================================
 // ST SCHOOL DEMO STORAGE ENGINE — 100% BROWSER LOCALSTORAGE
-// Supports Teacher-Configured Class Sections (shown ONLY when set by Teacher).
+// Includes Excel Timetable Sheets, Teacher Photos, Principal Signature & Sections.
 // =========================================================================
 import { escapeHTML, sanitizeUrl, sha256, safeKey, checkRateLimit, failRateLimit, clearRateLimit } from "./security.js";
 import { showDemoSmsModal, getActiveTemplateId, getTemplateById } from "./demo-engine.js";
 
 export { escapeHTML, sanitizeUrl, sha256, safeKey, checkRateLimit, failRateLimit, clearRateLimit };
 
-export const DEMO_DB_KEY = "stschool_remake_db_v1";
+export const DEMO_DB_KEY = "stschool_remake_db_v3";
 
 export const DEFAULT_CONFIG = {
   schoolName: "ST SCHOOL",
   affiliation: "Smart Digital Campus • Interactive Demo Mode",
+  academicYear: "2026-2027",
+  idCardMotto: "ENLIGHTENING YOUNG MINDS",
+  principalSignatureUrl: "",
   address: "Digital Campus Road, Kakinada - 533005",
   phone: "9281267188",
   email: "satishkommana630@gmail.com",
-  marqueeText: "*** Welcome to ST SCHOOL Demo Mode! Sign in as Teacher, Student (Class 10 • Roll 1 • Pass: webcap), or Parent • Connect STGames Team (stgames.online | +91 9281267188) to build your own School Website with Auto SMS Attendance Notifications! ***",
+  marqueeText: "*** Welcome to ST SCHOOL Demo Mode! Check Excel Timetable, Daily Attendance, FA1–SA2 Marks & Digital ID Cards • Connect STGames Team (stgames.online | +91 9281267188) to build your own School Website with Auto SMS Attendance Notifications! ***",
   footerText: "ST SCHOOL Demo Mode • Connect STGames Team (stgames.online | +91 9281267188) to build your own school portal",
   logoUrl: "logos/st-school-logo.png",
   bannerUrl: "logos/st-school-banner.jpg"
@@ -35,21 +38,22 @@ export function formatIndianPhone(phone) {
   return "+" + digits;
 }
 
-// Get configured sections array for a class (e.g. ["A"] for Class 10, [] for Class 9)
 export function getSectionsForClass(classSectionsObj, className) {
   if (!classSectionsObj || typeof classSectionsObj !== "object") return [];
   const arr = classSectionsObj[String(className)];
   return Array.isArray(arr) ? arr.filter(Boolean) : [];
 }
 
-// Format student's Class (+ Section ONLY if teacher configured sections for that class!)
+export function hasAnyConfiguredSections(classSectionsObj) {
+  if (!classSectionsObj || typeof classSectionsObj !== "object") return false;
+  return Object.values(classSectionsObj).some(arr => Array.isArray(arr) && arr.filter(Boolean).length > 0);
+}
+
 export function formatStudentClassLabel(student, classSectionsObj) {
   const cls = String(student?.className || "");
   const configured = getSectionsForClass(classSectionsObj, cls);
   const sec = String(student?.section || "").trim();
-  if (configured.length > 0 && sec) {
-    return `Class ${cls} • Section ${sec}`;
-  }
+  if (configured.length > 0 && sec) return `Class ${cls} • Section ${sec}`;
   return `Class ${cls}`;
 }
 
@@ -73,7 +77,7 @@ function createRichSeedData() {
   const d4 = buildPastDate(1);
   const today = buildPastDate(0);
 
-  // Class 10 has Section A set by teacher; Class 9 & 8 have NO sections set yet
+  // Class 10 has Section A configured by Teacher; Class 9 & 8 have NO sections configured
   const classSections = {
     "10": ["A"],
     "9": [],
@@ -103,17 +107,49 @@ function createRichSeedData() {
     dates.forEach((dt, idx) => {
       const k = `${dt}_${sKey}`;
       attendance[k] = {
-        date: dt,
-        className: st.className,
-        section: st.section || "",
-        roll: st.roll,
-        studentKey: sKey,
-        name: st.name,
-        status: statusMap[sKey][idx],
-        updatedBy: "satish"
+        date: dt, className: st.className, section: st.section || "",
+        roll: st.roll, studentKey: sKey, name: st.name,
+        status: statusMap[sKey][idx], updatedBy: "satish"
       };
     });
   }
+
+  const defaultSlots = [
+    { id: "p1", label: "09:00 - 09:45", isBreak: false },
+    { id: "p2", label: "09:45 - 10:30", isBreak: false },
+    { id: "p3", label: "10:45 - 11:30", isBreak: false },
+    { id: "p4", label: "11:30 - 12:15", isBreak: false },
+    { id: "brk", label: "12:15 - 01:00", isBreak: true, breakTitle: "LUNCH BREAK" },
+    { id: "p5", label: "01:00 - 01:45", isBreak: false },
+    { id: "p6", label: "01:45 - 02:30", isBreak: false }
+  ];
+
+  const timetableSheets = {
+    "10": {
+      className: "10",
+      timeSlots: defaultSlots.map(s => ({ ...s })),
+      grid: {
+        Monday:    { p1: { subject: "Mathematics", teacher: "satish" }, p2: { subject: "Science", teacher: "satish" }, p3: { subject: "Telugu", teacher: "Ravi Kumar" }, p4: { subject: "English", teacher: "satish" }, p5: { subject: "Social", teacher: "Ravi Kumar" }, p6: { subject: "Computer Lab", teacher: "satish" } },
+        Tuesday:   { p1: { subject: "Science", teacher: "satish" }, p2: { subject: "Mathematics", teacher: "satish" }, p3: { subject: "English", teacher: "satish" }, p4: { subject: "Telugu", teacher: "Ravi Kumar" }, p5: { subject: "Social", teacher: "Ravi Kumar" }, p6: { subject: "Sports / PT", teacher: "Ravi Kumar" } },
+        Wednesday: { p1: { subject: "Mathematics", teacher: "satish" }, p2: { subject: "English", teacher: "satish" }, p3: { subject: "Science", teacher: "satish" }, p4: { subject: "Social", teacher: "Ravi Kumar" }, p5: { subject: "Telugu", teacher: "Ravi Kumar" }, p6: { subject: "Physics Lab", teacher: "satish" } },
+        Thursday:  { p1: { subject: "Telugu", teacher: "Ravi Kumar" }, p2: { subject: "Mathematics", teacher: "satish" }, p3: { subject: "Social", teacher: "Ravi Kumar" }, p4: { subject: "Science", teacher: "satish" }, p5: { subject: "English", teacher: "satish" }, p6: { subject: "Library", teacher: "Ravi Kumar" } },
+        Friday:    { p1: { subject: "English", teacher: "satish" }, p2: { subject: "Science", teacher: "satish" }, p3: { subject: "Mathematics", teacher: "satish" }, p4: { subject: "Telugu", teacher: "Ravi Kumar" }, p5: { subject: "Social", teacher: "Ravi Kumar" }, p6: { subject: "Quiz / Coding", teacher: "satish" } },
+        Saturday:  { p1: { subject: "Mathematics", teacher: "satish" }, p2: { subject: "Science", teacher: "satish" }, p3: { subject: "Weekly Test", teacher: "satish" }, p4: { subject: "Activities", teacher: "Ravi Kumar" }, p5: { subject: "Half Day", teacher: "" }, p6: { subject: "—", teacher: "" } }
+      }
+    },
+    "9": {
+      className: "9",
+      timeSlots: defaultSlots.map(s => ({ ...s })),
+      grid: {
+        Monday:    { p1: { subject: "English", teacher: "satish" }, p2: { subject: "Telugu", teacher: "Ravi Kumar" }, p3: { subject: "Mathematics", teacher: "satish" }, p4: { subject: "Science", teacher: "satish" }, p5: { subject: "Social", teacher: "Ravi Kumar" }, p6: { subject: "PT", teacher: "Ravi Kumar" } },
+        Tuesday:   { p1: { subject: "Mathematics", teacher: "satish" }, p2: { subject: "English", teacher: "satish" }, p3: { subject: "Social", teacher: "Ravi Kumar" }, p4: { subject: "Telugu", teacher: "Ravi Kumar" }, p5: { subject: "Science", teacher: "satish" }, p6: { subject: "Drawing", teacher: "Ravi Kumar" } },
+        Wednesday: { p1: { subject: "Science", teacher: "satish" }, p2: { subject: "Mathematics", teacher: "satish" }, p3: { subject: "Telugu", teacher: "Ravi Kumar" }, p4: { subject: "English", teacher: "satish" }, p5: { subject: "Social", teacher: "Ravi Kumar" }, p6: { subject: "Lab", teacher: "satish" } },
+        Thursday:  { p1: { subject: "Social", teacher: "Ravi Kumar" }, p2: { subject: "Science", teacher: "satish" }, p3: { subject: "English", teacher: "satish" }, p4: { subject: "Mathematics", teacher: "satish" }, p5: { subject: "Telugu", teacher: "Ravi Kumar" }, p6: { subject: "Sports", teacher: "Ravi Kumar" } },
+        Friday:    { p1: { subject: "Telugu", teacher: "Ravi Kumar" }, p2: { subject: "Mathematics", teacher: "satish" }, p3: { subject: "Science", teacher: "satish" }, p4: { subject: "Social", teacher: "Ravi Kumar" }, p5: { subject: "English", teacher: "satish" }, p6: { subject: "Club", teacher: "satish" } },
+        Saturday:  { p1: { subject: "Revision", teacher: "satish" }, p2: { subject: "Weekly Test", teacher: "Ravi Kumar" }, p3: { subject: "Activities", teacher: "satish" }, p4: { subject: "Half Day", teacher: "" }, p5: { subject: "—", teacher: "" }, p6: { subject: "—", teacher: "" } }
+      }
+    }
+  };
 
   return {
     publicConfig: { ...DEFAULT_CONFIG },
@@ -124,8 +160,8 @@ function createRichSeedData() {
     },
     classSections,
     teachers: {
-      t_satish: { id: "t_satish", name: "satish", phone: "9281267188", assignedClasses: ["10", "9", "8"], assignedSubjects: ["Maths", "Science", "English"], active: true, createdAt: d1 },
-      t_ravi:   { id: "t_ravi",   name: "Ravi Kumar", phone: "9876543210", assignedClasses: ["10", "9"], assignedSubjects: ["Telugu", "Social"], active: true, createdAt: d1 }
+      t_satish: { id: "t_satish", name: "satish", designation: "Senior Faculty", phone: "9281267188", photo: "", assignedClasses: ["10", "9", "8"], assignedSubjects: ["Maths", "Science", "English"], active: true, createdAt: d1 },
+      t_ravi:   { id: "t_ravi",   name: "Ravi Kumar", designation: "Class Teacher", phone: "9876543210", photo: "", assignedClasses: ["10", "9"], assignedSubjects: ["Telugu", "Social"], active: true, createdAt: d1 }
     },
     students,
     parents: {
@@ -187,17 +223,7 @@ function createRichSeedData() {
       hw_2: { className: "10", subject: "Science", dueDate: buildPastDate(-3), description: "Draw neat labeled diagrams of Human Heart & Nephron and write 5 key functions.", teacher: "satish", createdAt: d4 },
       hw_3: { className: "9", subject: "English", dueDate: buildPastDate(-2), description: "Write a 150-word essay on 'Digital Smart Classrooms in Modern Education'.", teacher: "Ravi Kumar", createdAt: today }
     },
-    files: {
-      fl_1: { title: "Class 10 Maths Formula Handbook", category: "Notes", className: "10", fileUrl: "data:text/plain;charset=utf-8,ST%20SCHOOL%20-%20Class%2010%20Maths%20Formula%20Handbook%0A1.%20(a%2Bb)%5E2%20%3D%20a%5E2%20%2B%202ab%20%2B%20b%5E2%0A2.%20Quadratic%20Formula%3A%20x%20%3D%20(-b%20%2B-%20sqrt(b%5E2-4ac))%20%2F%202a", fileName: "Class10_Maths_Formulas.txt", uploadedBy: "satish", uploadedAt: d3 },
-      fl_2: { title: "Annual Academic Syllabus 2026-27", category: "Syllabus", className: "All", fileUrl: "data:text/plain;charset=utf-8,ST%20SCHOOL%20-%20Annual%20Syllabus%202026-27%0AFA1%20-%20July%20%7C%20FA2%20-%20Sep%20%7C%20SA1%20-%20Nov%20%7C%20FA3%20-%20Jan%20%7C%20SA2%20-%20Apr", fileName: "ST_SCHOOL_Syllabus.txt", uploadedBy: "satish", uploadedAt: d4 }
-    },
-    timetable: {
-      tt_1: { className: "10", day: "Monday", time: "09:15 AM - 10:00 AM", subject: "Mathematics", teacher: "satish" },
-      tt_2: { className: "10", day: "Monday", time: "10:00 AM - 10:45 AM", subject: "Science", teacher: "satish" },
-      tt_3: { className: "10", day: "Monday", time: "11:00 AM - 11:45 AM", subject: "Telugu", teacher: "Ravi Kumar" },
-      tt_4: { className: "10", day: "Tuesday", time: "09:15 AM - 10:00 AM", subject: "English", teacher: "satish" },
-      tt_5: { className: "9", day: "Monday", time: "09:15 AM - 10:00 AM", subject: "Telugu", teacher: "Ravi Kumar" }
-    },
+    timetableSheets,
     notices: {
       nt_1: { title: "Parent-Teacher Meeting (PTM) This Saturday", className: "All", body: "Parents are requested to attend the PTM between 10:00 AM and 1:00 PM to review FA1 & SA1 progress cards.", postedBy: "satish", date: today },
       nt_2: { title: "Science Exhibition Registration Open", className: "10", body: "Class 10 students interested in presenting working STEM models can submit their team names by Friday.", postedBy: "satish", date: d4 }
@@ -206,7 +232,7 @@ function createRichSeedData() {
       demo_1: { time: new Date().toLocaleString(), phone: "+919281267188", type: "Demo Info", message: "Live Auto SMS Notifications are unlocked in custom STGames School Portals.", status: "Demo Mode (Connect STGames Team)" }
     },
     auditLogs: {
-      al_1: { time: new Date().toLocaleString(), ts: Date.now(), actor: "ST SCHOOL Demo", role: "system", action: "Initialized localStorage demo sandbox with Class 10 Section A & Class 9" }
+      al_1: { time: new Date().toLocaleString(), ts: Date.now(), actor: "ST SCHOOL Demo", role: "system", action: "Initialized localStorage demo with Excel Timetable & Digital ID Cards" }
     }
   };
 }
@@ -289,10 +315,7 @@ export function normalizeStudent(s) {
   const roll = String(s.roll ?? s.rollNumber ?? "1").trim();
   const section = String(s.section || "").trim();
   return {
-    ...s,
-    className,
-    section,
-    roll,
+    ...s, className, section, roll,
     name: String(s.name || "Student").trim(),
     phone: String(s.phone || s.number || "").trim(),
     parentName: String(s.parentName || "").trim(),
@@ -309,9 +332,7 @@ export async function loadSchoolConfig() {
 export function applyInstitutionHeader(cfg) {
   const activeTpl = getTemplateById(getActiveTemplateId());
   const logo = sanitizeUrl(cfg.logoUrl) || "logos/st-school-logo.png";
-  const banner = (cfg.bannerUrl && cfg.bannerUrl.startsWith("data:image/"))
-    ? cfg.bannerUrl
-    : activeTpl.banner;
+  const banner = (cfg.bannerUrl && cfg.bannerUrl.startsWith("data:image/")) ? cfg.bannerUrl : activeTpl.banner;
 
   document.querySelectorAll("[data-inst-logo]").forEach(el => {
     el.src = logo;
@@ -440,38 +461,15 @@ export async function uploadImageToCloud(file, _cfg, maxWidth = 720) {
   return await compressImage(file, maxWidth, 0.76);
 }
 
-export async function uploadFileToCloud(file) {
-  if (file.size > 1.2 * 1024 * 1024) {
-    throw new Error("In Demo Mode localStorage, keep uploaded files under 1.2MB (or paste a link).");
-  }
-  return await new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = e => resolve(e.target.result);
-    r.onerror = reject;
-    r.readAsDataURL(file);
-  });
-}
-
 export async function sendCloudSMS(phone, _message, type = "Auto SMS Notification") {
   showDemoSmsModal(type);
-  return {
-    ok: false,
-    demoBlocked: true,
-    status: "Not available in Demo Mode — Connect STGames Team",
-    to: formatIndianPhone(phone)
-  };
+  return { ok: false, demoBlocked: true, status: "Not available in Demo Mode — Connect STGames Team", to: formatIndianPhone(phone) };
 }
 
 export function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 export async function logActivity(actor, role, action) {
   try {
-    await cloudPush("auditLogs", {
-      time: new Date().toLocaleString(),
-      ts: Date.now(),
-      actor,
-      role,
-      action
-    });
+    await cloudPush("auditLogs", { time: new Date().toLocaleString(), ts: Date.now(), actor, role, action });
   } catch {}
 }

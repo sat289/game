@@ -7,6 +7,8 @@ import {
 import { requireRole, logoutSession } from "./auth.js";
 import { renderStudentMarksView } from "./marks-engine.js";
 import { computeStudentAttendanceStats } from "./attendance-engine.js";
+import { renderTimetableExcel } from "./timetable-engine.js";
+import { renderStudentIdCardHTML } from "./idcard-engine.js";
 import { initDemoShell } from "./demo-engine.js";
 
 const session = requireRole("parent");
@@ -14,7 +16,7 @@ if (!session) throw new Error("Unauthorized");
 
 const state = {
   cfg: {}, classSections: {}, child: null, attendance: [], examTables: {}, legacyMarks: [],
-  homework: [], files: [], timetable: [], notices: [],
+  homework: [], timetableSheets: {}, notices: [],
   page: "hub", selectedExamId: ""
 };
 
@@ -24,15 +26,15 @@ const MENU = [
     items: [
       { id: "attendance", icon: "📅", label: "Child's Attendance", desc: "Daily Present/Absent/Leave register & percentage" },
       { id: "marks", icon: "🏆", label: "Examination Marks", desc: "FA1–SA2 & custom exam marks, percentage & report card" },
-      { id: "timetable", icon: "🕒", label: "Class Timetable", desc: "View child's daily class periods & teachers" }
+      { id: "timetable", icon: "📊", label: "Class Timetable (Excel Sheet)", desc: "View Days × Time Slots Excel sheet & download .xls" }
     ]
   },
   {
     cat: "School Updates",
     items: [
       { id: "homework", icon: "📚", label: "Homework", desc: "Check assigned homework & due dates" },
-      { id: "files", icon: "📁", label: "Study Materials", desc: "View notes, circulars & worksheets" },
-      { id: "notices", icon: "📢", label: "Notices & Announcements", desc: "Official school & class announcements" }
+      { id: "notices", icon: "📢", label: "Notices & Announcements", desc: "Official school & class announcements" },
+      { id: "idcard", icon: "🪪", label: "Child's Digital ID Card", desc: "View & print official student ID with Principal Signature" }
     ]
   }
 ];
@@ -52,9 +54,9 @@ async function init() {
   state.cfg = await loadSchoolConfig();
   applyInstitutionHeader(state.cfg);
 
-  const [secRaw, stRaw, attRaw, etRaw, mkRaw, hwRaw, flRaw, ttRaw, ntRaw] = await Promise.all([
+  const [secRaw, stRaw, attRaw, etRaw, mkRaw, hwRaw, ttRaw, ntRaw] = await Promise.all([
     safeGet("classSections"), safeGet(`students/${session.linkedStudentKey}`), safeGet("attendance"), safeGet("examTables"),
-    safeGet("marks"), safeGet("homework"), safeGet("files"), safeGet("timetable"), safeGet("notices")
+    safeGet("marks"), safeGet("homework"), safeGet("timetableSheets"), safeGet("notices")
   ]);
 
   state.classSections = secRaw && typeof secRaw === "object" ? secRaw : {};
@@ -72,8 +74,7 @@ async function init() {
   state.examTables = etRaw || {};
   state.legacyMarks = toList(mkRaw).filter(m => m.studentKey === s._key || (String(m.className) === String(s.className) && String(m.roll) === String(s.roll))).reverse();
   state.homework = toList(hwRaw).filter(h => !h.className || h.className === "All" || String(h.className) === String(s.className)).reverse();
-  state.files = toList(flRaw).filter(f => !f.className || f.className === "All" || String(f.className) === String(s.className)).reverse();
-  state.timetable = toList(ttRaw).filter(t => String(t.className) === String(s.className));
+  state.timetableSheets = ttRaw && typeof ttRaw === "object" ? ttRaw : {};
   state.notices = toList(ntRaw).filter(n => !n.className || n.className === "All" || String(n.className) === String(s.className)).reverse();
 
   renderMenu();
@@ -135,14 +136,16 @@ function renderPage() {
       </div>
       <div class="card"><div class="card-header"><div class="card-title">📅 ${escapeHTML(s.name)}'s Attendance Register</div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Status</th></tr></thead><tbody>${state.attendance.length === 0 ? `<tr><td colspan="2" style="color:var(--muted);">No records yet.</td></tr>` : state.attendance.map(a => `<tr><td>${escapeHTML(a.date)}</td><td><span class="badge ${a.status === "Present" ? "badge-present" : a.status === "Leave" ? "badge-leave" : a.status === "Holiday" ? "badge-cat" : "badge-absent"}">${a.status === "Holiday" ? "🎉 Holiday: " + escapeHTML(a.name || "") : escapeHTML(a.status)}</span></td></tr>`).join("")}</tbody></table></div></div>
     `;
+  } else if (state.page === "timetable") {
+    state.ttClass = String(s.className);
+    state.ttWorking = null;
+    renderTimetableExcel(el, { state, allowedClasses: [String(s.className)], editable: false });
   } else if (state.page === "homework") {
     el.innerHTML = `<div class="card"><div class="card-header"><div class="card-title">📚 ${escapeHTML(classSecLabel)} Homework</div></div>${state.homework.length === 0 ? `<div class="empty-state"><strong>No Homework Assigned</strong></div>` : state.homework.map(h => `<div class="sms-preview-card"><div class="sms-preview-head"><strong>${escapeHTML(h.subject)}</strong><span class="badge badge-cat">Due: ${escapeHTML(h.dueDate)}</span></div><div class="sms-preview-text">${escapeHTML(h.description)}</div></div>`).join("")}</div>`;
-  } else if (state.page === "files") {
-    el.innerHTML = `<div class="card"><div class="card-header"><div class="card-title">📁 Study Materials</div></div>${state.files.length === 0 ? `<div class="empty-state"><strong>No Materials Uploaded</strong></div>` : `<div class="media-grid">${state.files.map(f => `<div class="media-card"><div class="media-body"><span class="badge badge-cat">${escapeHTML(f.category)}</span><h4 style="margin-top:8px;">📄 ${escapeHTML(f.title)}</h4><p style="font-size:0.78rem;color:var(--muted);">${escapeHTML(f.uploadedAt || "")}</p></div><div class="media-actions"><a class="btn btn-primary btn-sm" href="${sanitizeUrl(f.fileUrl)}" download="${escapeHTML(f.fileName || "file")}" target="_blank" rel="noopener">⬇ Open</a></div></div>`).join("")}</div>`}</div>`;
-  } else if (state.page === "timetable") {
-    el.innerHTML = `<div class="card"><div class="card-header"><div class="card-title">🕒 ${escapeHTML(classSecLabel)} Timetable</div></div>${state.timetable.length === 0 ? `<div class="empty-state"><strong>No Timetable Published</strong></div>` : `<div class="table-wrap"><table><thead><tr><th>Day</th><th>Time</th><th>Subject</th><th>Teacher</th></tr></thead><tbody>${state.timetable.map(t => `<tr><td><strong>${escapeHTML(t.day)}</strong></td><td>${escapeHTML(t.time)}</td><td><strong>${escapeHTML(t.subject)}</strong></td><td>${escapeHTML(t.teacher)}</td></tr>`).join("")}</tbody></table></div>`}</div>`;
   } else if (state.page === "notices") {
     el.innerHTML = `<div class="card"><div class="card-header"><div class="card-title">📢 School Notices</div></div>${state.notices.length === 0 ? `<div class="empty-state"><strong>No Notices Posted</strong></div>` : state.notices.map(n => `<div class="sms-preview-card"><div class="sms-preview-head"><strong>${escapeHTML(n.title)}</strong><span style="font-size:0.75rem;color:var(--muted);">${escapeHTML(n.date || "")}</span></div><div class="sms-preview-text">${escapeHTML(n.body)}</div></div>`).join("")}</div>`;
+  } else if (state.page === "idcard") {
+    el.innerHTML = renderStudentIdCardHTML({ student: s, cfg: state.cfg, classSections: state.classSections, showPrintBtn: true });
   }
 }
 

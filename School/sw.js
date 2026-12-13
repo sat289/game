@@ -1,4 +1,4 @@
-const CACHE_NAME = "st-school-remake-v2";
+const CACHE_NAME = "st-school-remake-v3";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -25,6 +25,8 @@ const STATIC_ASSETS = [
   "./js/index.js",
   "./js/marks-engine.js",
   "./js/attendance-engine.js",
+  "./js/timetable-engine.js",
+  "./js/idcard-engine.js",
   "./js/teacher.js",
   "./js/student.js",
   "./js/parent.js"
@@ -33,15 +35,12 @@ const STATIC_ASSETS = [
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => Promise.allSettled(STATIC_ASSETS.map(a => c.add(a)))));
 });
-
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-
 self.addEventListener("message", e => {
   if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
 });
-
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
