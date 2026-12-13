@@ -1,5 +1,5 @@
 // =========================================================================
-// ST SCHOOL DEMO ENGINE — 5 Distinct UI Designs, Sticky Switcher & SMS Modal
+// ST SCHOOL DEMO ENGINE — 5 UI Designs, Dark/Normal Mode Toggle & SMS Modal
 // =========================================================================
 
 export const STGAMES_CONTACT = {
@@ -21,60 +21,66 @@ export const DEMO_TEMPLATES = [
     id: "classic",
     name: "Classic Royal Campus",
     shortName: "Classic",
-    badge: "Traditional UI",
-    desc: "Structured institutional layout with centered ST SCHOOL crest, Royal Navy header, colorful role headers & clean classic cards.",
-    tags: ["Centered Header", "Royal Navy & Gold", "Classic Grid"],
+    badge: "Featured UI",
+    featured: true,
+    desc: "Structured institutional header with centered ST SCHOOL crest, Royal Navy & Gold palette, 3-column role login cards & crisp Bento hub.",
+    tags: ["Centered Crest", "Royal Navy & Gold", "Desktop & Mobile"],
     swatch: "#1e3a8a",
     banner: "logos/st-school-banner.jpg",
     videoPalette: { bg: "#0c1b47", panel: "#ffffff", text: "#0f172a", primary: "#1e3a8a", accent: "#f59e0b", soft: "#e0e7ff" }
   },
   {
     id: "cyber",
-    name: "Neon Cyber Campus",
+    name: "Neon Cyber Aqua",
     shortName: "Cyber",
-    badge: "Dark Futuristic UI",
-    desc: "Dark midnight cyber grid with glowing neon cyan borders, left-aligned monospace header, horizontal tech tiles & sharp buttons.",
-    tags: ["Dark Mode", "Cyber Grid", "Horizontal Tiles"],
+    badge: "STGames + Poki UI",
+    featured: false,
+    desc: "Poki-inspired glowing aqua & STGames cyber grid with left-aligned monospace header, horizontal tech hub tiles & dark campus banner.",
+    tags: ["Cyber Aqua Grid", "Horizontal Tiles", "Neon Accents"],
     swatch: "#06b6d4",
     banner: "logos/st-school-banner-dark.jpg",
-    videoPalette: { bg: "#040714", panel: "#0b1124", text: "#f8fafc", primary: "#06b6d4", accent: "#a855f7", soft: "#162040" }
+    videoPalette: { bg: "#040814", panel: "#0b1328", text: "#f8fafc", primary: "#06b6d4", accent: "#a855f7", soft: "#162040" }
   },
   {
     id: "bento",
     name: "Modern Bento Soft UI",
     shortName: "Bento",
-    badge: "Soft Rounded UI",
-    desc: "Floating pill header & banner, chunky 26px borderless soft-shadow Bento cards, pastel tinted inputs & full pill-shaped buttons.",
-    tags: ["Floating Header", "26px Bento Cards", "Pill Buttons"],
+    badge: "Floating Pill UI",
+    featured: false,
+    desc: "Floating rounded pill header & banner, 26px soft-shadow Bento cards, and full pill buttons for a clean app-like feel.",
+    tags: ["Floating Pill Nav", "26px Bento Cards", "Pill Buttons"],
     swatch: "#4f46e5",
     banner: "logos/st-school-banner.jpg",
-    videoPalette: { bg: "#312e81", panel: "#ffffff", text: "#18181b", primary: "#4f46e5", accent: "#ea580c", soft: "#eef2ff" }
+    videoPalette: { bg: "#312e81", panel: "#ffffff", text: "#111827", primary: "#4f46e5", accent: "#ea580c", soft: "#eef2ff" }
   },
   {
     id: "heritage",
     name: "Royal Heritage Academy",
     shortName: "Heritage",
-    badge: "Editorial Serif UI",
-    desc: "Prestigious parchment ivory canvas, Georgia serif headings, stacked crest top header, double gold rules & formal sharp-edged boxes.",
+    badge: "Editorial Serif",
+    featured: false,
+    desc: "Prestigious academic typography with Georgia serif headings, stacked crest top header, double gold border rules & formal cards.",
     tags: ["Serif Typography", "Stacked Crest", "Maroon & Gold"],
     swatch: "#881337",
     banner: "logos/st-school-banner.jpg",
-    videoPalette: { bg: "#4c0519", panel: "#fffdf9", text: "#271115", primary: "#881337", accent: "#b45309", soft: "#f8f2e6" }
+    videoPalette: { bg: "#4c0519", panel: "#ffffff", text: "#230f13", primary: "#881337", accent: "#b45309", soft: "#f7f0e2" }
   },
   {
     id: "emerald",
     name: "Emerald Split Modern",
     shortName: "Emerald",
     badge: "Split-Row UI",
-    desc: "Deep forest-green full-bleed banner header, mint canvas, split horizontal hub rows with thick colored left-accent strips & circular icons.",
-    tags: ["Split Hub Rows", "Emerald Header", "Left-Accent Cards"],
+    featured: false,
+    desc: "Deep forest-green full-bleed header with gold trim, mint canvas, and split horizontal hub rows with thick left color borders.",
+    tags: ["Forest Header", "Split Hub Rows", "Left-Accent Cards"],
     swatch: "#047857",
     banner: "logos/st-school-banner.jpg",
-    videoPalette: { bg: "#064e3b", panel: "#ffffff", text: "#06281c", primary: "#047857", accent: "#d97706", soft: "#d1fae5" }
+    videoPalette: { bg: "#064e3b", panel: "#ffffff", text: "#05261a", primary: "#047857", accent: "#d97706", soft: "#d1fae5" }
   }
 ];
 
-const TPL_STORAGE_KEY = "stschool_demo_template_v1";
+const TPL_STORAGE_KEY = "stschool_remake_template_v1";
+const MODE_STORAGE_KEY = "stschool_remake_mode_v1";
 
 export function getTemplateById(id) {
   return DEMO_TEMPLATES.find(t => t.id === id) || DEMO_TEMPLATES[0];
@@ -91,6 +97,28 @@ export function getActiveTemplateId() {
   return DEMO_TEMPLATES.some(t => t.id === saved) ? saved : "classic";
 }
 
+export function getColorMode() {
+  const saved = localStorage.getItem(MODE_STORAGE_KEY);
+  if (saved === "light" || saved === "dark") return saved;
+  return "dark";
+}
+
+export function applyColorMode(mode) {
+  const m = mode === "light" ? "light" : "dark";
+  localStorage.setItem(MODE_STORAGE_KEY, m);
+  document.documentElement.setAttribute("data-mode", m);
+  document.body.setAttribute("data-mode", m);
+
+  document.querySelectorAll("[data-mode-toggle]").forEach(btn => {
+    btn.textContent = m === "dark" ? "☀️ Normal Mode" : "🌙 Dark Mode";
+  });
+  return m;
+}
+
+export function toggleColorMode() {
+  return applyColorMode(getColorMode() === "dark" ? "light" : "dark");
+}
+
 export function applyDemoTemplate(tplId) {
   const tpl = getTemplateById(tplId);
   localStorage.setItem(TPL_STORAGE_KEY, tpl.id);
@@ -99,7 +127,6 @@ export function applyDemoTemplate(tplId) {
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute("content", tpl.swatch);
 
-  // Swap default ST SCHOOL banner cleanly between sunlit & dark cyber campus (unless admin uploaded custom data:image)
   document.querySelectorAll("[data-inst-banner]").forEach(img => {
     const cur = img.getAttribute("src") || "";
     if (!cur.startsWith("data:image/")) {
@@ -115,7 +142,7 @@ export function applyDemoTemplate(tplId) {
 
 function buildWhatsAppUrl(topic = "School Website with Auto SMS Attendance Notifications") {
   const tpl = getTemplateById(getActiveTemplateId());
-  const text = `Hello STGames Team! I tried the ST SCHOOL Demo Mode (${tpl.name} template) and want to build our own School Website with Auto SMS Attendance Notifications and all features. Topic: ${topic}`;
+  const text = `Hello STGames Team! I tried the ST SCHOOL Demo (${tpl.name} template) and want to build our own School Website with Auto SMS Attendance Notifications and all features. Topic: ${topic}`;
   return `https://wa.me/${STGAMES_CONTACT.phoneDigits}?text=${encodeURIComponent(text)}`;
 }
 
@@ -131,7 +158,7 @@ function ensureGlobalModals() {
         <h3 class="st-modal-title" id="stSmsModalTitle">SMS System is Not Available in Demo Mode</h3>
         <p class="st-modal-desc" id="stSmsModalDesc">
           Automatic Absent SMS, Weekly Attendance Summaries, and Exam Result SMS Alerts are disabled in this public demo.
-          <strong style="color:#fde047;">Connect with the STGames Team</strong> to create your own dedicated School Portal with real Auto SMS Attendance Notifications &amp; all features!
+          <strong style="color:#fde047;">Connect with the STGames Team</strong> to create your own School Portal with real Auto SMS Attendance Notifications &amp; all features!
         </p>
         <div class="st-contact-box">
           <div class="st-contact-row"><span>🏢 Built By</span><strong>${STGAMES_CONTACT.brand} (${STGAMES_CONTACT.founder})</strong></div>
@@ -161,7 +188,7 @@ function ensureGlobalModals() {
         <div class="st-modal-badge">🚀 BUILD YOUR OWN SCHOOL WEBSITE</div>
         <h3 class="st-modal-title">Connect with STGames Team</h3>
         <p class="st-modal-desc">
-          Get your own dedicated school portal with your school logo, campus banners, <strong style="color:#fde047;">Auto SMS Attendance Notifications</strong>, FA1–SA2 Marks Matrix, Teacher, Student, Parent &amp; Admin dashboards!
+          Get your own school portal with your school logo, campus banners, <strong style="color:#fde047;">Auto SMS Attendance Notifications</strong>, FA1–SA2 Marks Matrix, Teacher, Student &amp; Parent portals!
         </p>
         <div class="st-contact-box">
           <div class="st-contact-row"><span>🏢 Team</span><strong>${STGAMES_CONTACT.brand} (${STGAMES_CONTACT.founder})</strong></div>
@@ -204,6 +231,7 @@ export function showStGamesContactModal() {
 }
 
 export function initDemoShell({ showTopBar = true } = {}) {
+  const mode = applyColorMode(getColorMode());
   const activeId = getActiveTemplateId();
   applyDemoTemplate(activeId);
   ensureGlobalModals();
@@ -214,9 +242,9 @@ export function initDemoShell({ showTopBar = true } = {}) {
     bar.className = "st-demo-bar";
     bar.innerHTML = `
       <div class="st-demo-left">
-        <a class="st-demo-pill-link" href="index.html">🎨 All Templates</a>
+        <a class="st-demo-pill-link" href="index.html">🎨 Templates</a>
         <a class="st-demo-pill-link" href="${STGAMES_CONTACT.website}" target="_blank" rel="noopener">🌐 STGames.online</a>
-        <div class="st-tpl-switcher" title="Switch UI Design Live">
+        <div class="st-tpl-switcher" title="Switch Template Design Live">
           ${DEMO_TEMPLATES.map(t => `
             <button type="button" class="st-tpl-dot ${t.id === activeId ? "active" : ""}" data-tpl="${t.id}">
               <span class="swatch" style="background:${t.swatch};"></span>${t.shortName}
@@ -225,8 +253,9 @@ export function initDemoShell({ showTopBar = true } = {}) {
         </div>
       </div>
       <div class="st-demo-left">
-        <button type="button" class="st-demo-pill-link" id="stResetDemoBtn" title="Reset localStorage demo data">🔄 Reset Demo</button>
-        <button type="button" class="st-demo-pill-link st-demo-pill-cta" id="stOpenContactBtn">📞 Build Your School Website</button>
+        <button type="button" class="st-demo-pill-link" data-mode-toggle>${mode === "dark" ? "☀️ Normal Mode" : "🌙 Dark Mode"}</button>
+        <button type="button" class="st-demo-pill-link" id="stResetDemoBtn" title="Reset localStorage demo data">🔄 Reset</button>
+        <button type="button" class="st-demo-pill-link st-demo-pill-cta" id="stOpenContactBtn">📞 Build Yours</button>
       </div>
     `;
     document.body.prepend(bar);
@@ -234,11 +263,12 @@ export function initDemoShell({ showTopBar = true } = {}) {
     bar.querySelectorAll(".st-tpl-dot").forEach(btn => {
       btn.onclick = () => applyDemoTemplate(btn.dataset.tpl);
     });
+    bar.querySelector("[data-mode-toggle]").onclick = () => toggleColorMode();
     document.getElementById("stOpenContactBtn").onclick = () => showStGamesContactModal();
     document.getElementById("stResetDemoBtn").onclick = () => {
-      if (confirm("Reset ST SCHOOL localStorage demo data back to fresh sample students, marks, attendance & notices?")) {
-        localStorage.removeItem("stschool_demo_db_v1");
-        sessionStorage.removeItem("stschool_demo_session_v1");
+      if (confirm("Reset ST SCHOOL localStorage demo data back to fresh sample students, sections, marks & attendance?")) {
+        localStorage.removeItem("stschool_remake_db_v1");
+        sessionStorage.removeItem("stschool_remake_session_v1");
         location.reload();
       }
     };

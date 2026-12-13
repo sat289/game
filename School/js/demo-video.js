@@ -5,8 +5,8 @@ const SCENES = [
   { id: 1, label: "2. 1-Tap Attendance", duration: 3800 },
   { id: 2, label: "3. Auto SMS Alerts", duration: 3800 },
   { id: 3, label: "4. FA1–SA2 Marks", duration: 4000 },
-  { id: 4, label: "5. Report & Digital ID", duration: 3600 },
-  { id: 5, label: "6. Admin ERP Panel", duration: 3800 }
+  { id: 4, label: "5. Class & Section Control", duration: 3800 },
+  { id: 5, label: "6. Student Report & ID", duration: 3600 }
 ];
 const TOTAL_DURATION = SCENES.reduce((a, s) => a + s.duration, 0);
 
@@ -59,7 +59,7 @@ function drawFrame(canvas, tpl, ms) {
   ctx.fillRect(0, 0, W, H);
 
   ctx.save();
-  ctx.globalAlpha = 0.22;
+  ctx.globalAlpha = 0.24;
   ctx.fillStyle = pal.primary;
   ctx.beginPath(); ctx.arc(140, 120, 170, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = pal.accent;
@@ -106,15 +106,14 @@ function drawFrame(canvas, tpl, ms) {
   if (index === 0) {
     ctx.fillStyle = pal.text;
     ctx.font = "900 22px system-ui, sans-serif";
-    ctx.fillText("🔐 4-Role No-Email Login with Demo Credential Typer", cx, cy + 20);
+    ctx.fillText("🔐 3-Portal Demo Typer Login (No Section Box on Student Login)", cx, cy + 20);
 
     const cards = [
-      { title: "Teacher", user: "satish", pass: "teacher143", col: "#7c3aed" },
-      { title: "Student", user: "CLS10-01", pass: "webcap", col: "#ea580c" },
-      { title: "Parent", user: "9281267188", pass: "webcap", col: "#0284c7" },
-      { title: "Admin", user: "satish", pass: "stgames143", col: "#d97706" }
+      { title: "Teacher Portal", user: "satish", pass: "teacher143", col: "#7c3aed" },
+      { title: "Student Portal", user: "Class 10 • Roll 1", pass: "webcap", col: "#ea580c" },
+      { title: "Parent Portal", user: "Class 10 • Roll 1", pass: "webcap", col: "#0284c7" }
     ];
-    const cardW = (cw - 36) / 4;
+    const cardW = (cw - 24) / 3;
     cards.forEach((c, i) => {
       const bx = cx + i * (cardW + 12), by = cy + 42;
       roundRect(ctx, bx, by, cardW, 200, Math.min(18, rad));
@@ -122,21 +121,21 @@ function drawFrame(canvas, tpl, ms) {
       ctx.fillStyle = c.col;
       roundRect(ctx, bx, by, cardW, 34, Math.min(18, rad)); ctx.fill();
       ctx.fillStyle = "#ffffff"; ctx.font = "800 14px system-ui, sans-serif";
-      ctx.fillText(c.title + " Login", bx + 12, by + 22);
+      ctx.fillText(c.title, bx + 14, by + 22);
 
       const uLen = Math.floor(Math.min(1, Math.max(0, (localT - 0.1) * 2.2)) * c.user.length);
       const pLen = Math.floor(Math.min(1, Math.max(0, (localT - 0.45) * 2.5)) * c.pass.length);
-      roundRect(ctx, bx + 10, by + 50, cardW - 20, 34, 8);
+      roundRect(ctx, bx + 12, by + 50, cardW - 24, 34, 8);
       ctx.fillStyle = "#0f172a"; ctx.fill();
       ctx.fillStyle = "#38bdf8"; ctx.font = "700 13px monospace";
-      ctx.fillText(c.user.slice(0, uLen) + (uLen < c.user.length ? "|" : ""), bx + 18, by + 72);
+      ctx.fillText(c.user.slice(0, uLen) + (uLen < c.user.length ? "|" : ""), bx + 20, by + 72);
 
-      roundRect(ctx, bx + 10, by + 96, cardW - 20, 34, 8);
+      roundRect(ctx, bx + 12, by + 96, cardW - 24, 34, 8);
       ctx.fillStyle = "#0f172a"; ctx.fill();
       ctx.fillStyle = "#fde047";
-      ctx.fillText(c.pass.slice(0, pLen) + (pLen < c.pass.length && uLen === c.user.length ? "|" : ""), bx + 18, by + 118);
+      ctx.fillText(c.pass.slice(0, pLen) + (pLen < c.pass.length && uLen === c.user.length ? "|" : ""), bx + 20, by + 118);
 
-      roundRect(ctx, bx + 10, by + 148, cardW - 20, 34, tpl.id === "bento" ? 17 : 8);
+      roundRect(ctx, bx + 12, by + 148, cardW - 24, 34, tpl.id === "bento" ? 17 : 8);
       ctx.fillStyle = c.col; ctx.fill();
       ctx.fillStyle = "#ffffff"; ctx.font = "800 13px system-ui, sans-serif";
       ctx.fillText("SIGN IN →", bx + cardW / 2 - 34, by + 170);
@@ -145,10 +144,10 @@ function drawFrame(canvas, tpl, ms) {
     ctx.fillStyle = pal.text; ctx.font = "900 22px system-ui, sans-serif";
     ctx.fillText("📋 1-Tap Daily Attendance, Leave & Holiday Control", cx, cy + 20);
     const students = [
-      { roll: "01", name: "Aarav Sharma", st: "Present" },
-      { roll: "02", name: "Ananya Reddy", st: localT > 0.35 ? "Absent" : "Present" },
-      { roll: "03", name: "Karthik Rao", st: "Present" },
-      { roll: "04", name: "Meghana Devi", st: localT > 0.6 ? "Leave" : "Present" }
+      { roll: "01", name: "Aarav Sharma (Class 10 • Sec A)", st: "Present" },
+      { roll: "02", name: "Ananya Reddy (Class 10 • Sec A)", st: localT > 0.35 ? "Absent" : "Present" },
+      { roll: "03", name: "Karthik Rao (Class 10 • Sec A)", st: "Present" },
+      { roll: "04", name: "Meghana Devi (Class 10 • Sec A)", st: localT > 0.6 ? "Leave" : "Present" }
     ];
     students.forEach((s, i) => {
       const ry = cy + 44 + i * 52;
@@ -221,6 +220,27 @@ function drawFrame(canvas, tpl, ms) {
     });
   } else if (index === 4) {
     ctx.fillStyle = pal.text; ctx.font = "900 22px system-ui, sans-serif";
+    ctx.fillText("🏫 Teacher Class & Section Control (Shown Only When Set)", cx, cy + 20);
+    roundRect(ctx, cx, cy + 44, cw * 0.48, 198, 16);
+    ctx.fillStyle = pal.soft; ctx.fill();
+    ctx.fillStyle = pal.primary; ctx.font = "900 16px system-ui, sans-serif";
+    ctx.fillText("Class 10 — Sections Configured: A, B", cx + 18, cy + 78);
+    ctx.fillStyle = pal.text; ctx.font = "600 14px system-ui, sans-serif";
+    ctx.fillText("• Student Aarav Sharma → Class 10 • Sec A • Roll 1", cx + 18, cy + 112);
+    ctx.fillText("• Teachers can edit Section anytime", cx + 18, cy + 140);
+    ctx.fillText("• Student login stays simple: Class + Roll + Pass", cx + 18, cy + 168);
+
+    const rx = cx + cw * 0.52, rw = cw * 0.48;
+    roundRect(ctx, rx, cy + 44, rw, 198, 16);
+    ctx.fillStyle = pal.soft; ctx.fill();
+    ctx.fillStyle = pal.accent; ctx.font = "900 16px system-ui, sans-serif";
+    ctx.fillText("Class 9 — No Sections Set", rx + 18, cy + 78);
+    ctx.fillStyle = pal.text; ctx.font = "600 14px system-ui, sans-serif";
+    ctx.fillText("• Section badge & dropdown stay hidden", rx + 18, cy + 112);
+    ctx.fillText("• Clean Class 9 • Roll 1 display everywhere", rx + 18, cy + 140);
+    ctx.fillText("• Add sections whenever needed in 1 tap!", rx + 18, cy + 168);
+  } else {
+    ctx.fillStyle = pal.text; ctx.font = "900 22px system-ui, sans-serif";
     ctx.fillText("🎓 Student Private Report Card & Printable Digital ID", cx, cy + 20);
     roundRect(ctx, cx, cy + 44, cw * 0.46, 198, 16);
     ctx.fillStyle = pal.primary; ctx.fill();
@@ -229,7 +249,7 @@ function drawFrame(canvas, tpl, ms) {
     ctx.fillStyle = "#ffffff"; ctx.font = "800 20px system-ui, sans-serif";
     ctx.fillText("Aarav Sharma", cx + 18, cy + 114);
     ctx.font = "600 14px system-ui, sans-serif";
-    ctx.fillText("Class 10 • Roll 01 • ID: CLS10-01", cx + 18, cy + 144);
+    ctx.fillText("Class 10 • Section A • Roll 1", cx + 18, cy + 144);
     ctx.fillText("Attendance: 95%  •  Grade: A+", cx + 18, cy + 174);
     ctx.fillStyle = "#fde047"; ctx.fillText("✓ Verified Student Portal", cx + 18, cy + 214);
 
@@ -247,35 +267,10 @@ function drawFrame(canvas, tpl, ms) {
       roundRect(ctx, rx + 18, by + 18, (rw - 36) * b.pct * Math.min(1, localT * 2.2), 12, 6);
       ctx.fillStyle = b.col; ctx.fill();
     });
-  } else {
-    ctx.fillStyle = pal.text; ctx.font = "900 22px system-ui, sans-serif";
-    ctx.fillText("🛡️ Super Admin ERP Dashboard • Full School Control", cx, cy + 20);
-    const kpis = [
-      { lbl: "Total Students", val: "6+", col: "#2563eb" },
-      { lbl: "Active Teachers", val: "3+", col: "#7c3aed" },
-      { lbl: "Today Present", val: "96%", col: "#16a34a" },
-      { lbl: "Exam Tables", val: "FA1-SA2", col: "#d97706" }
-    ];
-    const kw = (cw - 36) / 4;
-    kpis.forEach((k, i) => {
-      const kx = cx + i * (kw + 12);
-      roundRect(ctx, kx, cy + 44, kw, 96, 14);
-      ctx.fillStyle = pal.soft; ctx.fill();
-      ctx.fillStyle = k.col; ctx.font = "900 26px system-ui, sans-serif";
-      ctx.fillText(k.val, kx + 16, cy + 92);
-      ctx.fillStyle = pal.text; ctx.font = "700 13px system-ui, sans-serif";
-      ctx.fillText(k.lbl, kx + 16, cy + 122);
-    });
-    roundRect(ctx, cx, cy + 158, cw, 82, 14);
-    ctx.fillStyle = pal.primary; ctx.fill();
-    ctx.fillStyle = "#fde047"; ctx.font = "900 18px system-ui, sans-serif";
-    ctx.fillText("100% Working Demo Stored Locally in Your Browser", cx + 22, cy + 194);
-    ctx.fillStyle = "#ffffff"; ctx.font = "600 14px system-ui, sans-serif";
-    ctx.fillText("Click 'Open This Template Live' below to test every feature now!", cx + 22, cy + 222);
   }
   ctx.restore();
 
-  ctx.fillStyle = "rgba(2, 6, 23, 0.85)";
+  ctx.fillStyle = "rgba(2, 6, 23, 0.88)";
   ctx.fillRect(0, H - 46, W, 46);
   ctx.fillStyle = "#fde047";
   ctx.font = "800 15px system-ui, sans-serif";

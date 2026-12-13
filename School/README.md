@@ -1,19 +1,15 @@
-# ST SCHOOL — Interactive Multi-Template Demo Mode
+# ST SCHOOL — Interactive Portal Demo Remake
 
-A 100% browser `localStorage`-powered interactive school portal demo built to showcase **5 distinct UI designs** with a **Press & Hold Feature Video Preview**, **Demo Credential Auto-Typer**, and **Demo Mode SMS Upgrade Modal** linked to **stgames.online**.
+A 100% browser `localStorage`-powered interactive school portal demo featuring a Poki-inspired Bento card showcase combined with STGames cyber-aqua styling, 5 distinct UI templates, crystal-clear Dark & Normal (Light) desktop/mobile modes, and conditional teacher-controlled class sections.
 
-## Included Templates (5 Distinct UI Designs)
-1. **Classic Royal Campus (`classic`)** — Traditional institutional header, centered crest & colorful 4-role login cards.
-2. **Neon Cyber Campus (`cyber`)** — Dark futuristic cyber grid, neon glow rings, monospace headers & horizontal tech tiles.
-3. **Modern Bento Soft UI (`bento`)** — Floating pill header & banner, 26px soft-shadow rounded Bento cards & pill buttons.
-4. **Royal Heritage Academy (`heritage`)** — Parchment canvas, Georgia serif typography, stacked crest & double gold rules.
-5. **Emerald Split Modern (`emerald`)** — Deep forest header, mint canvas, split horizontal hub rows with thick left accents.
+## Included Pages (Admin Page Removed in Demo Mode)
+- `index.html` — Template Showcase Gallery with live School Name customizer, Dark/Normal mode toggle, and Press & Hold Feature Video Preview
+- `portal.html` — 3-Role Login Screen (Teacher, Student, Parent) with animated Demo Credential Typer & 1-tap Auto-Type buttons
+- `teacher.html` — Full Teacher Portal (Attendance, FA1–SA2 Marks Matrix, Manage Students, Classes & Sections, Homework, Study Materials, Timetable, Notices, School Branding & Profile)
+- `student.html` — Student Portal (Private Report Cards, Attendance Register, Homework, Files, Timetable, Notices, Printable Digital ID Card & Password Change)
+- `parent.html` — Parent Portal (Linked Child's Attendance, Marks, Timetable, Homework, Files & Notices)
 
-## Default Demo Logins (Also Auto-Typed in the UI)
-- **Teacher:** `satish` / `teacher143`
-- **Student:** `CLS10-01` / `webcap`
-- **Parent:** Child ID `CLS10-01` + Mobile `9281267188` / `webcap`
-- **Admin:** `satish` / `stgames143`
-
-## Linking From Your STGames Website (`stgames.online`)
-Upload the extracted folder (e.g., into `school-demo/`) inside your `stgames.online` GitHub repo and link directly to `school-demo/index.html`.
+## Demo Login Credentials (Auto-Typed in UI)
+- **Teacher:** Name `satish` • Password `teacher143`
+- **Student:** Class `10` • Roll Number `1` • Password `webcap` *(No Section box on login screen — Section `A` appears automatically because Teacher configured Section `A` for Class 10)*
+- **Parent:** Child Class `10` • Child Roll `1` • Mobile `9281267188` • Password `webcap`

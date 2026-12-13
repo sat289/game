@@ -1,5 +1,5 @@
 // =========================================================================
-// SECURITY UTILITIES — XSS Sanitization, URL Guard, Rate Limiter, Validators
+// SECURITY & VALIDATION UTILITIES
 // =========================================================================
 export function escapeHTML(str = "") {
   return String(str)
@@ -71,36 +71,22 @@ export function startIdleLogout(onTimeout, minutes = 30) {
   reset();
 }
 
-export function generateClassId(className, roll, existingStudents = []) {
-  const clsClean = String(className).trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const rollPad = String(roll).trim().padStart(2, "0").replace(/[^A-Z0-9]/g, "");
-  let candidate = `CLS${clsClean}-${rollPad}`;
-  let suffix = 1;
-  const taken = new Set(existingStudents.map(s => String(s.classId || "").toUpperCase()));
-  while (taken.has(candidate.toUpperCase())) {
-    candidate = `CLS${clsClean}-${rollPad}-${suffix++}`;
-  }
-  return candidate;
-}
-
-export function validateStudentUniqueness(students, { classId, className, roll, ignoreKey = null }) {
-  const cid = String(classId || "").trim().toLowerCase();
+// Prevent duplicate Roll Number within the same (Class + Section)
+export function validateStudentUniqueness(students, { className, section = "", roll, ignoreKey = null }) {
   const cls = String(className || "").trim().toLowerCase();
+  const sec = String(section || "").trim().toLowerCase();
   const rl = String(roll || "").trim().toLowerCase();
-  if (!cid) return "Class ID is required.";
   if (!cls) return "Class is required.";
   if (!rl) return "Roll Number is required.";
 
   for (const s of students) {
     if (ignoreKey && s._key === ignoreKey) continue;
-    if (String(s.classId || "").trim().toLowerCase() === cid) {
-      return `Duplicate Class ID "${classId}" already assigned to ${s.name}.`;
-    }
-    if (
-      String(s.className || "").trim().toLowerCase() === cls &&
-      String(s.roll || "").trim().toLowerCase() === rl
-    ) {
-      return `Roll Number ${roll} already exists in Class ${className} (${s.name}).`;
+    const sCls = String(s.className || "").trim().toLowerCase();
+    const sSec = String(s.section || "").trim().toLowerCase();
+    const sRl = String(s.roll || "").trim().toLowerCase();
+    if (sCls === cls && sSec === sec && sRl === rl) {
+      const secLabel = section ? ` Section ${section}` : "";
+      return `Roll Number ${roll} already exists in Class ${className}${secLabel} (${s.name}).`;
     }
   }
   return null;

@@ -1,4 +1,4 @@
-const CACHE_NAME = "st-school-demo-v1";
+const CACHE_NAME = "st-school-remake-v2";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -6,7 +6,6 @@ const STATIC_ASSETS = [
   "./teacher.html",
   "./student.html",
   "./parent.html",
-  "./admin.html",
   "./css/style.css",
   "./css/templates.css",
   "./css/demo-showcase.css",
@@ -28,8 +27,7 @@ const STATIC_ASSETS = [
   "./js/attendance-engine.js",
   "./js/teacher.js",
   "./js/student.js",
-  "./js/parent.js",
-  "./js/admin.js"
+  "./js/parent.js"
 ];
 
 self.addEventListener("install", e => {

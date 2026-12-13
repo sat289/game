@@ -1,15 +1,13 @@
 // =========================================================================
 // ST SCHOOL DEMO STORAGE ENGINE — 100% BROWSER LOCALSTORAGE
-// All students, teachers, classes, parents, attendance, FA1–SA2 marks,
-// homework, files, timetables, notices, branding & passwords persist locally.
-// SMS triggers cleanly open the STGames Demo Mode contact modal.
+// Supports Teacher-Configured Class Sections (shown ONLY when set by Teacher).
 // =========================================================================
 import { escapeHTML, sanitizeUrl, sha256, safeKey, checkRateLimit, failRateLimit, clearRateLimit } from "./security.js";
 import { showDemoSmsModal, getActiveTemplateId, getTemplateById } from "./demo-engine.js";
 
 export { escapeHTML, sanitizeUrl, sha256, safeKey, checkRateLimit, failRateLimit, clearRateLimit };
 
-export const DEMO_DB_KEY = "stschool_demo_db_v1";
+export const DEMO_DB_KEY = "stschool_remake_db_v1";
 
 export const DEFAULT_CONFIG = {
   schoolName: "ST SCHOOL",
@@ -17,19 +15,14 @@ export const DEFAULT_CONFIG = {
   address: "Digital Campus Road, Kakinada - 533005",
   phone: "9281267188",
   email: "satishkommana630@gmail.com",
-  marqueeText: "*** Welcome to ST SCHOOL Interactive Demo Mode! Try Attendance, FA1–SA2 Exam Marks, Report Cards, Homework, Timetable & Admin ERP • Connect STGames Team (stgames.online | +91 9281267188) to build your own School Website with Auto SMS Attendance Notifications! ***",
+  marqueeText: "*** Welcome to ST SCHOOL Demo Mode! Sign in as Teacher, Student (Class 10 • Roll 1 • Pass: webcap), or Parent • Connect STGames Team (stgames.online | +91 9281267188) to build your own School Website with Auto SMS Attendance Notifications! ***",
   footerText: "ST SCHOOL Demo Mode • Connect STGames Team (stgames.online | +91 9281267188) to build your own school portal",
   logoUrl: "logos/st-school-logo.png",
   bannerUrl: "logos/st-school-banner.jpg"
 };
 
-export function isCloudConfigured() {
-  return true;
-}
-
-export function getConnectionMode() {
-  return "demo-localstorage";
-}
+export function isCloudConfigured() { return true; }
+export function getConnectionMode() { return "demo-localstorage"; }
 
 export function formatIndianPhone(phone) {
   const raw = String(phone || "").trim();
@@ -40,6 +33,31 @@ export function formatIndianPhone(phone) {
   if (digits.length === 11 && digits.startsWith("0")) return "+91" + digits.slice(1);
   if (digits.length === 12 && digits.startsWith("91")) return "+" + digits;
   return "+" + digits;
+}
+
+// Get configured sections array for a class (e.g. ["A"] for Class 10, [] for Class 9)
+export function getSectionsForClass(classSectionsObj, className) {
+  if (!classSectionsObj || typeof classSectionsObj !== "object") return [];
+  const arr = classSectionsObj[String(className)];
+  return Array.isArray(arr) ? arr.filter(Boolean) : [];
+}
+
+// Format student's Class (+ Section ONLY if teacher configured sections for that class!)
+export function formatStudentClassLabel(student, classSectionsObj) {
+  const cls = String(student?.className || "");
+  const configured = getSectionsForClass(classSectionsObj, cls);
+  const sec = String(student?.section || "").trim();
+  if (configured.length > 0 && sec) {
+    return `Class ${cls} • Section ${sec}`;
+  }
+  return `Class ${cls}`;
+}
+
+export function getEffectiveSection(student, classSectionsObj) {
+  const cls = String(student?.className || "");
+  const configured = getSectionsForClass(classSectionsObj, cls);
+  const sec = String(student?.section || "").trim();
+  return configured.length > 0 && sec ? sec : "";
 }
 
 function buildPastDate(daysAgo) {
@@ -55,33 +73,40 @@ function createRichSeedData() {
   const d4 = buildPastDate(1);
   const today = buildPastDate(0);
 
+  // Class 10 has Section A set by teacher; Class 9 & 8 have NO sections set yet
+  const classSections = {
+    "10": ["A"],
+    "9": [],
+    "8": []
+  };
+
   const students = {
-    "10_1": { classId: "CLS10-01", className: "10", roll: "1", name: "Aarav Sharma", parentName: "Ramesh Sharma", phone: "919281267188", photo: "", remarks: "Top ranker in Maths & Science" },
-    "10_2": { classId: "CLS10-02", className: "10", roll: "2", name: "Ananya Reddy", parentName: "Suresh Reddy", phone: "919876543211", photo: "", remarks: "Active in Science club" },
-    "10_3": { classId: "CLS10-03", className: "10", roll: "3", name: "Karthik Rao", parentName: "Venkatesh Rao", phone: "919876543212", photo: "", remarks: "Consistent attendance" },
-    "10_4": { classId: "CLS10-04", className: "10", roll: "4", name: "Meghana Devi", parentName: "Prasad Kumar", phone: "919876543213", photo: "", remarks: "" },
-    "9_1":  { classId: "CLS9-01",  className: "9",  roll: "1", name: "Vikram Sai", parentName: "Nageswara Rao", phone: "919876543214", photo: "", remarks: "Strong in English" },
-    "9_2":  { classId: "CLS9-02",  className: "9",  roll: "2", name: "Divya Sri", parentName: "Srinivas", phone: "919876543215", photo: "", remarks: "" }
+    "10_A_1": { className: "10", section: "A", roll: "1", name: "Aarav Sharma", parentName: "Ramesh Sharma", phone: "919281267188", photo: "", remarks: "Top ranker in Maths & Science" },
+    "10_A_2": { className: "10", section: "A", roll: "2", name: "Ananya Reddy", parentName: "Suresh Reddy", phone: "919876543211", photo: "", remarks: "Active in Science club" },
+    "10_A_3": { className: "10", section: "A", roll: "3", name: "Karthik Rao", parentName: "Venkatesh Rao", phone: "919876543212", photo: "", remarks: "Consistent attendance" },
+    "10_A_4": { className: "10", section: "A", roll: "4", name: "Meghana Devi", parentName: "Prasad Kumar", phone: "919876543213", photo: "", remarks: "" },
+    "9_1":    { className: "9",  section: "",  roll: "1", name: "Vikram Sai", parentName: "Nageswara Rao", phone: "919876543214", photo: "", remarks: "Strong in English" },
+    "9_2":    { className: "9",  section: "",  roll: "2", name: "Divya Sri", parentName: "Srinivas", phone: "919876543215", photo: "", remarks: "" }
   };
 
   const attendance = {};
   const statusMap = {
-    "10_1": ["Present", "Present", "Present", "Present", "Present"],
-    "10_2": ["Present", "Absent",  "Present", "Present", "Present"],
-    "10_3": ["Present", "Present", "Leave",   "Present", "Present"],
-    "10_4": ["Present", "Present", "Present", "Absent",  "Present"],
-    "9_1":  ["Present", "Present", "Present", "Present", "Present"],
-    "9_2":  ["Present", "Present", "Absent",  "Present", "Present"]
+    "10_A_1": ["Present", "Present", "Present", "Present", "Present"],
+    "10_A_2": ["Present", "Absent",  "Present", "Present", "Present"],
+    "10_A_3": ["Present", "Present", "Leave",   "Present", "Present"],
+    "10_A_4": ["Present", "Present", "Present", "Absent",  "Present"],
+    "9_1":    ["Present", "Present", "Present", "Present", "Present"],
+    "9_2":    ["Present", "Present", "Absent",  "Present", "Present"]
   };
   const dates = [d1, d2, d3, d4, today];
   for (const [sKey, st] of Object.entries(students)) {
     dates.forEach((dt, idx) => {
-      const k = `${dt}_${st.className}_${st.roll}`;
+      const k = `${dt}_${sKey}`;
       attendance[k] = {
         date: dt,
         className: st.className,
+        section: st.section || "",
         roll: st.roll,
-        classId: st.classId,
         studentKey: sKey,
         name: st.name,
         status: statusMap[sKey][idx],
@@ -93,20 +118,19 @@ function createRichSeedData() {
   return {
     publicConfig: { ...DEFAULT_CONFIG },
     classes: {
-      "10": { name: "10", section: "A", label: "Class 10" },
-      "9":  { name: "9",  section: "A", label: "Class 9" },
-      "8":  { name: "8",  section: "A", label: "Class 8" }
+      "10": { name: "10", label: "Class 10" },
+      "9":  { name: "9",  label: "Class 9" },
+      "8":  { name: "8",  label: "Class 8" }
     },
+    classSections,
     teachers: {
       t_satish: { id: "t_satish", name: "satish", phone: "9281267188", assignedClasses: ["10", "9", "8"], assignedSubjects: ["Maths", "Science", "English"], active: true, createdAt: d1 },
-      t_ravi: { id: "t_ravi", name: "Ravi Kumar", phone: "9876543210", assignedClasses: ["10", "9"], assignedSubjects: ["Telugu", "Social"], active: true, createdAt: d1 },
-      t_lakshmi: { id: "t_lakshmi", name: "Lakshmi Devi", phone: "9876543299", assignedClasses: ["9", "8"], assignedSubjects: ["English", "Biology"], active: true, createdAt: d1 }
+      t_ravi:   { id: "t_ravi",   name: "Ravi Kumar", phone: "9876543210", assignedClasses: ["10", "9"], assignedSubjects: ["Telugu", "Social"], active: true, createdAt: d1 }
     },
     students,
     parents: {
-      p_10_1: { id: "p_10_1", name: "Ramesh Sharma", phone: "919281267188", linkedStudentKey: "10_1", linkedClassId: "CLS10-01", linkedStudentName: "Aarav Sharma", active: true },
-      p_10_2: { id: "p_10_2", name: "Suresh Reddy", phone: "919876543211", linkedStudentKey: "10_2", linkedClassId: "CLS10-02", linkedStudentName: "Ananya Reddy", active: true },
-      p_10_3: { id: "p_10_3", name: "Venkatesh Rao", phone: "919876543212", linkedStudentKey: "10_3", linkedClassId: "CLS10-03", linkedStudentName: "Karthik Rao", active: true }
+      p_10_A_1: { id: "p_10_A_1", name: "Ramesh Sharma", phone: "919281267188", linkedStudentKey: "10_A_1", linkedStudentName: "Aarav Sharma", active: true },
+      p_10_A_2: { id: "p_10_A_2", name: "Suresh Reddy", phone: "919876543211", linkedStudentKey: "10_A_2", linkedStudentName: "Ananya Reddy", active: true }
     },
     attendance,
     exams: {},
@@ -121,10 +145,10 @@ function createRichSeedData() {
           { id: "sub_social", name: "Social", maxMarks: 100 }
         ],
         scores: {
-          "10_1": { sub_telugu: 90, sub_english: 92, sub_maths: 98, sub_science: 94, sub_social: 88 },
-          "10_2": { sub_telugu: 85, sub_english: 89, sub_maths: 84, sub_science: 91, sub_social: 86 },
-          "10_3": { sub_telugu: 78, sub_english: 82, sub_maths: 90, sub_science: 80, sub_social: 79 },
-          "10_4": { sub_telugu: 72, sub_english: 76, sub_maths: 68, sub_science: 74, sub_social: 81 }
+          "10_A_1": { sub_telugu: 90, sub_english: 92, sub_maths: 98, sub_science: 94, sub_social: 88 },
+          "10_A_2": { sub_telugu: 85, sub_english: 89, sub_maths: 84, sub_science: 91, sub_social: 86 },
+          "10_A_3": { sub_telugu: 78, sub_english: 82, sub_maths: 90, sub_science: 80, sub_social: 79 },
+          "10_A_4": { sub_telugu: 72, sub_english: 76, sub_maths: 68, sub_science: 74, sub_social: 81 }
         }
       },
       "10_SA1": {
@@ -137,10 +161,10 @@ function createRichSeedData() {
           { id: "sub_social", name: "Social", maxMarks: 100 }
         ],
         scores: {
-          "10_1": { sub_telugu: 88, sub_english: 94, sub_maths: 96, sub_science: 92, sub_social: 91 },
-          "10_2": { sub_telugu: 82, sub_english: 86, sub_maths: 88, sub_science: 89, sub_social: 84 },
-          "10_3": { sub_telugu: 74, sub_english: 79, sub_maths: 85, sub_science: 77, sub_social: 80 },
-          "10_4": { sub_telugu: 70, sub_english: 75, sub_maths: 72, sub_science: 78, sub_social: 79 }
+          "10_A_1": { sub_telugu: 88, sub_english: 94, sub_maths: 96, sub_science: 92, sub_social: 91 },
+          "10_A_2": { sub_telugu: 82, sub_english: 86, sub_maths: 88, sub_science: 89, sub_social: 84 },
+          "10_A_3": { sub_telugu: 74, sub_english: 79, sub_maths: 85, sub_science: 77, sub_social: 80 },
+          "10_A_4": { sub_telugu: 70, sub_english: 75, sub_maths: 72, sub_science: 78, sub_social: 79 }
         }
       },
       "9_FA1": {
@@ -161,29 +185,28 @@ function createRichSeedData() {
     homework: {
       hw_1: { className: "10", subject: "Mathematics", dueDate: buildPastDate(-2), description: "Solve Exercise 4.2 (Quadratic Equations) questions 1 to 10 in your homework notebook.", teacher: "satish", createdAt: today },
       hw_2: { className: "10", subject: "Science", dueDate: buildPastDate(-3), description: "Draw neat labeled diagrams of Human Heart & Nephron and write 5 key functions.", teacher: "satish", createdAt: d4 },
-      hw_3: { className: "9", subject: "English", dueDate: buildPastDate(-2), description: "Write a 150-word essay on 'Digital Smart Classrooms in Modern Education'.", teacher: "Lakshmi Devi", createdAt: today }
+      hw_3: { className: "9", subject: "English", dueDate: buildPastDate(-2), description: "Write a 150-word essay on 'Digital Smart Classrooms in Modern Education'.", teacher: "Ravi Kumar", createdAt: today }
     },
     files: {
       fl_1: { title: "Class 10 Maths Formula Handbook", category: "Notes", className: "10", fileUrl: "data:text/plain;charset=utf-8,ST%20SCHOOL%20-%20Class%2010%20Maths%20Formula%20Handbook%0A1.%20(a%2Bb)%5E2%20%3D%20a%5E2%20%2B%202ab%20%2B%20b%5E2%0A2.%20Quadratic%20Formula%3A%20x%20%3D%20(-b%20%2B-%20sqrt(b%5E2-4ac))%20%2F%202a", fileName: "Class10_Maths_Formulas.txt", uploadedBy: "satish", uploadedAt: d3 },
-      fl_2: { title: "Annual Academic Syllabus 2026-27", category: "Syllabus", className: "All", fileUrl: "data:text/plain;charset=utf-8,ST%20SCHOOL%20-%20Annual%20Syllabus%202026-27%0AFA1%20-%20July%20%7C%20FA2%20-%20Sep%20%7C%20SA1%20-%20Nov%20%7C%20FA3%20-%20Jan%20%7C%20SA2%20-%20Apr", fileName: "ST_SCHOOL_Syllabus.txt", uploadedBy: "Admin", uploadedAt: d4 }
+      fl_2: { title: "Annual Academic Syllabus 2026-27", category: "Syllabus", className: "All", fileUrl: "data:text/plain;charset=utf-8,ST%20SCHOOL%20-%20Annual%20Syllabus%202026-27%0AFA1%20-%20July%20%7C%20FA2%20-%20Sep%20%7C%20SA1%20-%20Nov%20%7C%20FA3%20-%20Jan%20%7C%20SA2%20-%20Apr", fileName: "ST_SCHOOL_Syllabus.txt", uploadedBy: "satish", uploadedAt: d4 }
     },
     timetable: {
       tt_1: { className: "10", day: "Monday", time: "09:15 AM - 10:00 AM", subject: "Mathematics", teacher: "satish" },
       tt_2: { className: "10", day: "Monday", time: "10:00 AM - 10:45 AM", subject: "Science", teacher: "satish" },
       tt_3: { className: "10", day: "Monday", time: "11:00 AM - 11:45 AM", subject: "Telugu", teacher: "Ravi Kumar" },
-      tt_4: { className: "10", day: "Tuesday", time: "09:15 AM - 10:00 AM", subject: "English", teacher: "Lakshmi Devi" },
-      tt_5: { className: "10", day: "Tuesday", time: "10:00 AM - 10:45 AM", subject: "Social Studies", teacher: "Ravi Kumar" },
-      tt_6: { className: "9", day: "Monday", time: "09:15 AM - 10:00 AM", subject: "English", teacher: "Lakshmi Devi" }
+      tt_4: { className: "10", day: "Tuesday", time: "09:15 AM - 10:00 AM", subject: "English", teacher: "satish" },
+      tt_5: { className: "9", day: "Monday", time: "09:15 AM - 10:00 AM", subject: "Telugu", teacher: "Ravi Kumar" }
     },
     notices: {
-      nt_1: { title: "Parent-Teacher Meeting (PTM) This Saturday", className: "All", body: "Parents are requested to attend the PTM between 10:00 AM and 1:00 PM to review FA1 & SA1 progress cards.", postedBy: "Admin", date: today },
+      nt_1: { title: "Parent-Teacher Meeting (PTM) This Saturday", className: "All", body: "Parents are requested to attend the PTM between 10:00 AM and 1:00 PM to review FA1 & SA1 progress cards.", postedBy: "satish", date: today },
       nt_2: { title: "Science Exhibition Registration Open", className: "10", body: "Class 10 students interested in presenting working STEM models can submit their team names by Friday.", postedBy: "satish", date: d4 }
     },
     smsLogs: {
-      demo_1: { time: new Date().toLocaleString(), phone: "+919281267188", type: "Demo Info", message: "Live Auto SMS Notifications are unlocked in custom STGames School Portals.", status: "Demo Mode (Contact STGames Team)" }
+      demo_1: { time: new Date().toLocaleString(), phone: "+919281267188", type: "Demo Info", message: "Live Auto SMS Notifications are unlocked in custom STGames School Portals.", status: "Demo Mode (Connect STGames Team)" }
     },
     auditLogs: {
-      al_1: { time: new Date().toLocaleString(), ts: Date.now(), actor: "ST SCHOOL Demo", role: "system", action: "Initialized localStorage demo sandbox with sample data" }
+      al_1: { time: new Date().toLocaleString(), ts: Date.now(), actor: "ST SCHOOL Demo", role: "system", action: "Initialized localStorage demo sandbox with Class 10 Section A & Class 9" }
     }
   };
 }
@@ -205,7 +228,7 @@ function writeDb(db) {
   try {
     localStorage.setItem(DEMO_DB_KEY, JSON.stringify(db));
   } catch {
-    showToast("Browser localStorage is full. Click Reset Demo or use smaller images.", "error");
+    showToast("Browser localStorage is full. Click Reset or use smaller images.", "error");
   }
 }
 
@@ -264,9 +287,12 @@ export function toList(obj) {
 export function normalizeStudent(s) {
   const className = String(s.className ?? s.class ?? "10").trim();
   const roll = String(s.roll ?? s.rollNumber ?? "1").trim();
-  const classId = s.classId || `CLS${className.toUpperCase()}-${roll.padStart(2, "0")}`;
+  const section = String(s.section || "").trim();
   return {
-    ...s, className, roll, classId,
+    ...s,
+    className,
+    section,
+    roll,
     name: String(s.name || "Student").trim(),
     phone: String(s.phone || s.number || "").trim(),
     parentName: String(s.parentName || "").trim(),
@@ -426,10 +452,7 @@ export async function uploadFileToCloud(file) {
   });
 }
 
-// =========================================================================
-// DEMO MODE SMS INTERCEPTOR — NEVER SENDS LIVE SMS; SHOWS STGAMES MODAL!
-// =========================================================================
-export async function sendCloudSMS(phone, message, type = "Auto SMS Notification") {
+export async function sendCloudSMS(phone, _message, type = "Auto SMS Notification") {
   showDemoSmsModal(type);
   return {
     ok: false,
@@ -439,9 +462,7 @@ export async function sendCloudSMS(phone, message, type = "Auto SMS Notification
   };
 }
 
-export function sleep(ms) {
-  return new Promise(r => setTimeout(r, ms));
-}
+export function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 export async function logActivity(actor, role, action) {
   try {

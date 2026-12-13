@@ -2,7 +2,7 @@ import {
   loadSchoolConfig, applyInstitutionHeader, bindPasswordToggles,
   checkRateLimit, failRateLimit, clearRateLimit, showToast
 } from "./cloud.js";
-import { loginTeacher, loginStudent, loginParent, loginAdmin, ensureInitialDemoDataIfEmpty } from "./auth.js";
+import { loginTeacher, loginStudent, loginParent, ensureInitialDemoDataIfEmpty } from "./auth.js";
 import { initPWA } from "./pwa.js";
 import { initDemoShell } from "./demo-engine.js";
 
@@ -52,9 +52,8 @@ function runTyperPreview(elId, lines) {
   await ensureInitialDemoDataIfEmpty();
 
   runTyperPreview("typerTeacher", ["Name: <strong>satish</strong>", "Pass: <strong>teacher143</strong>"]);
-  runTyperPreview("typerStudent", ["Class ID: <strong>CLS10-01</strong>", "Pass: <strong>webcap</strong>"]);
-  runTyperPreview("typerParent", ["Child ID: <strong>CLS10-01</strong> • Mob: <strong>9281267188</strong>", "Pass: <strong>webcap</strong>"]);
-  runTyperPreview("typerAdmin", ["User: <strong>satish</strong>", "Pass: <strong>stgames143</strong>"]);
+  runTyperPreview("typerStudent", ["Class: <strong>10</strong> • Roll No: <strong>1</strong>", "Pass: <strong>webcap</strong>"]);
+  runTyperPreview("typerParent", ["Class: <strong>10</strong> • Roll: <strong>1</strong> • Mob: <strong>9281267188</strong>", "Pass: <strong>webcap</strong>"]);
 })();
 
 document.querySelectorAll("[data-autotype]").forEach(btn => {
@@ -68,15 +67,14 @@ document.querySelectorAll("[data-autotype]").forEach(btn => {
         await typeIntoInput("tUser", "satish");
         await typeIntoInput("tPass", "teacher143", true);
       } else if (role === "student") {
-        await typeIntoInput("sClassId", "CLS10-01");
+        await typeIntoInput("sClass", "10");
+        await typeIntoInput("sRoll", "1");
         await typeIntoInput("sPass", "webcap", true);
       } else if (role === "parent") {
-        await typeIntoInput("pClassId", "CLS10-01");
+        await typeIntoInput("pClass", "10");
+        await typeIntoInput("pRoll", "1");
         await typeIntoInput("pPhone", "9281267188");
         await typeIntoInput("pPass", "webcap", true);
-      } else if (role === "admin") {
-        await typeIntoInput("aDemoUser", "satish");
-        await typeIntoInput("aDemoPass", "stgames143", true);
       }
       showToast("✅ Demo credentials typed! Tap Login now.", "success");
     } finally {
@@ -87,9 +85,8 @@ document.querySelectorAll("[data-autotype]").forEach(btn => {
 });
 
 ["tUser", "tPass"].forEach(id => document.getElementById(id)?.addEventListener("input", () => setFieldError("tLoginErr", "")));
-["sClassId", "sPass"].forEach(id => document.getElementById(id)?.addEventListener("input", () => setFieldError("sLoginErr", "")));
-["pClassId", "pPhone", "pPass"].forEach(id => document.getElementById(id)?.addEventListener("input", () => setFieldError("pLoginErr", "")));
-["aDemoUser", "aDemoPass"].forEach(id => document.getElementById(id)?.addEventListener("input", () => setFieldError("aLoginErr", "")));
+["sClass", "sRoll", "sPass"].forEach(id => document.getElementById(id)?.addEventListener("input", () => setFieldError("sLoginErr", "")));
+["pClass", "pRoll", "pPhone", "pPass"].forEach(id => document.getElementById(id)?.addEventListener("input", () => setFieldError("pLoginErr", "")));
 
 document.getElementById("teacherLoginForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -118,7 +115,11 @@ document.getElementById("studentLoginForm").addEventListener("submit", async e =
   const btn = document.getElementById("sLoginBtn");
   btn.disabled = true; btn.textContent = "SIGNING IN...";
   try {
-    await loginStudent(document.getElementById("sClassId").value, document.getElementById("sPass").value);
+    await loginStudent(
+      document.getElementById("sClass").value,
+      document.getElementById("sRoll").value,
+      document.getElementById("sPass").value
+    );
     clearRateLimit("student");
     window.location.href = "student.html";
   } catch (err) {
@@ -137,7 +138,12 @@ document.getElementById("parentLoginForm").addEventListener("submit", async e =>
   const btn = document.getElementById("pLoginBtn");
   btn.disabled = true; btn.textContent = "SIGNING IN...";
   try {
-    await loginParent(document.getElementById("pClassId").value, document.getElementById("pPhone").value, document.getElementById("pPass").value);
+    await loginParent(
+      document.getElementById("pClass").value,
+      document.getElementById("pRoll").value,
+      document.getElementById("pPhone").value,
+      document.getElementById("pPass").value
+    );
     clearRateLimit("parent");
     window.location.href = "parent.html";
   } catch (err) {
@@ -145,20 +151,5 @@ document.getElementById("parentLoginForm").addEventListener("submit", async e =>
     setFieldError("pLoginErr", err.message);
   } finally {
     btn.disabled = false; btn.textContent = "LOGIN AS PARENT";
-  }
-});
-
-document.getElementById("adminDemoLoginForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  setFieldError("aLoginErr", "");
-  const btn = document.getElementById("aLoginBtn");
-  btn.disabled = true; btn.textContent = "SIGNING IN...";
-  try {
-    await loginAdmin(document.getElementById("aDemoUser").value, document.getElementById("aDemoPass").value);
-    window.location.href = "admin.html";
-  } catch (err) {
-    setFieldError("aLoginErr", err.message);
-  } finally {
-    btn.disabled = false; btn.textContent = "LOGIN AS ADMIN";
   }
 });

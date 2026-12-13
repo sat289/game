@@ -1,11 +1,10 @@
 // =========================================================================
 // ATTENDANCE MANAGEMENT ENGINE
-// Present / Absent / Leave tap buttons, Holiday mark/remove,
-// authorized editing, Monthly Attendance summary & Student-wise Reports.
+// Shows Section ONLY when Teacher has configured sections for that class.
 // =========================================================================
 import {
   cloudSet, cloudDelete, escapeHTML, showToast, exportCSV,
-  confirmAction, logActivity, safeKey
+  confirmAction, logActivity, safeKey, getEffectiveSection
 } from "./cloud.js";
 import { showDemoSmsModal } from "./demo-engine.js";
 
@@ -29,7 +28,7 @@ export function renderAttendanceManager(el, ctx) {
 
   const classStudents = state.students
     .filter(s => String(s.className) === String(state.attClass))
-    .sort((a, b) => Number(a.roll) - Number(b.roll));
+    .sort((a, b) => String(a.section || "").localeCompare(String(b.section || "")) || Number(a.roll) - Number(b.roll));
 
   el.innerHTML = `
     <div class="subtabs no-print">
@@ -73,15 +72,10 @@ function renderDailyTab(el, { state, classes, classStudents, actorName, actorRol
       </div>
 
       <div class="form-grid" style="margin-bottom:14px;">
-        <div class="form-group">
-          <label>Select Date</label>
-          <input type="date" id="attDateIn" value="${escapeHTML(state.attDate)}" />
-        </div>
+        <div class="form-group"><label>Select Date</label><input type="date" id="attDateIn" value="${escapeHTML(state.attDate)}" /></div>
         <div class="form-group">
           <label>Select Class</label>
-          <select id="attClassSel">
-            ${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.attClass ? "selected" : ""}>Class ${escapeHTML(c)}</option>`).join("")}
-          </select>
+          <select id="attClassSel">${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.attClass ? "selected" : ""}>Class ${escapeHTML(c)}</option>`).join("")}</select>
         </div>
       </div>
 
@@ -100,7 +94,7 @@ function renderDailyTab(el, { state, classes, classStudents, actorName, actorRol
           <button type="button" id="demoAttSmsBtn" class="btn btn-ghost btn-sm" style="margin-left:auto;">📱 Auto Absent SMS (Demo Info)</button>
         </div>
 
-        ${alreadySaved ? `<div class="locked-banner">📝 Attendance already saved for ${escapeHTML(state.attDate)}. As an authorized ${escapeHTML(actorRole)}, you can update and re-save if needed.</div>` : ""}
+        ${alreadySaved ? `<div class="locked-banner">📝 Attendance saved for ${escapeHTML(state.attDate)}. You can update and re-save anytime.</div>` : ""}
 
         ${classStudents.length === 0 ? `
           <div class="empty-state">
@@ -112,10 +106,11 @@ function renderDailyTab(el, { state, classes, classStudents, actorName, actorRol
           const saved = existingDayRecords.find(a => a.studentKey === s._key || String(a.roll) === String(s.roll));
           const dk = prefix + s._key;
           const st = state.attDraft[dk] || (saved ? saved.status : "Present");
+          const effSec = getEffectiveSection(s, state.classSections);
           return `
             <div class="att-row-card">
               <div class="att-row-info">
-                <div class="att-row-name">Roll ${escapeHTML(s.roll)} • ${escapeHTML(s.name)} <span style="font-size:0.75rem;color:var(--muted);">(${escapeHTML(s.classId)})</span></div>
+                <div class="att-row-name">Roll ${escapeHTML(s.roll)} • ${escapeHTML(s.name)} ${effSec ? `<span class="badge badge-cat">Sec ${escapeHTML(effSec)}</span>` : ""}</div>
                 <div class="att-row-meta">📞 ${escapeHTML(s.phone || "—")}</div>
               </div>
               <div class="att-tap-group">
@@ -140,7 +135,7 @@ function renderDailyTab(el, { state, classes, classStudents, actorName, actorRol
   document.getElementById("attTodayBtn").onclick = () => { state.attDate = new Date().toISOString().slice(0, 10); rerender(); };
   document.getElementById("attCsvBtn").onclick = () => {
     const clean = state.attendance.filter(a => a.roll !== "HOLIDAY");
-    exportCSV("attendance_register.csv", ["date", "className", "roll", "classId", "name", "status"], clean);
+    exportCSV("attendance_register.csv", ["date", "className", "section", "roll", "name", "status"], clean);
   };
 
   const remHol = document.getElementById("remHolBtn");
@@ -194,10 +189,10 @@ function renderDailyTab(el, { state, classes, classStudents, actorName, actorRol
         for (const s of classStudents) {
           const saved = existingDayRecords.find(a => a.studentKey === s._key || String(a.roll) === String(s.roll));
           const status = state.attDraft[prefix + s._key] || (saved ? saved.status : "Present");
-          const key = `${safeKey(state.attDate)}_${safeKey(state.attClass)}_${safeKey(s.roll)}`;
+          const key = `${safeKey(state.attDate)}_${safeKey(s._key)}`;
           await cloudSet(`attendance/${key}`, {
-            date: state.attDate, className: state.attClass, roll: s.roll,
-            classId: s.classId, studentKey: s._key, name: s.name, status, updatedBy: actorName
+            date: state.attDate, className: state.attClass, section: getEffectiveSection(s, state.classSections),
+            roll: s.roll, studentKey: s._key, name: s.name, status, updatedBy: actorName
           });
           if (status === "Absent") absents++;
         }
@@ -245,19 +240,21 @@ function renderMonthlyTab(el, { state, classes, classStudents, rerender }) {
       ${summaryRows.length === 0 ? `<div class="empty-state"><strong>No Students Found</strong></div>` : `
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Roll</th><th>Class ID</th><th>Student Name</th><th>Present</th><th>Absent</th><th>Leave</th><th>Working Days</th><th>Percentage</th></tr></thead>
+            <thead><tr><th>Roll</th><th>Student Name</th><th>Present</th><th>Absent</th><th>Leave</th><th>Working Days</th><th>Percentage</th></tr></thead>
             <tbody>
-              ${summaryRows.map(r => `
-                <tr>
-                  <td><strong>${escapeHTML(r.student.roll)}</strong></td>
-                  <td>${escapeHTML(r.student.classId)}</td>
-                  <td><strong>${escapeHTML(r.student.name)}</strong></td>
-                  <td><span class="badge badge-present">${r.stats.present}</span></td>
-                  <td><span class="badge badge-absent">${r.stats.absent}</span></td>
-                  <td><span class="badge badge-leave">${r.stats.leave}</span></td>
-                  <td>${r.stats.totalWorking}</td>
-                  <td><strong>${r.stats.pct}%</strong><div class="progress-bar"><div class="progress-fill" style="width:${r.stats.pct}%"></div></div></td>
-                </tr>`).join("")}
+              ${summaryRows.map(r => {
+                const effSec = getEffectiveSection(r.student, state.classSections);
+                return `
+                  <tr>
+                    <td><strong>${escapeHTML(r.student.roll)}</strong></td>
+                    <td><strong>${escapeHTML(r.student.name)}</strong> ${effSec ? `<span class="badge badge-cat">Sec ${escapeHTML(effSec)}</span>` : ""}</td>
+                    <td><span class="badge badge-present">${r.stats.present}</span></td>
+                    <td><span class="badge badge-absent">${r.stats.absent}</span></td>
+                    <td><span class="badge badge-leave">${r.stats.leave}</span></td>
+                    <td>${r.stats.totalWorking}</td>
+                    <td><strong>${r.stats.pct}%</strong><div class="progress-bar"><div class="progress-fill" style="width:${r.stats.pct}%"></div></div></td>
+                  </tr>`;
+              }).join("")}
             </tbody>
           </table>
         </div>
@@ -270,8 +267,8 @@ function renderMonthlyTab(el, { state, classes, classStudents, rerender }) {
   document.getElementById("mCsvBtn").onclick = () => {
     exportCSV(
       `Monthly_Attendance_Class_${state.attClass}_${state.attMonth}.csv`,
-      ["Roll", "Class ID", "Student Name", "Present", "Absent", "Leave", "Working Days", "Percentage"],
-      summaryRows.map(r => [r.student.roll, r.student.classId, r.student.name, r.stats.present, r.stats.absent, r.stats.leave, r.stats.totalWorking, r.stats.pct + "%"])
+      ["Roll", "Section", "Student Name", "Present", "Absent", "Leave", "Working Days", "Percentage"],
+      summaryRows.map(r => [r.student.roll, getEffectiveSection(r.student, state.classSections) || "—", r.student.name, r.stats.present, r.stats.absent, r.stats.leave, r.stats.totalWorking, r.stats.pct + "%"])
     );
   };
 }
@@ -295,7 +292,10 @@ function renderStudentWiseTab(el, { state, classes, classStudents, rerender }) {
       </div>
       <div class="form-grid no-print" style="margin-bottom:14px;">
         <div class="form-group"><label>Select Class</label><select id="attSClassSel">${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.attClass ? "selected" : ""}>Class ${escapeHTML(c)}</option>`).join("")}</select></div>
-        <div class="form-group"><label>Select Student</label><select id="attStudentSel">${classStudents.map(s => `<option value="${escapeHTML(s._key)}" ${student && s._key === student._key ? "selected" : ""}>Roll ${escapeHTML(s.roll)} — ${escapeHTML(s.name)} (${escapeHTML(s.classId)})</option>`).join("")}</select></div>
+        <div class="form-group"><label>Select Student</label><select id="attStudentSel">${classStudents.map(s => {
+          const effSec = getEffectiveSection(s, state.classSections);
+          return `<option value="${escapeHTML(s._key)}" ${student && s._key === student._key ? "selected" : ""}>Roll ${escapeHTML(s.roll)}${effSec ? ` (Sec ${escapeHTML(effSec)})` : ""} — ${escapeHTML(s.name)}</option>`;
+        }).join("")}</select></div>
       </div>
 
       ${!student ? `<div class="empty-state"><strong>No Students Available</strong></div>` : `

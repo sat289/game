@@ -1,10 +1,11 @@
 // =========================================================================
 // EXAMINATION & MARKS MANAGEMENT ENGINE (FA1–SA2 + Custom Exams)
-// Separate exam table per (Class, Exam) with dynamic subjects & custom max marks.
+// Displays student Section ONLY when Teacher has configured sections for that class.
 // =========================================================================
 import {
   cloudSet, escapeHTML, sanitizeUrl, showToast,
-  exportCSV, confirmAction, logActivity, safeKey
+  exportCSV, confirmAction, logActivity, safeKey,
+  getEffectiveSection, formatStudentClassLabel
 } from "./cloud.js";
 import { showDemoSmsModal } from "./demo-engine.js";
 
@@ -86,17 +87,7 @@ export function computeStudentRow(student, subjects, rawScores = {}) {
     ? calculateGrade(percentage, effectivePass)
     : { grade: "—", css: "grade-C", status: "Pending" };
 
-  return {
-    student,
-    subjectResults,
-    totalObtained,
-    totalMax,
-    percentage,
-    grade,
-    gradeCss: css,
-    status,
-    enteredCount
-  };
+  return { student, subjectResults, totalObtained, totalMax, percentage, grade, gradeCss: css, status, enteredCount };
 }
 
 export function computeTableAnalytics(students, table) {
@@ -104,13 +95,12 @@ export function computeTableAnalytics(students, table) {
   const scores = table.scores || {};
   const rows = students
     .slice()
-    .sort((a, b) => Number(a.roll) - Number(b.roll) || String(a.roll).localeCompare(String(b.roll)))
+    .sort((a, b) => String(a.section || "").localeCompare(String(b.section || "")) || Number(a.roll) - Number(b.roll) || String(a.roll).localeCompare(String(b.roll)))
     .map(st => computeStudentRow(st, subjects, scores[st._key] || {}));
 
   const subjectAverages = {};
   for (const sub of subjects) {
-    let sum = 0;
-    let cnt = 0;
+    let sum = 0, cnt = 0;
     for (const r of rows) {
       const sr = r.subjectResults.find(x => x.subjectId === sub.id);
       if (sr && sr.hasVal) { sum += sr.numericObtained; cnt++; }
@@ -119,15 +109,9 @@ export function computeTableAnalytics(students, table) {
   }
 
   const graded = rows.filter(r => r.enteredCount > 0);
-  const classAvgPct = graded.length
-    ? Number((graded.reduce((a, r) => a + r.percentage, 0) / graded.length).toFixed(1))
-    : 0;
-  const highest = graded.length
-    ? graded.reduce((best, r) => (r.totalObtained > best.totalObtained ? r : best), graded[0])
-    : null;
-  const lowest = graded.length
-    ? graded.reduce((low, r) => (r.totalObtained < low.totalObtained ? r : low), graded[0])
-    : null;
+  const classAvgPct = graded.length ? Number((graded.reduce((a, r) => a + r.percentage, 0) / graded.length).toFixed(1)) : 0;
+  const highest = graded.length ? graded.reduce((best, r) => (r.totalObtained > best.totalObtained ? r : best), graded[0]) : null;
+  const lowest = graded.length ? graded.reduce((low, r) => (r.totalObtained < low.totalObtained ? r : low), graded[0]) : null;
   const passCount = graded.filter(r => r.status === "Pass").length;
   const failCount = graded.filter(r => r.status === "Fail").length;
 
@@ -140,9 +124,7 @@ export function renderMarksManager(el, ctx) {
   if (!state.mkClass || !classes.includes(state.mkClass)) state.mkClass = classes[0];
 
   const allExams = getAllExams(state.customExams || []);
-  if (!state.mkExamId || !allExams.some(e => e.id === state.mkExamId)) {
-    state.mkExamId = allExams[0].id;
-  }
+  if (!state.mkExamId || !allExams.some(e => e.id === state.mkExamId)) state.mkExamId = allExams[0].id;
 
   const examObj = allExams.find(e => e.id === state.mkExamId) || STANDARD_EXAMS[0];
   const tableKey = getTableKey(state.mkClass, state.mkExamId);
@@ -151,23 +133,16 @@ export function renderMarksManager(el, ctx) {
     const existing = (state.examTables || {})[tableKey];
     if (existing) {
       state.mkWorking = {
-        _tableKey: tableKey,
-        className: state.mkClass,
-        examId: state.mkExamId,
-        examName: existing.examName || examObj.name,
-        published: existing.published !== false,
+        _tableKey: tableKey, className: state.mkClass, examId: state.mkExamId,
+        examName: existing.examName || examObj.name, published: existing.published !== false,
         subjects: Array.isArray(existing.subjects) ? existing.subjects.map(s => ({ ...s })) : DEFAULT_SUBJECTS.map(s => ({ ...s })),
         scores: JSON.parse(JSON.stringify(existing.scores || {}))
       };
     } else {
       state.mkWorking = {
-        _tableKey: tableKey,
-        className: state.mkClass,
-        examId: state.mkExamId,
-        examName: examObj.name,
-        published: true,
-        subjects: DEFAULT_SUBJECTS.map(s => ({ ...s })),
-        scores: {}
+        _tableKey: tableKey, className: state.mkClass, examId: state.mkExamId,
+        examName: examObj.name, published: true,
+        subjects: DEFAULT_SUBJECTS.map(s => ({ ...s })), scores: {}
       };
     }
   }
@@ -192,15 +167,11 @@ export function renderMarksManager(el, ctx) {
       <div class="form-grid" style="margin-bottom:12px;">
         <div class="form-group">
           <label>Select Class</label>
-          <select id="mkClassSel">
-            ${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.mkClass ? "selected" : ""}>Class ${escapeHTML(c)}</option>`).join("")}
-          </select>
+          <select id="mkClassSel">${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.mkClass ? "selected" : ""}>Class ${escapeHTML(c)}</option>`).join("")}</select>
         </div>
         <div class="form-group">
           <label>Select Examination (Separate Table per Exam)</label>
-          <select id="mkExamSel">
-            ${allExams.map(ex => `<option value="${escapeHTML(ex.id)}" ${ex.id === state.mkExamId ? "selected" : ""}>${escapeHTML(ex.label)}</option>`).join("")}
-          </select>
+          <select id="mkExamSel">${allExams.map(ex => `<option value="${escapeHTML(ex.id)}" ${ex.id === state.mkExamId ? "selected" : ""}>${escapeHTML(ex.label)}</option>`).join("")}</select>
         </div>
         <div class="form-group">
           <label>Student / Parent Visibility</label>
@@ -230,24 +201,10 @@ export function renderMarksManager(el, ctx) {
     </div>
 
     <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Class Average</div>
-        <div class="kpi-value" id="mkKpiAvg">${stats.classAvgPct}%</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Highest Marks</div>
-        <div class="kpi-value" id="mkKpiHigh" style="font-size:1.2rem;">${stats.highest ? `${stats.highest.totalObtained}/${stats.highest.totalMax} (${stats.highest.percentage}%)` : "—"}</div>
-        <div style="font-size:0.74rem;color:var(--muted);" id="mkKpiHighName">${stats.highest ? escapeHTML(stats.highest.student.name) : "No marks yet"}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Lowest Marks</div>
-        <div class="kpi-value" id="mkKpiLow" style="font-size:1.2rem;">${stats.lowest ? `${stats.lowest.totalObtained}/${stats.lowest.totalMax} (${stats.lowest.percentage}%)` : "—"}</div>
-        <div style="font-size:0.74rem;color:var(--muted);" id="mkKpiLowName">${stats.lowest ? escapeHTML(stats.lowest.student.name) : "No marks yet"}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Pass / Fail</div>
-        <div class="kpi-value" id="mkKpiPF" style="font-size:1.3rem;">${stats.passCount} Pass / ${stats.failCount} Fail</div>
-      </div>
+      <div class="kpi-card"><div class="kpi-label">Class Average</div><div class="kpi-value" id="mkKpiAvg">${stats.classAvgPct}%</div></div>
+      <div class="kpi-card"><div class="kpi-label">Highest Marks</div><div class="kpi-value" id="mkKpiHigh" style="font-size:1.2rem;">${stats.highest ? `${stats.highest.totalObtained}/${stats.highest.totalMax} (${stats.highest.percentage}%)` : "—"}</div><div style="font-size:0.74rem;color:var(--muted);" id="mkKpiHighName">${stats.highest ? escapeHTML(stats.highest.student.name) : "No marks yet"}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Lowest Marks</div><div class="kpi-value" id="mkKpiLow" style="font-size:1.2rem;">${stats.lowest ? `${stats.lowest.totalObtained}/${stats.lowest.totalMax} (${stats.lowest.percentage}%)` : "—"}</div><div style="font-size:0.74rem;color:var(--muted);" id="mkKpiLowName">${stats.lowest ? escapeHTML(stats.lowest.student.name) : "No marks yet"}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pass / Fail</div><div class="kpi-value" id="mkKpiPF" style="font-size:1.3rem;">${stats.passCount} Pass / ${stats.failCount} Fail</div></div>
     </div>
 
     <div class="card">
@@ -300,26 +257,28 @@ export function renderMarksManager(el, ctx) {
               </tr>
             </thead>
             <tbody>
-              ${stats.rows.map(row => `
-                <tr data-stkey="${escapeHTML(row.student._key)}">
-                  <td><strong>${escapeHTML(row.student.roll)}</strong><div style="font-size:0.7rem;color:var(--muted);">${escapeHTML(row.student.classId)}</div></td>
-                  <td><strong>${escapeHTML(row.student.name)}</strong></td>
-                  ${row.subjectResults.map(sr => `
-                    <td>
-                      <input type="number" class="mark-input"
-                        min="0" max="${sr.maxMarks}" step="0.5"
-                        data-st="${escapeHTML(row.student._key)}"
-                        data-sub="${escapeHTML(sr.subjectId)}"
-                        value="${sr.obtained}"
-                        placeholder="0-${sr.maxMarks}" />
-                    </td>
-                  `).join("")}
-                  <td class="cell-total"><strong>${row.totalObtained}</strong></td>
-                  <td class="cell-pct"><strong>${row.percentage}%</strong></td>
-                  <td class="cell-grade"><span class="grade-badge ${row.gradeCss}">${row.grade}</span></td>
-                  <td class="cell-status"><span class="badge ${row.status === "Pass" ? "badge-present" : row.status === "Fail" ? "badge-absent" : "badge-cat"}">${row.status}</span></td>
-                </tr>
-              `).join("")}
+              ${stats.rows.map(row => {
+                const effSec = getEffectiveSection(row.student, state.classSections);
+                return `
+                  <tr data-stkey="${escapeHTML(row.student._key)}">
+                    <td><strong>${escapeHTML(row.student.roll)}</strong>${effSec ? ` <span class="badge badge-cat">Sec ${escapeHTML(effSec)}</span>` : ""}</td>
+                    <td><strong>${escapeHTML(row.student.name)}</strong></td>
+                    ${row.subjectResults.map(sr => `
+                      <td>
+                        <input type="number" class="mark-input"
+                          min="0" max="${sr.maxMarks}" step="0.5"
+                          data-st="${escapeHTML(row.student._key)}"
+                          data-sub="${escapeHTML(sr.subjectId)}"
+                          value="${sr.obtained}"
+                          placeholder="0-${sr.maxMarks}" />
+                      </td>
+                    `).join("")}
+                    <td class="cell-total"><strong>${row.totalObtained}</strong></td>
+                    <td class="cell-pct"><strong>${row.percentage}%</strong></td>
+                    <td class="cell-grade"><span class="grade-badge ${row.gradeCss}">${row.grade}</span></td>
+                    <td class="cell-status"><span class="badge ${row.status === "Pass" ? "badge-present" : row.status === "Fail" ? "badge-absent" : "badge-cat"}">${row.status}</span></td>
+                  </tr>`;
+              }).join("")}
             </tbody>
             <tfoot>
               <tr>
@@ -455,14 +414,9 @@ export function renderMarksManager(el, ctx) {
       saveBtn.textContent = "⏳ Saving Marks...";
       try {
         const payload = {
-          className: state.mkClass,
-          examId: state.mkExamId,
-          examName: examObj.name,
-          published: table.published,
-          subjects: table.subjects,
-          scores: table.scores,
-          updatedBy: actorName,
-          updatedAt: new Date().toISOString()
+          className: state.mkClass, examId: state.mkExamId, examName: examObj.name,
+          published: table.published, subjects: table.subjects, scores: table.scores,
+          updatedBy: actorName, updatedAt: new Date().toISOString()
         };
         await cloudSet(`examTables/${tableKey}`, payload);
         if (!state.examTables) state.examTables = {};
@@ -470,7 +424,7 @@ export function renderMarksManager(el, ctx) {
         await logActivity(actorName, actorRole, `Saved ${examObj.name} marks for Class ${state.mkClass}`);
         const box = document.getElementById("mkSaveStatus");
         if (box) {
-          box.textContent = `✅ Saved Class ${state.mkClass} ${examObj.name} marks (${table.published ? "Published" : "Draft"})!`;
+          box.textContent = `✅ Saved Class ${state.mkClass} ${examObj.name} marks locally (${table.published ? "Published" : "Draft"})!`;
           box.className = "inline-status ok";
         }
         showToast(`✅ ${examObj.name} marks saved!`, "success");
@@ -487,12 +441,12 @@ export function renderMarksManager(el, ctx) {
   document.getElementById("mkExportCsvBtn").onclick = () => {
     const live = computeTableAnalytics(classStudents, table);
     const headers = [
-      "Roll No", "Class ID", "Student Name",
+      "Roll No", "Section", "Student Name",
       ...table.subjects.map(s => `${s.name} (/${s.maxMarks})`),
       `Total (/${totalMaxSum})`, "Percentage", "Grade", "Status"
     ];
     const csvRows = live.rows.map(r => [
-      r.student.roll, r.student.classId, r.student.name,
+      r.student.roll, getEffectiveSection(r.student, state.classSections) || "—", r.student.name,
       ...r.subjectResults.map(sr => sr.obtained === "" ? "" : sr.obtained),
       r.totalObtained, r.percentage + "%", r.grade, r.status
     ]);
@@ -500,17 +454,13 @@ export function renderMarksManager(el, ctx) {
     exportCSV(`Class_${state.mkClass}_${examObj.name}_Marks.csv`, headers, csvRows);
   };
 
-
-  // Demo Mode: Intercept Exam Result SMS cleanly & show STGames Team modal
   const smsResBtn = document.getElementById("mkSendSmsBtn");
-  if (smsResBtn) {
-    smsResBtn.onclick = () => showDemoSmsModal(`${examObj.name} Exam Result SMS`);
-  }
+  if (smsResBtn) smsResBtn.onclick = () => showDemoSmsModal(`${examObj.name} Exam Result SMS`);
 
   document.getElementById("mkPrintBtn").onclick = () => window.print();
 }
 
-export function renderStudentMarksView(el, { student, cfg, examTables, legacyMarks = [], selectedExamId, onSelectExam }) {
+export function renderStudentMarksView(el, { student, cfg, classSections = {}, examTables, legacyMarks = [], selectedExamId, onSelectExam }) {
   const tablesList = Object.entries(examTables || {})
     .map(([key, t]) => ({ _key: key, ...t }))
     .filter(t => String(t.className) === String(student.className) && t.published !== false);
@@ -534,6 +484,7 @@ export function renderStudentMarksView(el, { student, cfg, examTables, legacyMar
 
   const activeExam = studentExams.find(x => x.table.examId === selectedExamId) || studentExams[0];
   const logo = sanitizeUrl(cfg.logoUrl) || "logos/st-school-logo.png";
+  const classSecLabel = formatStudentClassLabel(student, classSections);
 
   el.innerHTML = `
     ${studentExams.length > 0 ? `
@@ -564,8 +515,7 @@ export function renderStudentMarksView(el, { student, cfg, examTables, legacyMar
 
         <div class="form-grid" style="margin-bottom:14px;font-size:0.88rem;">
           <div><strong>Student Name:</strong> ${escapeHTML(student.name)}</div>
-          <div><strong>Class ID:</strong> ${escapeHTML(student.classId)}</div>
-          <div><strong>Class &amp; Roll No:</strong> Class ${escapeHTML(student.className)} • Roll ${escapeHTML(student.roll)}</div>
+          <div><strong>Class &amp; Roll No:</strong> ${escapeHTML(classSecLabel)} • Roll ${escapeHTML(student.roll)}</div>
           <div><strong>Result Status:</strong> <span class="badge ${activeExam.row.status === "Pass" ? "badge-present" : activeExam.row.status === "Fail" ? "badge-absent" : "badge-cat"}">${activeExam.row.status}</span></div>
         </div>
 
@@ -625,20 +575,6 @@ export function renderStudentMarksView(el, { student, cfg, examTables, legacyMar
                   <td><span class="badge ${x.row.status === "Pass" ? "badge-present" : x.row.status === "Fail" ? "badge-absent" : "badge-cat"}">${x.row.status}</span></td>
                 </tr>
               `).join("")}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    ` : ""}
-
-    ${legacyMarks.length > 0 ? `
-      <div class="card">
-        <div class="card-header"><div class="card-title">📚 Previous / Legacy Marks Records</div></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Date</th><th>Exam</th><th>Subject</th><th>Score</th></tr></thead>
-            <tbody>
-              ${legacyMarks.map(m => `<tr><td>${escapeHTML(m.date || "")}</td><td>${escapeHTML(m.exam)}</td><td>${escapeHTML(m.subject)}</td><td><strong>${m.scored}/${m.total}</strong></td></tr>`).join("")}
             </tbody>
           </table>
         </div>
