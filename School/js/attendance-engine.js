@@ -4,7 +4,7 @@
 // =========================================================================
 import {
   cloudSet, cloudDelete, escapeHTML, showToast, exportCSV,
-  confirmAction, logActivity, safeKey, getEffectiveSection
+  confirmAction, logActivity, safeKey, getEffectiveSection, formatClassName
 } from "./cloud.js";
 import { showDemoSmsModal } from "./demo-engine.js";
 
@@ -64,7 +64,7 @@ function renderDailyTab(el, { state, classes, classStudents, actorName, actorRol
   el.innerHTML = `
     <div class="card">
       <div class="card-header">
-        <div class="card-title">✅ Daily Attendance — Class ${escapeHTML(state.attClass)}</div>
+        <div class="card-title">✅ Daily Attendance — ${escapeHTML(formatClassName(state.attClass))}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button id="attTodayBtn" class="btn btn-ghost btn-sm">📍 Today</button>
           <button id="attCsvBtn" class="btn btn-ghost btn-sm">⬇️ Export CSV</button>
@@ -75,7 +75,7 @@ function renderDailyTab(el, { state, classes, classStudents, actorName, actorRol
         <div class="form-group"><label>Select Date</label><input type="date" id="attDateIn" value="${escapeHTML(state.attDate)}" /></div>
         <div class="form-group">
           <label>Select Class</label>
-          <select id="attClassSel">${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.attClass ? "selected" : ""}>Class ${escapeHTML(c)}</option>`).join("")}</select>
+          <select id="attClassSel">${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.attClass ? "selected" : ""}>${escapeHTML(formatClassName(c))}</option>`).join("")}</select>
         </div>
       </div>
 
@@ -83,7 +83,7 @@ function renderDailyTab(el, { state, classes, classStudents, actorName, actorRol
         <div class="holiday-banner">
           <div>
             <strong>🎉 HOLIDAY: ${escapeHTML(holidayRec.name || "School Holiday")}</strong>
-            <div style="font-size:0.82rem;color:var(--muted);">Class ${escapeHTML(state.attClass)} • ${escapeHTML(state.attDate)}</div>
+            <div style="font-size:0.82rem;color:var(--muted);">${escapeHTML(formatClassName(state.attClass))} • ${escapeHTML(state.attDate)}</div>
           </div>
           <button id="remHolBtn" class="btn btn-danger btn-sm">🗑️ Remove Holiday</button>
         </div>
@@ -99,7 +99,7 @@ function renderDailyTab(el, { state, classes, classStudents, actorName, actorRol
         ${classStudents.length === 0 ? `
           <div class="empty-state">
             <div class="empty-state-icon">👥</div>
-            <strong>No Students in Class ${escapeHTML(state.attClass)}</strong>
+            <strong>No Students in ${escapeHTML(formatClassName(state.attClass))}</strong>
             <span>Add students first to record attendance.</span>
           </div>
         ` : classStudents.map(s => {
@@ -233,7 +233,7 @@ function renderMonthlyTab(el, { state, classes, classStudents, rerender }) {
         <div class="form-group"><label>Select Month</label><input type="month" id="attMonthIn" value="${escapeHTML(state.attMonth)}" /></div>
         <div class="form-group">
           <label>Select Class</label>
-          <select id="attMClassSel">${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.attClass ? "selected" : ""}>Class ${escapeHTML(c)}</option>`).join("")}</select>
+          <select id="attMClassSel">${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.attClass ? "selected" : ""}>${escapeHTML(formatClassName(c))}</option>`).join("")}</select>
         </div>
       </div>
 
@@ -291,7 +291,7 @@ function renderStudentWiseTab(el, { state, classes, classStudents, rerender }) {
         <button onclick="window.print()" class="btn btn-ghost btn-sm no-print">🖨️ Print</button>
       </div>
       <div class="form-grid no-print" style="margin-bottom:14px;">
-        <div class="form-group"><label>Select Class</label><select id="attSClassSel">${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.attClass ? "selected" : ""}>Class ${escapeHTML(c)}</option>`).join("")}</select></div>
+        <div class="form-group"><label>Select Class</label><select id="attSClassSel">${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.attClass ? "selected" : ""}>${escapeHTML(formatClassName(c))}</option>`).join("")}</select></div>
         <div class="form-group"><label>Select Student</label><select id="attStudentSel">${classStudents.map(s => {
           const effSec = getEffectiveSection(s, state.classSections);
           return `<option value="${escapeHTML(s._key)}" ${student && s._key === student._key ? "selected" : ""}>Roll ${escapeHTML(s.roll)}${effSec ? ` (Sec ${escapeHTML(effSec)})` : ""} — ${escapeHTML(s.name)}</option>`;

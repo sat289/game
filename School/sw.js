@@ -1,4 +1,4 @@
-const CACHE_NAME = "st-school-remake-v3";
+const CACHE_NAME = "st-school-remake-v4";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -6,9 +6,9 @@ const STATIC_ASSETS = [
   "./teacher.html",
   "./student.html",
   "./parent.html",
-  "./css/style.css",
-  "./css/templates.css",
-  "./css/demo-showcase.css",
+  "./css/style.css?v=4",
+  "./css/templates.css?v=4",
+  "./css/demo-showcase.css?v=4",
   "./manifest.json",
   "./data/school-config.json",
   "./logos/st-school-logo.png",
@@ -33,6 +33,7 @@ const STATIC_ASSETS = [
 ];
 
 self.addEventListener("install", e => {
+  self.skipWaiting();
   e.waitUntil(caches.open(CACHE_NAME).then(c => Promise.allSettled(STATIC_ASSETS.map(a => c.add(a)))));
 });
 self.addEventListener("activate", e => {

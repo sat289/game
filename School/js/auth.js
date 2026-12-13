@@ -6,7 +6,7 @@
 import { cloudGet, cloudSet, toList, normalizeStudent, logActivity, getSectionsForClass } from "./cloud.js";
 import { sha256 } from "./security.js";
 
-const SESSION_KEY = "stschool_remake_session_v3";
+const SESSION_KEY = "stschool_remake_session_v4";
 
 async function defaultCredObject() {
   return {

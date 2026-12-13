@@ -1,13 +1,41 @@
 // =========================================================================
-// ST SCHOOL DEMO STORAGE ENGINE — 100% BROWSER LOCALSTORAGE
-// Includes Excel Timetable Sheets, Teacher Photos, Principal Signature & Sections.
+// ST SCHOOL DEMO STORAGE ENGINE — 100% BROWSER LOCALSTORAGE (V4)
+// Includes ALL Classes (Nursery, LKG, UKG, Class 1–10), Timetable Images +
+// Excel Sheets (All Classes or Specific Class), Teacher Photos & Principal Sign.
 // =========================================================================
 import { escapeHTML, sanitizeUrl, sha256, safeKey, checkRateLimit, failRateLimit, clearRateLimit } from "./security.js";
 import { showDemoSmsModal, getActiveTemplateId, getTemplateById } from "./demo-engine.js";
 
 export { escapeHTML, sanitizeUrl, sha256, safeKey, checkRateLimit, failRateLimit, clearRateLimit };
 
-export const DEMO_DB_KEY = "stschool_remake_db_v3";
+export const DEMO_DB_KEY = "stschool_remake_db_v4";
+
+export const ALL_STANDARD_CLASSES = [
+  "Nursery", "LKG", "UKG",
+  "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"
+];
+
+export function sortSchoolClasses(list = []) {
+  const order = new Map(ALL_STANDARD_CLASSES.map((c, idx) => [c.toLowerCase(), idx]));
+  const uniq = [...new Set(list.map(x => String(x || "").trim()).filter(Boolean))];
+  return uniq.sort((a, b) => {
+    const oa = order.has(a.toLowerCase()) ? order.get(a.toLowerCase()) : 100;
+    const ob = order.has(b.toLowerCase()) ? order.get(b.toLowerCase()) : 100;
+    if (oa !== ob) return oa - ob;
+    const na = Number(a), nb = Number(b);
+    if (!isNaN(na) && !isNaN(nb)) return na - nb;
+    return a.localeCompare(b);
+  });
+}
+
+export function formatClassName(cls) {
+  const s = String(cls || "").trim();
+  if (!s) return "";
+  if (s.toLowerCase() === "all") return "All Classes";
+  if (/^(nursery|lkg|ukg|pp1|pp2|pre-kg|kg)$/i.test(s)) return s;
+  if (/^class\s+/i.test(s)) return s;
+  return `Class ${s}`;
+}
 
 export const DEFAULT_CONFIG = {
   schoolName: "ST SCHOOL",
@@ -18,7 +46,7 @@ export const DEFAULT_CONFIG = {
   address: "Digital Campus Road, Kakinada - 533005",
   phone: "9281267188",
   email: "satishkommana630@gmail.com",
-  marqueeText: "*** Welcome to ST SCHOOL Demo Mode! Check Excel Timetable, Daily Attendance, FA1–SA2 Marks & Digital ID Cards • Connect STGames Team (stgames.online | +91 9281267188) to build your own School Website with Auto SMS Attendance Notifications! ***",
+  marqueeText: "*** Welcome to ST SCHOOL Demo Mode! Check Excel & Image Timetable, Daily Attendance, FA1–SA2 Marks & Digital ID Cards • Connect STGames Team (stgames.online | +91 9281267188) to build your own School Website with Auto SMS Attendance Notifications! ***",
   footerText: "ST SCHOOL Demo Mode • Connect STGames Team (stgames.online | +91 9281267188) to build your own school portal",
   logoUrl: "logos/st-school-logo.png",
   bannerUrl: "logos/st-school-banner.jpg"
@@ -51,10 +79,11 @@ export function hasAnyConfiguredSections(classSectionsObj) {
 
 export function formatStudentClassLabel(student, classSectionsObj) {
   const cls = String(student?.className || "");
+  const baseLabel = formatClassName(cls);
   const configured = getSectionsForClass(classSectionsObj, cls);
   const sec = String(student?.section || "").trim();
-  if (configured.length > 0 && sec) return `Class ${cls} • Section ${sec}`;
-  return `Class ${cls}`;
+  if (configured.length > 0 && sec) return `${baseLabel} • Section ${sec}`;
+  return baseLabel;
 }
 
 export function getEffectiveSection(student, classSectionsObj) {
@@ -77,12 +106,13 @@ function createRichSeedData() {
   const d4 = buildPastDate(1);
   const today = buildPastDate(0);
 
-  // Class 10 has Section A configured by Teacher; Class 9 & 8 have NO sections configured
-  const classSections = {
-    "10": ["A"],
-    "9": [],
-    "8": []
-  };
+  // Seed ALL school classes (Nursery, LKG, UKG, Class 1 through Class 10)
+  const classes = {};
+  const classSections = {};
+  for (const c of ALL_STANDARD_CLASSES) {
+    classes[c] = { name: c, label: formatClassName(c) };
+    classSections[c] = c === "10" ? ["A"] : [];
+  }
 
   const students = {
     "10_A_1": { className: "10", section: "A", roll: "1", name: "Aarav Sharma", parentName: "Ramesh Sharma", phone: "919281267188", photo: "", remarks: "Top ranker in Maths & Science" },
@@ -90,7 +120,9 @@ function createRichSeedData() {
     "10_A_3": { className: "10", section: "A", roll: "3", name: "Karthik Rao", parentName: "Venkatesh Rao", phone: "919876543212", photo: "", remarks: "Consistent attendance" },
     "10_A_4": { className: "10", section: "A", roll: "4", name: "Meghana Devi", parentName: "Prasad Kumar", phone: "919876543213", photo: "", remarks: "" },
     "9_1":    { className: "9",  section: "",  roll: "1", name: "Vikram Sai", parentName: "Nageswara Rao", phone: "919876543214", photo: "", remarks: "Strong in English" },
-    "9_2":    { className: "9",  section: "",  roll: "2", name: "Divya Sri", parentName: "Srinivas", phone: "919876543215", photo: "", remarks: "" }
+    "9_2":    { className: "9",  section: "",  roll: "2", name: "Divya Sri", parentName: "Srinivas", phone: "919876543215", photo: "", remarks: "" },
+    "5_1":    { className: "5",  section: "",  roll: "1", name: "Sai Charan", parentName: "Prakash", phone: "919876543216", photo: "", remarks: "" },
+    "1_1":    { className: "1",  section: "",  roll: "1", name: "Hasini Priya", parentName: "Madhav", phone: "919876543217", photo: "", remarks: "" }
   };
 
   const attendance = {};
@@ -100,7 +132,9 @@ function createRichSeedData() {
     "10_A_3": ["Present", "Present", "Leave",   "Present", "Present"],
     "10_A_4": ["Present", "Present", "Present", "Absent",  "Present"],
     "9_1":    ["Present", "Present", "Present", "Present", "Present"],
-    "9_2":    ["Present", "Present", "Absent",  "Present", "Present"]
+    "9_2":    ["Present", "Present", "Absent",  "Present", "Present"],
+    "5_1":    ["Present", "Present", "Present", "Present", "Present"],
+    "1_1":    ["Present", "Present", "Present", "Present", "Present"]
   };
   const dates = [d1, d2, d3, d4, today];
   for (const [sKey, st] of Object.entries(students)) {
@@ -153,15 +187,11 @@ function createRichSeedData() {
 
   return {
     publicConfig: { ...DEFAULT_CONFIG },
-    classes: {
-      "10": { name: "10", label: "Class 10" },
-      "9":  { name: "9",  label: "Class 9" },
-      "8":  { name: "8",  label: "Class 8" }
-    },
+    classes,
     classSections,
     teachers: {
-      t_satish: { id: "t_satish", name: "satish", designation: "Senior Faculty", phone: "9281267188", photo: "", assignedClasses: ["10", "9", "8"], assignedSubjects: ["Maths", "Science", "English"], active: true, createdAt: d1 },
-      t_ravi:   { id: "t_ravi",   name: "Ravi Kumar", designation: "Class Teacher", phone: "9876543210", photo: "", assignedClasses: ["10", "9"], assignedSubjects: ["Telugu", "Social"], active: true, createdAt: d1 }
+      t_satish: { id: "t_satish", name: "satish", designation: "Senior Faculty", phone: "9281267188", photo: "", assignedClasses: [...ALL_STANDARD_CLASSES], assignedSubjects: ["Maths", "Science", "English"], active: true, createdAt: d1 },
+      t_ravi:   { id: "t_ravi",   name: "Ravi Kumar", designation: "Class Teacher", phone: "9876543210", photo: "", assignedClasses: [...ALL_STANDARD_CLASSES], assignedSubjects: ["Telugu", "Social"], active: true, createdAt: d1 }
     },
     students,
     parents: {
@@ -218,12 +248,8 @@ function createRichSeedData() {
       }
     },
     marks: {},
-    homework: {
-      hw_1: { className: "10", subject: "Mathematics", dueDate: buildPastDate(-2), description: "Solve Exercise 4.2 (Quadratic Equations) questions 1 to 10 in your homework notebook.", teacher: "satish", createdAt: today },
-      hw_2: { className: "10", subject: "Science", dueDate: buildPastDate(-3), description: "Draw neat labeled diagrams of Human Heart & Nephron and write 5 key functions.", teacher: "satish", createdAt: d4 },
-      hw_3: { className: "9", subject: "English", dueDate: buildPastDate(-2), description: "Write a 150-word essay on 'Digital Smart Classrooms in Modern Education'.", teacher: "Ravi Kumar", createdAt: today }
-    },
     timetableSheets,
+    timetableImages: {},
     notices: {
       nt_1: { title: "Parent-Teacher Meeting (PTM) This Saturday", className: "All", body: "Parents are requested to attend the PTM between 10:00 AM and 1:00 PM to review FA1 & SA1 progress cards.", postedBy: "satish", date: today },
       nt_2: { title: "Science Exhibition Registration Open", className: "10", body: "Class 10 students interested in presenting working STEM models can submit their team names by Friday.", postedBy: "satish", date: d4 }
@@ -232,7 +258,7 @@ function createRichSeedData() {
       demo_1: { time: new Date().toLocaleString(), phone: "+919281267188", type: "Demo Info", message: "Live Auto SMS Notifications are unlocked in custom STGames School Portals.", status: "Demo Mode (Connect STGames Team)" }
     },
     auditLogs: {
-      al_1: { time: new Date().toLocaleString(), ts: Date.now(), actor: "ST SCHOOL Demo", role: "system", action: "Initialized localStorage demo with Excel Timetable & Digital ID Cards" }
+      al_1: { time: new Date().toLocaleString(), ts: Date.now(), actor: "ST SCHOOL Demo", role: "system", action: "Initialized localStorage demo with Nursery–Class 10, Image/Excel Timetable & Digital ID Cards" }
     }
   };
 }
@@ -457,8 +483,8 @@ export function compressImage(file, maxWidth = 800, quality = 0.78) {
   });
 }
 
-export async function uploadImageToCloud(file, _cfg, maxWidth = 720) {
-  return await compressImage(file, maxWidth, 0.76);
+export async function uploadImageToCloud(file, _cfg, maxWidth = 900) {
+  return await compressImage(file, maxWidth, 0.80);
 }
 
 export async function sendCloudSMS(phone, _message, type = "Auto SMS Notification") {

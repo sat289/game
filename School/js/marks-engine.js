@@ -5,7 +5,7 @@
 import {
   cloudSet, escapeHTML, sanitizeUrl, showToast,
   exportCSV, confirmAction, logActivity, safeKey,
-  getEffectiveSection, formatStudentClassLabel
+  getEffectiveSection, formatStudentClassLabel, formatClassName
 } from "./cloud.js";
 import { showDemoSmsModal } from "./demo-engine.js";
 import { getPrincipalSignatureSrc } from "./idcard-engine.js";
@@ -168,7 +168,7 @@ export function renderMarksManager(el, ctx) {
       <div class="form-grid" style="margin-bottom:12px;">
         <div class="form-group">
           <label>Select Class</label>
-          <select id="mkClassSel">${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.mkClass ? "selected" : ""}>Class ${escapeHTML(c)}</option>`).join("")}</select>
+          <select id="mkClassSel">${classes.map(c => `<option value="${escapeHTML(c)}" ${c === state.mkClass ? "selected" : ""}>${escapeHTML(formatClassName(c))}</option>`).join("")}</select>
         </div>
         <div class="form-group">
           <label>Select Examination (Separate Table per Exam)</label>
@@ -185,7 +185,7 @@ export function renderMarksManager(el, ctx) {
 
       <div style="padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);margin-bottom:14px;">
         <div style="font-size:0.82rem;font-weight:800;margin-bottom:8px;color:var(--text);">
-          ➕ Add Subject Dynamically to ${escapeHTML(examObj.name)} (Class ${escapeHTML(state.mkClass)})
+          ➕ Add Subject Dynamically to ${escapeHTML(examObj.name)} (${escapeHTML(formatClassName(state.mkClass))})
         </div>
         <form id="mkAddSubForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
           <div style="flex:2;min-width:150px;">
@@ -211,7 +211,7 @@ export function renderMarksManager(el, ctx) {
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">${escapeHTML(state.cfg.schoolName)} — Class ${escapeHTML(state.mkClass)} • ${escapeHTML(examObj.name)} Marks Sheet</div>
+          <div class="card-title">${escapeHTML(state.cfg.schoolName)} — ${escapeHTML(formatClassName(state.mkClass))} • ${escapeHTML(examObj.name)} Marks Sheet</div>
           <div style="font-size:0.78rem;color:var(--muted);">
             Total Maximum Marks: <strong>${totalMaxSum}</strong> • Students: <strong>${classStudents.length}</strong> • Formula: (Total Obtained / ${totalMaxSum}) × 100
           </div>
@@ -222,8 +222,8 @@ export function renderMarksManager(el, ctx) {
       ${classStudents.length === 0 ? `
         <div class="empty-state">
           <div class="empty-state-icon">👥</div>
-          <strong>No Students in Class ${escapeHTML(state.mkClass)}</strong>
-          <span>Add students to Class ${escapeHTML(state.mkClass)} and they will appear automatically in this examination table.</span>
+          <strong>No Students in ${escapeHTML(formatClassName(state.mkClass))}</strong>
+          <span>Add students to ${escapeHTML(formatClassName(state.mkClass))} and they will appear automatically in this examination table.</span>
         </div>
       ` : table.subjects.length === 0 ? `
         <div class="empty-state">

@@ -16,7 +16,7 @@ if (!session) throw new Error("Unauthorized");
 
 const state = {
   cfg: {}, classSections: {}, child: null, attendance: [], examTables: {}, legacyMarks: [],
-  homework: [], timetableSheets: {}, notices: [],
+  timetableSheets: {}, timetableImages: [], notices: [],
   page: "hub", selectedExamId: ""
 };
 
@@ -26,13 +26,12 @@ const MENU = [
     items: [
       { id: "attendance", icon: "📅", label: "Child's Attendance", desc: "Daily Present/Absent/Leave register & percentage" },
       { id: "marks", icon: "🏆", label: "Examination Marks", desc: "FA1–SA2 & custom exam marks, percentage & report card" },
-      { id: "timetable", icon: "📊", label: "Class Timetable (Excel Sheet)", desc: "View Days × Time Slots Excel sheet & download .xls" }
+      { id: "timetable", icon: "📊", label: "Class Timetable (Image / Excel)", desc: "View timetable images or Days × Time Excel sheet" }
     ]
   },
   {
     cat: "School Updates",
     items: [
-      { id: "homework", icon: "📚", label: "Homework", desc: "Check assigned homework & due dates" },
       { id: "notices", icon: "📢", label: "Notices & Announcements", desc: "Official school & class announcements" },
       { id: "idcard", icon: "🪪", label: "Child's Digital ID Card", desc: "View & print official student ID with Principal Signature" }
     ]
@@ -54,9 +53,9 @@ async function init() {
   state.cfg = await loadSchoolConfig();
   applyInstitutionHeader(state.cfg);
 
-  const [secRaw, stRaw, attRaw, etRaw, mkRaw, hwRaw, ttRaw, ntRaw] = await Promise.all([
+  const [secRaw, stRaw, attRaw, etRaw, mkRaw, ttRaw, ttImgRaw, ntRaw] = await Promise.all([
     safeGet("classSections"), safeGet(`students/${session.linkedStudentKey}`), safeGet("attendance"), safeGet("examTables"),
-    safeGet("marks"), safeGet("homework"), safeGet("timetableSheets"), safeGet("notices")
+    safeGet("marks"), safeGet("timetableSheets"), safeGet("timetableImages"), safeGet("notices")
   ]);
 
   state.classSections = secRaw && typeof secRaw === "object" ? secRaw : {};
@@ -73,8 +72,8 @@ async function init() {
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   state.examTables = etRaw || {};
   state.legacyMarks = toList(mkRaw).filter(m => m.studentKey === s._key || (String(m.className) === String(s.className) && String(m.roll) === String(s.roll))).reverse();
-  state.homework = toList(hwRaw).filter(h => !h.className || h.className === "All" || String(h.className) === String(s.className)).reverse();
   state.timetableSheets = ttRaw && typeof ttRaw === "object" ? ttRaw : {};
+  state.timetableImages = toList(ttImgRaw).reverse();
   state.notices = toList(ntRaw).filter(n => !n.className || n.className === "All" || String(n.className) === String(s.className)).reverse();
 
   renderMenu();
@@ -107,6 +106,7 @@ function renderPage() {
   const s = state.child;
   const attStats = computeStudentAttendanceStats(state.attendance);
   const classSecLabel = formatStudentClassLabel(s, state.classSections);
+  const examCount = Object.values(state.examTables || {}).filter(t => String(t.className) === String(s.className) && t.published !== false).length;
 
   if (state.page === "hub") {
     el.innerHTML = `
@@ -114,7 +114,7 @@ function renderPage() {
       <div class="kpi-grid">
         <div class="kpi-card"><div class="kpi-label">Child's Attendance</div><div class="kpi-value" data-count-to="${attStats.pct}" data-count-suffix="%">0%</div></div>
         <div class="kpi-card"><div class="kpi-label">Days Present</div><div class="kpi-value" data-count-to="${attStats.present}">0</div></div>
-        <div class="kpi-card"><div class="kpi-label">Homework</div><div class="kpi-value" data-count-to="${state.homework.length}">0</div></div>
+        <div class="kpi-card"><div class="kpi-label">Published Exams</div><div class="kpi-value" data-count-to="${examCount}">0</div></div>
         <div class="kpi-card"><div class="kpi-label">Notices</div><div class="kpi-value" data-count-to="${state.notices.length}">0</div></div>
       </div>
       ${MENU.map(g => `<div class="hub-section"><div class="hub-section-title">${g.cat}</div><div class="hub-grid">${g.items.map(i => `<button class="hub-card" data-id="${i.id}"><div class="hub-card-icon">${i.icon}</div><div class="hub-card-title">${i.label}</div><div class="hub-card-desc">${i.desc}</div></button>`).join("")}</div></div>`).join("")}
@@ -137,11 +137,7 @@ function renderPage() {
       <div class="card"><div class="card-header"><div class="card-title">📅 ${escapeHTML(s.name)}'s Attendance Register</div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Status</th></tr></thead><tbody>${state.attendance.length === 0 ? `<tr><td colspan="2" style="color:var(--muted);">No records yet.</td></tr>` : state.attendance.map(a => `<tr><td>${escapeHTML(a.date)}</td><td><span class="badge ${a.status === "Present" ? "badge-present" : a.status === "Leave" ? "badge-leave" : a.status === "Holiday" ? "badge-cat" : "badge-absent"}">${a.status === "Holiday" ? "🎉 Holiday: " + escapeHTML(a.name || "") : escapeHTML(a.status)}</span></td></tr>`).join("")}</tbody></table></div></div>
     `;
   } else if (state.page === "timetable") {
-    state.ttClass = String(s.className);
-    state.ttWorking = null;
     renderTimetableExcel(el, { state, allowedClasses: [String(s.className)], editable: false });
-  } else if (state.page === "homework") {
-    el.innerHTML = `<div class="card"><div class="card-header"><div class="card-title">📚 ${escapeHTML(classSecLabel)} Homework</div></div>${state.homework.length === 0 ? `<div class="empty-state"><strong>No Homework Assigned</strong></div>` : state.homework.map(h => `<div class="sms-preview-card"><div class="sms-preview-head"><strong>${escapeHTML(h.subject)}</strong><span class="badge badge-cat">Due: ${escapeHTML(h.dueDate)}</span></div><div class="sms-preview-text">${escapeHTML(h.description)}</div></div>`).join("")}</div>`;
   } else if (state.page === "notices") {
     el.innerHTML = `<div class="card"><div class="card-header"><div class="card-title">📢 School Notices</div></div>${state.notices.length === 0 ? `<div class="empty-state"><strong>No Notices Posted</strong></div>` : state.notices.map(n => `<div class="sms-preview-card"><div class="sms-preview-head"><strong>${escapeHTML(n.title)}</strong><span style="font-size:0.75rem;color:var(--muted);">${escapeHTML(n.date || "")}</span></div><div class="sms-preview-text">${escapeHTML(n.body)}</div></div>`).join("")}</div>`;
   } else if (state.page === "idcard") {
