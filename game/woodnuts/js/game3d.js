@@ -1132,18 +1132,18 @@
 
   function plankCollidesWithOtherScrew(plank, pivotScrewId) {
     const endPos = getPlankWorldHole(plank, plank.holes[plank.holes.length - 1]);
-    const halfW = plank.width * 0.46;
+    const halfW = plank.width * 0.50;
 
     for (const s of gameState.screws) {
       if (s.id === pivotScrewId) continue;
       const inOwnHole = plank.holes.some(lh => {
         const wp = getPlankWorldHole(plank, lh);
-        return Math.hypot(wp.x - s.x, wp.y - s.y) < 15;
+        return Math.hypot(wp.x - s.x, wp.y - s.y) < 12;
       });
       if (inOwnHole) continue;
 
       const d = pointToSegmentDist(s.x, s.y, plank.pivotX, plank.pivotY, endPos.x, endPos.y);
-      if (d < halfW + SCREW_RADIUS * 0.72) {
+      if (d < halfW + SCREW_RADIUS * 0.96) {
         return true;
       }
     }
@@ -1154,9 +1154,10 @@
     if (plank.detached) return;
     plank.detached = true;
     plank.sleeping = false;
-    plank.vy = 2.0;
-    plank.vz = 0.08;
-    plank.vx = (Math.random() - 0.5) * 1.3;
+    plank.vy = 2.4;
+    plank.vz = 0.22;
+    plank.zLift = 0.95; // Lift cleanly above all remaining planks so falling wood never clips inside other sticks!
+    plank.vx = (Math.random() - 0.5) * 1.1;
 
     if (isSmash) {
       window.woodSound.playHammerSmash();
@@ -1165,7 +1166,7 @@
     }
 
     const mid = getPlankWorldHole(plank, { lx: plank.len * 0.5, ly: 0 });
-    spawn3DParticles(toWorldX(mid.x), toWorldY(mid.y), 1.4, 16);
+    spawn3DParticles(toWorldX(mid.x), toWorldY(mid.y), 1.6, 16);
 
     saveData.coins += 2;
     persistSave();
@@ -1181,10 +1182,11 @@
       if (plank.detached) {
         plank.pivotX += plank.vx;
         plank.pivotY += plank.vy;
-        plank.vy += 0.55;
+        plank.vy += 0.62;
+        plank.zLift = (plank.zLift || 0.95) + plank.vz;
         plank.angle += plank.vrotZ;
-        plank.rotX += plank.vrotX;
-        plank.rotY += plank.vrotY;
+        plank.rotX += plank.vrotX * 0.5;
+        plank.rotY += plank.vrotY * 0.5;
         if (plank.pivotY > 720) {
           plank.alpha = 0;
         }
@@ -1210,17 +1212,17 @@
             plank.sleeping = true;
           } else {
             const targetAngle = cmLocalX > 0 ? Math.PI / 2 : -Math.PI / 2;
-            const alphaAcc = Math.cos(plank.angle) * (cmLocalX > 0 ? 1 : -1) * 0.0045;
-            plank.omega = (plank.omega + alphaAcc) * 0.89;
-            plank.omega = Math.max(-0.085, Math.min(0.085, plank.omega));
+            const alphaAcc = Math.cos(plank.angle) * (cmLocalX > 0 ? 1 : -1) * 0.0042;
+            plank.omega = (plank.omega + alphaAcc) * 0.88;
+            plank.omega = Math.max(-0.075, Math.min(0.075, plank.omega));
 
             const angleDiff = Math.atan2(Math.sin(plank.angle - targetAngle), Math.cos(plank.angle - targetAngle));
-            if (Math.abs(angleDiff) < 0.018 && Math.abs(plank.omega) < 0.014) {
+            if (Math.abs(angleDiff) < 0.016 && Math.abs(plank.omega) < 0.012) {
               plank.angle = targetAngle;
               plank.omega = 0;
               plank.sleeping = true;
             } else {
-              const SUB_STEPS = 4;
+              const SUB_STEPS = 8;
               const stepOmega = plank.omega / SUB_STEPS;
               for (let step = 0; step < SUB_STEPS; step++) {
                 const prevAngle = plank.angle;
@@ -1243,7 +1245,7 @@
 
     for (const s of gameState.screws) {
       const targetLift = (s.id === gameState.selectedScrewId) ? 1 : 0;
-      s.liftAnim += (targetLift - s.liftAnim) * 0.28;
+      s.liftAnim += (targetLift - s.liftAnim) * 0.30;
       if (Math.abs(targetLift - s.liftAnim) < 0.004) s.liftAnim = targetLift;
     }
 
@@ -1290,16 +1292,19 @@
     }
   }
 
-  // ==================== SMART STICK-HOLE ALIGNMENT & INSERTION CHECK ====================
+  // ==================== STRICT STICK-HOLE & BOARD-HOLE ALIGNMENT CHECK ====================
+  // A nut can ONLY enter a board hole if EVERY active plank overlapping that spot ALSO has an aligned cutout hole!
   function canInsertScrewAtHole(hole, autoAlignPlanks = false) {
-    const SNAP_TOLERANCE = 26;
+    const STRICT_HOLE_ALIGN = 7.5; // Cutout hole on plank must sit directly over the board hole
+    const PLANK_CLEARANCE = SCREW_RADIUS * 0.92;
 
     for (const plank of gameState.planks) {
       if (plank.detached) continue;
       const endPos = getPlankWorldHole(plank, plank.holes[plank.holes.length - 1]);
       const distToBar = pointToSegmentDist(hole.x, hole.y, plank.pivotX, plank.pivotY, endPos.x, endPos.y);
 
-      if (distToBar < plank.width * 0.48 + HOLE_RADIUS * 0.7) {
+      // Does this plank's body overlap the nut's radius at (hole.x, hole.y)?
+      if (distToBar < plank.width * 0.50 + PLANK_CLEARANCE) {
         let closestLh = null;
         let closestDist = Infinity;
         for (const lh of plank.holes) {
@@ -1311,17 +1316,24 @@
           }
         }
 
-        if (closestLh && closestDist <= SNAP_TOLERANCE) {
+        // Only allowed if this plank genuinely has a cutout hole aligned right over the board hole!
+        if (closestLh && closestDist <= STRICT_HOLE_ALIGN) {
           if (autoAlignPlanks) {
             const pinned = getPinnedScrewsForPlank(plank);
             if (pinned.length === 1 && pinned[0].localHole !== closestLh) {
               const pScrew = pinned[0].screw;
+              const prevAngle = plank.angle;
               plank.angle = Math.atan2(hole.y - pScrew.y, hole.x - pScrew.x);
+              if (plankCollidesWithOtherScrew(plank, pScrew.id)) {
+                plank.angle = prevAngle;
+                return false;
+              }
               plank.omega = 0;
               plank.sleeping = true;
             }
           }
         } else {
+          // Solid wood of this plank covers the hole (no hole on plank) -> strictly block nut!
           return false;
         }
       }
@@ -1386,7 +1398,7 @@
       for (let i = gameState.planks.length - 1; i >= 0; i--) {
         const p = gameState.planks[i];
         if (p.detached) continue;
-        const zPlane = 0.04 + p.order * 0.34 + 0.14;
+        const zPlane = 0.06 + p.order * 0.38 + 0.14;
         const hitW = intersectRayPlaneZ(ray, zPlane);
         const lx = hitW[0] / WORLD_SCALE + LOGICAL_CX;
         const ly = -hitW[1] / WORLD_SCALE + LOGICAL_CY;
@@ -1404,7 +1416,7 @@
     }
 
     // 1. Check 3D Nut & Bolt Hits
-    const topZ = 0.04 + gameState.planks.length * 0.34 + 0.25;
+    const topZ = 0.06 + gameState.planks.length * 0.38 + 0.25;
     let bestScrew = null;
     let bestScrewDist = 0.92;
     for (const s of gameState.screws) {
@@ -1466,7 +1478,7 @@
       if (gameState.selectedScrewId) {
         if (!canInsertScrewAtHole(bestHole, false)) {
           window.woodSound.playBlocked();
-          showToast('Blocked by wooden stick!');
+          showToast('No hole on wood stick! Hole is blocked');
           return;
         }
 
@@ -1515,7 +1527,7 @@
     }));
     gameState.selectedScrewId = null;
     gameState.activeTool = null;
-    window.woodSound.playScrewIn();
+    window.woodSound.playUndo();
     updateAllUI();
   });
 
@@ -1892,7 +1904,7 @@
       const pal = window.PLANK_COLORS[p.color] || window.PLANK_COLORS.brown;
       const wx = toWorldX(p.pivotX);
       const wy = toWorldY(p.pivotY);
-      const wz = 0.04 + p.order * 0.34;
+      const wz = 0.06 + p.order * 0.38 + (p.detached ? (p.zLift || 0.95) : 0);
 
       if (!p.detached) {
         let mShad = Mat4.translate(Mat4.identity(), wx + 0.12, wy - 0.16, 0.02 + p.order * 0.004);
@@ -1911,7 +1923,7 @@
     }
 
     // 4. FULL-HOLE COVERAGE 3D HEXAGONAL NUTS & THREADED PHILLIPS BOLTS
-    const topZ = 0.04 + gameState.planks.length * 0.34 + 0.05;
+    const topZ = 0.06 + gameState.planks.length * 0.38 + 0.02;
     for (const s of gameState.screws) {
       const wx = toWorldX(s.x);
       const wy = toWorldY(s.y);
