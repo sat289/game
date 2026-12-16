@@ -1,16 +1,13 @@
-# Wood Nuts & Bolts 3D: Pin Puzzle (Complete 50-Level Package + Logo)
+# Wood Nuts & Bolts 3D: Pin Puzzle (Glitch-Free 50 Levels + Upgraded Audio)
 
-A self-contained, zero-dependency 3D WebGL (with automatic High-DPI 2D Canvas fallback) wooden stick & metallic nut/bolt puzzle game.
+## What Was Fixed & Upgraded
+1. **Strict Wood-Hole & Board-Hole Validation**: A nut/bolt can ONLY be inserted into a board hole if EVERY wooden stick overlapping that spot ALSO has a cutout hole aligned directly over it (`<= 7.5px`). Solid wood planks without a hole strictly block nut insertion.
+2. **Zero-Glitch Non-Overlapping 3D Sticks**:
+   - Full-radius nut collision (`halfW + SCREW_RADIUS * 0.96`) with 8-substep inelastic hinge physics and angular sleep prevents sticks from clipping into nuts or vibrating.
+   - Distinct Z-layer separation (`0.38` spacing) and forward `+Z` lift on detached falling sticks ensure wooden sticks never pass inside one another.
+3. **Upgraded Tactile Web Audio Sound Effects**: Multi-click metallic ratchet unscrewing, deep hardwood screw-in thuds, hollow wood-block double-knocks (`"tok-tok"`) on blocked holes, reverse undo swish, hammer crackle, and 5-note marimba victory chimes.
+4. **Step-by-Step 50-Level Progression**: Levels unlock sequentially (`1` → `2` → `3` → ... → `50`).
 
-## Package Contents
-- `index.html` — Main game launcher (open directly in Google Chrome or any modern browser).
-- `css/style.css` — Brushed-tin start interface, loading page, studio HUD, and 50-level selector styling.
-- `js/game3d.js` — 3D WebGL shader engine, full-hole-coverage hexagonal nuts, zero-vibration 4-substep hinge physics, and strict step-by-step level progression (`1` → `50`).
-- `js/levels.js` — All 50 levels (100 playable stages across Normal & Hard stages).
-- `js/sound.js` — Offline Web Audio API acoustic marimba music and wood/brass sound effects.
-- `assets/logo.png` — High-resolution `1024x1024` game logo and app icon.
-- `assets/logo.svg` — Scalable vector emblem logo.
-
-## How to Run
-1. Extract `Wood_Nuts_Bolts_3D_Pin_Puzzle_Full.zip`.
-2. Double-click `index.html` to launch in Google Chrome.
+## How to Play
+1. Extract `Wood_Nuts_Bolts_3D_Pin_Puzzle_Complete.zip`.
+2. Open `index.html` in Google Chrome.
