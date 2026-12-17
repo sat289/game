@@ -8,6 +8,13 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/icon-512.png" />
+  <!-- Three.js r128 with fallback CDN for reliable offline-free loading -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    if (typeof THREE === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');
+    }
+  </script>
   <style>
     * {
       box-sizing: border-box;
@@ -21,14 +28,22 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: linear-gradient(180deg, #FFBA84 0%, #FF9160 100%);
-      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      touch-action: manipulation;
+      background: radial-gradient(circle at 50% 35%, #FFD2A6 0%, #FFAE75 55%, #FF8B57 100%);
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+      touch-action: none;
     }
-    #gameCanvas {
+    #webglWrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    #webglWrap canvas {
       display: block;
       width: 100%;
       height: 100%;
+      cursor: pointer;
     }
     .overlay {
       position: fixed;
@@ -38,43 +53,57 @@
       align-items: center;
       justify-content: center;
       z-index: 20;
-      transition: opacity 0.35s ease;
     }
     .hidden {
       display: none !important;
     }
 
-    /* Loading Screen (0% -> 100%) */
+    /* Offline / WebGL Fallback Banner */
+    #engineError {
+      position: fixed;
+      inset: 0;
+      background: #1E293B;
+      color: #FFFFFF;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      gap: 14px;
+    }
+
+    /* 0% - 100% Loading Screen */
     #loadingScreen {
-      background: radial-gradient(circle at 50% 42%, #FFD6AD 0%, #FFBA84 50%, #FF9160 100%);
-      z-index: 50;
+      background: radial-gradient(circle at 50% 42%, #FFE0BA 0%, #FFBA84 48%, #FF8F59 100%);
+      z-index: 60;
       padding: 20px;
+      overflow: hidden;
     }
     .sunbeams {
       position: absolute;
-      width: 190vmax;
-      height: 190vmax;
+      width: 200vmax;
+      height: 200vmax;
       background: repeating-conic-gradient(
         from 0deg,
-        rgba(255, 255, 255, 0.16) 0deg 12deg,
-        transparent 12deg 24deg
+        rgba(255, 255, 255, 0.16) 0deg 11deg,
+        transparent 11deg 22deg
       );
       animation: spinBeams 42s linear infinite;
       pointer-events: none;
     }
-    @keyframes spinBeams {
-      to { transform: rotate(360deg); }
-    }
+    @keyframes spinBeams { to { transform: rotate(360deg); } }
     .emblem-badge {
       position: relative;
-      width: 124px;
-      height: 124px;
-      border-radius: 30px;
+      width: 132px;
+      height: 132px;
+      border-radius: 32px;
       border: 4px solid #FFFFFF;
-      box-shadow: 0 12px 28px rgba(120, 40, 10, 0.32);
+      box-shadow: 0 14px 32px rgba(120, 40, 10, 0.34);
       overflow: hidden;
-      background: #1E293B;
-      margin-bottom: 14px;
+      background: #0F172A;
+      margin-bottom: 12px;
       flex-shrink: 0;
     }
     .emblem-badge img {
@@ -87,27 +116,27 @@
       position: relative;
       background: linear-gradient(135deg, #1E293B, #0F172A);
       color: #FFD700;
-      border: 3px solid #FFD700;
+      border: 2.5px solid #FFD700;
       border-radius: 999px;
-      padding: 6px 22px;
+      padding: 5px 20px;
       font-weight: 900;
-      font-size: 13px;
+      font-size: 12px;
       letter-spacing: 2.5px;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.28);
       margin-bottom: 10px;
     }
     .logo-title {
       position: relative;
       text-align: center;
       color: #FFFFFF;
-      font-size: clamp(34px, 6.2vw, 58px);
+      font-size: clamp(32px, 6.2vw, 56px);
       font-weight: 900;
       letter-spacing: 2px;
       line-height: 1.02;
       text-shadow:
         0 4px 0 #D97706,
         0 8px 0 #92400E,
-        0 14px 26px rgba(120, 40, 10, 0.38);
+        0 14px 26px rgba(120, 40, 10, 0.36);
       margin-bottom: 8px;
     }
     .logo-sub {
@@ -115,9 +144,9 @@
       background: linear-gradient(180deg, #5CE645 0%, #39B824 100%);
       color: #FFFFFF;
       font-weight: 900;
-      font-size: 14px;
+      font-size: 13px;
       letter-spacing: 3px;
-      padding: 6px 20px;
+      padding: 6px 18px;
       border-radius: 999px;
       border: 3px solid #FFFFFF;
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
@@ -126,13 +155,13 @@
     .produce-parade {
       position: relative;
       display: flex;
-      gap: 14px;
-      font-size: 32px;
+      gap: 12px;
+      font-size: 30px;
       margin-bottom: 22px;
     }
     .produce-parade span {
       display: inline-block;
-      animation: bounceItem 1.1s ease-in-out infinite;
+      animation: bounceItem 1.05s ease-in-out infinite;
     }
     .produce-parade span:nth-child(2) { animation-delay: 0.12s; }
     .produce-parade span:nth-child(3) { animation-delay: 0.24s; }
@@ -141,17 +170,17 @@
     .produce-parade span:nth-child(6) { animation-delay: 0.60s; }
     @keyframes bounceItem {
       0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-10px) scale(1.12); }
+      50% { transform: translateY(-9px) scale(1.12); }
     }
     .loader-wrap {
       position: relative;
       width: min(350px, 84vw);
-      background: rgba(255, 255, 255, 0.38);
+      background: rgba(255, 255, 255, 0.42);
       border: 4px solid #FFFFFF;
       border-radius: 999px;
       height: 28px;
       padding: 3px;
-      box-shadow: 0 10px 24px rgba(154, 52, 18, 0.25);
+      box-shadow: 0 10px 24px rgba(154, 52, 18, 0.24);
       overflow: hidden;
     }
     .loader-fill {
@@ -159,53 +188,33 @@
       width: 0%;
       border-radius: 999px;
       background: linear-gradient(90deg, #4CD936 0%, #A3E635 55%, #FFD700 100%);
-      transition: width 0.09s linear;
+      transition: width 0.08s linear;
     }
     .loader-caption {
       position: relative;
       margin-top: 10px;
       color: #FFFFFF;
       font-weight: 800;
-      font-size: 15px;
-      text-shadow: 0 2px 6px rgba(120, 40, 10, 0.38);
+      font-size: 14px;
+      text-shadow: 0 2px 6px rgba(120, 40, 10, 0.42);
     }
 
-    /* Start Menu */
+    /* Clean Start Interface — Strictly TWO buttons: PLAY and LEVELS */
     #startMenu {
-      background: linear-gradient(180deg, rgba(255, 186, 132, 0.25) 0%, rgba(255, 145, 96, 0.42) 100%);
+      background: linear-gradient(180deg, rgba(255, 186, 132, 0.12) 0%, rgba(255, 145, 96, 0.28) 100%);
       padding: 20px;
+      pointer-events: auto;
     }
     .menu-card {
       display: flex;
       flex-direction: column;
       align-items: center;
-      max-width: 450px;
+      max-width: 360px;
       width: 100%;
-    }
-    .top-stats-bar {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      display: flex;
-      gap: 10px;
-      z-index: 25;
-    }
-    .pill-stat {
-      background: rgba(255, 255, 255, 0.96);
-      border: 3px solid #FFFFFF;
-      border-radius: 999px;
-      padding: 7px 16px;
-      font-weight: 900;
-      font-size: 15px;
-      color: #1E293B;
-      box-shadow: 0 6px 16px rgba(120, 40, 10, 0.2);
-      display: flex;
-      align-items: center;
-      gap: 6px;
     }
     .btn-primary {
       width: 268px;
-      padding: 17px 28px;
+      padding: 18px 28px;
       border-radius: 999px;
       border: 4px solid #FFFFFF;
       background: linear-gradient(180deg, #5CE645 0%, #39B824 100%);
@@ -214,192 +223,33 @@
       font-weight: 900;
       letter-spacing: 2px;
       cursor: pointer;
-      box-shadow: 0 8px 0 #237A14, 0 16px 28px rgba(0, 0, 0, 0.25);
-      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      box-shadow: 0 8px 0 #237A14, 0 18px 30px rgba(0, 0, 0, 0.25);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
       margin-bottom: 16px;
     }
-    .btn-primary:hover {
-      filter: brightness(1.04);
-    }
+    .btn-primary:hover { filter: brightness(1.05); }
     .btn-primary:active {
       transform: translateY(5px);
       box-shadow: 0 3px 0 #237A14, 0 8px 16px rgba(0, 0, 0, 0.2);
     }
-    .btn-row {
-      display: flex;
-      gap: 14px;
-      width: 100%;
-      justify-content: center;
-    }
-    .btn-secondary {
-      flex: 1;
-      max-width: 192px;
-      padding: 14px 16px;
-      border-radius: 22px;
-      border: 3px solid #FFFFFF;
+    .btn-levels {
+      width: 268px;
+      padding: 15px 24px;
+      border-radius: 999px;
+      border: 4px solid #FFFFFF;
       background: linear-gradient(180deg, #FFB02E 0%, #F97316 100%);
       color: #FFFFFF;
-      font-size: 15px;
+      font-size: 21px;
       font-weight: 900;
-      letter-spacing: 0.8px;
+      letter-spacing: 1.8px;
       cursor: pointer;
-      box-shadow: 0 6px 0 #C2410C, 0 12px 20px rgba(0, 0, 0, 0.2);
-      transition: transform 0.1s ease;
+      box-shadow: 0 7px 0 #C2410C, 0 14px 24px rgba(0, 0, 0, 0.22);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
     }
-    .btn-secondary.blue {
-      background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
-      box-shadow: 0 6px 0 #0369A1, 0 12px 20px rgba(0, 0, 0, 0.2);
-    }
-    .btn-secondary:hover {
-      filter: brightness(1.04);
-    }
-    .btn-secondary:active {
+    .btn-levels:hover { filter: brightness(1.05); }
+    .btn-levels:active {
       transform: translateY(4px);
-    }
-
-    /* Modals */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(5px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 40;
-      padding: 16px;
-    }
-    .modal-box {
-      background: #FFFBF5;
-      border: 5px solid #FFFFFF;
-      border-radius: 30px;
-      width: min(520px, 95vw);
-      max-height: 86vh;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
-      overflow: hidden;
-    }
-    .modal-header {
-      background: linear-gradient(90deg, #FF9D2E, #FF6B4A);
-      color: #FFFFFF;
-      padding: 16px 22px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-weight: 900;
-      font-size: 20px;
-    }
-    .close-btn {
-      background: rgba(255, 255, 255, 0.25);
-      border: 2px solid #FFFFFF;
-      color: #FFFFFF;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      font-weight: 900;
-      font-size: 18px;
-      cursor: pointer;
-    }
-    .modal-body {
-      padding: 18px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .levels-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 10px;
-    }
-    .lvl-tile {
-      aspect-ratio: 1;
-      border-radius: 18px;
-      border: 3px solid #FDBA74;
-      background: #FFFFFF;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      font-size: 18px;
-      color: #1E293B;
-      cursor: pointer;
-      box-shadow: 0 4px 0 #FED7AA;
-    }
-    .lvl-tile.unlocked {
-      border-color: #4CD936;
-      background: linear-gradient(180deg, #F0FDF4, #DCFCE7);
-      box-shadow: 0 4px 0 #86EFAC;
-    }
-    .lvl-tile.current {
-      border-color: #F59E0B;
-      background: linear-gradient(180deg, #FEF3C7, #FDE68A);
-      box-shadow: 0 4px 0 #FBBF24;
-    }
-    .lvl-tile.locked {
-      opacity: 0.55;
-      background: #F1F5F9;
-      border-color: #CBD5E1;
-      box-shadow: none;
-      cursor: not-allowed;
-    }
-    .lvl-stars {
-      font-size: 11px;
-      margin-top: 2px;
-      letter-spacing: 1px;
-    }
-    .tabs-bar {
-      display: flex;
-      gap: 8px;
-      background: #FFEDD5;
-      padding: 6px;
-      border-radius: 16px;
-    }
-    .tab-btn {
-      flex: 1;
-      padding: 10px 8px;
-      border: none;
-      border-radius: 12px;
-      background: transparent;
-      font-weight: 800;
-      font-size: 13px;
-      color: #9A3412;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: #FFFFFF;
-      color: #EA580C;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
-    }
-    .feature-card {
-      background: #FFFFFF;
-      border: 2px solid #FED7AA;
-      border-radius: 18px;
-      padding: 13px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .action-chip {
-      padding: 9px 16px;
-      border-radius: 999px;
-      border: none;
-      background: #4CD936;
-      color: #FFFFFF;
-      font-weight: 900;
-      font-size: 13px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .action-chip.gold {
-      background: #F59E0B;
-    }
-    .action-chip:disabled {
-      background: #CBD5E1;
-      cursor: default;
+      box-shadow: 0 3px 0 #C2410C, 0 8px 14px rgba(0, 0, 0, 0.2);
     }
 
     /* In-Game HUD */
@@ -415,24 +265,29 @@
       justify-content: space-between;
       padding: 14px 16px;
       gap: 10px;
+      flex-wrap: nowrap;
     }
-    .hud-left {
+    .hud-left, .hud-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+    }
+    .hud-right {
+      pointer-events: auto;
     }
     .hearts-pill {
       background: rgba(255, 255, 255, 0.96);
       border: 3px solid #FFFFFF;
       border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 20px;
-      letter-spacing: 3px;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+      padding: 5px 12px;
+      font-size: 18px;
+      letter-spacing: 2px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16);
+      white-space: nowrap;
     }
     .combo-ring {
-      width: 48px;
-      height: 48px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background: #FFFFFF;
       border: 4px solid #4CD936;
@@ -440,33 +295,47 @@
       align-items: center;
       justify-content: center;
       font-weight: 900;
-      font-size: 16px;
+      font-size: 15px;
       color: #15803D;
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16);
+      flex-shrink: 0;
     }
     .hud-center {
       flex: 1;
-      max-width: 290px;
+      max-width: 280px;
+      min-width: 110px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
     .level-label {
       color: #FFFFFF;
       font-weight: 900;
-      font-size: 15px;
+      font-size: 14px;
       letter-spacing: 1px;
       text-shadow: 0 2px 5px rgba(120, 40, 10, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .diff-badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #16A34A;
+      color: #FFF;
+      border: 1.5px solid #FFF;
+      letter-spacing: 0.5px;
     }
     .progress-pill {
       width: 100%;
-      height: 20px;
+      height: 18px;
       background: rgba(255, 255, 255, 0.45);
       border: 3px solid #FFFFFF;
       border-radius: 999px;
       padding: 2px;
-      position: relative;
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.15);
     }
     .progress-fill {
@@ -474,58 +343,250 @@
       width: 0%;
       border-radius: 999px;
       background: linear-gradient(90deg, #4CD936 0%, #FF9D2E 100%);
-      transition: width 0.1s linear;
+      transition: width 0.08s linear;
     }
-    .hud-right {
+    .pill-stat {
+      background: rgba(255, 255, 255, 0.96);
+      border: 3px solid #FFFFFF;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-weight: 900;
+      font-size: 14px;
+      color: #1E293B;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16);
       display: flex;
       align-items: center;
-      gap: 8px;
-      pointer-events: auto;
+      gap: 5px;
+      white-space: nowrap;
     }
     .icon-btn {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       border: 3px solid #FFFFFF;
       background: rgba(255, 255, 255, 0.96);
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 900;
       cursor: pointer;
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
     .hold-hint {
       position: fixed;
-      bottom: 22px;
-      right: 22px;
-      background: rgba(15, 23, 42, 0.76);
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.72);
       color: #FFFFFF;
-      padding: 10px 18px;
+      padding: 9px 18px;
       border-radius: 999px;
       font-weight: 800;
-      font-size: 14px;
-      border: 2px solid rgba(255, 255, 255, 0.65);
+      font-size: 13px;
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      white-space: nowrap;
       pointer-events: none;
     }
+    .finish-tag {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-weight: 900;
+      font-size: 28px;
+      color: #FFFFFF;
+      text-shadow: 0 3px 0 #D97706, 0 8px 18px rgba(0,0,0,0.45);
+      pointer-events: none;
+      z-index: 16;
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.25s ease;
+    }
+    .finish-tag.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1.06);
+    }
 
-    /* End / Game Over Overlays */
+    /* Fullscreen Red Hit Flash & Vignette */
+    #redFlash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 18;
+      background: radial-gradient(circle, rgba(220,38,38,0.18) 30%, rgba(220,38,38,0.75) 100%);
+      opacity: 0;
+      transition: opacity 0.08s linear;
+    }
+
+    /* Levels Modal (50 Progressive Levels + UNLOCK ALL) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 16px;
+    }
+    .modal-box {
+      background: #FFFBF5;
+      border: 5px solid #FFFFFF;
+      border-radius: 30px;
+      width: min(560px, 96vw);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 52px rgba(0, 0, 0, 0.4);
+      overflow: hidden;
+    }
+    .modal-header {
+      background: linear-gradient(90deg, #FF9D2E, #FF6B4A);
+      color: #FFFFFF;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 900;
+      font-size: 19px;
+      gap: 10px;
+    }
+    .unlock-all-btn {
+      background: #1E293B;
+      color: #FFD700;
+      border: 2px solid #FFD700;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+    }
+    .close-btn {
+      background: rgba(255, 255, 255, 0.25);
+      border: 2px solid #FFFFFF;
+      color: #FFFFFF;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-weight: 900;
+      font-size: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .page-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 16px 6px;
+      background: #FFF5EA;
+      overflow-x: auto;
+    }
+    .page-tab {
+      flex: 1;
+      padding: 8px 6px;
+      border-radius: 12px;
+      border: 2px solid #FED7AA;
+      background: #FFFFFF;
+      font-weight: 900;
+      font-size: 12px;
+      color: #9A3412;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .page-tab.active {
+      background: #F97316;
+      color: #FFFFFF;
+      border-color: #EA580C;
+    }
+    .modal-body {
+      padding: 14px 16px 20px;
+      overflow-y: auto;
+    }
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    .lvl-tile {
+      position: relative;
+      aspect-ratio: 0.92;
+      border-radius: 18px;
+      border: 3px solid #FDBA74;
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 20px;
+      color: #1E293B;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #FED7AA;
+    }
+    .lvl-tile.unlocked {
+      border-color: #4CD936;
+      background: linear-gradient(180deg, #F0FDF4, #DCFCE7);
+      box-shadow: 0 4px 0 #86EFAC;
+    }
+    .lvl-tile.current {
+      border-color: #F59E0B;
+      background: linear-gradient(180deg, #FEF3C7, #FDE68A);
+      box-shadow: 0 4px 0 #FBBF24;
+    }
+    .lvl-tile.boss {
+      border-color: #DC2626;
+      background: linear-gradient(180deg, #FEE2E2, #FECACA);
+      box-shadow: 0 4px 0 #F87171;
+    }
+    .lvl-tile.locked {
+      opacity: 0.55;
+      background: #F1F5F9;
+      border-color: #CBD5E1;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .boss-tag {
+      position: absolute;
+      top: -7px;
+      font-size: 9px;
+      background: #DC2626;
+      color: #FFF;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-weight: 900;
+      border: 1.5px solid #FFF;
+    }
+    .lvl-stars {
+      font-size: 10px;
+      margin-top: 2px;
+      letter-spacing: 0.5px;
+    }
+    .lvl-emoji {
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    /* Result / Game Over Modals */
     .result-card {
       background: #FFFBF5;
       border: 5px solid #FFFFFF;
       border-radius: 32px;
-      padding: 28px 26px;
+      padding: 26px 24px;
       width: min(390px, 92vw);
       text-align: center;
-      box-shadow: 0 24px 52px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 24px 52px rgba(0, 0, 0, 0.4);
     }
     .result-title {
-      font-size: 30px;
+      font-size: 28px;
       font-weight: 900;
       color: #EA580C;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .result-stars {
       font-size: 38px;
-      margin: 10px 0;
+      margin: 8px 0;
       letter-spacing: 6px;
     }
     .result-reward {
@@ -534,53 +595,71 @@
       border-radius: 16px;
       padding: 10px 16px;
       font-weight: 900;
-      font-size: 18px;
+      font-size: 17px;
       color: #B45309;
-      margin: 14px 0 20px;
+      margin: 12px 0 18px;
+    }
+    .unlock-pill {
+      background: #4CD936;
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 520px) {
+      .hearts-pill { font-size: 15px; padding: 4px 8px; letter-spacing: 1px; }
+      .combo-ring { width: 38px; height: 38px; font-size: 13px; }
+      .icon-btn { width: 36px; height: 36px; font-size: 15px; }
+      .pill-stat { font-size: 12px; padding: 4px 8px; }
+      .hud-top { padding: 10px 10px; gap: 6px; }
+      .level-label { font-size: 12px; }
     }
   </style>
 </head>
 <body>
-  <canvas id="gameCanvas"></canvas>
+  <div id="webglWrap"></div>
+  <div id="redFlash"></div>
+  <div id="calloutTag" class="finish-tag"></div>
+
+  <!-- Error Fallback if Three.js cannot load (offline) -->
+  <div id="engineError" class="hidden">
+    <h2 style="font-size:26px;color:#FFD700;">3D Engine Needs Internet Connection</h2>
+    <p style="max-width:420px;line-height:1.5;color:#CBD5E1;">
+      Three.js (WebGL 3D) loads from CDN when opening <strong>index.html</strong>. Please connect to the internet and refresh Chrome.
+    </p>
+  </div>
 
   <!-- 0% - 100% Loading Screen -->
   <div id="loadingScreen" class="overlay">
     <div class="sunbeams"></div>
     <div class="emblem-badge">
-      <img src="assets/logo.png" alt="PERFECT SLICES Logo" onerror="this.parentElement.style.display='none'" />
+      <img src="assets/logo.png" alt="ST GAMES Logo" onerror="this.parentElement.style.display='none'" />
     </div>
     <div class="studio-badge">ST GAMES</div>
     <div class="logo-title">PERFECT SLICES</div>
-    <div class="logo-sub">REAL HARVEST</div>
+    <div class="logo-sub">REAL HARVEST • 3D</div>
     <div class="produce-parade">
-      <span>🍉</span><span>🍓</span><span>🥕</span><span>🍍</span><span>🍆</span><span>🍅</span>
+      <span>🍉</span><span>🥕</span><span>🍆</span><span>🥦</span><span>🍍</span><span>🍓</span>
     </div>
     <div class="loader-wrap">
       <div id="loaderFill" class="loader-fill"></div>
     </div>
-    <div id="loaderCaption" class="loader-caption">Sharpening Chef's Blade... 0%</div>
+    <div id="loaderCaption" class="loader-caption">Preparing 3D Kitchen... 0%</div>
   </div>
 
-  <!-- Top Stats (Start Menu) -->
-  <div id="menuStats" class="top-stats-bar hidden">
-    <div class="pill-stat">🪙 <span id="menuCoins">0</span></div>
-    <div class="pill-stat">⭐ <span id="menuStars">0</span>/75</div>
-  </div>
-
-  <!-- Start Interface -->
+  <!-- Ultra-Clean Start Interface (ONLY PLAY & LEVELS) -->
   <div id="startMenu" class="overlay hidden">
     <div class="menu-card">
       <div class="emblem-badge">
-        <img src="assets/logo.png" alt="PERFECT SLICES Logo" onerror="this.parentElement.style.display='none'" />
+        <img src="assets/logo.png" alt="ST GAMES Logo" onerror="this.parentElement.style.display='none'" />
       </div>
       <div class="studio-badge">ST GAMES</div>
-      <div class="logo-title">PERFECT SLICES</div>
-      <div class="logo-sub">REAL HARVEST • 25 LEVELS</div>
+      <div class="logo-title" style="margin-bottom:22px;">PERFECT SLICES</div>
       <button id="btnPlay" class="btn-primary">▶ PLAY</button>
-      <div class="btn-row">
-        <button id="btnLevels" class="btn-secondary">🗺️ LEVELS (25)</button>
-        <button id="btnFeatures" class="btn-secondary blue">✨ MORE FEATURES</button>
-      </div>
+      <button id="btnLevels" class="btn-levels">🗺️ LEVELS</button>
     </div>
   </div>
 
@@ -592,13 +671,17 @@
         <div id="comboBadge" class="combo-ring">x1</div>
       </div>
       <div class="hud-center">
-        <div id="hudLevelTitle" class="level-label">LEVEL 1</div>
+        <div class="level-label">
+          <span id="hudLevelTitle">LEVEL 1</span>
+          <span id="hudDiffBadge" class="diff-badge">EASY</span>
+        </div>
         <div class="progress-pill">
           <div id="hudProgressFill" class="progress-fill"></div>
         </div>
       </div>
       <div class="hud-right">
         <div class="pill-stat">🪙 <span id="hudCoins">0</span></div>
+        <button id="btnKnifeFinish" class="icon-btn" title="Switch Damascus Knife Finish">🗡️</button>
         <button id="btnSound" class="icon-btn" title="Toggle Sound">🔊</button>
         <button id="btnHome" class="icon-btn" title="Main Menu">🏠</button>
       </div>
@@ -606,61 +689,41 @@
     <div class="hold-hint">HOLD TO SLICE • RELEASE FOR WOOD</div>
   </div>
 
-  <!-- Levels Modal -->
+  <!-- 50-Level Selector Modal -->
   <div id="levelsModal" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="modal-header">
-        <span>SELECT LEVEL (1–25)</span>
+        <span>LEVELS (1–50)</span>
+        <button id="btnUnlockAll" class="unlock-all-btn">UNLOCK ALL</button>
         <button id="closeLevels" class="close-btn">✕</button>
       </div>
+      <div id="pageTabs" class="page-tabs"></div>
       <div class="modal-body">
         <div id="levelsGrid" class="levels-grid"></div>
       </div>
     </div>
   </div>
 
-  <!-- More Features Modal -->
-  <div id="featuresModal" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <div class="modal-header">
-        <span>MORE FEATURES</span>
-        <button id="closeFeatures" class="close-btn">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="tabs-bar">
-          <button class="tab-btn active" data-tab="armory">🗡️ Blade Armory</button>
-          <button class="tab-btn" data-tab="harvest">🥗 Harvest Book</button>
-          <button class="tab-btn" data-tab="modes">🎁 Modes & Gift</button>
-        </div>
-        <div id="featuresContent"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Out of Hearts Modal -->
+  <!-- Game Over Modal -->
   <div id="gameOverModal" class="modal-backdrop hidden">
     <div class="result-card">
       <div class="result-title" style="color:#DC2626;">OUT OF HEARTS! 💔</div>
-      <p style="color:#475569;font-weight:700;margin-bottom:10px;">
-        3 wooden divider hits! Restarting level automatically...
+      <p style="color:#475569;font-weight:700;margin-bottom:8px;">
+        3 wooden divider hits! Restarting level...
       </p>
-      <div id="restartCountdown" style="font-size:28px;font-weight:900;color:#EA580C;margin:10px 0 18px;">
-        2.5s
-      </div>
-      <button id="btnRestartNow" class="btn-primary" style="width:100%;font-size:20px;">↻ RESTART NOW</button>
+      <div id="restartCountdown" style="font-size:28px;font-weight:900;color:#EA580C;margin:8px 0 18px;">2.2s</div>
+      <button id="btnRestartNow" class="btn-primary" style="width:100%;font-size:20px;margin:0;">↻ RESTART NOW</button>
     </div>
   </div>
 
   <!-- Level Complete Modal -->
   <div id="levelCompleteModal" class="modal-backdrop hidden">
     <div class="result-card">
-      <div id="unlockBanner" style="background:#4CD936;color:#FFF;font-weight:900;font-size:13px;padding:5px 14px;border-radius:999px;display:inline-block;margin-bottom:8px;">
-        NEW PRODUCE UNLOCKED!
-      </div>
+      <div id="unlockBanner" class="unlock-pill hidden">NEW PRODUCE UNLOCKED!</div>
       <div class="result-title">LEVEL COMPLETE!</div>
       <div id="completeStars" class="result-stars">⭐⭐⭐</div>
       <div id="completeReward" class="result-reward">+30 🪙 HARVEST BONUS</div>
-      <button id="btnNextLevel" class="btn-primary" style="width:100%;font-size:20px;">CLAIM & NEXT ▶</button>
+      <button id="btnNextLevel" class="btn-primary" style="width:100%;font-size:20px;margin:0;">CLAIM & NEXT ▶</button>
     </div>
   </div>
 
@@ -668,55 +731,34 @@
     (() => {
       'use strict';
 
-      // --- Persistent Save State ---
-      const STORAGE_KEY = 'perfect_slices_real_harvest_final_v1';
-      const defaultState = {
-        coins: 60,
-        unlockedLevel: 1,
-        stars: {},
-        equippedBlade: 'classic',
-        ownedBlades: ['classic'],
-        lastDailyClaim: ''
-      };
-      let save = { ...defaultState };
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) save = { ...defaultState, ...JSON.parse(raw) };
-      } catch (e) {}
-
-      function persist() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch (e) {}
-        updateMenuStats();
+      if (typeof THREE === 'undefined') {
+        document.getElementById('loadingScreen').classList.add('hidden');
+        document.getElementById('engineError').classList.remove('hidden');
+        return;
       }
 
-      // --- 14 Realistic Fruits & Vegetables Catalog (Bespoke 3D Shading & Cross-Sections) ---
-      const PRODUCE_CATALOG = [
-        { id: 'eggplant', name: 'Royal Eggplant', emoji: '🍆', outer: '#6D28D9', outerDark: '#3B0764', outerLight: '#A78BFA', inner: '#F3E8FF', pith: '#DDD6FE', seed: '#9333EA', cap: '#16A34A', len: 140, r: 29, unlockLvl: 1 },
-        { id: 'cucumber', name: 'Garden Cucumber', emoji: '🥒', outer: '#15803D', outerDark: '#052E16', outerLight: '#4ADE80', inner: '#DCFCE7', pith: '#86EFAC', seed: '#22C55E', cap: '#14532D', len: 154, r: 23, unlockLvl: 1 },
-        { id: 'mushroom', name: 'Forest Mushroom', emoji: '🍄', outer: '#92400E', outerDark: '#451A03', outerLight: '#D97706', inner: '#FEF3C7', pith: '#FDE68A', seed: '#B45309', cap: '#FFFBEB', len: 96, r: 30, unlockLvl: 1 },
-        { id: 'carrot', name: 'Sweet Carrot', emoji: '🥕', outer: '#EA580C', outerDark: '#9A3412', outerLight: '#FB923C', inner: '#FDBA74', pith: '#FFEDD5', seed: '#F97316', cap: '#22C55E', len: 148, r: 23, unlockLvl: 2 },
-        { id: 'tomato', name: 'Vine Tomato', emoji: '🍅', outer: '#DC2626', outerDark: '#7F1D1D', outerLight: '#F87171', inner: '#FCA5A5', pith: '#FEE2E2', seed: '#FACC15', cap: '#15803D', len: 98, r: 31, unlockLvl: 4 },
-        { id: 'strawberry', name: 'Ruby Strawberry', emoji: '🍓', outer: '#E11D48', outerDark: '#881337', outerLight: '#FB7185', inner: '#FFE4E6', pith: '#FFFFFF', seed: '#FDE047', cap: '#16A34A', len: 90, r: 28, unlockLvl: 6 },
-        { id: 'banana', name: 'Golden Banana', emoji: '🍌', outer: '#EAB308', outerDark: '#854D0E', outerLight: '#FEF08A', inner: '#FEF9C3', pith: '#FEF08A', seed: '#713F12', cap: '#451A03', len: 156, r: 22, unlockLvl: 8 },
-        { id: 'orange', name: 'Valencia Orange', emoji: '🍊', outer: '#F97316', outerDark: '#9A3412', outerLight: '#FDBA74', inner: '#FB923C', pith: '#FFFFFF', seed: '#FFEDD5', cap: '#16A34A', len: 100, r: 31, unlockLvl: 10 },
-        { id: 'apple', name: 'Honeycrisp Apple', emoji: '🍎', outer: '#B91C1C', outerDark: '#7F1D1D', outerLight: '#F59E0B', inner: '#FEFCE8', pith: '#FEF9C3', seed: '#451A03', cap: '#15803D', len: 100, r: 31, unlockLvl: 12 },
-        { id: 'kiwi', name: 'Fuzzy Green Kiwi', emoji: '🥝', outer: '#78350F', outerDark: '#451A03', outerLight: '#A16207', inner: '#84CC16', pith: '#ECFCCB', seed: '#0F172A', cap: '#4D7C0F', len: 94, r: 28, unlockLvl: 15 },
-        { id: 'pineapple', name: 'Tropical Pineapple', emoji: '🍍', outer: '#D97706', outerDark: '#78350F', outerLight: '#FBBF24', inner: '#FEF08A', pith: '#FDE047', seed: '#B45309', cap: '#15803D', len: 150, r: 34, unlockLvl: 17 },
-        { id: 'corn', name: 'Golden Sweet Corn', emoji: '🌽', outer: '#FACC15', outerDark: '#A16207', outerLight: '#FEF9C3', inner: '#FEF08A', pith: '#FFFFFF', seed: '#CA8A04', cap: '#22C55E', len: 144, r: 25, unlockLvl: 20 },
-        { id: 'pepper', name: 'Crisp Bell Pepper', emoji: '🫑', outer: '#16A34A', outerDark: '#14532D', outerLight: '#4ADE80', inner: '#BBF7D0', pith: '#DCFCE7', seed: '#FACC15', cap: '#14532D', len: 108, r: 32, unlockLvl: 22 },
-        { id: 'watermelon', name: 'Juicy Watermelon', emoji: '🍉', outer: '#15803D', outerDark: '#052E16', outerLight: '#4ADE80', inner: '#FF3B5C', pith: '#DCFCE7', seed: '#0F172A', cap: '#166534', len: 166, r: 38, unlockLvl: 24 }
-      ];
+      // ============================================================
+      // 1. PERSISTENT SAVE STATE
+      // ============================================================
+      const STORAGE_KEY = 'perfect_slices_3d_real_harvest_v4';
+      const defaultSave = {
+        coins: 50,
+        unlockedLevel: 1,
+        stars: {},
+        knifeSkinIdx: 0
+      };
+      let save = { ...defaultSave };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) save = { ...defaultSave, ...JSON.parse(raw) };
+      } catch (e) {}
+      function persist() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch (e) {}
+      }
 
-      const BLADES = [
-        { id: 'classic', name: 'Chef Steel Santoku', cost: 0, bladeLight: '#FFFFFF', bladeMid: '#E2E8F0', edgeColor: '#94A3B8', handle: '#78350F', glow: 'rgba(255,255,255,0.55)', bonus: '+0% Coins' },
-        { id: 'emerald', name: 'Jade Harvest Cleaver', cost: 80, bladeLight: '#ECFDF5', bladeMid: '#6EE7B7', edgeColor: '#059669', handle: '#064E3B', glow: 'rgba(52,211,153,0.65)', bonus: '+10% Slice Score' },
-        { id: 'sunset', name: 'Sunset Flame Blade', cost: 160, bladeLight: '#FFFBEB', bladeMid: '#FCD34D', edgeColor: '#EA580C', handle: '#7C2D12', glow: 'rgba(251,146,60,0.7)', bonus: '+15% Combo Speed' },
-        { id: 'cobalt', name: 'Glacier Katana Edge', cost: 260, bladeLight: '#F0F9FF', bladeMid: '#7DD3FC', edgeColor: '#0284C7', handle: '#1E3A8A', glow: 'rgba(56,189,248,0.7)', bonus: '+20% Bowl Bonus' },
-        { id: 'royal', name: 'Royal Gold Cleaver', cost: 400, bladeLight: '#FEFCE8', bladeMid: '#FDE047', edgeColor: '#CA8A04', handle: '#451A03', glow: 'rgba(250,204,21,0.75)', bonus: '+25% Coin Drop' },
-        { id: 'dragon', name: 'Crimson Dragon Blade', cost: 600, bladeLight: '#FFF1F2', bladeMid: '#FDA4AF', edgeColor: '#E11D48', handle: '#0F172A', glow: 'rgba(244,63,94,0.75)', bonus: 'Master Chef Aura' }
-      ];
-
-      // --- Web Audio Procedural Sound Synthesizer ---
+      // ============================================================
+      // 2. WEB AUDIO PROCEDURAL SOUND EFFECTS
+      // ============================================================
       let audioCtx = null;
       let soundEnabled = true;
 
@@ -732,1487 +774,1750 @@
         return audioCtx;
       }
 
-      function playChopSound(combo = 1) {
-        const ctx = ensureAudio();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+      function playChopSFX(combo = 1) {
+        const actx = ensureAudio();
+        if (!actx) return;
+        const now = actx.currentTime;
+        const osc = actx.createOscillator();
+        const gain = actx.createGain();
         osc.type = 'triangle';
-        const baseFreq = 280 + Math.min(combo, 8) * 44;
-        osc.frequency.setValueAtTime(baseFreq * 1.65, now);
-        osc.frequency.exponentialRampToValueAtTime(115, now + 0.068);
-        gain.gain.setValueAtTime(0.22, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.072);
-        osc.connect(gain).connect(ctx.destination);
+        const freq = 300 + Math.min(combo, 12) * 35;
+        osc.frequency.setValueAtTime(freq * 1.5, now);
+        osc.frequency.exponentialRampToValueAtTime(105, now + 0.055);
+        gain.gain.setValueAtTime(0.20, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.connect(gain).connect(actx.destination);
         osc.start(now);
-        osc.stop(now + 0.075);
+        osc.stop(now + 0.065);
       }
 
-      function playWoodBonk() {
-        const ctx = ensureAudio();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+      function playWoodBonkSFX() {
+        const actx = ensureAudio();
+        if (!actx) return;
+        const now = actx.currentTime;
+        const osc = actx.createOscillator();
+        const gain = actx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(155, now);
-        osc.frequency.exponentialRampToValueAtTime(46, now + 0.25);
-        gain.gain.setValueAtTime(0.32, now);
+        osc.frequency.setValueAtTime(165, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.24);
+        gain.gain.setValueAtTime(0.30, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-        osc.connect(gain).connect(ctx.destination);
+        osc.connect(gain).connect(actx.destination);
         osc.start(now);
         osc.stop(now + 0.27);
       }
 
-      function playBloopSound(pitch = 1) {
-        const ctx = ensureAudio();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+      function playBloopSFX(pitch = 1) {
+        const actx = ensureAudio();
+        if (!actx) return;
+        const now = actx.currentTime;
+        const osc = actx.createOscillator();
+        const gain = actx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(350 * pitch, now);
-        osc.frequency.exponentialRampToValueAtTime(700 * pitch, now + 0.11);
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.connect(gain).connect(ctx.destination);
+        osc.frequency.setValueAtTime(360 * pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(720 * pitch, now + 0.09);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+        osc.connect(gain).connect(actx.destination);
         osc.start(now);
-        osc.stop(now + 0.13);
+        osc.stop(now + 0.11);
       }
 
-      function playVictorySound() {
-        const ctx = ensureAudio();
-        if (!ctx) return;
+      function playSizzleSFX() {
+        const actx = ensureAudio();
+        if (!actx) return;
+        const bufferSize = Math.floor(actx.sampleRate * 0.25);
+        const buffer = actx.createBuffer(1, bufferSize, actx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.4;
+        const noise = actx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = actx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 3200;
+        const gain = actx.createGain();
+        gain.gain.setValueAtTime(0.12, actx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.24);
+        noise.connect(filter).connect(gain).connect(actx.destination);
+        noise.start();
+      }
+
+      function playVictorySFX() {
+        const actx = ensureAudio();
+        if (!actx) return;
         const notes = [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((freq, idx) => {
-          const now = ctx.currentTime + idx * 0.09;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
+        notes.forEach((f, idx) => {
+          const now = actx.currentTime + idx * 0.09;
+          const osc = actx.createOscillator();
+          const gain = actx.createGain();
           osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, now);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-          osc.connect(gain).connect(ctx.destination);
+          osc.frequency.setValueAtTime(f, now);
+          gain.gain.setValueAtTime(0.20, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+          osc.connect(gain).connect(actx.destination);
           osc.start(now);
-          osc.stop(now + 0.34);
+          osc.stop(now + 0.32);
         });
       }
 
-      // --- Canvas & Game State ---
-      const canvas = document.getElementById('gameCanvas');
-      const ctx = canvas.getContext('2d');
-      let W = window.innerWidth;
-      let H = window.innerHeight;
+      // ============================================================
+      // 3. 18 ULTRA-REALISTIC 3D PRODUCE CATALOG
+      // ============================================================
+      const PRODUCE_CATALOG = [
+        { id: 'carrot',     name: 'Sweet Carrot',     emoji: '🥕', unlockLvl: 1,  len: 2.35, rBase: 0.34, rTip: 0.14, segs: 8, shape: 'taper',    skin: '#EA580C', skin2: '#C2410C', flesh: '#FB923C', pith: '#FED7AA', seed: '#F97316', crown: 'frond' },
+        { id: 'eggplant',   name: 'Royal Eggplant',   emoji: '🍆', unlockLvl: 1,  len: 2.25, rBase: 0.44, rTip: 0.28, segs: 8, shape: 'bulb',     skin: '#4C1D95', skin2: '#2E1065', flesh: '#F5F3FF', pith: '#EDE9FE', seed: '#A78BFA', crown: 'calyx' },
+        { id: 'cucumber',   name: 'Garden Cucumber',  emoji: '🥒', unlockLvl: 1,  len: 2.55, rBase: 0.31, rTip: 0.29, segs: 9, shape: 'cyl',      skin: '#166534', skin2: '#052E16', flesh: '#DCFCE7', pith: '#BBF7D0', seed: '#86EFAC', crown: 'stem' },
+        { id: 'mushroom',   name: 'Forest Mushroom',  emoji: '🍄', unlockLvl: 2,  len: 1.55, rBase: 0.40, rTip: 0.40, segs: 5, shape: 'mushroom', skin: '#92400E', skin2: '#78350F', flesh: '#FEF3C7', pith: '#FFFBEB', seed: '#B45309', crown: 'none' },
+        { id: 'tomato',     name: 'Vine Tomato',      emoji: '🍅', unlockLvl: 4,  len: 1.55, rBase: 0.46, rTip: 0.46, segs: 6, shape: 'oblate',   skin: '#DC2626', skin2: '#991B1B', flesh: '#EF4444', pith: '#FCA5A5', seed: '#FACC15', crown: 'calyx' },
+        { id: 'strawberry', name: 'Ruby Strawberry',  emoji: '🍓', unlockLvl: 6,  len: 1.50, rBase: 0.42, rTip: 0.20, segs: 6, shape: 'taper',    skin: '#E11D48', skin2: '#9F1239', flesh: '#FB7185', pith: '#FFFFFF', seed: '#FDE047', crown: 'rosette' },
+        { id: 'banana',     name: 'Golden Banana',    emoji: '🍌', unlockLvl: 8,  len: 2.50, rBase: 0.27, rTip: 0.24, segs: 8, shape: 'banana',   skin: '#EAB308', skin2: '#A16207', flesh: '#FEF9C3', pith: '#FEF08A', seed: '#CA8A04', crown: 'tip' },
+        { id: 'orange',     name: 'Valencia Orange',  emoji: '🍊', unlockLvl: 10, len: 1.60, rBase: 0.47, rTip: 0.47, segs: 6, shape: 'oblate',   skin: '#F97316', skin2: '#C2410C', flesh: '#FB923C', pith: '#FFFFFF', seed: '#FFEDD5', crown: 'leaf' },
+        { id: 'apple',      name: 'Honeycrisp Apple', emoji: '🍎', unlockLvl: 12, len: 1.55, rBase: 0.46, rTip: 0.46, segs: 6, shape: 'oblate',   skin: '#B91C1C', skin2: '#F59E0B', flesh: '#FEFCE8', pith: '#FEF9C3', seed: '#451A03', crown: 'leaf' },
+        { id: 'kiwi',       name: 'Fuzzy Green Kiwi', emoji: '🥝', unlockLvl: 15, len: 1.48, rBase: 0.40, rTip: 0.40, segs: 6, shape: 'oblate',   skin: '#78350F', skin2: '#451A03', flesh: '#84CC16', pith: '#ECFCCB', seed: '#0F172A', crown: 'none' },
+        { id: 'onion',      name: 'Red Onion',        emoji: '🧅', unlockLvl: 18, len: 1.62, rBase: 0.46, rTip: 0.44, segs: 6, shape: 'oblate',   skin: '#86198F', skin2: '#581C87', flesh: '#FAF5FF', pith: '#D8B4FE', seed: '#7E22CE', crown: 'tip' },
+        { id: 'pepper',     name: 'Crisp Bell Pepper',emoji: '🫑', unlockLvl: 21, len: 1.75, rBase: 0.46, rTip: 0.44, segs: 6, shape: 'pepper',   skin: '#16A34A', skin2: '#14532D', flesh: '#BBF7D0', pith: '#FFFFFF', seed: '#FACC15', crown: 'stem' },
+        { id: 'broccoli',   name: 'Fresh Broccoli',   emoji: '🥦', unlockLvl: 24, len: 1.85, rBase: 0.30, rTip: 0.50, segs: 6, shape: 'broccoli', skin: '#15803D', skin2: '#166534', flesh: '#86EFAC', pith: '#DCFCE7', seed: '#15803D', crown: 'floret' },
+        { id: 'corn',       name: 'Golden Sweet Corn',emoji: '🌽', unlockLvl: 28, len: 2.35, rBase: 0.34, rTip: 0.28, segs: 8, shape: 'cyl',      skin: '#FACC15', skin2: '#CA8A04', flesh: '#FEF08A', pith: '#FFFFFF', seed: '#EAB308', crown: 'husk' },
+        { id: 'avocado',    name: 'Creamy Avocado',   emoji: '🥑', unlockLvl: 32, len: 1.75, rBase: 0.46, rTip: 0.32, segs: 6, shape: 'bulb',     skin: '#14532D', skin2: '#052E16', flesh: '#BEF264', pith: '#ECFCCB', seed: '#78350F', crown: 'none' },
+        { id: 'pineapple',  name: 'Tropical Pineapple',emoji:'🍍', unlockLvl: 36, len: 2.25, rBase: 0.48, rTip: 0.46, segs: 8, shape: 'cyl',      skin: '#D97706', skin2: '#78350F', flesh: '#FDE047', pith: '#FEF08A', seed: '#B45309', crown: 'pine' },
+        { id: 'pumpkin',    name: 'Harvest Pumpkin',  emoji: '🎃', unlockLvl: 40, len: 1.80, rBase: 0.52, rTip: 0.52, segs: 6, shape: 'oblate',   skin: '#EA580C', skin2: '#9A3412', flesh: '#FDBA74', pith: '#FFEDD5', seed: '#FEF3C7', crown: 'stem' },
+        { id: 'watermelon', name: 'Juicy Watermelon', emoji: '🍉', unlockLvl: 44, len: 2.55, rBase: 0.55, rTip: 0.55, segs: 9, shape: 'cyl',      skin: '#15803D', skin2: '#052E16', flesh: '#EF4444', pith: '#DCFCE7', seed: '#0F172A', crown: 'none' }
+      ];
 
-      function resize() {
-        W = window.innerWidth;
-        H = window.innerHeight;
-        canvas.width = W;
-        canvas.height = H;
-      }
-      window.addEventListener('resize', resize);
-      resize();
+      // ============================================================
+      // 4. PROCEDURAL 512x512 TEXTURE FACTORY
+      // ============================================================
+      const textureCache = {};
 
-      // Screen states: 'LOADING', 'MENU', 'PLAYING', 'COOKING', 'GAMEOVER', 'COMPLETE'
-      let screenState = 'LOADING';
-      let currentLevel = 1;
-      let isEndlessMode = false;
-      let hearts = 3;
-      let invulnTimer = 0;
-      let levelStartDebounce = 0;
-      let restartTimer = 0;
-      let shakeTimer = 0;
-      let redFlashTimer = 0;
-
-      // Slicing & Conveyor State
-      let isHolding = false;
-      let knifePhase = 0;
-      let chopTimer = 0;
-      let slashFlash = 0;
-      let comboCount = 0;
-      let comboTier = 1;
-      let score = 0;
-      let levelCoinsEarned = 0;
-      let beltOffset = 0;
-      let trackZ = 0;
-      let trackLength = 2600;
-
-      // Entities
-      let trackItems = [];
-      let flyingSlices = [];
-      let bowlSlices = [];
-      let splats = [];
-      let particles = [];
-      let floatingTexts = [];
-      let bowlBounce = 0;
-
-      // Cooking Finale State
-      let cookingTimer = 0;
-      let potSlices = [];
-      let potBubbles = [];
-      let potSteams = [];
-      let confetti = [];
-
-      // --- 3D Perspective Conveyor Projection ---
-      // Knife cut line is at z = 0.
-      // Top-right feed starts at z = 2400; down-stage belt continues past knife to z = -340.
-      function projectBelt(z) {
-        const knifeX = W * 0.36;
-        const knifeY = H * 0.56;
-        const dirX = 0.78;
-        const dirY = -0.34;
-        const scale = Math.max(0.46, Math.min(1.25, 1 - z * 0.00022));
-        const sx = knifeX + z * dirX * 0.46;
-        const sy = knifeY + z * dirY * 0.46;
-        return { x: sx, y: sy, scale };
+      function createCanvas(w = 512, h = 512) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return c;
       }
 
-      // Foreground 3D Food Bowl directly beneath the knife drop zone
-      function getBowlPos() {
-        const knifePt = projectBelt(0);
+      function getSkinTexture(prod) {
+        const key = 'skin_' + prod.id;
+        if (textureCache[key]) return textureCache[key];
+        const c = createCanvas(512, 512);
+        const g = c.getContext('2d');
+        g.fillStyle = prod.skin;
+        g.fillRect(0, 0, 512, 512);
+
+        if (prod.id === 'watermelon') {
+          for (let i = 0; i < 8; i++) {
+            g.fillStyle = prod.skin2;
+            g.beginPath();
+            const bx = i * 64 + 16;
+            g.moveTo(bx, 0);
+            for (let y = 0; y <= 512; y += 32) g.lineTo(bx + Math.sin(y * 0.04) * 14, y);
+            for (let y = 512; y >= 0; y -= 32) g.lineTo(bx + 26 + Math.sin(y * 0.04) * 14, y);
+            g.closePath();
+            g.fill();
+          }
+        } else if (prod.id === 'pineapple') {
+          g.strokeStyle = prod.skin2;
+          g.lineWidth = 8;
+          for (let i = -512; i < 1024; i += 48) {
+            g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 512, 512); g.stroke();
+            g.beginPath(); g.moveTo(i + 512, 0); g.lineTo(i, 512); g.stroke();
+          }
+          for (let y = 24; y < 512; y += 48) {
+            for (let x = 24; x < 512; x += 48) {
+              g.fillStyle = '#FBBF24';
+              g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.fill();
+            }
+          }
+        } else if (prod.id === 'corn') {
+          for (let y = 0; y < 512; y += 26) {
+            for (let x = 0; x < 512; x += 28) {
+              g.fillStyle = (x + y) % 52 === 0 ? '#FEF08A' : '#FACC15';
+              g.fillRect(x + 3, y + 3, 22, 20);
+              g.strokeStyle = '#CA8A04';
+              g.lineWidth = 2;
+              g.strokeRect(x + 3, y + 3, 22, 20);
+            }
+          }
+        } else if (prod.id === 'strawberry') {
+          for (let y = 16; y < 512; y += 34) {
+            for (let x = 16; x < 512; x += 34) {
+              const ox = (y / 34) % 2 === 0 ? 0 : 17;
+              g.fillStyle = '#FDE047';
+              g.beginPath(); g.ellipse(x + ox, y, 4, 7, 0, 0, Math.PI * 2); g.fill();
+            }
+          }
+        } else if (prod.id === 'carrot') {
+          g.strokeStyle = prod.skin2;
+          g.lineWidth = 3;
+          for (let i = 0; i < 60; i++) {
+            const x = Math.random() * 512;
+            const y = Math.random() * 512;
+            g.beginPath(); g.moveTo(x, y); g.lineTo(x + 30 + Math.random() * 45, y); g.stroke();
+          }
+        } else if (prod.id === 'apple') {
+          const grad = g.createLinearGradient(0, 0, 512, 0);
+          grad.addColorStop(0, '#991B1B');
+          grad.addColorStop(0.35, '#DC2626');
+          grad.addColorStop(0.65, '#F59E0B');
+          grad.addColorStop(1, '#B91C1C');
+          g.fillStyle = grad;
+          g.fillRect(0, 0, 512, 512);
+          g.fillStyle = 'rgba(255,255,255,0.22)';
+          for (let i = 0; i < 90; i++) {
+            g.beginPath(); g.arc(Math.random() * 512, Math.random() * 512, 2.2, 0, Math.PI * 2); g.fill();
+          }
+        } else if (prod.id === 'cucumber' || prod.id === 'avocado' || prod.id === 'kiwi' || prod.id === 'orange') {
+          for (let i = 0; i < 240; i++) {
+            g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.14)';
+            g.beginPath(); g.arc(Math.random() * 512, Math.random() * 512, prod.id === 'kiwi' ? 3 : 4, 0, Math.PI * 2); g.fill();
+          }
+          if (prod.id === 'cucumber') {
+            g.strokeStyle = prod.skin2;
+            g.lineWidth = 6;
+            for (let x = 32; x < 512; x += 64) {
+              g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke();
+            }
+          }
+        } else if (prod.id === 'pumpkin' || prod.id === 'pepper') {
+          for (let x = 0; x < 512; x += 86) {
+            const rg = g.createLinearGradient(x, 0, x + 86, 0);
+            rg.addColorStop(0, prod.skin2);
+            rg.addColorStop(0.5, prod.skin);
+            rg.addColorStop(1, prod.skin2);
+            g.fillStyle = rg;
+            g.fillRect(x, 0, 86, 512);
+          }
+        } else {
+          const gr = g.createLinearGradient(0, 0, 0, 512);
+          gr.addColorStop(0, prod.skin);
+          gr.addColorStop(0.5, prod.skin2);
+          gr.addColorStop(1, prod.skin);
+          g.fillStyle = gr;
+          g.fillRect(0, 0, 512, 512);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        textureCache[key] = tex;
+        return tex;
+      }
+
+      function getCrossSectionTexture(prod) {
+        const key = 'cut_' + prod.id;
+        if (textureCache[key]) return textureCache[key];
+        const c = createCanvas(512, 512);
+        const g = c.getContext('2d');
+        const cx = 256, cy = 256;
+
+        // Skin outer rim
+        g.fillStyle = prod.skin;
+        g.beginPath(); g.arc(cx, cy, 256, 0, Math.PI * 2); g.fill();
+        // Pith ring
+        g.fillStyle = prod.pith;
+        g.beginPath(); g.arc(cx, cy, 232, 0, Math.PI * 2); g.fill();
+        // Flesh
+        g.fillStyle = prod.flesh;
+        g.beginPath(); g.arc(cx, cy, 206, 0, Math.PI * 2); g.fill();
+
+        if (prod.id === 'orange') {
+          g.strokeStyle = '#FFFFFF';
+          g.lineWidth = 10;
+          for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * Math.PI * 2;
+            g.beginPath(); g.moveTo(cx, cy);
+            g.lineTo(cx + Math.cos(a) * 204, cy + Math.sin(a) * 204);
+            g.stroke();
+          }
+          g.fillStyle = '#FFFFFF';
+          g.beginPath(); g.arc(cx, cy, 28, 0, Math.PI * 2); g.fill();
+        } else if (prod.id === 'onion') {
+          for (let r = 185; r >= 25; r -= 28) {
+            g.strokeStyle = '#A855F7';
+            g.lineWidth = 10;
+            g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+          }
+        } else if (prod.id === 'kiwi') {
+          g.fillStyle = '#ECFCCB';
+          g.beginPath(); g.arc(cx, cy, 68, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#0F172A';
+          for (let i = 0; i < 20; i++) {
+            const a = (i / 20) * Math.PI * 2;
+            g.beginPath();
+            g.ellipse(cx + Math.cos(a) * 95, cy + Math.sin(a) * 95, 7, 4, a, 0, Math.PI * 2);
+            g.fill();
+          }
+        } else if (prod.id === 'watermelon') {
+          g.fillStyle = '#0F172A';
+          for (let i = 0; i < 14; i++) {
+            const a = (i / 14) * Math.PI * 2;
+            g.beginPath();
+            g.ellipse(cx + Math.cos(a) * 126, cy + Math.sin(a) * 126, 12, 7, a, 0, Math.PI * 2);
+            g.fill();
+          }
+        } else if (prod.id === 'avocado') {
+          g.fillStyle = '#78350F';
+          g.beginPath(); g.arc(cx, cy, 78, 0, Math.PI * 2); g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.22)';
+          g.beginPath(); g.arc(cx - 24, cy - 24, 24, 0, Math.PI * 2); g.fill();
+        } else if (prod.id === 'tomato') {
+          g.fillStyle = '#FCA5A5';
+          for (let i = 0; i < 3; i++) {
+            const a = (i / 3) * Math.PI * 2;
+            g.beginPath(); g.ellipse(cx + Math.cos(a) * 86, cy + Math.sin(a) * 86, 60, 42, a, 0, Math.PI * 2); g.fill();
+          }
+          g.fillStyle = '#FACC15';
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2;
+            g.beginPath(); g.arc(cx + Math.cos(a) * 92, cy + Math.sin(a) * 92, 6, 0, Math.PI * 2); g.fill();
+          }
+        } else if (prod.id === 'cucumber') {
+          g.fillStyle = '#86EFAC';
+          for (let i = 0; i < 3; i++) {
+            const a = (i / 3) * Math.PI * 2;
+            g.beginPath(); g.ellipse(cx + Math.cos(a) * 62, cy + Math.sin(a) * 62, 42, 22, a, 0, Math.PI * 2); g.fill();
+          }
+        } else if (prod.id === 'apple' || prod.id === 'pepper') {
+          g.fillStyle = prod.seed;
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2;
+            g.beginPath(); g.ellipse(cx + Math.cos(a) * 52, cy + Math.sin(a) * 52, 11, 6, a, 0, Math.PI * 2); g.fill();
+          }
+        } else if (prod.id === 'carrot') {
+          g.strokeStyle = '#EA580C';
+          g.lineWidth = 10;
+          g.beginPath(); g.arc(cx, cy, 115, 0, Math.PI * 2); g.stroke();
+        } else {
+          g.fillStyle = prod.pith;
+          g.beginPath(); g.arc(cx, cy, 52, 0, Math.PI * 2); g.fill();
+          g.fillStyle = prod.seed;
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            g.beginPath(); g.arc(cx + Math.cos(a) * 86, cy + Math.sin(a) * 86, 7, 0, Math.PI * 2); g.fill();
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        textureCache[key] = tex;
+        return tex;
+      }
+
+      function getWoodTexture(reinforced = false) {
+        const key = reinforced ? 'wood_iron' : 'wood_norm';
+        if (textureCache[key]) return textureCache[key];
+        const c = createCanvas(512, 256);
+        const g = c.getContext('2d');
+        g.fillStyle = reinforced ? '#5C3A21' : '#9A5A2B';
+        g.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 36; i++) {
+          g.strokeStyle = i % 2 === 0 ? 'rgba(69,26,3,0.45)' : 'rgba(217,119,6,0.28)';
+          g.lineWidth = 4 + Math.random() * 5;
+          const y = i * 8;
+          g.beginPath(); g.moveTo(0, y);
+          g.bezierCurveTo(170, y + (Math.random() - 0.5) * 18, 340, y + (Math.random() - 0.5) * 18, 512, y);
+          g.stroke();
+        }
+        if (reinforced) {
+          g.fillStyle = '#334155';
+          g.fillRect(0, 0, 512, 34);
+          g.fillRect(0, 222, 512, 34);
+          g.fillStyle = '#94A3B8';
+          for (let x = 28; x < 512; x += 64) {
+            g.beginPath(); g.arc(x, 17, 7, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.arc(x, 239, 7, 0, Math.PI * 2); g.fill();
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        textureCache[key] = tex;
+        return tex;
+      }
+
+      function getDamascusTexture(skinIdx) {
+        const key = 'damascus_' + skinIdx;
+        if (textureCache[key]) return textureCache[key];
+        const c = createCanvas(512, 256);
+        const g = c.getContext('2d');
+        const palettes = [
+          ['#F8FAFC', '#CBD5E1', '#94A3B8'], // Damascus Silver
+          ['#334155', '#1E293B', '#0F172A'], // Carbon Obsidian
+          ['#FEF08A', '#EAB308', '#CA8A04']  // Royal Gold Edge
+        ];
+        const p = palettes[skinIdx % 3];
+        const gr = g.createLinearGradient(0, 0, 0, 256);
+        gr.addColorStop(0, p[0]);
+        gr.addColorStop(0.55, p[1]);
+        gr.addColorStop(1, p[2]);
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 512, 256);
+
+        // Wavy Damascus steel ripples
+        g.strokeStyle = skinIdx === 1 ? 'rgba(148,163,184,0.22)' : 'rgba(255,255,255,0.42)';
+        g.lineWidth = 3;
+        for (let y = 10; y < 220; y += 14) {
+          g.beginPath();
+          for (let x = 0; x <= 512; x += 16) {
+            const wy = y + Math.sin(x * 0.03 + y * 0.1) * 7;
+            if (x === 0) g.moveTo(x, wy);
+            else g.lineTo(x, wy);
+          }
+          g.stroke();
+        }
+        // Mirror cutting edge bevel
+        g.fillStyle = '#FFFFFF';
+        g.fillRect(0, 224, 512, 32);
+
+        const tex = new THREE.CanvasTexture(c);
+        textureCache[key] = tex;
+        return tex;
+      }
+
+      function getBeltTexture() {
+        const c = createCanvas(512, 512);
+        const g = c.getContext('2d');
+        g.fillStyle = '#F8FAFC';
+        g.fillRect(0, 0, 512, 512);
+        for (let y = 0; y < 512; y += 64) {
+          g.fillStyle = '#E2E8F0';
+          g.fillRect(0, y, 512, 7);
+          g.fillStyle = '#CBD5E1';
+          g.fillRect(0, y + 7, 512, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 10);
+        return tex;
+      }
+
+      function getCheckeredTexture() {
+        const c = createCanvas(256, 256);
+        const g = c.getContext('2d');
+        g.fillStyle = '#FFFFFF';
+        g.fillRect(0, 0, 256, 256);
+        g.fillStyle = '#EF4444';
+        for (let r = 0; r < 8; r++) {
+          for (let col = 0; col < 8; col++) {
+            if ((r + col) % 2 === 0) g.fillRect(col * 32, r * 32, 32, 32);
+          }
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      // ============================================================
+      // 5. THREE.JS SCENE, LIGHTING, BELT, BOWL & KNIFE
+      // ============================================================
+      const container = document.getElementById('webglWrap');
+      const scene = new THREE.Scene();
+
+      // Warm studio gradient background
+      const bgCanvas = createCanvas(2, 512);
+      const bgCtx = bgCanvas.getContext('2d');
+      const bgGrad = bgCtx.createLinearGradient(0, 0, 0, 512);
+      bgGrad.addColorStop(0, '#FFD4AB');
+      bgGrad.addColorStop(0.55, '#FFAE75');
+      bgGrad.addColorStop(1, '#FF8B57');
+      bgCtx.fillStyle = bgGrad;
+      bgCtx.fillRect(0, 0, 2, 512);
+      scene.background = new THREE.CanvasTexture(bgCanvas);
+
+      const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      // Studio Lighting
+      const ambientLight = new THREE.AmbientLight(0xFFF7ED, 0.72);
+      scene.add(ambientLight);
+      const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0xFF9160, 0.45);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xFFFFFF, 0.95);
+      keyLight.position.set(4.5, 9.5, 6.5);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 28;
+      keyLight.shadow.camera.left = -7;
+      keyLight.shadow.camera.right = 7;
+      keyLight.shadow.camera.top = 7;
+      keyLight.shadow.camera.bottom = -7;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xFFE4B5, 0.50);
+      rimLight.position.set(-5.0, 4.0, -6.0);
+      scene.add(rimLight);
+
+      // Constants for Spatial Layout
+      const BELT_X = 0.35;
+      const BELT_W = 1.92;
+      const KNIFE_IDLE_Y = 1.56; // Lowered clean height right above produce — 100% motionless when idle
+      const KNIFE_CUT_Y = 0.04;
+      const BOWL_POS = new THREE.Vector3(-2.35, -0.35, 0.15);
+
+      const gameplayGroup = new THREE.Group();
+      scene.add(gameplayGroup);
+
+      // Studio table floor plane
+      const tablePlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(40, 40),
+        new THREE.MeshStandardMaterial({ color: 0xFFAA74, roughness: 0.9, metalness: 0.0 })
+      );
+      tablePlane.rotation.x = -Math.PI / 2;
+      tablePlane.position.y = -0.36;
+      tablePlane.receiveShadow = true;
+      gameplayGroup.add(tablePlane);
+
+      // Continuous Narrow Conveyor Belt (z = -24 to z = +10.5)
+      const beltTex = getBeltTexture();
+      const beltMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(BELT_W, 0.24, 34.5),
+        new THREE.MeshStandardMaterial({ map: beltTex, roughness: 0.55, metalness: 0.05 })
+      );
+      beltMesh.position.set(BELT_X, -0.12, -6.75);
+      beltMesh.receiveShadow = true;
+      gameplayGroup.add(beltMesh);
+
+      // Brushed Aluminum Side Rails
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, metalness: 0.65, roughness: 0.28 });
+      const leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.30, 34.5), railMat);
+      leftRail.position.set(BELT_X - BELT_W * 0.5 - 0.07, -0.10, -6.75);
+      const rightRail = leftRail.clone();
+      rightRail.position.x = BELT_X + BELT_W * 0.5 + 0.07;
+      gameplayGroup.add(leftRail, rightRail);
+
+      // Subtle glowing coral target cut strip at z = 0
+      const cutStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(BELT_W + 0.04, 0.015, 0.07),
+        new THREE.MeshBasicMaterial({ color: 0xFF6B4A, transparent: true, opacity: 0.78 })
+      );
+      cutStrip.position.set(BELT_X, 0.008, 0);
+      gameplayGroup.add(cutStrip);
+
+      // Unobstructed Left 3D Glossy Porcelain Serving Bowl (LatheGeometry)
+      function buildPorcelainBowl(scale = 1) {
+        const g = new THREE.Group();
+        const pts = [
+          new THREE.Vector2(0.0, 0.0),
+          new THREE.Vector2(0.55, 0.0),
+          new THREE.Vector2(0.78, 0.14),
+          new THREE.Vector2(1.02, 0.42),
+          new THREE.Vector2(1.16, 0.78),
+          new THREE.Vector2(1.18, 0.90),
+          new THREE.Vector2(1.08, 0.90),
+          new THREE.Vector2(0.95, 0.50),
+          new THREE.Vector2(0.68, 0.18),
+          new THREE.Vector2(0.0, 0.12)
+        ];
+        const geo = new THREE.LatheGeometry(pts, 36);
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: 0xFFFFFF,
+          roughness: 0.12,
+          metalness: 0.02,
+          clearcoat: 0.95,
+          clearcoatRoughness: 0.08,
+          side: THREE.DoubleSide
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        g.add(mesh);
+
+        // Warm Coral-Gold Accent Stripe Ring
+        const stripe = new THREE.Mesh(
+          new THREE.TorusGeometry(1.09, 0.035, 12, 36),
+          new THREE.MeshStandardMaterial({ color: 0xFF9D2E, roughness: 0.25, metalness: 0.35 })
+        );
+        stripe.rotation.x = Math.PI / 2;
+        stripe.position.y = 0.62;
+        g.add(stripe);
+
+        g.scale.setScalar(scale);
+        return g;
+      }
+
+      const servingBowl = buildPorcelainBowl(0.92);
+      servingBowl.position.copy(BOWL_POS);
+      gameplayGroup.add(servingBowl);
+      const bowlSlicesGroup = new THREE.Group();
+      servingBowl.add(bowlSlicesGroup);
+
+      // Luxury Damascus Kiritsuke / Gyuto Knife (Handle STRICTLY on RIGHT +X, Blade LEFT -X)
+      const knifePivot = new THREE.Group();
+      knifePivot.position.set(BELT_X, KNIFE_IDLE_Y, 0);
+      knifePivot.rotation.set(0.04, -0.09, 0); // Slight tasteful angle toward viewer
+      gameplayGroup.add(knifePivot);
+
+      const bladeShape = new THREE.Shape();
+      bladeShape.moveTo(0.95, 0.0);    // Heel (right, bottom)
+      bladeShape.lineTo(-0.56, 0.0);   // Straight cutting edge
+      bladeShape.quadraticCurveTo(-0.98, 0.06, -1.24, 0.28); // Sleek belly tip pointing LEFT
+      bladeShape.lineTo(-0.88, 0.62);  // Kiritsuke reverse-tanto k-tip spine
+      bladeShape.lineTo(0.95, 0.66);   // Spine back right
+      bladeShape.closePath();
+
+      const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {
+        depth: 0.042,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        bevelSize: 0.012,
+        bevelThickness: 0.012
+      });
+      bladeGeo.translate(0, 0, -0.021);
+      // Normalize UVs onto [0,1] for Damascus texture
+      const bPos = bladeGeo.attributes.position;
+      const bUV = new Float32Array(bPos.count * 2);
+      for (let i = 0; i < bPos.count; i++) {
+        bUV[i * 2] = (bPos.getX(i) + 1.25) / 2.2;
+        bUV[i * 2 + 1] = bPos.getY(i) / 0.68;
+      }
+      bladeGeo.setAttribute('uv', new THREE.BufferAttribute(bUV, 2));
+
+      const bladeMat = new THREE.MeshPhysicalMaterial({
+        map: getDamascusTexture(save.knifeSkinIdx),
+        metalness: 0.90,
+        roughness: 0.14,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.08
+      });
+      const bladeMesh = new THREE.Mesh(bladeGeo, bladeMat);
+      bladeMesh.castShadow = true;
+      knifePivot.add(bladeMesh);
+
+      // Sloped Stainless Bolster
+      const bolster = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.36, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0xE2E8F0, metalness: 0.88, roughness: 0.2 })
+      );
+      bolster.position.set(1.03, 0.46, 0);
+      knifePivot.add(bolster);
+
+      // Chamfered Brass Ferrule (#D4AF37)
+      const ferrule = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.12, 0.11, 8),
+        new THREE.MeshStandardMaterial({ color: 0xD4AF37, metalness: 0.92, roughness: 0.22 })
+      );
+      ferrule.rotation.z = Math.PI / 2;
+      ferrule.position.set(1.16, 0.48, 0);
+      knifePivot.add(ferrule);
+
+      // Ergonomic Octagonal Dark Walnut Handle on RIGHT (+X)
+      const handleMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.14, 1.48, 8),
+        new THREE.MeshStandardMaterial({ color: 0x4A2B18, roughness: 0.45, metalness: 0.08 })
+      );
+      handleMesh.rotation.z = Math.PI / 2;
+      handleMesh.position.set(1.94, 0.48, 0);
+      handleMesh.castShadow = true;
+      knifePivot.add(handleMesh);
+
+      // 3 Brass Rivets
+      const rivetMat = new THREE.MeshStandardMaterial({ color: 0xFFD700, metalness: 0.95, roughness: 0.18 });
+      [1.50, 1.94, 2.38].forEach(rx => {
+        const rv = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.26, 10), rivetMat);
+        rv.rotation.x = Math.PI / 2;
+        rv.position.set(rx, 0.48, 0);
+        knifePivot.add(rv);
+      });
+
+      // Pure Crisp White/Silver Metallic Slash Line Flash (ZERO flames / ZERO bubbles)
+      const slashArc = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.15, 0.09),
+        new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.0, side: THREE.DoubleSide })
+      );
+      slashArc.position.set(BELT_X - 0.18, 0.48, 0.06);
+      gameplayGroup.add(slashArc);
+
+      // ============================================================
+      // 6. 3D STAINLESS-STEEL KADHAI COOKING POT FINALE
+      // ============================================================
+      const cookingGroup = new THREE.Group();
+      cookingGroup.visible = false;
+      cookingGroup.frustumCulled = false;
+      scene.add(cookingGroup);
+
+      // Dark slate kitchen countertop
+      const cookCounter = new THREE.Mesh(
+        new THREE.PlaneGeometry(36, 36),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.72, metalness: 0.15 })
+      );
+      cookCounter.rotation.x = -Math.PI / 2;
+      cookCounter.position.y = -0.35;
+      cookCounter.receiveShadow = true;
+      cookingGroup.add(cookCounter);
+
+      // Cast-iron gas stove burner base + 4 grate arms
+      const ironMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.65, metalness: 0.55 });
+      const stoveRing = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.28, 0.16, 32), ironMat);
+      stoveRing.position.set(0, -0.27, 0);
+      cookingGroup.add(stoveRing);
+
+      for (let i = 0; i < 4; i++) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 3.0), ironMat);
+        arm.position.set(0, -0.10, 0);
+        arm.rotation.y = (i * Math.PI) / 4;
+        cookingGroup.add(arm);
+      }
+
+      // 20 Sharp Animated Cyan-Blue Gas Flame Jets hugging Kadhai base
+      const burnerFlames = [];
+      for (let i = 0; i < 20; i++) {
+        const ang = (i / 20) * Math.PI * 2;
+        const fCone = new THREE.Mesh(
+          new THREE.ConeGeometry(0.085, 0.42, 8),
+          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x38BDF8 : 0xE0F2FE, transparent: true, opacity: 0.92 })
+        );
+        fCone.position.set(Math.cos(ang) * 0.92, 0.08, Math.sin(ang) * 0.92);
+        fCone.rotation.z = -Math.cos(ang) * 0.42;
+        fCone.rotation.x = Math.sin(ang) * 0.42;
+        fCone.userData = { baseAngle: ang, phase: Math.random() * Math.PI * 2 };
+        cookingGroup.add(fCone);
+        burnerFlames.push(fCone);
+      }
+
+      const burnerPointLight = new THREE.PointLight(0x38BDF8, 1.8, 8);
+      burnerPointLight.position.set(0, 0.22, 0);
+      cookingGroup.add(burnerPointLight);
+
+      // Stainless-Steel Rounded Kadhai (LatheGeometry, DoubleSide)
+      const kadhaiPts = [
+        new THREE.Vector2(0.0, 0.05),
+        new THREE.Vector2(0.85, 0.10),
+        new THREE.Vector2(1.42, 0.42),
+        new THREE.Vector2(1.82, 0.95),
+        new THREE.Vector2(1.96, 1.48),
+        new THREE.Vector2(2.12, 1.56),
+        new THREE.Vector2(1.90, 1.56),
+        new THREE.Vector2(1.75, 1.00),
+        new THREE.Vector2(1.36, 0.50),
+        new THREE.Vector2(0.0, 0.20)
+      ];
+      const kadhaiGeo = new THREE.LatheGeometry(kadhaiPts, 40);
+      const kadhaiMat = new THREE.MeshStandardMaterial({
+        color: 0xCBD5E1,
+        metalness: 0.88,
+        roughness: 0.18,
+        side: THREE.DoubleSide
+      });
+      const kadhaiMesh = new THREE.Mesh(kadhaiGeo, kadhaiMat);
+      kadhaiMesh.castShadow = true;
+      kadhaiMesh.frustumCulled = false;
+      cookingGroup.add(kadhaiMesh);
+
+      // Dual Side Loop Handles on Kadhai
+      const kHandleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.82, roughness: 0.28 });
+      [-1, 1].forEach(side => {
+        const loop = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.065, 10, 22, Math.PI), kHandleMat);
+        loop.position.set(side * 2.02, 1.38, 0);
+        loop.rotation.z = side === 1 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        cookingGroup.add(loop);
+      });
+
+      // Undulating Golden Curry Surface inside Kadhai
+      const curryGeo = new THREE.CircleGeometry(1.74, 32);
+      const curryMat = new THREE.MeshPhysicalMaterial({
+        color: 0xF59E0B,
+        roughness: 0.25,
+        metalness: 0.05,
+        clearcoat: 0.75,
+        side: THREE.DoubleSide
+      });
+      const currySurface = new THREE.Mesh(curryGeo, curryMat);
+      currySurface.rotation.x = -Math.PI / 2;
+      currySurface.position.y = 1.15;
+      cookingGroup.add(currySurface);
+
+      // Animated Pouring Bowl above left edge of Kadhai
+      const pouringBowl = buildPorcelainBowl(0.72);
+      pouringBowl.position.set(-2.95, 2.85, 0.05);
+      cookingGroup.add(pouringBowl);
+      const pouringBowlContents = new THREE.Group();
+      pouringBowl.add(pouringBowlContents);
+
+      // Winking Golden Chef-Hat Coin Mascot
+      const mascotGroup = new THREE.Group();
+      mascotGroup.position.set(0, 1.0, -0.3);
+      mascotGroup.visible = false;
+      const coinBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.72, 0.72, 0.16, 32),
+        new THREE.MeshStandardMaterial({ color: 0xFFD700, metalness: 0.88, roughness: 0.2 })
+      );
+      coinBody.rotation.x = Math.PI / 2;
+      mascotGroup.add(coinBody);
+      // Eyes & Smile
+      const darkMat = new THREE.MeshBasicMaterial({ color: 0x78350F });
+      const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), darkMat);
+      leftEye.position.set(-0.22, 0.10, 0.09);
+      const rightWink = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.05, 0.04), darkMat);
+      rightWink.position.set(0.22, 0.10, 0.09);
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.035, 8, 16, Math.PI), darkMat);
+      smile.position.set(0, -0.10, 0.09);
+      smile.rotation.z = Math.PI;
+      mascotGroup.add(leftEye, rightWink, smile);
+      // White Chef Hat
+      const hatMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.4 });
+      const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.28, 20), hatMat);
+      hatBand.position.set(0, 0.80, 0);
+      mascotGroup.add(hatBand);
+      [-0.28, 0, 0.28].forEach((hx, i) => {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(i === 1 ? 0.36 : 0.28, 16, 16), hatMat);
+        puff.position.set(hx, i === 1 ? 1.12 : 1.05, 0);
+        mascotGroup.add(puff);
+      });
+      cookingGroup.add(mascotGroup);
+
+      // Steam Ribbons Pool & Flying Curry Slices
+      const steamPool = [];
+      for (let i = 0; i < 18; i++) {
+        const st = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.0, depthWrite: false })
+        );
+        cookingGroup.add(st);
+        steamPool.push({ mesh: st, life: 0, maxLife: 1.5, vx: 0, vy: 0, vz: 0 });
+      }
+      const cookSlices = [];
+
+      // Confetti Particles
+      const confettiMeshes = [];
+      const confettiColors = [0xFFD700, 0x4CD936, 0xEF4444, 0x38BDF8, 0xA855F7];
+      for (let i = 0; i < 48; i++) {
+        const cf = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.18, 0.10),
+          new THREE.MeshBasicMaterial({ color: confettiColors[i % confettiColors.length], side: THREE.DoubleSide })
+        );
+        cf.visible = false;
+        cookingGroup.add(cf);
+        confettiMeshes.push({ mesh: cf, vy: 0, vx: 0, rotSpeed: 0 });
+      }
+
+      // Dynamic Responsive Camera Framing (desktop widescreen & mobile portrait)
+      let baseCamX = -0.20, baseCamY = 4.75;
+      function updateCameraFraming() {
+        const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        camera.aspect = aspect;
+        const tanHalf = Math.tan(THREE.MathUtils.degToRad(20));
+        if (screenState === 'COOKING' || screenState === 'COMPLETE') {
+          const neededHalfW = 3.55;
+          const dist = Math.max(8.6, neededHalfW / (tanHalf * Math.max(aspect, 0.42)));
+          baseCamX = 0.0;
+          baseCamY = Math.max(4.4, dist * 0.48);
+          camera.position.set(baseCamX, baseCamY, dist);
+          camera.lookAt(-0.15, 1.0, 0);
+        } else {
+          const neededHalfW = 3.75;
+          const dist = Math.max(9.4, neededHalfW / (tanHalf * Math.max(aspect, 0.42)));
+          baseCamX = -0.20;
+          baseCamY = Math.max(4.75, dist * 0.48);
+          camera.position.set(baseCamX, baseCamY, dist);
+          camera.lookAt(-0.18, 0.65, -0.35);
+        }
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+      window.addEventListener('resize', updateCameraFraming);
+
+      // ============================================================
+      // 7. BUILD SCULPTED MULTI-PART 3D PRODUCE & OBSTACLES
+      // ============================================================
+      const trackGroup = new THREE.Group();
+      gameplayGroup.add(trackGroup);
+
+      function buildCrownAccessory(prod) {
+        const cg = new THREE.Group();
+        const greenMat = new THREE.MeshStandardMaterial({ color: 0x16A34A, roughness: 0.55 });
+        const darkGreenMat = new THREE.MeshStandardMaterial({ color: 0x14532D, roughness: 0.6 });
+        if (prod.crown === 'frond' || prod.crown === 'pine') {
+          const count = prod.crown === 'pine' ? 9 : 6;
+          for (let i = 0; i < count; i++) {
+            const leaf = new THREE.Mesh(
+              new THREE.ConeGeometry(prod.crown === 'pine' ? 0.14 : 0.08, prod.crown === 'pine' ? 0.78 : 0.56, 6),
+              greenMat
+            );
+            const a = (i / count) * Math.PI * 2;
+            leaf.rotation.x = -Math.PI * 0.5 + 0.35;
+            leaf.rotation.z = a;
+            leaf.position.set(Math.cos(a) * 0.10, Math.sin(a) * 0.10, -0.22);
+            cg.add(leaf);
+          }
+        } else if (prod.crown === 'calyx' || prod.crown === 'rosette') {
+          for (let i = 0; i < 5; i++) {
+            const l = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.38, 5), greenMat);
+            const a = (i / 5) * Math.PI * 2;
+            l.rotation.z = a;
+            l.position.set(Math.cos(a) * 0.14, Math.sin(a) * 0.14, -0.05);
+            cg.add(l);
+          }
+        } else if (prod.crown === 'stem' || prod.crown === 'leaf') {
+          const stem = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.07, 0.35, 8),
+            new THREE.MeshStandardMaterial({ color: 0x5C3A21, roughness: 0.7 })
+          );
+          stem.rotation.x = Math.PI * 0.45;
+          stem.position.set(0, 0.10, -0.15);
+          cg.add(stem);
+          if (prod.crown === 'leaf') {
+            const lf = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), greenMat);
+            lf.scale.set(1.2, 0.25, 0.7);
+            lf.position.set(0.18, 0.15, -0.12);
+            cg.add(lf);
+          }
+        } else if (prod.crown === 'floret') {
+          for (let i = 0; i < 7; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            const rr = i === 6 ? 0 : 0.28;
+            const fl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), i % 2 === 0 ? greenMat : darkGreenMat);
+            fl.position.set(Math.cos(a) * rr, Math.sin(a) * rr, -0.10);
+            cg.add(fl);
+          }
+        } else if (prod.crown === 'husk') {
+          for (let i = 0; i < 4; i++) {
+            const a = (i / 4) * Math.PI * 2;
+            const hLeaf = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.85, 6), greenMat);
+            hLeaf.rotation.x = Math.PI * 0.5;
+            hLeaf.position.set(Math.cos(a) * 0.22, Math.sin(a) * 0.22, 0.22);
+            cg.add(hLeaf);
+          }
+        }
+        return cg;
+      }
+
+      function buildProduceItem(prod, zCenter) {
+        const group = new THREE.Group();
+        const skinMat = new THREE.MeshPhysicalMaterial({
+          map: getSkinTexture(prod),
+          roughness: prod.id === 'kiwi' || prod.id === 'corn' ? 0.75 : 0.28,
+          metalness: 0.02,
+          clearcoat: prod.id === 'tomato' || prod.id === 'eggplant' || prod.id === 'apple' || prod.id === 'pepper' ? 0.78 : 0.2
+        });
+        const cutMat = new THREE.MeshStandardMaterial({
+          map: getCrossSectionTexture(prod),
+          roughness: 0.45
+        });
+
+        const segLen = prod.len / prod.segs;
+        const segments = [];
+
+        for (let i = 0; i < prod.segs; i++) {
+          // Seg 0 is FRONT (+Z, reaches knife FIRST!), segs-1 is BACK (-Z)
+          const tFront = i / prod.segs;
+          const tBack = (i + 1) / prod.segs;
+          const shapeFactor = (t) => {
+            if (prod.shape === 'oblate' || prod.shape === 'mushroom') {
+              return Math.max(0.45, Math.sin(t * Math.PI));
+            }
+            if (prod.shape === 'bulb') {
+              return Math.max(0.55, 0.78 + 0.28 * Math.sin(t * Math.PI * 0.9));
+            }
+            return 1.0;
+          };
+
+          const r1 = THREE.MathUtils.lerp(prod.rTip, prod.rBase, tFront) * shapeFactor(tFront);
+          const r2 = THREE.MathUtils.lerp(prod.rTip, prod.rBase, tBack) * shapeFactor(tBack);
+
+          const geo = new THREE.CylinderGeometry(r2, r1, segLen * 0.985, 22);
+          geo.rotateX(Math.PI / 2); // Align cylinder along Z-axis
+          const mats = [skinMat, cutMat, cutMat]; // side, back cap, front cap
+          const mesh = new THREE.Mesh(geo, mats);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+
+          // Local Z inside produce: front-most seg is at +len/2
+          const localZ = (prod.len * 0.5) - (i + 0.5) * segLen;
+          const maxR = Math.max(r1, r2);
+          mesh.position.set(0, maxR * 0.92, localZ);
+
+          // Banana gentle arc offset
+          if (prod.shape === 'banana') {
+            mesh.position.x = Math.sin(tFront * Math.PI) * 0.16;
+          }
+
+          group.add(mesh);
+          segments.push({ mesh, localZ, r: maxR, sliced: false });
+        }
+
+        // Attach crown/leaves on the back end (-Z)
+        const crown = buildCrownAccessory(prod);
+        crown.position.set(0, prod.rBase * 0.92, -prod.len * 0.5);
+        group.add(crown);
+
+        group.position.set(BELT_X, 0, zCenter);
+        trackGroup.add(group);
+
         return {
-          x: knifePt.x - 24,
-          y: H * 0.865,
-          rx: 94,
-          ry: 31
+          kind: 'produce',
+          prod,
+          group,
+          segments,
+          nextIdx: 0,
+          z: zCenter,
+          halfLen: prod.len * 0.5
         };
       }
 
-      // --- Level Generator (25 Progressive Levels) ---
-      function buildLevel(lvl, endless = false) {
-        currentLevel = lvl;
-        isEndlessMode = endless;
-        hearts = 3;
-        invulnTimer = 0;
-        levelStartDebounce = 0.35;
-        restartTimer = 0;
-        comboCount = 0;
-        comboTier = 1;
-        score = 0;
-        levelCoinsEarned = 0;
-        trackZ = 0;
+      function buildWoodDivider(zCenter, reinforced = false) {
+        const w = BELT_W - 0.14;
+        const h = 0.62;
+        const d = reinforced ? 0.42 : 0.34;
+        const mat = new THREE.MeshStandardMaterial({
+          map: getWoodTexture(reinforced),
+          roughness: reinforced ? 0.52 : 0.78,
+          metalness: reinforced ? 0.35 : 0.05
+        });
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(BELT_X, h * 0.5, zCenter);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        trackGroup.add(mesh);
+
+        return {
+          kind: 'wood',
+          mesh,
+          z: zCenter,
+          halfLen: d * 0.5,
+          hit: false,
+          knockVelX: 0,
+          knockVelY: 0,
+          knockRot: 0
+        };
+      }
+
+      function buildFinishPillow(zCenter) {
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(BELT_W - 0.06, 0.30, 1.35),
+          new THREE.MeshStandardMaterial({ map: getCheckeredTexture(), roughness: 0.45 })
+        );
+        mesh.position.set(BELT_X, 0.15, zCenter);
+        mesh.receiveShadow = true;
+        trackGroup.add(mesh);
+        return { kind: 'finish', mesh, z: zCenter, halfLen: 0.68 };
+      }
+
+      function buildSliceDiscMesh(prod, radius) {
+        const geo = new THREE.CylinderGeometry(radius, radius, 0.13, 18);
+        const skinMat = new THREE.MeshStandardMaterial({ map: getSkinTexture(prod), roughness: 0.35 });
+        const cutMat = new THREE.MeshStandardMaterial({ map: getCrossSectionTexture(prod), roughness: 0.45 });
+        const m = new THREE.Mesh(geo, [skinMat, cutMat, cutMat]);
+        m.castShadow = true;
+        return m;
+      }
+
+      // ============================================================
+      // 8. GAME STATE, 50-LEVEL DIFFICULTY & INPUT CONTROLLER
+      // ============================================================
+      // screenState: 'LOADING' | 'MENU' | 'PLAYING' | 'FLUSHING' | 'COOKING' | 'GAMEOVER' | 'COMPLETE'
+      let screenState = 'LOADING';
+      let currentLevel = 1;
+      let hearts = 3;
+      let comboCount = 0;
+      let comboTier = 1;
+      let levelCoinsEarned = 0;
+      let levelSpeed = 3.2;
+      let totalTrackDist = 30;
+      let travelledDist = 0;
+      let hitStopTimer = 0;
+      let invulnTimer = 0;
+      let shakeTimer = 0;
+      let redFlashVal = 0;
+      let slashTimer = 0;
+      let chopCooldown = 0;
+      let knifeAnimY = KNIFE_IDLE_Y;
+      let knifeDownPhase = 0;
+      let flushTimer = 0;
+      let restartTimer = 0;
+      let cookingTimer = 0;
+      let bowlBounce = 0;
+
+      let trackItems = [];
+      let flyingSlices = [];
+      let juiceDrops = [];
+      let collectedProduce = [];
+
+      // AIRTIGHT DUAL INPUT CONTROLLER (never drops hold on wood hit or freeze-frame!)
+      const activePointers = new Set();
+      let isSpaceDown = false;
+      function isInputHeld() { return activePointers.size > 0 || isSpaceDown; }
+
+      function clearAllInputs() {
+        activePointers.clear();
+        isSpaceDown = false;
+      }
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        if (screenState !== 'PLAYING') return;
+        ensureAudio();
+        activePointers.add(e.pointerId);
+      });
+      window.addEventListener('pointerup', (e) => { activePointers.delete(e.pointerId); });
+      window.addEventListener('pointercancel', (e) => { activePointers.delete(e.pointerId); });
+      window.addEventListener('blur', clearAllInputs);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllInputs(); });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && screenState === 'PLAYING') {
+          e.preventDefault();
+          ensureAudio();
+          isSpaceDown = true;
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') isSpaceDown = false;
+      });
+
+      function getLevelConfig(lvl) {
+        const isBoss = lvl % 5 === 0;
+        let diff = 'EASY', diffColor = '#16A34A';
+        if (lvl >= 11 && lvl <= 20) { diff = 'MEDIUM'; diffColor = '#0284C7'; }
+        else if (lvl >= 21 && lvl <= 30) { diff = 'HARD'; diffColor = '#D97706'; }
+        else if (lvl >= 31 && lvl <= 40) { diff = 'EXPERT'; diffColor = '#DC2626'; }
+        else if (lvl >= 41) { diff = 'EXTREME'; diffColor = '#9333EA'; }
+
+        const beltSpeed = THREE.MathUtils.clamp(3.2 + (lvl - 1) * 0.115 + (isBoss ? 0.55 : 0), 3.2, 9.6);
+        const count = Math.min(34, 9 + Math.floor(lvl * 0.52) + (isBoss ? 3 : 0));
+        const gap = THREE.MathUtils.clamp(2.20 - (lvl - 1) * 0.028, 0.80, 2.20);
+        const woodEvery = lvl <= 8 ? 3 : (lvl <= 25 ? 2 : 1);
+        const reinforced = lvl >= 18;
+        return { isBoss, diff, diffColor, beltSpeed, count, gap, woodEvery, reinforced };
+      }
+
+      function clearTrack() {
+        while (trackGroup.children.length > 0) trackGroup.remove(trackGroup.children[0]);
+        while (bowlSlicesGroup.children.length > 0) bowlSlicesGroup.remove(bowlSlicesGroup.children[0]);
+        flyingSlices.forEach(s => gameplayGroup.remove(s.mesh));
+        juiceDrops.forEach(d => gameplayGroup.remove(d.mesh));
         trackItems = [];
         flyingSlices = [];
-        bowlSlices = [];
-        splats = [];
-        particles = [];
-        floatingTexts = [];
-        potSlices = [];
-        potSteams = [];
-        confetti = [];
+        juiceDrops = [];
+        collectedProduce = [];
+      }
 
-        const available = PRODUCE_CATALOG.filter(p => endless || p.unlockLvl <= lvl);
-        const itemCount = endless ? 45 : (10 + Math.floor(lvl * 1.1));
-        let cursorZ = 340;
+      function showCallout(txt, color = '#FFFFFF') {
+        const el = document.getElementById('calloutTag');
+        el.textContent = txt;
+        el.style.color = color;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), 750);
+      }
 
-        for (let i = 0; i < itemCount; i++) {
-          const prod = available[(i + lvl) % available.length];
-          trackItems.push({
-            kind: 'produce',
-            produce: prod,
-            zStart: cursorZ,
-            zEnd: cursorZ + prod.len,
-            cutProgress: 0,
-            totalLen: prod.len,
-            slicesCut: 0
-          });
-          cursorZ += prod.len + 95;
+      function updateHUD() {
+        document.getElementById('heartsDisplay').textContent =
+          '❤️'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, 3 - hearts));
+        document.getElementById('comboBadge').textContent = 'x' + comboTier;
+        document.getElementById('hudCoins').textContent = save.coins + levelCoinsEarned;
+        const pct = THREE.MathUtils.clamp((travelledDist / totalTrackDist) * 100, 0, 100);
+        document.getElementById('hudProgressFill').style.width = pct + '%';
+      }
 
-          // Insert wooden cutting divider with generous >=145px buffer gaps
-          if (i > 0 && i % (lvl >= 12 ? 2 : 3) === 0 && i < itemCount - 1) {
-            cursorZ += 65;
-            trackItems.push({
-              kind: 'wood',
-              zStart: cursorZ,
-              zEnd: cursorZ + 34,
-              hit: false,
-              knockOffset: 0
-            });
-            cursorZ += 34 + 150;
-          }
+      function setupLevel(lvl) {
+        clearTrack();
+        currentLevel = lvl;
+        const cfg = getLevelConfig(lvl);
+        levelSpeed = cfg.beltSpeed;
+        hearts = 3;
+        comboCount = 0;
+        comboTier = 1;
+        levelCoinsEarned = 0;
+        hitStopTimer = 0;
+        invulnTimer = 0;
+        shakeTimer = 0;
+        redFlashVal = 0;
+        slashTimer = 0;
+        chopCooldown = 0;
+        knifeAnimY = KNIFE_IDLE_Y;
+        knifePivot.position.y = KNIFE_IDLE_Y;
+        travelledDist = 0;
 
-          // Bonus Green Piggy Bank
-          if (!endless && i === Math.floor(itemCount * 0.6)) {
-            trackItems.push({
-              kind: 'piggy',
-              zStart: cursorZ,
-              zEnd: cursorZ + 74,
-              smashed: false
-            });
-            cursorZ += 74 + 115;
+        gameplayGroup.visible = true;
+        cookingGroup.visible = false;
+        mascotGroup.visible = false;
+
+        document.getElementById('hudLevelTitle').textContent = cfg.isBoss ? `👑 BOSS ${lvl}` : `LEVEL ${lvl}`;
+        const badge = document.getElementById('hudDiffBadge');
+        badge.textContent = cfg.diff;
+        badge.style.background = cfg.diffColor;
+
+        const avail = PRODUCE_CATALOG.filter(p => p.unlockLvl <= lvl);
+        let zCursor = -4.2;
+
+        for (let i = 0; i < cfg.count; i++) {
+          const prod = avail[(i * 3 + lvl) % avail.length];
+          zCursor -= prod.len * 0.5;
+          trackItems.push(buildProduceItem(prod, zCursor));
+          zCursor -= prod.len * 0.5 + cfg.gap;
+
+          // Wood dividers with guaranteed clean timing gaps
+          if (i > 0 && i % cfg.woodEvery === 0 && i < cfg.count - 1) {
+            trackItems.push(buildWoodDivider(zCursor, cfg.reinforced && i % 2 === 0));
+            zCursor -= (cfg.gap + 0.65);
           }
         }
 
         // Finish Line Checkered Pillow
-        cursorZ += 120;
-        trackItems.push({
-          kind: 'finish',
-          zStart: cursorZ,
-          zEnd: cursorZ + 110
-        });
-        trackLength = cursorZ + 140;
-
+        zCursor -= 1.2;
+        trackItems.push(buildFinishPillow(zCursor));
+        totalTrackDist = Math.abs(zCursor);
         updateHUD();
       }
 
-      // --- UI Updates ---
-      function updateMenuStats() {
-        document.getElementById('menuCoins').textContent = save.coins;
-        const totalStars = Object.values(save.stars).reduce((a, b) => a + b, 0);
-        document.getElementById('menuStars').textContent = totalStars;
-      }
-
-      function updateHUD() {
-        const heartsStr = '❤️'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, 3 - hearts));
-        document.getElementById('heartsDisplay').textContent = heartsStr;
-        document.getElementById('comboBadge').textContent = 'x' + comboTier;
-        document.getElementById('hudLevelTitle').textContent = isEndlessMode ? 'ENDLESS RUSH' : `LEVEL ${currentLevel}`;
-        document.getElementById('hudCoins').textContent = save.coins + levelCoinsEarned;
-        const pct = Math.max(0, Math.min(100, (trackZ / trackLength) * 100));
-        document.getElementById('hudProgressFill').style.width = pct + '%';
-      }
-
-      function spawnFloatingText(text, x, y, color = '#FFFFFF') {
-        floatingTexts.push({ text, x, y, color, life: 0.85, maxLife: 0.85 });
-      }
-
-      function spawnJuiceParticles(x, y, color, count = 10) {
+      function spawnJuiceDrops(x, y, z, colorHex, count = 7) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
         for (let i = 0; i < count; i++) {
-          const ang = Math.random() * Math.PI * 2;
-          const spd = 75 + Math.random() * 195;
-          particles.push({
-            x, y,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 65,
-            r: 3 + Math.random() * 4.5,
-            color,
-            life: 0.45 + Math.random() * 0.25
+          const m = new THREE.Mesh(new THREE.SphereGeometry(0.055 + Math.random() * 0.04, 6, 6), mat);
+          m.position.set(x, y, z);
+          gameplayGroup.add(m);
+          juiceDrops.push({
+            mesh: m,
+            vx: (Math.random() - 0.5) * 4.5,
+            vy: 2.2 + Math.random() * 3.0,
+            vz: (Math.random() - 0.5) * 3.0,
+            life: 0.42 + Math.random() * 0.18
           });
         }
       }
 
-      // --- Slicing Mechanics ---
-      function performChop() {
-        if (screenState !== 'PLAYING' || levelStartDebounce > 0) return;
+      function launchSliceToBowl(prod, startPos, r) {
+        const disc = buildSliceDiscMesh(prod, Math.min(r * 0.9, 0.40));
+        disc.position.copy(startPos);
+        gameplayGroup.add(disc);
+        collectedProduce.push(prod);
 
-        const knifePt = projectBelt(0);
-        const bowl = getBowlPos();
-        slashFlash = 1.0;
-        let didCut = false;
+        // Deterministic Quadratic Bezier into LEFT Porcelain Serving Bowl
+        const landX = BOWL_POS.x + (Math.random() - 0.5) * 0.92;
+        const landZ = BOWL_POS.z + (Math.random() - 0.5) * 0.85;
+        const landY = BOWL_POS.y + 0.42 + Math.min(bowlSlicesGroup.children.length * 0.015, 0.45);
+        flyingSlices.push({
+          mesh: disc,
+          prod,
+          radius: Math.min(r * 0.88, 0.36),
+          p0: startPos.clone(),
+          p1: new THREE.Vector3((startPos.x + landX) * 0.5, startPos.y + 2.4, (startPos.z + landZ) * 0.5),
+          p2: new THREE.Vector3(landX, landY, landZ),
+          t: 0,
+          dur: 0.46,
+          spinX: (Math.random() - 0.5) * 10,
+          spinZ: (Math.random() - 0.5) * 10
+        });
+      }
 
-        // 1. Check inner core (±16px) of Wooden Dividers first
+      function triggerWoodHit(item) {
+        item.hit = true;
+        item.knockVelX = 5.2;
+        item.knockVelY = 4.6;
+        item.knockRot = 8.0;
+        hearts = Math.max(0, hearts - 1);
+        comboCount = 0;
+        comboTier = 1;
+        hitStopTimer = 0.26; // Exact 260ms Hit-Stop Freeze-Frame!
+        invulnTimer = 0.65;
+        shakeTimer = 0.32;
+        redFlashVal = 0.95;
+        playWoodBonkSFX();
+        showCallout('-1 ❤️ WOOD HIT!', '#EF4444');
+        spawnJuiceDrops(BELT_X, 0.5, 0, '#B45309', 10);
+        updateHUD();
+
+        if (hearts <= 0) {
+          clearAllInputs();
+          screenState = 'GAMEOVER';
+          restartTimer = 2.2;
+          document.getElementById('gameOverModal').classList.remove('hidden');
+        }
+      }
+
+      function executeChopHit() {
+        slashTimer = 1.0;
+
+        // 1. Check wood divider inner core first
         if (invulnTimer <= 0) {
           for (const item of trackItems) {
             if (item.kind === 'wood' && !item.hit) {
-              const relStart = item.zStart - trackZ;
-              const relEnd = item.zEnd - trackZ;
-              const center = (relStart + relEnd) * 0.5;
-              if (Math.abs(center) <= 16) {
-                item.hit = true;
-                hearts = Math.max(0, hearts - 1);
-                invulnTimer = 0.7;
-                shakeTimer = 0.35;
-                redFlashTimer = 0.3;
-                comboCount = 0;
-                comboTier = 1;
-                playWoodBonk();
-                spawnFloatingText('WOOD HIT! -1 ❤️', knifePt.x, knifePt.y - 72, '#EF4444');
-                spawnJuiceParticles(knifePt.x, knifePt.y, '#D97706', 14);
-                updateHUD();
-
-                if (hearts <= 0) {
-                  screenState = 'GAMEOVER';
-                  restartTimer = 2.5;
-                  isHolding = false;
-                  document.getElementById('gameOverModal').classList.remove('hidden');
-                }
+              if (Math.abs(item.z) <= item.halfLen + 0.14) {
+                triggerWoodHit(item);
                 return;
               }
             }
           }
         }
 
-        // 2. Check Produce & Piggy Bank at knife line (z = 0)
+        // 2. Non-jamming slice loop: slices every segment crossing blade line cleanly (zero skipped stubs!)
+        let slicedAny = false;
         for (const item of trackItems) {
-          const relStart = item.zStart - trackZ;
-          const relEnd = item.zEnd - trackZ;
+          if (item.kind !== 'produce') continue;
+          while (item.nextIdx < item.segments.length) {
+            const seg = item.segments[item.nextIdx];
+            const segWorldZ = item.z + seg.localZ;
+            if (segWorldZ >= -0.38 && segWorldZ <= 0.95) {
+              seg.sliced = true;
+              seg.mesh.visible = false;
+              item.nextIdx += 1;
+              slicedAny = true;
 
-          if (item.kind === 'piggy' && !item.smashed) {
-            if (relStart <= 24 && relEnd >= -24) {
-              item.smashed = true;
-              levelCoinsEarned += 25;
-              playVictorySound();
-              spawnFloatingText('PIGGY BONUS +25 🪙', knifePt.x, knifePt.y - 76, '#FFD700');
-              spawnJuiceParticles(knifePt.x, knifePt.y, '#4ADE80', 18);
-              updateHUD();
-              return;
-            }
-          }
+              const startPos = new THREE.Vector3(BELT_X, seg.r * 0.95, Math.max(-0.08, Math.min(0.28, segWorldZ)));
+              launchSliceToBowl(item.prod, startPos, seg.r);
+              spawnJuiceDrops(BELT_X, seg.r * 0.9, 0, item.prod.flesh, 5);
 
-          if (item.kind === 'produce') {
-            const activeStart = relStart + item.cutProgress;
-            if (activeStart <= 22 && relEnd >= -18) {
-              const sliceStep = 18;
-              item.cutProgress += sliceStep;
-              item.slicesCut += 1;
-              didCut = true;
-
-              const prod = item.produce;
               comboCount += 1;
               comboTier = Math.min(5, 1 + Math.floor(comboCount / 6));
-              score += 10 * comboTier;
-              if (comboCount % 5 === 0) levelCoinsEarned += 1;
+              if (comboCount % 4 === 0) levelCoinsEarned += 1;
+              if (comboCount === 10) showCallout('PERFECT! 🔥', '#4CD936');
+              if (comboCount === 22) showCallout('MASTER CHEF! ⭐', '#FFD700');
 
-              playChopSound(comboTier);
-
-              // Persistent full-saturation juice splat scrolling down-stage on conveyor belt
-              splats.push({
-                z: trackZ + (Math.random() - 0.5) * 14,
-                offsetX: (Math.random() - 0.5) * 44,
-                r: 10 + Math.random() * 8,
-                color: prod.inner
-              });
-
-              // Deterministic quadratic Bezier arc into foreground 3D Food Bowl
-              const targetX = bowl.x + (Math.random() - 0.5) * 54;
-              const targetY = bowl.y - 6 - Math.min(bowlSlices.length * 0.45, 22);
-              flyingSlices.push({
-                produce: prod,
-                p0x: knifePt.x - 10,
-                p0y: knifePt.y - 12,
-                p1x: (knifePt.x + targetX) * 0.5 - 48,
-                p1y: Math.min(knifePt.y, targetY) - 96,
-                p2x: targetX,
-                p2y: targetY,
-                t: 0,
-                duration: 0.50,
-                rot: (Math.random() - 0.5) * 1.4
-              });
-
-              // If remaining stub is small, arc final piece into bowl too
-              const remaining = (item.zEnd - item.zStart) - item.cutProgress;
-              if (remaining > 0 && remaining < 24) {
-                item.cutProgress = item.zEnd - item.zStart;
-                const endTargetX = bowl.x + (Math.random() - 0.5) * 44;
-                flyingSlices.push({
-                  produce: prod,
-                  p0x: knifePt.x - 6,
-                  p0y: knifePt.y - 10,
-                  p1x: (knifePt.x + endTargetX) * 0.5 - 40,
-                  p1y: knifePt.y - 88,
-                  p2x: endTargetX,
-                  p2y: targetY - 2,
-                  t: 0,
-                  duration: 0.52,
-                  rot: 0.6
-                });
+              // Also flush trailing final stub immediately if right behind the blade
+              if (item.nextIdx === item.segments.length - 1) {
+                const lastSeg = item.segments[item.nextIdx];
+                if (item.z + lastSeg.localZ >= -0.60) {
+                  lastSeg.sliced = true;
+                  lastSeg.mesh.visible = false;
+                  item.nextIdx += 1;
+                  launchSliceToBowl(item.prod, new THREE.Vector3(BELT_X, lastSeg.r * 0.9, 0), lastSeg.r);
+                }
               }
-
-              spawnJuiceParticles(knifePt.x - 12, knifePt.y - 10, prod.inner, 9);
-              if (comboCount === 8) spawnFloatingText('SUPERB!', knifePt.x, knifePt.y - 84, '#4CD936');
-              if (comboCount === 18) spawnFloatingText('AMAZING!', knifePt.x, knifePt.y - 84, '#FFD700');
-              updateHUD();
+              break; // Allow one clean slice per beat unless already past z = 0.25
+            } else if (segWorldZ > 0.95 && item.nextIdx < item.segments.length - 1) {
+              // Fast Boss Rush rescue: never jam behind an already-passed uncut segment
+              item.nextIdx += 1;
+            } else {
               break;
             }
           }
+          if (slicedAny) {
+            playChopSFX(comboTier);
+            updateHUD();
+            break;
+          }
         }
-
-        if (!didCut) {
-          playChopSound(1);
-        }
+        if (!slicedAny) playChopSFX(1);
       }
 
-      // --- Start Cooking Pot Finale ---
-      function startCookingFinale() {
+      function enterCookingFinale() {
+        clearAllInputs();
         screenState = 'COOKING';
-        isHolding = false;
         cookingTimer = 0;
-        potBubbles = [];
-        potSteams = [];
-        potSlices = bowlSlices.slice(-20).map((s, idx) => ({
-          produce: s.produce,
-          delay: idx * 0.08,
-          t: 0,
-          landed: false
-        }));
-        if (potSlices.length === 0) {
-          potSlices = PRODUCE_CATALOG.slice(0, 6).map((p, idx) => ({
-            produce: p,
-            delay: idx * 0.1,
+        gameplayGroup.visible = false;
+        cookingGroup.visible = true;
+        mascotGroup.visible = false;
+        mascotGroup.position.set(0, 0.9, -0.35);
+        updateCameraFraming();
+
+        // Fill pouring bowl with slices collected
+        while (pouringBowlContents.children.length > 0) pouringBowlContents.remove(pouringBowlContents.children[0]);
+        const sample = collectedProduce.length > 0 ? collectedProduce.slice(-22) : PRODUCE_CATALOG.slice(0, 8);
+        sample.forEach((p, idx) => {
+          const d = buildSliceDiscMesh(p, 0.25);
+          d.position.set((Math.random() - 0.5) * 0.85, 0.40 + idx * 0.025, (Math.random() - 0.5) * 0.72);
+          d.rotation.set(Math.random() * 0.5, Math.random() * 2, Math.random() * 0.5);
+          pouringBowlContents.add(d);
+        });
+
+        // Clear any leftover flying cook slices
+        cookSlices.forEach(cs => cookingGroup.remove(cs.mesh));
+        cookSlices.length = 0;
+        sample.forEach((p, idx) => {
+          const dm = buildSliceDiscMesh(p, 0.24);
+          dm.visible = false;
+          cookingGroup.add(dm);
+          cookSlices.push({
+            mesh: dm,
+            delay: 0.45 + idx * 0.065,
             t: 0,
-            landed: false
-          }));
-        }
+            landed: false,
+            targetX: (Math.random() - 0.5) * 1.4,
+            targetZ: (Math.random() - 0.5) * 1.2
+          });
+        });
+
+        pouringBowl.position.set(-2.95, 2.85, 0.05);
+        pouringBowl.rotation.set(0, 0, 0);
+        confettiMeshes.forEach(c => { c.mesh.visible = false; });
       }
 
-      function finishLevelSuccess() {
+      function showLevelComplete() {
         screenState = 'COMPLETE';
-        const earnedStars = hearts === 3 ? 3 : hearts === 2 ? 2 : 1;
-        const prevStars = save.stars[currentLevel] || 0;
-        if (earnedStars > prevStars) save.stars[currentLevel] = earnedStars;
-
-        const rewardCoins = 30 + levelCoinsEarned;
-        save.coins += rewardCoins;
-        if (!isEndlessMode && currentLevel >= save.unlockedLevel && currentLevel < 25) {
+        const cfg = getLevelConfig(currentLevel);
+        const earnedStars = hearts === 3 ? 3 : (hearts === 2 ? 2 : 1);
+        if (earnedStars > (save.stars[currentLevel] || 0)) save.stars[currentLevel] = earnedStars;
+        const reward = (cfg.isBoss ? 60 : 30) + levelCoinsEarned;
+        save.coins += reward;
+        if (currentLevel >= save.unlockedLevel && currentLevel < 50) {
           save.unlockedLevel = currentLevel + 1;
         }
         persist();
-        playVictorySound();
+        playVictorySFX();
 
-        confetti = [];
-        const colors = ['#FFD700', '#4CD936', '#FF3B5C', '#38BDF8', '#A855F7'];
-        for (let i = 0; i < 65; i++) {
-          confetti.push({
-            x: Math.random() * W,
-            y: -20 - Math.random() * H * 0.5,
-            vx: (Math.random() - 0.5) * 140,
-            vy: 140 + Math.random() * 180,
-            w: 8 + Math.random() * 6,
-            h: 5 + Math.random() * 4,
-            rot: Math.random() * Math.PI * 2,
-            vrot: (Math.random() - 0.5) * 8,
-            color: colors[i % colors.length]
-          });
-        }
+        confettiMeshes.forEach(c => {
+          c.mesh.visible = true;
+          c.mesh.position.set((Math.random() - 0.5) * 7.5, 4.2 + Math.random() * 2.8, (Math.random() - 0.5) * 2.0);
+          c.vy = -1.6 - Math.random() * 1.8;
+          c.vx = (Math.random() - 0.5) * 1.4;
+          c.rotSpeed = (Math.random() - 0.5) * 8;
+        });
 
         const nextUnlock = PRODUCE_CATALOG.find(p => p.unlockLvl === currentLevel + 1);
-        const banner = document.getElementById('unlockBanner');
-        if (nextUnlock && !isEndlessMode) {
-          banner.textContent = `NEW PRODUCE UNLOCKED: ${nextUnlock.emoji} ${nextUnlock.name.toUpperCase()}!`;
-          banner.classList.remove('hidden');
+        const uBanner = document.getElementById('unlockBanner');
+        if (nextUnlock) {
+          uBanner.textContent = `NEW: ${nextUnlock.emoji} ${nextUnlock.name.toUpperCase()}!`;
+          uBanner.classList.remove('hidden');
         } else {
-          banner.classList.add('hidden');
+          uBanner.classList.add('hidden');
         }
 
         document.getElementById('completeStars').textContent = '⭐'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
-        document.getElementById('completeReward').textContent = `+${rewardCoins} 🪙 HARVEST BONUS`;
+        document.getElementById('completeReward').textContent = `+${reward} 🪙 HARVEST BONUS`;
         document.getElementById('levelCompleteModal').classList.remove('hidden');
       }
 
-      // --- Main Update Loop ---
-      function update(dt) {
-        if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
-        if (redFlashTimer > 0) redFlashTimer = Math.max(0, redFlashTimer - dt);
+      // ============================================================
+      // 9. MAIN ANIMATION LOOP
+      // ============================================================
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.033);
+
+        // Hit-Stop Freeze-Frame (exact 260ms pause on wood hit!)
+        if (hitStopTimer > 0) {
+          hitStopTimer -= dt;
+          if (shakeTimer > 0) {
+            shakeTimer -= dt;
+            camera.position.x = baseCamX + (Math.random() - 0.5) * 0.25;
+            camera.position.y = baseCamY + (Math.random() - 0.5) * 0.22;
+          }
+          if (redFlashVal > 0) {
+            redFlashVal = Math.max(0, redFlashVal - dt * 2.5);
+            document.getElementById('redFlash').style.opacity = redFlashVal.toFixed(2);
+          }
+          renderer.render(scene, camera);
+          return;
+        }
+
+        if (redFlashVal > 0) {
+          redFlashVal = Math.max(0, redFlashVal - dt * 3.0);
+          document.getElementById('redFlash').style.opacity = redFlashVal.toFixed(2);
+        }
         if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
-        if (levelStartDebounce > 0) levelStartDebounce = Math.max(0, levelStartDebounce - dt);
-        if (bowlBounce > 0) bowlBounce = Math.max(0, bowlBounce - dt * 4);
-        if (slashFlash > 0) slashFlash = Math.max(0, slashFlash - dt * 7);
+        if (shakeTimer > 0) {
+          shakeTimer = Math.max(0, shakeTimer - dt);
+          camera.position.x = baseCamX + (Math.random() - 0.5) * 0.16;
+          camera.position.y = baseCamY + (Math.random() - 0.5) * 0.14;
+        } else if (screenState === 'PLAYING' || screenState === 'MENU') {
+          camera.position.x += (baseCamX - camera.position.x) * 0.2;
+          camera.position.y += (baseCamY - camera.position.y) * 0.2;
+        }
 
-        const speed = screenState === 'PLAYING'
-          ? (250 + currentLevel * 9)
-          : 150;
+        if (slashTimer > 0) {
+          slashTimer = Math.max(0, slashTimer - dt * 11);
+          slashArc.material.opacity = slashTimer * 0.9;
+        }
 
-        beltOffset = (beltOffset + speed * dt) % 90;
+        // Scroll conveyor belt texture cleanly forward (+Z)
+        if (screenState === 'PLAYING' || screenState === 'MENU') {
+          const spd = screenState === 'PLAYING' ? levelSpeed : 1.6;
+          beltTex.offset.y -= spd * dt * 0.29;
+        }
 
-        if (screenState === 'PLAYING') {
-          trackZ += speed * dt;
+        // Bowl bounce recovery
+        if (bowlBounce > 0) {
+          bowlBounce = Math.max(0, bowlBounce - dt * 5.0);
+          const s = 0.92 * (1 + Math.sin(bowlBounce * Math.PI) * 0.08);
+          servingBowl.scale.set(s, 0.92 - Math.sin(bowlBounce * Math.PI) * 0.06, s);
+        }
 
-          if (isHolding && levelStartDebounce <= 0) {
-            chopTimer -= dt;
-            knifePhase += dt * 28;
-            if (chopTimer <= 0) {
-              chopTimer = 0.085;
-              performChop();
+        // Update Gameplay Entities
+        if (screenState === 'PLAYING' || screenState === 'FLUSHING') {
+          if (screenState === 'PLAYING') {
+            travelledDist += levelSpeed * dt;
+            for (const item of trackItems) {
+              item.z += levelSpeed * dt;
+              if (item.kind === 'produce') {
+                item.group.position.z = item.z;
+              } else if (item.kind === 'wood') {
+                if (item.hit) {
+                  item.mesh.position.x += item.knockVelX * dt;
+                  item.mesh.position.y += item.knockVelY * dt;
+                  item.knockVelY -= 14 * dt;
+                  item.mesh.rotation.z -= item.knockRot * dt;
+                } else {
+                  item.mesh.position.z = item.z;
+                }
+              } else if (item.kind === 'finish') {
+                item.mesh.position.z = item.z;
+                if (item.z >= 0) {
+                  screenState = 'FLUSHING';
+                  flushTimer = 0.55; // Ensures ALL flying slices finish landing in the bowl!
+                  clearAllInputs();
+                }
+              }
             }
-          } else {
-            knifePhase = Math.max(0, knifePhase - dt * 16);
+
+            // Crisp Vertical Knife Chop — 100% stationary at KNIFE_IDLE_Y when NOT held!
+            if (isInputHeld()) {
+              // Continuous swept wood collision check prevents tunneling at Level 50 speed
+              if (invulnTimer <= 0) {
+                for (const item of trackItems) {
+                  if (item.kind === 'wood' && !item.hit && Math.abs(item.z) <= item.halfLen + 0.08) {
+                    triggerWoodHit(item);
+                    break;
+                  }
+                }
+              }
+              if (hitStopTimer <= 0 && screenState === 'PLAYING') {
+                chopCooldown -= dt;
+                knifeDownPhase += dt * 38;
+                const cycle = Math.abs(Math.sin(knifeDownPhase));
+                knifeAnimY = THREE.MathUtils.lerp(KNIFE_CUT_Y, KNIFE_IDLE_Y * 0.90, cycle);
+                if (chopCooldown <= 0) {
+                  chopCooldown = Math.max(0.055, 0.092 - (currentLevel * 0.00065));
+                  executeChopHit();
+                }
+              }
+            } else {
+              // Fast crisp snap back to rock-solid motionless idle height
+              knifeAnimY = THREE.MathUtils.lerp(knifeAnimY, KNIFE_IDLE_Y, Math.min(1, dt * 18));
+              if (Math.abs(knifeAnimY - KNIFE_IDLE_Y) < 0.01) knifeAnimY = KNIFE_IDLE_Y;
+            }
+            knifePivot.position.y = knifeAnimY;
+            updateHUD();
+          } else if (screenState === 'FLUSHING') {
+            knifePivot.position.y = THREE.MathUtils.lerp(knifePivot.position.y, KNIFE_IDLE_Y, dt * 14);
+            flushTimer -= dt;
+            if (flushTimer <= 0 && flyingSlices.length === 0) {
+              enterCookingFinale();
+            }
           }
 
-          for (const item of trackItems) {
-            if (item.kind === 'wood' && item.hit) {
-              item.knockOffset += 480 * dt;
-            }
-          }
-
-          // Deterministic parabolic arcs into foreground 3D Food Bowl
+          // Deterministic Parabolic Slice Arcs into LEFT Serving Bowl
           for (let i = flyingSlices.length - 1; i >= 0; i--) {
             const s = flyingSlices[i];
-            s.t += dt / s.duration;
+            s.t += dt / s.dur;
             if (s.t >= 1) {
-              bowlSlices.push({
-                produce: s.produce,
-                offsetX: (Math.random() - 0.5) * 62,
-                offsetY: -Math.min(bowlSlices.length * 0.42, 24) + (Math.random() - 0.5) * 4,
-                rot: s.rot
-              });
-              if (bowlSlices.length > 55) bowlSlices.shift();
-              bowlBounce = 1;
-              playBloopSound(0.9 + Math.random() * 0.35);
+              gameplayGroup.remove(s.mesh);
+              const piled = buildSliceDiscMesh(s.prod, s.radius);
+              piled.position.set(
+                (Math.random() - 0.5) * 0.95,
+                0.32 + Math.min(bowlSlicesGroup.children.length * 0.02, 0.52),
+                (Math.random() - 0.5) * 0.92
+              );
+              piled.rotation.set(Math.random() * 0.6, Math.random() * Math.PI, Math.random() * 0.6);
+              bowlSlicesGroup.add(piled);
+              if (bowlSlicesGroup.children.length > 48) bowlSlicesGroup.remove(bowlSlicesGroup.children[0]);
+              bowlBounce = 1.0;
+              playBloopSFX(0.95 + Math.random() * 0.35);
               flyingSlices.splice(i, 1);
-            }
-          }
-
-          const finishItem = trackItems.find(it => it.kind === 'finish');
-          if (finishItem && trackZ >= finishItem.zStart) {
-            if (isEndlessMode) {
-              buildLevel(currentLevel + 1, true);
             } else {
-              startCookingFinale();
+              const t = s.t, inv = 1 - t;
+              s.mesh.position.set(
+                inv * inv * s.p0.x + 2 * inv * t * s.p1.x + t * t * s.p2.x,
+                inv * inv * s.p0.y + 2 * inv * t * s.p1.y + t * t * s.p2.y,
+                inv * inv * s.p0.z + 2 * inv * t * s.p1.z + t * t * s.p2.z
+              );
+              s.mesh.rotation.x += s.spinX * dt;
+              s.mesh.rotation.z += s.spinZ * dt;
             }
           }
 
-          updateHUD();
+          // Juice droplets
+          for (let i = juiceDrops.length - 1; i >= 0; i--) {
+            const d = juiceDrops[i];
+            d.mesh.position.x += d.vx * dt;
+            d.mesh.position.y += d.vy * dt;
+            d.mesh.position.z += d.vz * dt;
+            d.vy -= 12 * dt;
+            d.life -= dt;
+            if (d.life <= 0) {
+              gameplayGroup.remove(d.mesh);
+              juiceDrops.splice(i, 1);
+            }
+          }
         } else if (screenState === 'GAMEOVER') {
           restartTimer -= dt;
           document.getElementById('restartCountdown').textContent = Math.max(0, restartTimer).toFixed(1) + 's';
           if (restartTimer <= 0) {
             document.getElementById('gameOverModal').classList.add('hidden');
-            screenState = 'PLAYING';
-            buildLevel(currentLevel, isEndlessMode);
+            startLevel(currentLevel);
           }
-        } else if (screenState === 'COOKING') {
+        } else if (screenState === 'COOKING' || screenState === 'COMPLETE') {
           cookingTimer += dt;
-          if (Math.random() < 0.25) {
-            potSteams.push({
-              x: W * 0.5 + (Math.random() - 0.5) * 140,
-              y: H * 0.60,
-              r: 10 + Math.random() * 14,
-              vy: -55 - Math.random() * 40,
-              life: 1.1
-            });
-          }
-          for (let i = potSteams.length - 1; i >= 0; i--) {
-            potSteams[i].y += potSteams[i].vy * dt;
-            potSteams[i].r += 10 * dt;
-            potSteams[i].life -= dt;
-            if (potSteams[i].life <= 0) potSteams.splice(i, 1);
-          }
 
-          let allLanded = true;
-          for (const ps of potSlices) {
-            if (cookingTimer >= ps.delay) {
-              ps.t = Math.min(1, ps.t + dt * 2.4);
-              if (ps.t >= 1 && !ps.landed) {
-                ps.landed = true;
-                playBloopSound(1.1 + Math.random() * 0.3);
-                for (let b = 0; b < 4; b++) {
-                  potBubbles.push({
-                    x: W * 0.5 + (Math.random() - 0.5) * 110,
-                    y: H * 0.62,
-                    r: 5 + Math.random() * 7,
-                    vy: -65 - Math.random() * 60,
-                    life: 0.75
-                  });
+          // Flicker sharp cyan gas burner jets beneath Kadhai
+          burnerFlames.forEach(f => {
+            const s = 0.85 + Math.sin(cookingTimer * 26 + f.userData.phase) * 0.25;
+            f.scale.set(1, s, 1);
+          });
+          burnerPointLight.intensity = 1.6 + Math.sin(cookingTimer * 20) * 0.35;
+
+          // Gently undulate golden curry surface
+          currySurface.position.y = 1.15 + Math.sin(cookingTimer * 5) * 0.025;
+
+          // Spawn wispy steam ribbons (no soap bubbles)
+          if (Math.random() < 0.22) {
+            const free = steamPool.find(sp => sp.life <= 0);
+            if (free) {
+              free.life = free.maxLife;
+              free.mesh.position.set((Math.random() - 0.5) * 1.4, 1.35, (Math.random() - 0.5) * 1.2);
+              free.vx = (Math.random() - 0.5) * 0.25;
+              free.vy = 0.85 + Math.random() * 0.55;
+              free.vz = (Math.random() - 0.5) * 0.2;
+            }
+          }
+          steamPool.forEach(sp => {
+            if (sp.life > 0) {
+              sp.life -= dt;
+              sp.mesh.position.x += sp.vx * dt;
+              sp.mesh.position.y += sp.vy * dt;
+              sp.mesh.position.z += sp.vz * dt;
+              const prog = 1 - sp.life / sp.maxLife;
+              sp.mesh.scale.setScalar(0.6 + prog * 1.9);
+              sp.mesh.material.opacity = Math.sin(prog * Math.PI) * 0.24;
+            } else {
+              sp.mesh.material.opacity = 0;
+            }
+          });
+
+          if (screenState === 'COOKING') {
+            // Tilt pouring bowl & drop slices into simmering curry
+            const tiltAmt = THREE.MathUtils.clamp((cookingTimer - 0.2) * 1.6, 0, 1.15);
+            pouringBowl.rotation.z = -tiltAmt;
+            pouringBowl.position.x = THREE.MathUtils.lerp(-2.95, -1.95, THREE.MathUtils.clamp(cookingTimer * 0.9, 0, 1));
+
+            let allDone = true;
+            cookSlices.forEach(cs => {
+              if (cookingTimer >= cs.delay && !cs.landed) {
+                cs.mesh.visible = true;
+                cs.t = Math.min(1, cs.t + dt * 2.1);
+                const t = cs.t;
+                cs.mesh.position.set(
+                  THREE.MathUtils.lerp(-1.55, cs.targetX, t),
+                  THREE.MathUtils.lerp(2.55, 1.12, t * t),
+                  THREE.MathUtils.lerp(0.05, cs.targetZ, t)
+                );
+                cs.mesh.rotation.x += 5 * dt;
+                if (t >= 1) {
+                  cs.landed = true;
+                  cs.mesh.visible = false;
+                  playSizzleSFX();
                 }
               }
+              if (!cs.landed) allDone = false;
+            });
+
+            if (allDone && cookingTimer > 1.8) {
+              mascotGroup.visible = true;
+              mascotGroup.position.y = THREE.MathUtils.lerp(mascotGroup.position.y, 2.55, dt * 4);
+              mascotGroup.rotation.y = Math.sin(cookingTimer * 3) * 0.22;
+              if (cookingTimer > 2.8) showLevelComplete();
             }
-            if (!ps.landed) allLanded = false;
-          }
-
-          for (let i = potBubbles.length - 1; i >= 0; i--) {
-            potBubbles[i].y += potBubbles[i].vy * dt;
-            potBubbles[i].life -= dt;
-            if (potBubbles[i].life <= 0) potBubbles.splice(i, 1);
-          }
-
-          if (allLanded && cookingTimer > 2.3) {
-            finishLevelSuccess();
-          }
-        } else if (screenState === 'COMPLETE') {
-          for (const c of confetti) {
-            c.x += c.vx * dt;
-            c.y += c.vy * dt;
-            c.rot += c.vrot * dt;
-            if (c.y > H + 20) c.y = -20;
+          } else {
+            mascotGroup.position.y = 2.55 + Math.sin(cookingTimer * 4) * 0.12;
+            mascotGroup.rotation.y = Math.sin(cookingTimer * 2.5) * 0.28;
+            confettiMeshes.forEach(c => {
+              c.mesh.position.y += c.vy * dt;
+              c.mesh.position.x += c.vx * dt;
+              c.mesh.rotation.z += c.rotSpeed * dt;
+              if (c.mesh.position.y < -1.5) c.mesh.position.y = 5.5;
+            });
           }
         }
 
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const p = particles[i];
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          p.vy += 420 * dt;
-          p.life -= dt;
-          if (p.life <= 0) particles.splice(i, 1);
-        }
-        for (let i = floatingTexts.length - 1; i >= 0; i--) {
-          const ft = floatingTexts[i];
-          ft.y -= 45 * dt;
-          ft.life -= dt;
-          if (ft.life <= 0) floatingTexts.splice(i, 1);
-        }
+        renderer.render(scene, camera);
       }
 
-      // --- High-Craft 3D Canvas Renderers ---
-      function drawConveyorBelt() {
-        const pFar = projectBelt(2400);
-        const pNear = projectBelt(-340);
+      // ============================================================
+      // 10. UI WIRING (LEVELS 1-50 MODAL, START MENU, LOADING)
+      // ============================================================
+      let currentPage = 0;
 
-        const halfWFar = 66 * pFar.scale;
-        const halfWNear = 70 * pNear.scale;
-
-        // Soft Drop Shadow under Conveyor Deck
-        ctx.beginPath();
-        ctx.moveTo(pFar.x - halfWFar + 14, pFar.y + 28);
-        ctx.lineTo(pNear.x - halfWNear + 18, pNear.y + 48);
-        ctx.lineTo(pNear.x + halfWNear + 18, pNear.y + 48);
-        ctx.lineTo(pFar.x + halfWFar + 14, pFar.y + 28);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(120, 40, 10, 0.16)';
-        ctx.fill();
-
-        // 3D Side Bevel & Metallic Rail (#94A3B8 -> #CBD3DF)
-        ctx.beginPath();
-        ctx.moveTo(pFar.x - halfWFar, pFar.y);
-        ctx.lineTo(pNear.x - halfWNear, pNear.y);
-        ctx.lineTo(pNear.x - halfWNear, pNear.y + 36);
-        ctx.lineTo(pFar.x - halfWFar, pFar.y + 22);
-        ctx.closePath();
-        ctx.fillStyle = '#CBD3DF';
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.moveTo(pFar.x - halfWFar, pFar.y + 18);
-        ctx.lineTo(pNear.x - halfWNear, pNear.y + 30);
-        ctx.lineTo(pNear.x - halfWNear, pNear.y + 38);
-        ctx.lineTo(pFar.x - halfWFar, pFar.y + 24);
-        ctx.closePath();
-        ctx.fillStyle = '#94A3B8';
-        ctx.fill();
-
-        // Crisp White Top Surface (#FFFFFF)
-        ctx.beginPath();
-        ctx.moveTo(pFar.x - halfWFar, pFar.y);
-        ctx.lineTo(pFar.x + halfWFar, pFar.y);
-        ctx.lineTo(pNear.x + halfWNear, pNear.y);
-        ctx.lineTo(pNear.x - halfWNear, pNear.y);
-        ctx.closePath();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fill();
-
-        // Side Edge Piping
-        ctx.strokeStyle = '#E2E8F0';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(pFar.x + halfWFar, pFar.y);
-        ctx.lineTo(pNear.x + halfWNear, pNear.y);
-        ctx.stroke();
-
-        // Moving Belt Slats
-        ctx.strokeStyle = '#E2E8F0';
-        ctx.lineWidth = 2.5;
-        for (let z = -300 + (beltOffset % 90); z <= 2350; z += 90) {
-          const pt = projectBelt(z);
-          const hw = 66 * pt.scale;
-          ctx.beginPath();
-          ctx.moveTo(pt.x - hw, pt.y);
-          ctx.lineTo(pt.x + hw, pt.y);
-          ctx.stroke();
+      function renderLevelsModal() {
+        const tabs = document.getElementById('pageTabs');
+        tabs.innerHTML = '';
+        for (let p = 0; p < 5; p++) {
+          const btn = document.createElement('button');
+          btn.className = 'page-tab' + (p === currentPage ? ' active' : '');
+          btn.textContent = `${p * 10 + 1}–${(p + 1) * 10}`;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            currentPage = p;
+            renderLevelsModal();
+          });
+          tabs.appendChild(btn);
         }
 
-        // Persistent Full-Saturation Juice Splats scrolling down-stage on belt
-        for (const sp of splats) {
-          const relZ = sp.z - trackZ;
-          if (relZ < -340 || relZ > 2400) continue;
-          const pt = projectBelt(relZ);
-          ctx.fillStyle = sp.color;
-          ctx.beginPath();
-          ctx.ellipse(pt.x + sp.offsetX * pt.scale, pt.y, sp.r * pt.scale, sp.r * 0.45 * pt.scale, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Glowing Target Cut-Line at z = 0
-        const cutPt = projectBelt(0);
-        ctx.strokeStyle = 'rgba(255, 107, 74, 0.72)';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(cutPt.x - 68, cutPt.y);
-        ctx.lineTo(cutPt.x + 68, cutPt.y);
-        ctx.stroke();
-      }
-
-      // Detailed Realistic Cross-Section Disc for Cut Faces, Flying Slices & Bowl Heap
-      function drawSliceDisc(prod, rx, ry) {
-        // Outer Skin / Rind
-        ctx.fillStyle = prod.outer;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Pith Ring (Watermelon, Orange, Lemon, Kiwi, etc.)
-        ctx.fillStyle = prod.pith;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx * 0.88, ry * 0.88, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Juicy Inner Flesh
-        ctx.fillStyle = prod.inner;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx * 0.80, ry * 0.80, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Citrus Radial Segments for Orange
-        if (prod.id === 'orange') {
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 1.6;
-          for (let k = 0; k < 8; k++) {
-            const a = (k / 8) * Math.PI * 2;
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.lineTo(Math.cos(a) * rx * 0.78, Math.sin(a) * ry * 0.78);
-            ctx.stroke();
-          }
-        }
-
-        // Inner Core & Seed Ring
-        ctx.fillStyle = prod.pith;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx * 0.28, ry * 0.28, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = prod.seed;
-        const seedCount = prod.id === 'kiwi' ? 10 : 6;
-        for (let k = 0; k < seedCount; k++) {
-          const a = (k / seedCount) * Math.PI * 2;
-          ctx.beginPath();
-          ctx.arc(Math.cos(a) * rx * 0.52, Math.sin(a) * ry * 0.52, 2.0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      function drawProduceItem(item) {
-        const prod = item.produce;
-        const zA = (item.zStart + item.cutProgress) - trackZ;
-        const zB = item.zEnd - trackZ;
-        if (zB <= zA || zB < -340 || zA > 2350) return;
-
-        const pA = projectBelt(zA);
-        const pB = projectBelt(zB);
-        const rA = prod.r * pA.scale;
-        const rB = prod.r * pB.scale;
-
-        // Contact shadow on belt
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
-        ctx.beginPath();
-        ctx.moveTo(pA.x - rA, pA.y + 4);
-        ctx.lineTo(pB.x - rB, pB.y + 4);
-        ctx.lineTo(pB.x + rB, pB.y + 4);
-        ctx.lineTo(pA.x + rA, pA.y + 4);
-        ctx.closePath();
-        ctx.fill();
-
-        // 3D Cylindrical Shaded Gradient Body
-        const bodyGrad = ctx.createLinearGradient(pA.x - rA, pA.y - rA * 1.6, pA.x + rA, pA.y + rA * 0.4);
-        bodyGrad.addColorStop(0, prod.outerLight);
-        bodyGrad.addColorStop(0.45, prod.outer);
-        bodyGrad.addColorStop(1, prod.outerDark);
-
-        ctx.fillStyle = bodyGrad;
-        ctx.beginPath();
-        ctx.moveTo(pA.x - rA, pA.y - rA * 0.75);
-        ctx.lineTo(pB.x - rB, pB.y - rB * 0.75);
-        ctx.arc(pB.x, pB.y - rB * 0.75, rB, Math.PI, 0, false);
-        ctx.lineTo(pA.x + rA, pA.y - rA * 0.75);
-        ctx.closePath();
-        ctx.fill();
-
-        // Realistic Surface Ridges / Stripes / Diamond Hatching
-        ctx.strokeStyle = prod.outerDark;
-        ctx.lineWidth = 2.6 * pA.scale;
-        const bands = prod.id === 'pineapple' || prod.id === 'corn' ? 5 : 3;
-        for (let s = 1; s <= bands; s++) {
-          const frac = s / (bands + 1);
-          const sx = pA.x + (pB.x - pA.x) * frac;
-          const sy = pA.y + (pB.y - pA.y) * frac;
-          const sr = rA + (rB - rA) * frac;
-          ctx.beginPath();
-          ctx.arc(sx, sy - sr * 0.75, sr * 0.96, Math.PI * 1.12, Math.PI * 1.88);
-          ctx.stroke();
-        }
-
-        // Top Specular Highlight
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-        ctx.lineWidth = 4 * pA.scale;
-        ctx.beginPath();
-        ctx.moveTo(pA.x - rA * 0.35, pA.y - rA * 1.2);
-        ctx.lineTo(pB.x - rB * 0.35, pB.y - rB * 1.2);
-        ctx.stroke();
-
-        // Leafy Crown / Stem / Calyx on far end
-        ctx.fillStyle = prod.cap;
-        ctx.beginPath();
-        ctx.arc(pB.x + rB * 0.42, pB.y - rB * 1.12, rB * 0.46, 0, Math.PI * 2);
-        ctx.fill();
-        if (prod.id === 'pineapple' || prod.id === 'carrot') {
-          ctx.beginPath();
-          ctx.moveTo(pB.x + rB * 0.3, pB.y - rB * 1.1);
-          ctx.lineTo(pB.x + rB * 1.1, pB.y - rB * 1.7);
-          ctx.lineTo(pB.x + rB * 0.9, pB.y - rB * 0.9);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        // Front Cross-Section Face (reveals detailed interior when sliced!)
-        ctx.save();
-        ctx.translate(pA.x, pA.y - rA * 0.75);
-        if (item.slicesCut > 0) {
-          drawSliceDisc(prod, rA, rA);
-          ctx.strokeStyle = prod.outerDark;
-          ctx.lineWidth = 3 * pA.scale;
-          ctx.beginPath();
-          ctx.arc(0, 0, rA, 0, Math.PI * 2);
-          ctx.stroke();
-        } else {
-          ctx.fillStyle = prod.outer;
-          ctx.beginPath();
-          ctx.arc(0, 0, rA, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = prod.outerLight;
-          ctx.beginPath();
-          ctx.arc(-rA * 0.25, -rA * 0.25, rA * 0.32, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      function drawWoodDivider(item) {
-        const zCenter = (item.zStart + item.zEnd) * 0.5 - trackZ;
-        if (zCenter < -340 || zCenter > 2350) return;
-        const pt = projectBelt(zCenter);
-        const w = 114 * pt.scale;
-        const h = 36 * pt.scale;
-        const ox = item.knockOffset || 0;
-        const oy = item.hit ? -ox * 0.45 : 0;
-
-        ctx.save();
-        ctx.translate(pt.x + ox, pt.y - h * 0.5 + oy);
-        if (item.hit) ctx.rotate(ox * 0.01);
-
-        // 3D Hardwood Block
-        ctx.fillStyle = '#92400E';
-        ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
-        ctx.fillStyle = '#B45309';
-        ctx.fillRect(-w * 0.5, -h * 0.5 - 8 * pt.scale, w, 8 * pt.scale);
-
-        // Woodgrain lines
-        ctx.strokeStyle = '#78350F';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-w * 0.4, -h * 0.1);
-        ctx.lineTo(w * 0.4, -h * 0.1);
-        ctx.moveTo(-w * 0.35, h * 0.2);
-        ctx.lineTo(w * 0.35, h * 0.2);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#451A03';
-        ctx.lineWidth = 2.5;
-        ctx.strokeRect(-w * 0.5, -h * 0.5, w, h);
-        ctx.restore();
-      }
-
-      function drawPiggyBank(item) {
-        if (item.smashed) return;
-        const zCenter = (item.zStart + item.zEnd) * 0.5 - trackZ;
-        if (zCenter < -340 || zCenter > 2350) return;
-        const pt = projectBelt(zCenter);
-        const r = 34 * pt.scale;
-
-        ctx.save();
-        ctx.translate(pt.x, pt.y - r * 0.85);
-        const pGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 4, 0, 0, r * 1.3);
-        pGrad.addColorStop(0, '#86EFAC');
-        pGrad.addColorStop(0.55, '#22C55E');
-        pGrad.addColorStop(1, '#15803D');
-        ctx.fillStyle = pGrad;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, r * 1.25, r, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#14532D';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-
-        // Golden Coin Slot
-        ctx.fillStyle = '#FFD700';
-        ctx.fillRect(-r * 0.35, -r * 0.85, r * 0.7, 6 * pt.scale);
-
-        // Snout
-        ctx.fillStyle = '#86EFAC';
-        ctx.beginPath();
-        ctx.ellipse(-r * 1.1, r * 0.1, r * 0.32, r * 0.25, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      function drawFinishPillow(item) {
-        const zCenter = (item.zStart + item.zEnd) * 0.5 - trackZ;
-        if (zCenter < -340 || zCenter > 2350) return;
-        const pt = projectBelt(zCenter);
-        const w = 136 * pt.scale;
-        const h = 48 * pt.scale;
-
-        ctx.save();
-        ctx.translate(pt.x, pt.y - h * 0.45);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
-
-        const cols = 6;
-        const rows = 2;
-        const cw = w / cols;
-        const ch = h / rows;
-        ctx.fillStyle = '#EF4444';
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            if ((r + c) % 2 === 0) {
-              ctx.fillRect(-w * 0.5 + c * cw, -h * 0.5 + r * ch, cw, ch);
-            }
-          }
-        }
-        ctx.strokeStyle = '#F59E0B';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(-w * 0.5, -h * 0.5, w, h);
-        ctx.restore();
-      }
-
-      function drawFoodBowl() {
-        const bowl = getBowlPos();
-        const scaleY = 1 - bowlBounce * 0.08;
-        const scaleX = 1 + bowlBounce * 0.06;
-
-        ctx.save();
-        ctx.translate(bowl.x, bowl.y);
-        ctx.scale(scaleX, scaleY);
-
-        // Floor Contact Shadow
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
-        ctx.beginPath();
-        ctx.ellipse(0, 38, bowl.rx * 0.85, 16, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 3D Porcelain Bowl Exterior Body
-        const bowlGrad = ctx.createLinearGradient(-bowl.rx, 0, bowl.rx, 45);
-        bowlGrad.addColorStop(0, '#FFFFFF');
-        bowlGrad.addColorStop(0.65, '#F1F5F9');
-        bowlGrad.addColorStop(1, '#CBD5E1');
-        ctx.fillStyle = bowlGrad;
-        ctx.beginPath();
-        ctx.moveTo(-bowl.rx, 0);
-        ctx.bezierCurveTo(-bowl.rx * 0.92, 54, bowl.rx * 0.92, 54, bowl.rx, 0);
-        ctx.closePath();
-        ctx.fill();
-
-        // Coral-Gold Accent Stripe
-        ctx.strokeStyle = '#FF9D2E';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.arc(0, 10, bowl.rx * 0.78, 0.18 * Math.PI, 0.82 * Math.PI);
-        ctx.stroke();
-
-        // Dark-Warm Interior Cavity
-        ctx.fillStyle = '#334155';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, bowl.rx, bowl.ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Stacked Sliced Produce Mounding Inside Bowl (Full Saturation)
-        for (const bs of bowlSlices) {
-          ctx.save();
-          ctx.translate(bs.offsetX, bs.offsetY);
-          ctx.rotate(bs.rot);
-          drawSliceDisc(bs.produce, 20, 11);
-          ctx.restore();
-        }
-
-        // Front Rim Lip
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, bowl.rx, bowl.ry, 0, 0, Math.PI);
-        ctx.stroke();
-
-        ctx.restore();
-      }
-
-      function drawFlyingSlices() {
-        for (const s of flyingSlices) {
-          const t = s.t;
-          const inv = 1 - t;
-          const x = inv * inv * s.p0x + 2 * inv * t * s.p1x + t * t * s.p2x;
-          const y = inv * inv * s.p0y + 2 * inv * t * s.p1y + t * t * s.p2y;
-
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(s.rot + t * 5);
-          drawSliceDisc(s.produce, 21, 13);
-          ctx.restore();
-        }
-      }
-
-      function drawChefKnife() {
-        const cutPt = projectBelt(0);
-        const blade = BLADES.find(b => b.id === save.equippedBlade) || BLADES[0];
-        const chopDrop = Math.abs(Math.sin(knifePhase)) * 68;
-        const knifeX = cutPt.x - 16;
-        const knifeY = cutPt.y - 92 + chopDrop;
-
-        ctx.save();
-        ctx.translate(knifeX, knifeY);
-        ctx.rotate(-0.18 + Math.abs(Math.sin(knifePhase)) * 0.22);
-
-        // Dynamic Slash Arc Trail
-        if (slashFlash > 0.05) {
-          ctx.strokeStyle = blade.glow;
-          ctx.lineWidth = 10 * slashFlash;
-          ctx.beginPath();
-          ctx.arc(-25, 0, 68, Math.PI * 0.75, Math.PI * 1.25);
-          ctx.stroke();
-        }
-
-        // 3D Metallic Blade Gradient
-        const bGrad = ctx.createLinearGradient(-78, -24, 36, 20);
-        bGrad.addColorStop(0, blade.bladeLight);
-        bGrad.addColorStop(0.55, blade.bladeMid);
-        bGrad.addColorStop(1, blade.edgeColor);
-
-        ctx.fillStyle = bGrad;
-        ctx.beginPath();
-        ctx.moveTo(-80, -24);
-        ctx.lineTo(36, -24);
-        ctx.lineTo(36, 18);
-        ctx.quadraticCurveTo(-36, 23, -80, -24);
-        ctx.closePath();
-        ctx.fill();
-
-        // Cutting Edge Bevel
-        ctx.strokeStyle = blade.edgeColor;
-        ctx.lineWidth = 4;
-        ctx.stroke();
-
-        // Metallic Bolster
-        ctx.fillStyle = '#94A3B8';
-        ctx.fillRect(30, -24, 9, 42);
-
-        // Ergonomic Handle
-        ctx.fillStyle = blade.handle;
-        ctx.beginPath();
-        ctx.roundRect(38, -22, 64, 22, 8);
-        ctx.fill();
-
-        // Brass Rivets
-        ctx.fillStyle = '#FFD700';
-        ctx.beginPath();
-        ctx.arc(54, -11, 3.2, 0, Math.PI * 2);
-        ctx.arc(78, -11, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
-      }
-
-      function drawCookingFinale() {
-        const cx = W * 0.5;
-        const cy = H * 0.66;
-
-        // Tilted White Cutting Board on left sliding slices into the simmering pot
-        ctx.save();
-        ctx.translate(cx - 175, cy - 85);
-        ctx.rotate(0.42);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.roundRect(-85, -12, 170, 24, 10);
-        ctx.fill();
-        ctx.strokeStyle = '#CBD5E1';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        ctx.restore();
-
-        // Cyan-White Gas Burner Flames
-        for (let i = -3; i <= 3; i++) {
-          const fx = cx + i * 24;
-          const fh = 24 + Math.sin(cookingTimer * 18 + i) * 6;
-          ctx.fillStyle = '#38BDF8';
-          ctx.beginPath();
-          ctx.ellipse(fx, cy + 56, 10, fh, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#E0F2FE';
-          ctx.beginPath();
-          ctx.ellipse(fx, cy + 58, 5, fh * 0.55, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // 3D Stainless-Steel Cooking Pot
-        const potGrad = ctx.createLinearGradient(cx - 105, cy, cx + 105, cy);
-        potGrad.addColorStop(0, '#94A3B8');
-        potGrad.addColorStop(0.35, '#F1F5F9');
-        potGrad.addColorStop(0.75, '#CBD5E1');
-        potGrad.addColorStop(1, '#64748B');
-        ctx.fillStyle = potGrad;
-        ctx.beginPath();
-        ctx.roundRect(cx - 105, cy - 35, 210, 92, [8, 8, 36, 36]);
-        ctx.fill();
-        ctx.strokeStyle = '#475569';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-
-        // Side Pot Handles
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.arc(cx - 110, cy - 10, 14, Math.PI * 0.5, Math.PI * 1.5);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cx + 110, cy - 10, 14, -Math.PI * 0.5, Math.PI * 0.5);
-        ctx.stroke();
-
-        // Simmering Golden Broth Rim
-        ctx.fillStyle = '#F59E0B';
-        ctx.beginPath();
-        ctx.ellipse(cx, cy - 35, 105, 24, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#F8FAFC';
-        ctx.lineWidth = 5;
-        ctx.stroke();
-
-        // Slices Sliding off Board into Pot
-        for (const ps of potSlices) {
-          if (ps.t <= 0 || ps.landed) continue;
-          const sx = (cx - 165) + ps.t * 165;
-          const sy = (cy - 135) + ps.t * ps.t * 105;
-          ctx.save();
-          ctx.translate(sx, sy);
-          ctx.rotate(ps.t * 3);
-          drawSliceDisc(ps.produce, 18, 11);
-          ctx.restore();
-        }
-
-        // Simmering Bubbles & Steam
-        for (const b of potBubbles) {
-          ctx.fillStyle = 'rgba(254, 243, 199, 0.92)';
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        for (const st of potSteams) {
-          ctx.fillStyle = `rgba(255, 255, 255, ${st.life * 0.32})`;
-          ctx.beginPath();
-          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Winking Golden Coin Wearing White Chef's Hat
-        const bob = Math.sin(cookingTimer * 6) * 6;
-        ctx.save();
-        ctx.translate(cx, cy - 95 + bob);
-        ctx.fillStyle = '#FFD700';
-        ctx.beginPath();
-        ctx.arc(0, 0, 32, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#D97706';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-
-        // Eyes & Smile
-        ctx.fillStyle = '#78350F';
-        ctx.beginPath();
-        ctx.arc(-10, -4, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillRect(6, -5, 10, 3);
-        ctx.beginPath();
-        ctx.arc(0, 6, 11, 0.1 * Math.PI, 0.9 * Math.PI);
-        ctx.stroke();
-
-        // White Chef Hat
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(-20, -42, 40, 16);
-        ctx.beginPath();
-        ctx.arc(-14, -46, 13, 0, Math.PI * 2);
-        ctx.arc(0, -50, 15, 0, Math.PI * 2);
-        ctx.arc(14, -46, 13, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      function render() {
-        ctx.save();
-        if (shakeTimer > 0) {
-          ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
-        }
-
-        // Warm Sunset Peach-to-Apricot Background (#FFBA84 -> #FF9160)
-        const grad = ctx.createLinearGradient(0, 0, 0, H);
-        grad.addColorStop(0, '#FFBA84');
-        grad.addColorStop(1, '#FF9160');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, W, H);
-
-        if (screenState === 'COOKING' || screenState === 'COMPLETE') {
-          drawCookingFinale();
-        } else {
-          drawConveyorBelt();
-
-          const sorted = [...trackItems].sort((a, b) => b.zStart - a.zStart);
-          for (const item of sorted) {
-            if (item.kind === 'produce') drawProduceItem(item);
-            else if (item.kind === 'wood') drawWoodDivider(item);
-            else if (item.kind === 'piggy') drawPiggyBank(item);
-            else if (item.kind === 'finish') drawFinishPillow(item);
-          }
-
-          drawFoodBowl();
-          drawFlyingSlices();
-          drawChefKnife();
-        }
-
-        if (screenState === 'COMPLETE') {
-          for (const c of confetti) {
-            ctx.save();
-            ctx.translate(c.x, c.y);
-            ctx.rotate(c.rot);
-            ctx.fillStyle = c.color;
-            ctx.fillRect(-c.w * 0.5, -c.h * 0.5, c.w, c.h);
-            ctx.restore();
-          }
-        }
-
-        for (const p of particles) {
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        for (const ft of floatingTexts) {
-          ctx.font = '900 22px "Segoe UI", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-          ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
-          ctx.fillStyle = ft.color;
-          ctx.fillText(ft.text, ft.x, ft.y);
-        }
-
-        if (redFlashTimer > 0) {
-          ctx.fillStyle = `rgba(220, 38, 38, ${redFlashTimer * 0.85})`;
-          ctx.fillRect(0, 0, W, H);
-        }
-
-        ctx.restore();
-      }
-
-      // --- Main Animation Frame ---
-      let lastTime = performance.now();
-      function loop(now) {
-        const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
-        lastTime = now;
-        update(dt);
-        render();
-        requestAnimationFrame(loop);
-      }
-
-      // --- Loading Sequence (0% -> 100%) ---
-      function runLoadingSequence() {
-        const captions = [
-          "Sharpening Chef's Blade...",
-          "Washing Fresh Harvest...",
-          "Polishing 3D Serving Bowl...",
-          "Preparing 25 Levels...",
-          "Ready to Slice!"
-        ];
-        let progress = 0;
-        const fillEl = document.getElementById('loaderFill');
-        const capEl = document.getElementById('loaderCaption');
-
-        const timer = setInterval(() => {
-          progress = Math.min(100, progress + 4);
-          fillEl.style.width = progress + '%';
-          const idx = Math.min(captions.length - 1, Math.floor((progress / 100) * captions.length));
-          capEl.textContent = `${captions[idx]} ${progress}%`;
-
-          if (progress >= 100) {
-            clearInterval(timer);
-            setTimeout(() => {
-              document.getElementById('loadingScreen').classList.add('hidden');
-              document.getElementById('startMenu').classList.remove('hidden');
-              document.getElementById('menuStats').classList.remove('hidden');
-              buildLevel(save.unlockedLevel, false);
-              screenState = 'MENU';
-            }, 240);
-          }
-        }, 38);
-      }
-
-      // --- UI Modals & Button Wiring ---
-      function openLevelsModal() {
         const grid = document.getElementById('levelsGrid');
         grid.innerHTML = '';
-        for (let lvl = 1; lvl <= 25; lvl++) {
-          const tile = document.createElement('button');
-          const isUnlocked = lvl <= save.unlockedLevel;
+        const start = currentPage * 10 + 1;
+        for (let lvl = start; lvl < start + 10; lvl++) {
+          const unlocked = lvl <= save.unlockedLevel;
+          const isBoss = lvl % 5 === 0;
           const st = save.stars[lvl] || 0;
-          tile.className = 'lvl-tile ' + (lvl === save.unlockedLevel ? 'current' : isUnlocked ? 'unlocked' : 'locked');
-          tile.innerHTML = `<div>${isUnlocked ? lvl : '🔒'}</div><div class="lvl-stars">${isUnlocked ? ('⭐'.repeat(st) + '☆'.repeat(3 - st)) : ''}</div>`;
-          if (isUnlocked) {
+          const unlockProd = PRODUCE_CATALOG.find(p => p.unlockLvl === lvl);
+          const tile = document.createElement('button');
+          let cls = 'lvl-tile';
+          if (!unlocked) cls += ' locked';
+          else if (isBoss) cls += ' boss';
+          else if (lvl === save.unlockedLevel) cls += ' current';
+          else cls += ' unlocked';
+          tile.className = cls;
+          tile.innerHTML = `
+            ${isBoss ? '<span class="boss-tag">BOSS</span>' : ''}
+            <div>${unlocked ? lvl : '🔒'}</div>
+            <div class="lvl-stars">${unlocked ? ('⭐'.repeat(st) + '☆'.repeat(3 - st)) : ''}</div>
+            ${unlockProd ? `<div class="lvl-emoji">${unlockProd.emoji}</div>` : ''}
+          `;
+          if (unlocked) {
             tile.addEventListener('click', (e) => {
               e.stopPropagation();
               document.getElementById('levelsModal').classList.add('hidden');
-              startLevel(lvl, false);
+              startLevel(lvl);
             });
           }
           grid.appendChild(tile);
         }
-        document.getElementById('levelsModal').classList.remove('hidden');
       }
 
-      function renderFeaturesTab(tab) {
-        const container = document.getElementById('featuresContent');
-        container.innerHTML = '';
-
-        if (tab === 'armory') {
-          BLADES.forEach(b => {
-            const owned = save.ownedBlades.includes(b.id);
-            const equipped = save.equippedBlade === b.id;
-            const card = document.createElement('div');
-            card.className = 'feature-card';
-            card.innerHTML = `
-              <div>
-                <div style="font-weight:900;color:#1E293B;">🗡️ ${b.name}</div>
-                <div style="font-size:12px;color:#64748B;font-weight:700;">${b.bonus}</div>
-              </div>
-              <button class="action-chip ${owned ? '' : 'gold'}" ${equipped ? 'disabled' : ''}>
-                ${equipped ? 'EQUIPPED' : owned ? 'EQUIP' : '🪙 ' + b.cost}
-              </button>
-            `;
-            const btn = card.querySelector('button');
-            btn.addEventListener('click', (e) => {
-              e.stopPropagation();
-              if (owned) {
-                save.equippedBlade = b.id;
-                persist();
-                renderFeaturesTab('armory');
-              } else if (save.coins >= b.cost) {
-                save.coins -= b.cost;
-                save.ownedBlades.push(b.id);
-                save.equippedBlade = b.id;
-                playVictorySound();
-                persist();
-                renderFeaturesTab('armory');
-              }
-            });
-            container.appendChild(card);
-          });
-        } else if (tab === 'harvest') {
-          PRODUCE_CATALOG.forEach(p => {
-            const unlocked = save.unlockedLevel >= p.unlockLvl;
-            const card = document.createElement('div');
-            card.className = 'feature-card';
-            card.innerHTML = `
-              <div style="display:flex;align-items:center;gap:10px;">
-                <span style="font-size:24px;">${p.emoji}</span>
-                <div>
-                  <div style="font-weight:900;color:#1E293B;">${p.name}</div>
-                  <div style="font-size:12px;color:#64748B;font-weight:700;">Unlocks at Level ${p.unlockLvl}</div>
-                </div>
-              </div>
-              <span style="font-weight:900;font-size:13px;color:${unlocked ? '#16A34A' : '#94A3B8'};">
-                ${unlocked ? '✓ DISCOVERED' : '🔒 LOCKED'}
-              </span>
-            `;
-            container.appendChild(card);
-          });
-        } else {
-          const today = new Date().toDateString();
-          const claimed = save.lastDailyClaim === today;
-
-          const dailyCard = document.createElement('div');
-          dailyCard.className = 'feature-card';
-          dailyCard.innerHTML = `
-            <div>
-              <div style="font-weight:900;color:#1E293B;">🎁 Daily Harvest Gift</div>
-              <div style="font-size:12px;color:#64748B;font-weight:700;">Claim +50 Free Coins every day!</div>
-            </div>
-            <button class="action-chip gold" ${claimed ? 'disabled' : ''}>${claimed ? 'CLAIMED' : '+50 🪙'}</button>
-          `;
-          dailyCard.querySelector('button').addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (!claimed) {
-              save.coins += 50;
-              save.lastDailyClaim = today;
-              playVictorySound();
-              persist();
-              renderFeaturesTab('modes');
-            }
-          });
-          container.appendChild(dailyCard);
-
-          const endlessCard = document.createElement('div');
-          endlessCard.className = 'feature-card';
-          endlessCard.innerHTML = `
-            <div>
-              <div style="font-weight:900;color:#1E293B;">♾️ Endless Harvest Rush</div>
-              <div style="font-size:12px;color:#64748B;font-weight:700;">Non-stop produce wave with all 14 fruits & veggies!</div>
-            </div>
-            <button class="action-chip">START RUSH</button>
-          `;
-          endlessCard.querySelector('button').addEventListener('click', (e) => {
-            e.stopPropagation();
-            document.getElementById('featuresModal').classList.add('hidden');
-            startLevel(1, true);
-          });
-          container.appendChild(endlessCard);
-        }
-      }
-
-      function startLevel(lvl, endless = false) {
+      function startLevel(lvl) {
         ensureAudio();
+        clearAllInputs();
         document.getElementById('startMenu').classList.add('hidden');
-        document.getElementById('menuStats').classList.add('hidden');
         document.getElementById('hudOverlay').classList.remove('hidden');
         document.getElementById('gameOverModal').classList.add('hidden');
         document.getElementById('levelCompleteModal').classList.add('hidden');
         screenState = 'PLAYING';
-        isHolding = false;
-        buildLevel(lvl, endless);
+        setupLevel(lvl);
+        updateCameraFraming();
       }
-
-      canvas.addEventListener('pointerdown', () => {
-        if (screenState !== 'PLAYING') return;
-        ensureAudio();
-        isHolding = true;
-        chopTimer = 0;
-      });
-      window.addEventListener('pointerup', () => { isHolding = false; });
-      window.addEventListener('pointercancel', () => { isHolding = false; });
-      window.addEventListener('keydown', (e) => {
-        if (e.code === 'Space' && screenState === 'PLAYING' && !isHolding) {
-          e.preventDefault();
-          ensureAudio();
-          isHolding = true;
-          chopTimer = 0;
-        }
-      });
-      window.addEventListener('keyup', (e) => {
-        if (e.code === 'Space') isHolding = false;
-      });
 
       document.getElementById('btnPlay').addEventListener('click', (e) => {
         e.stopPropagation();
-        startLevel(save.unlockedLevel, false);
+        startLevel(save.unlockedLevel);
       });
       document.getElementById('btnLevels').addEventListener('click', (e) => {
         e.stopPropagation();
-        openLevelsModal();
+        currentPage = Math.floor((save.unlockedLevel - 1) / 10);
+        renderLevelsModal();
+        document.getElementById('levelsModal').classList.remove('hidden');
+      });
+      document.getElementById('btnUnlockAll').addEventListener('click', (e) => {
+        e.stopPropagation();
+        save.unlockedLevel = 50;
+        persist();
+        renderLevelsModal();
       });
       document.getElementById('closeLevels').addEventListener('click', (e) => {
         e.stopPropagation();
         document.getElementById('levelsModal').classList.add('hidden');
       });
-      document.getElementById('btnFeatures').addEventListener('click', (e) => {
+      document.getElementById('btnKnifeFinish').addEventListener('click', (e) => {
         e.stopPropagation();
-        renderFeaturesTab('armory');
-        document.getElementById('featuresModal').classList.remove('hidden');
+        save.knifeSkinIdx = (save.knifeSkinIdx + 1) % 3;
+        bladeMat.map = getDamascusTexture(save.knifeSkinIdx);
+        bladeMat.needsUpdate = true;
+        persist();
+        const names = ['DAMASCUS SILVER', 'CARBON OBSIDIAN', 'ROYAL GOLD'];
+        showCallout(names[save.knifeSkinIdx], '#FFD700');
       });
-      document.getElementById('closeFeatures').addEventListener('click', (e) => {
-        e.stopPropagation();
-        document.getElementById('featuresModal').classList.add('hidden');
-      });
-
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          renderFeaturesTab(btn.dataset.tab);
-        });
-      });
-
       document.getElementById('btnSound').addEventListener('click', (e) => {
         e.stopPropagation();
         soundEnabled = !soundEnabled;
@@ -2220,26 +2525,59 @@
       });
       document.getElementById('btnHome').addEventListener('click', (e) => {
         e.stopPropagation();
-        isHolding = false;
+        clearAllInputs();
         screenState = 'MENU';
+        gameplayGroup.visible = true;
+        cookingGroup.visible = false;
         document.getElementById('hudOverlay').classList.add('hidden');
         document.getElementById('startMenu').classList.remove('hidden');
-        document.getElementById('menuStats').classList.remove('hidden');
-        updateMenuStats();
+        setupLevel(save.unlockedLevel);
+        updateCameraFraming();
       });
       document.getElementById('btnRestartNow').addEventListener('click', (e) => {
         e.stopPropagation();
-        startLevel(currentLevel, isEndlessMode);
+        startLevel(currentLevel);
       });
       document.getElementById('btnNextLevel').addEventListener('click', (e) => {
         e.stopPropagation();
-        const nextLvl = isEndlessMode ? 1 : Math.min(25, currentLevel + 1);
-        startLevel(nextLvl, isEndlessMode);
+        startLevel(Math.min(50, currentLevel + 1));
       });
 
-      updateMenuStats();
-      requestAnimationFrame(loop);
-      runLoadingSequence();
+      // 0% -> 100% Loading Sequence
+      function runLoader() {
+        const captions = [
+          'Loading Three.js 3D Kitchen...',
+          'Sculpting 18 Real 3D Vegetables...',
+          'Sharpening Damascus Kiritsuke Blade...',
+          'Heating Stainless Kadhai Burner...',
+          'Ready to Slice!'
+        ];
+        let p = 0;
+        const fill = document.getElementById('loaderFill');
+        const cap = document.getElementById('loaderCaption');
+        const timer = setInterval(() => {
+          p = Math.min(100, p + 5);
+          fill.style.width = p + '%';
+          const i = Math.min(captions.length - 1, Math.floor((p / 100) * captions.length));
+          cap.textContent = `${captions[i]} ${p}%`;
+          if (p >= 100) {
+            clearInterval(timer);
+            setTimeout(() => {
+              document.getElementById('loadingScreen').classList.add('hidden');
+              document.getElementById('startMenu').classList.remove('hidden');
+              screenState = 'MENU';
+              setupLevel(save.unlockedLevel);
+              updateCameraFraming();
+            }, 220);
+          }
+        }, 40);
+      }
+
+      updateCameraFraming();
+      setupLevel(1);
+      screenState = 'LOADING';
+      animate();
+      runLoader();
     })();
   </script>
 </body>
