@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Player Feedback | ST Games</title>
+  <meta name="description" content="Read real player reviews and share your feedback for ST Games on stgames.online." />
+  <style>
+    :root {
+      --bg: #060b18;
+      --surface: #0f172a;
+      --surface-2: #162036;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #00f5d4;
+      --accent-ink: #04131c;
+      --gold: #facc15;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 18px;
+    }
+    .nav-pill {
+      color: var(--accent); text-decoration: none; font-weight: 700; font-size: 13px;
+      border: 1px solid rgba(0, 245, 212, 0.35); background: rgba(0, 245, 212, 0.08);
+      padding: 8px 14px; border-radius: 10px;
+    }
+    .nav-pill.muted { color: var(--muted); border-color: var(--border); background: var(--surface); }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #101f3a 100%);
+      border: 1px solid var(--border); border-radius: 18px; padding: 22px;
+      margin-bottom: 18px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px;
+      align-items: center;
+    }
+    @media (max-width: 600px) { .hero { grid-template-columns: 1fr; } }
+    .hero h1 { margin: 0 0 6px; font-size: 24px; color: var(--accent); }
+    .hero p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .rating-summary {
+      background: rgba(6, 11, 24, 0.55); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px;
+    }
+    .rating-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+    .avg-score { font-size: 30px; font-weight: 800; color: var(--gold); }
+    .total-reviews { font-size: 12px; color: var(--muted); }
+    .bar-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .bar-track { flex: 1; height: 7px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--gold); border-radius: 99px; width: 0%; transition: width 0.35s ease; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; margin-bottom: 22px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 18px; }
+    .stars { display: flex; gap: 8px; margin: 10px 0 14px; }
+    .stars button {
+      background: none; border: none; padding: 0; font-size: 34px; cursor: pointer;
+      color: #334155; transition: transform 0.15s, color 0.15s;
+    }
+    .stars button.active { color: var(--gold); transform: scale(1.08); }
+    input, textarea {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid #263450; border-radius: 11px; padding: 12px;
+      margin-bottom: 12px; font-size: 14px; font-family: inherit; outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    button.primary {
+      width: 100%; background: var(--accent); color: var(--accent-ink);
+      border: none; padding: 13px; border-radius: 11px; font-size: 15px;
+      font-weight: 800; cursor: pointer;
+    }
+    button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .chip {
+      background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: rgba(0, 245, 212, 0.14); color: var(--accent); border-color: var(--accent); }
+
+    .review-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 15px; padding: 16px; margin-bottom: 12px;
+    }
+    .rev-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .rev-meta { font-size: 12px; color: #64748b; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .game-tag {
+      background: rgba(0, 245, 212, 0.12); color: var(--accent);
+      padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 600;
+    }
+    .saved-banner {
+      background: rgba(0, 245, 212, 0.08); border: 1px solid var(--accent);
+      border-radius: 14px; padding: 16px; color: #ccfbf1; font-size: 14px; line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top-bar">
+      <a class="nav-pill" href="../index.html">← Back to ST Games</a>
+      <a class="nav-pill muted" href="admin.html">Admin</a>
+    </header>
+
+    <section class="hero">
+      <div>
+        <h1>ST Games Feedback</h1>
+        <p>Honest ratings, game ideas, and bug reports from players on stgames.online.</p>
+      </div>
+      <div class="rating-summary">
+        <div class="rating-top">
+          <div class="avg-score" id="avg-rating">-- ★</div>
+          <div class="total-reviews" id="total-count">Loading...</div>
+        </div>
+        <div id="rating-bars"></div>
+      </div>
+    </section>
+
+    <section class="card" id="form-card">
+      <h2>Leave Your Review</h2>
+      <div class="stars" id="star-picker">
+        <button type="button" data-v="1" aria-label="1 star">★</button>
+        <button type="button" data-v="2" aria-label="2 stars">★</button>
+        <button type="button" data-v="3" aria-label="3 stars">★</button>
+        <button type="button" data-v="4" aria-label="4 stars">★</button>
+        <button type="button" data-v="5" aria-label="5 stars">★</button>
+      </div>
+      <input id="f-name" placeholder="Your Name" maxlength="40" />
+      <input id="f-game" placeholder="Which game did you play? (optional)" maxlength="50" />
+      <textarea id="f-msg" rows="4" placeholder="Write your review, favorite game, or suggestion..." maxlength="500"></textarea>
+      <div id="f-err" style="color:#f87171;font-size:13px;min-height:18px;margin-bottom:8px;"></div>
+      <button type="button" class="primary" id="f-submit">Post Feedback</button>
+    </section>
+
+    <section>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:18px;">Player Reviews</h2>
+        <div class="filter-bar" id="filter-bar">
+          <button class="chip active" data-star="all">All</button>
+          <button class="chip" data-star="5">5 ★</button>
+          <button class="chip" data-star="4">4 ★</button>
+          <button class="chip" data-star="3">3 ★ & below</button>
+        </div>
+      </div>
+      <div id="reviews-list" style="color:#94a3b8;">Loading reviews...</div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { db } from "./fb.js";
+    import { ref, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { fetchAllPublicReviews, escapeHtml } from "./pop.js";
+
+    const KEYS = {
+      SUBMITTED: "stgames_fb_submitted",
+      SAVED_DATA: "stgames_fb_user_feedback"
+    };
+
+    let allReviews = [];
+    let activeFilter = "all";
+
+    function renderAlreadySubmitted() {
+      const formCard = document.getElementById("form-card");
+      const saved = JSON.parse(localStorage.getItem(KEYS.SAVED_DATA) || "null");
+      formCard.innerHTML = `
+        <div class="saved-banner">
+          <strong>Thank you for your feedback!</strong> You've already submitted a review on this device.
+          ${saved ? `<p style="margin:8px 0 0;color:#cbd5e1;">"${escapeHtml(saved.message)}" — <span style="color:#facc15;">${"★".repeat(saved.rating || 5)}</span></p>` : ""}
+        </div>
+      `;
+    }
+
+    if (localStorage.getItem(KEYS.SUBMITTED) === "true") {
+      renderAlreadySubmitted();
+    } else {
+      let rating = 0;
+      const starBtns = document.querySelectorAll("#star-picker button");
+      starBtns.forEach((btn) => {
+        btn.onclick = () => {
+          rating = Number(btn.dataset.v);
+          starBtns.forEach((s) => s.classList.toggle("active", Number(s.dataset.v) <= rating));
+        };
+      });
+
+      document.getElementById("f-submit").onclick = async () => {
+        const name = document.getElementById("f-name").value.trim() || "Player";
+        const game = document.getElementById("f-game").value.trim() || "ST Games";
+        const message = document.getElementById("f-msg").value.trim();
+        const err = document.getElementById("f-err");
+
+        if (!rating) { err.textContent = "Please tap a star rating."; return; }
+        if (message.length < 3) { err.textContent = "Please write at least 3 characters."; return; }
+
+        const btn = document.getElementById("f-submit");
+        btn.disabled = true;
+        btn.textContent = "Submitting...";
+        err.textContent = "";
+
+        const review = { name, game, rating, message, hidden: false, createdAt: Date.now() };
+        try {
+          await push(ref(db, "feedbacks"), review);
+          localStorage.setItem(KEYS.SUBMITTED, "true");
+          localStorage.setItem(KEYS.SAVED_DATA, JSON.stringify(review));
+          renderAlreadySubmitted();
+          await loadReviews();
+        } catch (e) {
+          err.textContent = "Could not submit right now. Please try again.";
+          btn.disabled = false;
+          btn.textContent = "Post Feedback";
+        }
+      };
+    }
+
+    function renderReviewList() {
+      const list = document.getElementById("reviews-list");
+      const filtered = allReviews.filter((r) => {
+        const stars = Number(r.rating) || 5;
+        if (activeFilter === "all") return true;
+        if (activeFilter === "3") return stars <= 3;
+        return stars === Number(activeFilter);
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<p style="color:#94a3b8;">No reviews match this filter yet.</p>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map((r) => {
+        const stars = Math.max(1, Math.min(5, Number(r.rating) || 5));
+        const dateStr = r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "";
+        return `
+          <article class="review-item">
+            <div class="rev-head">
+              <strong>${escapeHtml(r.name || "Player")}</strong>
+              <span style="color:#facc15;letter-spacing:1.5px;">${"★".repeat(stars)}${"☆".repeat(5 - stars)}</span>
+            </div>
+            <div class="rev-meta">
+              ${r.game ? `<span class="game-tag">${escapeHtml(r.game)}</span>` : ""}
+              <span>${dateStr}</span>
+            </div>
+            <p style="margin:0;color:#cbd5e1;line-height:1.55;font-size:14px;">${escapeHtml(r.message)}</p>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function loadReviews() {
+      allReviews = await fetchAllPublicReviews();
+      const total = allReviews.length;
+      document.getElementById("total-count").textContent = `${total} review${total === 1 ? "" : "s"}`;
+
+      if (total) {
+        const avg = (allReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) / total).toFixed(1);
+        document.getElementById("avg-rating").textContent = `${avg} ★`;
+      } else {
+        document.getElementById("avg-rating").textContent = "0.0 ★";
+      }
+
+      const barsEl = document.getElementById("rating-bars");
+      barsEl.innerHTML = [5, 4, 3, 2, 1].map((star) => {
+        const count = allReviews.filter((r) => (Number(r.rating) || 5) === star).length;
+        const pct = total ? Math.round((count / total) * 100) : 0;
+        return `
+          <div class="bar-row">
+            <span style="width:24px;">${star}★</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            <span style="width:26px;text-align:right;">${count}</span>
+          </div>
+        `;
+      }).join("");
+
+      renderReviewList();
+    }
+
+    document.querySelectorAll("#filter-bar .chip").forEach((chip) => {
+      chip.onclick = () => {
+        document.querySelectorAll("#filter-bar .chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        activeFilter = chip.dataset.star;
+        renderReviewList();
+      };
+    });
+
+    loadReviews();
+  </script>
+</body>
+</html>

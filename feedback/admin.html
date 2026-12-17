@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Feedback Admin | ST Games</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
+      background: #060b18; color: #f8fafc;
+      padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+    }
+    .wrap { max-width: 840px; margin: 0 auto; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .card {
+      background: #0f172a; border: 1px solid #1e293b; border-radius: 16px;
+      padding: 18px; margin-bottom: 16px;
+    }
+    input {
+      width: 100%; background: #162036; color: #f8fafc; border: 1px solid #263450;
+      border-radius: 10px; padding: 11px 12px; margin-bottom: 10px; font-size: 14px; outline: none;
+    }
+    input:focus { border-color: #00f5d4; }
+    button {
+      padding: 10px 14px; border-radius: 10px; border: none;
+      font-weight: 700; cursor: pointer; font-size: 13px;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-cyan { background: #00f5d4; color: #04131c; }
+    .btn-amber { background: #f59e0b; color: #04131c; }
+    .btn-red { background: #ef4444; color: #fff; }
+    .btn-gray { background: #334155; color: #f8fafc; }
+
+    .sync-banner {
+      display: none; background: rgba(0, 245, 212, 0.08); border: 1px solid #00f5d4;
+      border-radius: 16px; padding: 16px; margin-bottom: 18px;
+      justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .rev-card {
+      background: #0f172a; border: 1px solid #1e293b; border-radius: 14px;
+      padding: 14px; margin-bottom: 10px;
+    }
+    .rev-card.is-hidden { opacity: 0.55; border-color: rgba(239, 68, 68, 0.5); }
+    .tag { font-size: 11px; padding: 3px 9px; border-radius: 99px; font-weight: 700; }
+    .tag-show { background: #064e3b; color: #34d399; }
+    .tag-hide { background: #7f1d1d; color: #fca5a5; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    #status-log { font-size: 13px; color: #38bdf8; margin-top: 10px; line-height: 1.45; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1 style="margin:0;font-size:22px;color:#00f5d4;">Feedback Admin</h1>
+        <div style="font-size:12px;color:#94a3b8;margin-top:2px;">Hide, delete & sync reviews to <code>feedback/reviews.json</code></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <a href="index.html" style="text-decoration:none;padding:10px 12px;border-radius:10px;background:#1e293b;color:#f8fafc;font-size:13px;font-weight:700;">Public Page</a>
+        <a href="../index.html" style="text-decoration:none;padding:10px 12px;border-radius:10px;background:#1e293b;color:#94a3b8;font-size:13px;font-weight:700;">Home</a>
+        <button id="logout-btn" class="btn-gray" style="display:none;">Logout</button>
+      </div>
+    </div>
+
+    <div id="login-box" class="card">
+      <h3 style="margin:0 0 12px;">Admin Sign In</h3>
+      <input id="a-email" type="email" placeholder="Admin Firebase Email" autocomplete="username" />
+      <input id="a-pass" type="password" placeholder="Admin Password" autocomplete="current-password" />
+      <button id="login-btn" class="btn-cyan" style="width:100%;">Login</button>
+      <div id="login-err" style="color:#f87171;font-size:13px;margin-top:8px;"></div>
+    </div>
+
+    <div id="dash" style="display:none;">
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:16px;">GitHub Sync Settings (Saved only on this device)</h3>
+        <p style="margin:0 0 12px;font-size:12px;color:#94a3b8;">
+          Token stays in your browser localStorage and is never committed to GitHub.
+        </p>
+        <div class="grid-2">
+          <input id="gh-owner" placeholder="GitHub Username" value="sat289" />
+          <input id="gh-repo" placeholder="Repository Name" value="game" />
+        </div>
+        <div class="grid-2">
+          <input id="gh-branch" placeholder="Branch" value="main" />
+          <input id="gh-path" placeholder="JSON Path" value="feedback/reviews.json" />
+        </div>
+        <input id="gh-token" type="password" placeholder="Fine-Grained GitHub Token (Contents: Read & Write)" />
+        <button id="save-gh-cfg" class="btn-gray">Save Settings on This Device</button>
+        <div id="status-log"></div>
+      </div>
+
+      <div id="sync-banner" class="sync-banner">
+        <div>
+          <strong id="sync-summary" style="color:#00f5d4;">0 feedbacks in Firebase</strong>
+          <div style="font-size:12px;color:#cbd5e1;margin-top:3px;">
+            Saves visible feedbacks into <code>feedback/reviews.json</code> on GitHub, then clears Firebase.
+          </div>
+        </div>
+        <button id="save-github-btn" class="btn-cyan">Save in GitHub & Clear Firebase</button>
+      </div>
+
+      <h3 style="margin:12px 0;">Live Firebase Feedbacks</h3>
+      <div id="fb-list">Loading...</div>
+
+      <h3 style="margin:24px 0 12px;">Archived in GitHub (<code>feedback/reviews.json</code>)</h3>
+      <div id="gh-list">Loading...</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db, auth } from "./fb.js";
+    import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { ref, get, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const esc = (s = "") => String(s).replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+
+    function toBase64Utf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+    function fromBase64Utf8(b64) {
+      const bin = atob(b64.replace(/\n/g, ""));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    let firebaseItems = [];
+    let archivedItems = [];
+
+    function getGhConfig() {
+      return {
+        owner: document.getElementById("gh-owner").value.trim(),
+        repo: document.getElementById("gh-repo").value.trim(),
+        branch: document.getElementById("gh-branch").value.trim() || "main",
+        path: document.getElementById("gh-path").value.trim() || "feedback/reviews.json",
+        token: document.getElementById("gh-token").value.trim()
+      };
+    }
+
+    function loadGhConfig() {
+      const cfg = JSON.parse(localStorage.getItem("stgames_admin_gh_cfg") || "{}");
+      if (cfg.owner) document.getElementById("gh-owner").value = cfg.owner;
+      if (cfg.repo) document.getElementById("gh-repo").value = cfg.repo;
+      if (cfg.branch) document.getElementById("gh-branch").value = cfg.branch;
+      if (cfg.path) document.getElementById("gh-path").value = cfg.path;
+      if (cfg.token) document.getElementById("gh-token").value = cfg.token;
+    }
+
+    document.getElementById("save-gh-cfg").onclick = () => {
+      localStorage.setItem("stgames_admin_gh_cfg", JSON.stringify(getGhConfig()));
+      document.getElementById("status-log").textContent = "GitHub settings saved locally on this device.";
+    };
+
+    document.getElementById("login-btn").onclick = async () => {
+      document.getElementById("login-err").textContent = "";
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("a-email").value.trim(),
+          document.getElementById("a-pass").value
+        );
+      } catch (e) {
+        document.getElementById("login-err").textContent = "Invalid email or password.";
+      }
+    };
+    document.getElementById("logout-btn").onclick = () => signOut(auth);
+
+    onAuthStateChanged(auth, (user) => {
+      document.getElementById("login-box").style.display = user ? "none" : "block";
+      document.getElementById("dash").style.display = user ? "block" : "none";
+      document.getElementById("logout-btn").style.display = user ? "inline-block" : "none";
+      if (user) {
+        loadGhConfig();
+        loadFirebaseFeedbacks();
+        loadArchivedFeedbacks();
+      }
+    });
+
+    async function loadFirebaseFeedbacks() {
+      const box = document.getElementById("fb-list");
+      const banner = document.getElementById("sync-banner");
+      try {
+        const snap = await get(ref(db, "feedbacks"));
+        if (!snap.exists()) {
+          firebaseItems = [];
+        } else {
+          firebaseItems = Object.entries(snap.val())
+            .map(([id, data]) => ({ id, ...data }))
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        }
+
+        if (!firebaseItems.length) {
+          banner.style.display = "none";
+          box.innerHTML = `<p style="color:#94a3b8;">No pending feedbacks in Firebase.</p>`;
+          return;
+        }
+
+        const visibleCount = firebaseItems.filter((i) => !i.hidden).length;
+        const hiddenCount = firebaseItems.length - visibleCount;
+        document.getElementById("sync-summary").textContent =
+          `${firebaseItems.length} in Firebase (${visibleCount} visible, ${hiddenCount} hidden)`;
+        banner.style.display = "flex";
+
+        box.innerHTML = firebaseItems.map((r) => `
+          <div class="rev-card ${r.hidden ? "is-hidden" : ""}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <strong>${esc(r.name || "Player")}</strong>
+                <span style="color:#facc15;margin-left:8px;">${"★".repeat(Math.max(1, Math.min(5, Number(r.rating) || 5)))}</span>
+              </div>
+              <span class="tag ${r.hidden ? "tag-hide" : "tag-show"}">${r.hidden ? "HIDDEN" : "VISIBLE"}</span>
+            </div>
+            <p style="margin:8px 0 4px;color:#cbd5e1;font-size:14px;">${esc(r.message)}</p>
+            <div style="font-size:11px;color:#64748b;">
+              ${r.game ? `Game: ${esc(r.game)} • ` : ""}${new Date(r.createdAt || Date.now()).toLocaleString()}
+            </div>
+            <div class="row">
+              <button class="btn-amber toggle-btn" data-id="${r.id}" data-hidden="${!!r.hidden}">
+                ${r.hidden ? "Unhide" : "Hide"}
+              </button>
+              <button class="btn-red del-btn" data-id="${r.id}">Delete</button>
+            </div>
+          </div>
+        `).join("");
+
+        box.querySelectorAll(".toggle-btn").forEach((btn) => {
+          btn.onclick = async () => {
+            const makeHidden = btn.dataset.hidden !== "true";
+            await update(ref(db, `feedbacks/${btn.dataset.id}`), { hidden: makeHidden });
+            loadFirebaseFeedbacks();
+          };
+        });
+
+        box.querySelectorAll(".del-btn").forEach((btn) => {
+          btn.onclick = async () => {
+            if (!confirm("Delete this feedback permanently from Firebase?")) return;
+            await remove(ref(db, `feedbacks/${btn.dataset.id}`));
+            loadFirebaseFeedbacks();
+          };
+        });
+      } catch (err) {
+        box.innerHTML = `<p style="color:#f87171;">Failed to read Firebase: ${esc(err.message)}</p>`;
+      }
+    }
+
+    async function commitReviewsToGitHub(nextReviews, commitMsg) {
+      const { owner, repo, branch, path, token } = getGhConfig();
+      if (!owner || !repo || !token) {
+        throw new Error("Fill in GitHub Username, Repo Name, and Fine-Grained Token first.");
+      }
+
+      const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+      const headers = {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+
+      let sha = null;
+      const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+      if (getRes.status === 200) {
+        const fileData = await getRes.json();
+        sha = fileData.sha;
+      } else if (getRes.status !== 404) {
+        throw new Error(`GitHub read failed (${getRes.status}). Check token/repo permissions.`);
+      }
+
+      const body = {
+        message: commitMsg,
+        content: toBase64Utf8(JSON.stringify(nextReviews, null, 2) + "\n"),
+        branch
+      };
+      if (sha) body.sha = sha;
+
+      const putRes = await fetch(apiUrl, { method: "PUT", headers, body: JSON.stringify(body) });
+      if (!putRes.ok) {
+        const errJson = await putRes.json().catch(() => ({}));
+        throw new Error(errJson.message || `GitHub commit failed (${putRes.status})`);
+      }
+    }
+
+    async function loadArchivedFeedbacks() {
+      const box = document.getElementById("gh-list");
+      try {
+        const res = await fetch(`./reviews.json?v=${Date.now()}`, { cache: "no-store" });
+        archivedItems = res.ok ? await res.json() : [];
+        if (!Array.isArray(archivedItems) || !archivedItems.length) {
+          box.innerHTML = `<p style="color:#94a3b8;">No archived reviews in GitHub yet.</p>`;
+          return;
+        }
+        box.innerHTML = archivedItems.map((r, idx) => `
+          <div class="rev-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <strong>${esc(r.name || "Player")}</strong>
+                <span style="color:#facc15;margin-left:8px;">${"★".repeat(Math.max(1, Math.min(5, Number(r.rating) || 5)))}</span>
+              </div>
+              <button class="btn-red rm-gh-btn" data-idx="${idx}" style="padding:6px 10px;font-size:12px;">Remove</button>
+            </div>
+            <p style="margin:6px 0 0;color:#cbd5e1;font-size:14px;">${esc(r.message)}</p>
+          </div>
+        `).join("");
+
+        box.querySelectorAll(".rm-gh-btn").forEach((btn) => {
+          btn.onclick = async () => {
+            const idx = Number(btn.dataset.idx);
+            if (!confirm("Remove this archived review from GitHub reviews.json?")) return;
+            const log = document.getElementById("status-log");
+            btn.disabled = true;
+            try {
+              const updated = archivedItems.filter((_, i) => i !== idx);
+              await commitReviewsToGitHub(updated, "Remove archived review");
+              archivedItems = updated;
+              log.textContent = "Removed from GitHub. GitHub Pages updates in ~1 minute.";
+              loadArchivedFeedbacks();
+            } catch (err) {
+              log.textContent = `Error: ${err.message}`;
+              btn.disabled = false;
+            }
+          };
+        });
+      } catch {
+        box.innerHTML = `<p style="color:#94a3b8;">Could not load reviews.json yet.</p>`;
+      }
+    }
+
+    document.getElementById("save-github-btn").onclick = async () => {
+      const { owner, repo, branch, path, token } = getGhConfig();
+      const log = document.getElementById("status-log");
+
+      if (!owner || !repo || !token) {
+        alert("Fill in your GitHub Username, Repo Name, and Token first.");
+        return;
+      }
+
+      const snapshotToProcess = [...firebaseItems];
+      const visibleToArchive = snapshotToProcess
+        .filter((r) => !r.hidden)
+        .map(({ id, name, game, rating, message, createdAt }) => ({
+          id, name, game: game || "ST Games", rating, message, createdAt
+        }));
+
+      if (!confirm(
+        `Archive ${visibleToArchive.length} visible feedback(s) to ${path} and clear ${snapshotToProcess.length} item(s) from Firebase?`
+      )) return;
+
+      const btn = document.getElementById("save-github-btn");
+      btn.disabled = true;
+      btn.textContent = "Saving to GitHub...";
+      log.textContent = `Reading ${path} from GitHub...`;
+
+      try {
+        const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+        const headers = {
+          "Authorization": `Bearer ${token}`,
+          "Accept": "application/vnd.github+json"
+        };
+
+        let existing = [];
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+        if (getRes.status === 200) {
+          const fileData = await getRes.json();
+          existing = JSON.parse(fromBase64Utf8(fileData.content));
+          if (!Array.isArray(existing)) existing = [];
+        } else if (getRes.status !== 404) {
+          throw new Error(`GitHub read failed (${getRes.status}). Check token/repo.`);
+        }
+
+        const map = new Map();
+        [...existing, ...visibleToArchive].forEach((r) => map.set(r.id || `${r.createdAt}-${r.name}`, r));
+        const merged = Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        log.textContent = `Committing to ${path} on GitHub...`;
+        await commitReviewsToGitHub(merged, `Archive ${visibleToArchive.length} player feedback(s)`);
+
+        // Delete ONLY processed IDs from Firebase AFTER GitHub commit succeeds
+        log.textContent = "Saved to GitHub! Clearing processed feedbacks from Firebase...";
+        const deleteMap = {};
+        snapshotToProcess.forEach((item) => { deleteMap[item.id] = null; });
+        await update(ref(db, "feedbacks"), deleteMap);
+
+        log.textContent = `Done! ${visibleToArchive.length} review(s) archived in GitHub & Firebase cleared. Site updates in ~1 min.`;
+        await loadFirebaseFeedbacks();
+        setTimeout(loadArchivedFeedbacks, 2000);
+      } catch (err) {
+        log.textContent = `Error: ${err.message} (Firebase was NOT cleared.)`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save in GitHub & Clear Firebase";
+      }
+    };
+  </script>
+</body>
+</html>
