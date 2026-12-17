@@ -1,13 +1,18 @@
-# Wood Nuts & Bolts 3D: Pin Puzzle (Glitch-Free 50 Levels + Upgraded Audio)
+# Wood Nuts & Bolts 3D: Pin Puzzle (v2 — Complete Solid Sticks, Zero-Peek Nuts & Studio Backdrop)
 
-## What Was Fixed & Upgraded
-1. **Strict Wood-Hole & Board-Hole Validation**: A nut/bolt can ONLY be inserted into a board hole if EVERY wooden stick overlapping that spot ALSO has a cutout hole aligned directly over it (`<= 7.5px`). Solid wood planks without a hole strictly block nut insertion.
-2. **Zero-Glitch Non-Overlapping 3D Sticks**:
-   - Full-radius nut collision (`halfW + SCREW_RADIUS * 0.96`) with 8-substep inelastic hinge physics and angular sleep prevents sticks from clipping into nuts or vibrating.
-   - Distinct Z-layer separation (`0.38` spacing) and forward `+Z` lift on detached falling sticks ensure wooden sticks never pass inside one another.
-3. **Upgraded Tactile Web Audio Sound Effects**: Multi-click metallic ratchet unscrewing, deep hardwood screw-in thuds, hollow wood-block double-knocks (`"tok-tok"`) on blocked holes, reverse undo swish, hammer crackle, and 5-note marimba victory chimes.
-4. **Step-by-Step 50-Level Progression**: Levels unlock sequentially (`1` → `2` → `3` → ... → `50`).
+## What Was Fixed & Upgraded in v2
+1. **Complete Solid 3D Wood Sticks (`getOrCreate3DPlankGeo`)**: Replaced approximate raycasted cell vertices with exact corner-included stadium cell polygons and a single unbroken outer perimeter bevel wall. Eliminates every missing triangular piece/notch in the middle of the wooden sticks.
+2. **Full-Hole Covering Nuts (Zero Side Peek)**:
+   - Tightened hole socket (`HOLE_RADIUS = 11.5`, rim outer `0.394`) inside chunkier `width = 36` sticks.
+   - Each nut now seats flush at the exact height of the highest stick it holds (or directly on the board surface for empty holes) instead of floating high above the board.
+   - Paired with a narrow `22 deg` studio camera FOV, wide circular chrome flange washer (`0.515` radius), and chunky 3D hex nut (`0.485` circumradius / `0.420` apothem), seated nuts completely cover the hole and rim from every angle.
+3. **Upgraded Studio Background & Pegboard**:
+   - Animated WebGL studio backdrop shader with spotlight radial glow, drifting diagonal satin light rays, rising soft bokeh orbs, and subtle outer blueprint grid.
+   - Crafted warm ivory-maple rounded pegboard card with delicate grain, inner bevel shading, metallic gold/silver trim ring, and 4 real 3D corner mounting rivets.
+   - Enhanced CSS glow backgrounds across Loading, Start Menu, and Levels screens.
+4. **Level Layout Fix**: Fixed close-hole overlap in template archetype 3 (Levels 2, 11, 12, 21, 22, 31, 32, 41, 42) so corner bolts share clean aligned holes.
+5. **Preserved Everything Else**: Strict step-by-step level progression (`1` → `50`), brushed-tin start interface, left-edge Hard Level badge, strict wood-hole validation, 8-substep zero-vibration hinge physics, upgraded Web Audio sound effects, and 1024×1024 logo.
 
-## How to Play
-1. Extract `Wood_Nuts_Bolts_3D_Pin_Puzzle_Complete.zip`.
+## How to Run
+1. Extract `Wood_Nuts_Bolts_3D_Pin_Puzzle-v2.zip`.
 2. Open `index.html` in Google Chrome.
