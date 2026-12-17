@@ -724,6 +724,80 @@
     .guides-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
     @media (min-width: 640px) { .guides-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+    /* Fixed-height scrollable containers for Game Guides & Player Reviews */
+    .guides-head-row {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+    }
+    .scroll-hint-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 10.5px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
+      background: rgba(13, 148, 136, 0.12); color: #0f766e;
+      border: 1px solid rgba(13, 148, 136, 0.25); white-space: nowrap;
+    }
+    body.dark-theme .scroll-hint-pill {
+      background: rgba(50, 255, 220, 0.12); color: var(--accent);
+      border-color: rgba(50, 255, 220, 0.25);
+    }
+    .guides-scroll-box {
+      max-height: 340px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 10px 8px 10px 10px;
+      border-radius: 18px;
+      background: rgba(7, 34, 45, 0.04);
+      border: 1px solid rgba(7, 34, 45, 0.1);
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(13, 148, 136, 0.6) transparent;
+    }
+    @media (min-width: 640px) { .guides-scroll-box { max-height: 380px; } }
+    body.dark-theme .guides-scroll-box {
+      background: rgba(6, 24, 32, 0.55);
+      border-color: rgba(50, 255, 220, 0.2);
+      scrollbar-color: rgba(50, 255, 220, 0.5) transparent;
+    }
+    .reviews-scroll-box {
+      max-height: 290px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 4px 6px 4px 2px;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(13, 148, 136, 0.55) transparent;
+    }
+    body.dark-theme .reviews-scroll-box {
+      scrollbar-color: rgba(50, 255, 220, 0.5) transparent;
+    }
+    .guides-scroll-box::-webkit-scrollbar,
+    .reviews-scroll-box::-webkit-scrollbar { width: 6px; }
+    .guides-scroll-box::-webkit-scrollbar-track,
+    .reviews-scroll-box::-webkit-scrollbar-track { background: transparent; }
+    .guides-scroll-box::-webkit-scrollbar-thumb,
+    .reviews-scroll-box::-webkit-scrollbar-thumb {
+      background: rgba(13, 148, 136, 0.55); border-radius: 999px;
+    }
+    body.dark-theme .guides-scroll-box::-webkit-scrollbar-thumb,
+    body.dark-theme .reviews-scroll-box::-webkit-scrollbar-thumb {
+      background: rgba(50, 255, 220, 0.45);
+    }
+    .reviews-actions-row {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .reviews-toggle-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 999px;
+      border: 1px solid rgba(13, 148, 136, 0.3);
+      background: rgba(13, 148, 136, 0.12); color: #0f766e;
+      font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    body.dark-theme .reviews-toggle-btn {
+      background: rgba(50, 255, 220, 0.12); color: var(--accent);
+      border-color: rgba(50, 255, 220, 0.3);
+    }
+
     .bottom-guide-card {
       display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; align-items: center;
       padding: 12px; border-radius: 18px; background: #ffffff;
@@ -912,7 +986,7 @@
   </style>
 </head>
 
-<body id="top">
+<body id="top" data-page="main">
 
   <!-- HIGH-QUALITY AMBIENT BACKGROUND FX (Auto-hidden in Performance Mode / Low-RAM) -->
   <div class="bg-fx-layer" aria-hidden="true">
@@ -1002,6 +1076,7 @@
       <div class="portal-intro-links">
         <a href="#strategyGuides" class="intro-chip-link"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Strategy Guides</a>
         <a href="https://stgames.online/about.html" class="intro-chip-link secondary"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> About Portal</a>
+        <a href="./feedback/" class="intro-chip-link secondary"><i class="fa-solid fa-star" aria-hidden="true"></i> Player Feedback</a>
       </div>
     </section>
 
@@ -1340,12 +1415,40 @@
       </div>
     </section>
 
-    <!-- GAME DETAILS DIRECTORY (Static crawlable fallback replaced dynamically with full catalog) -->
+    <!-- PLAYER REVIEWS SECTION (Between Games & Game Guides) -->
+    <section id="playerReviewsSection" class="theme-surface content-card" aria-labelledby="playerReviewsTitle">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <div>
+          <p class="eyebrow-label">Community Voices</p>
+          <h2 id="playerReviewsTitle" class="brand-font section-h2" style="margin-bottom:0;">Player Reviews</h2>
+        </div>
+        <div class="reviews-actions-row">
+          <button type="button" id="toggleReviewsBtn" class="reviews-toggle-btn" onclick="toggleReviewsBox()" aria-expanded="true">
+            <i class="fa-solid fa-eye-slash" id="toggleReviewsIcon" aria-hidden="true"></i>
+            <span id="toggleReviewsText">Hide Reviews</span>
+          </button>
+          <a href="./feedback/" class="intro-chip-link">
+            <i class="fa-solid fa-comment-dots" aria-hidden="true"></i> Give Feedback →
+          </a>
+        </div>
+      </div>
+      <div id="stMainReviewsWrap" class="reviews-scroll-box">
+        <div id="st-main-reviews"></div>
+      </div>
+    </section>
+
+    <!-- GAME DETAILS DIRECTORY (Fixed-height scrollable box so it stays compact) -->
     <section id="allGameGuides" class="theme-surface content-card" aria-labelledby="allGameGuidesTitle">
-      <p class="eyebrow-label">Explore and learn</p>
-      <h2 id="allGameGuidesTitle" class="brand-font section-h2">Featured Game Directory</h2>
-      <p class="section-p">Browse featured titles, descriptions, and direct links to play or read complete strategy guides.</p>
-      <div id="bottomGameGuidesList" class="guides-grid">
+      <div class="guides-head-row">
+        <div>
+          <p class="eyebrow-label">Explore and learn</p>
+          <h2 id="allGameGuidesTitle" class="brand-font section-h2" style="margin-bottom:0;">Featured Game Guides</h2>
+        </div>
+        <span class="scroll-hint-pill"><i class="fa-solid fa-arrows-up-down" aria-hidden="true"></i> Scroll inside box</span>
+      </div>
+      <p class="section-p" style="margin-bottom:10px;">Scroll inside this box to browse all game guides, descriptions, and direct links.</p>
+      <div class="guides-scroll-box" role="region" aria-label="Scrollable Game Guides">
+        <div id="bottomGameGuidesList" class="guides-grid">
         <article class="bottom-guide-card">
           <img src="https://stgames.online/logo/logo.jpg" alt="ST Carrom" loading="lazy">
           <div style="min-width:0">
@@ -1394,6 +1497,7 @@
             <a href="https://stgames.online/game/snake/index.html">PLAY NOW <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
           </div>
         </article>
+        </div>
       </div>
     </section>
 
@@ -1495,6 +1599,7 @@
         <a href="https://stgames.online/terms.html">Terms of Service</a>
         <a href="https://stgames.online/contact.html">Contact Us</a>
         <a href="https://stgames.online/leaderboard.html">Leaderboard</a>
+        <a href="./feedback/">Feedback</a>
         <button type="button" onclick="openResetModal()">Reset Local Progress</button>
       </nav>
       <p style="margin:12px 0 0;font-size:10.5px;color:#64748b">© <span id="footerYear">2026</span> ST Games (stgames.online). All rights reserved.</p>
@@ -2034,6 +2139,10 @@
 
       markGamePlayed(gameId);
       try { if (typeof window.stTrackGamePlay === 'function') window.stTrackGamePlay(gameTitle || targetUrl); } catch (_) {}
+      try {
+        sessionStorage.setItem('stgames_fb_launch_ts', String(Date.now()));
+        sessionStorage.setItem('stgames_fb_last_game_name', gameTitle || 'ST Games');
+      } catch (_) {}
 
       if (cardEl) cardEl.classList.add('is-launching');
       showLaunchToast(`Launching ${gameTitle || 'Game'}...`, true, 0);
@@ -2113,6 +2222,18 @@
     }
 
     /* ================= CONTROLS ================= */
+    function toggleReviewsBox() {
+      const wrap = document.getElementById('stMainReviewsWrap');
+      const btn = document.getElementById('toggleReviewsBtn');
+      const txt = document.getElementById('toggleReviewsText');
+      const ico = document.getElementById('toggleReviewsIcon');
+      if (!wrap) return;
+      const isHidden = wrap.classList.toggle('hidden');
+      if (btn) btn.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+      if (txt) txt.textContent = isHidden ? 'Show Reviews' : 'Hide Reviews';
+      if (ico) ico.className = isHidden ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+    }
+
     function scrollToTop(event) {
       if (event) event.preventDefault();
       window.scrollTo({ top: 0, behavior: (window.STPerf && window.STPerf.getTier() === 'performance') ? 'auto' : 'smooth' });
@@ -2230,10 +2351,24 @@
     };
 
     /* ================= LIFECYCLE ================= */
-    window.addEventListener('pageshow', () => {
+    window.addEventListener('pageshow', (event) => {
       isLaunchingNavigation = false;
       hideLaunchToast();
       document.querySelectorAll('.game-card.is-launching').forEach(c => c.classList.remove('is-launching'));
+
+      // Show feedback popup if returning from a game via browser back cache (bfcache) after 45+ seconds
+      if (event.persisted && window.STFeedback) {
+        try {
+          const launchTs = Number(sessionStorage.getItem('stgames_fb_launch_ts') || 0);
+          if (launchTs) {
+            const awayMs = Date.now() - launchTs;
+            sessionStorage.removeItem('stgames_fb_launch_ts');
+            if (awayMs >= 45000) {
+              setTimeout(() => window.STFeedback.showPopup(), 1200);
+            }
+          }
+        } catch (_) {}
+      }
     });
 
     window.addEventListener('offline', () => {
@@ -2406,5 +2541,23 @@
   }
 </style>
 <a href="./School/index.html" class="stg-fab-school">🏫 School Demo ➜</a>
+
+  <!-- ST GAMES FEEDBACK SYSTEM -->
+  <script type="module">
+    import { renderReviewsInto, showFeedbackPopup } from "./feedback/pop.js";
+    renderReviewsInto("st-main-reviews", 5);
+
+    // Show feedback popup on full reload after returning from a game played 45+ seconds
+    try {
+      const launchTs = Number(sessionStorage.getItem("stgames_fb_launch_ts") || 0);
+      if (launchTs) {
+        const awayMs = Date.now() - launchTs;
+        sessionStorage.removeItem("stgames_fb_launch_ts");
+        if (awayMs >= 45000) {
+          setTimeout(() => showFeedbackPopup(), 1200);
+        }
+      }
+    } catch (_) {}
+  </script>
 </body>
 </html>
