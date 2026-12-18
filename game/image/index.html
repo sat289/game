@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#060914" />
+<title>STGames — Telugu Heroes &amp; Nature Sliding Puzzle 50 (Offline)</title>
+<link rel="icon" type="image/svg+xml" href="stgames-logo.svg" />
+<link rel="manifest" href="manifest.json" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<canvas id="confettiCanvas"></canvas>
+<div id="toast"></div>
+
+<section id="homeScreen" class="screen active">
+  <div class="home-card">
+    <div class="brand-pill">⚡ STGAMES • 100% OFFLINE EDITION</div>
+    <div class="logo-wrap"><img src="stgames-logo.svg" alt="STGames Logo" /></div>
+    <div class="subtitle">Telugu Heroes &amp; Nature • 50 Coded Levels</div>
+    <div class="stats-row">
+      <div class="stat-pill">
+        <div class="stat-label">Total Stars</div>
+        <div class="stat-val" id="homeStars">★ 0 / 150</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-label">Unlocked</div>
+        <div class="stat-val" id="homeUnlocked">1 / 50</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btnPlayNow">▶ PLAY LEVEL 1</button>
+    <button class="btn btn-gold" id="btnOpenLevels">🗂️ 50 LEVELS (VERY EASY → MASTER)</button>
+    <div class="btn-row">
+      <button class="btn btn-glass" id="btnCustomPhoto">📷 Custom Photo</button>
+      <button class="btn btn-glass" id="btnOpenSettings">⚙️ Settings</button>
+    </div>
+    <input type="file" id="photoInput" accept="image/*" hidden />
+    <div class="st-footer">Powered by <strong>STGames</strong> • Works 100% Offline</div>
+  </div>
+</section>
+
+<section id="levelsScreen" class="screen">
+  <div class="top-bar">
+    <button class="icon-btn" id="btnLevelsBack">← Home</button>
+    <div class="top-title">STGAMES • 50 LEVELS</div>
+    <div class="hud-chip" id="levelsStarCount">★ 0</div>
+  </div>
+  <div class="tabs-bar" id="levelTabs">
+    <button class="tab-btn active" data-filter="all">All (50)</button>
+    <button class="tab-btn" data-filter="hero">⭐ Heroes (30)</button>
+    <button class="tab-btn" data-filter="nature">🌿 Nature (20)</button>
+    <button class="tab-btn" data-filter="2">🟢 Very Easy 2×2</button>
+    <button class="tab-btn" data-filter="3">🟢 Easy 3×3</button>
+    <button class="tab-btn" data-filter="4">🟡 Medium 4×4</button>
+    <button class="tab-btn" data-filter="5">🟠 Hard 5×5</button>
+    <button class="tab-btn" data-filter="6">🔴 Master 6×6</button>
+  </div>
+  <div class="levels-scroll" id="levelsScroll">
+    <div class="levels-grid" id="levelsGrid"></div>
+  </div>
+</section>
+
+<section id="gameScreen" class="screen">
+  <div class="game-hud">
+    <button class="icon-btn" id="btnGameBack">← Levels</button>
+    <div class="top-title" id="gameTitle">LVL 1</div>
+    <div class="hud-stats">
+      <div class="hud-chip" id="hudMoves">0 moves</div>
+      <div class="hud-chip" id="hudTime">00:00</div>
+    </div>
+  </div>
+  <div class="guide-banner" id="guideBanner">👆 Swipe or tap any tile next to OPEN — one by one!</div>
+  <div class="board-stage">
+    <div class="meta-bar">
+      <span class="brand-mini">STGAMES.ONLINE</span>
+      <span class="diff-tag" id="metaDiff">VERY EASY • 2×2</span>
+    </div>
+    <div class="board-wrap">
+      <div class="board-inner" id="boardInner"></div>
+    </div>
+  </div>
+  <div class="controls-bar">
+    <button class="ctrl-btn" id="ctrlHint"><span class="ico">💡</span>Hint</button>
+    <button class="ctrl-btn" id="ctrlPeek"><span class="ico">👁️</span>Picture</button>
+    <button class="ctrl-btn" id="ctrlNums"><span class="ico">🔢</span>Numbers</button>
+    <button class="ctrl-btn" id="ctrlRestart"><span class="ico">🔄</span>Shuffle</button>
+    <button class="ctrl-btn" id="ctrlHelp"><span class="ico">❓</span>Help</button>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="peekModal">
+  <div class="modal">
+    <h2 id="peekTitle">Goal Picture</h2>
+    <div class="peek-img-box"><img id="peekImg" alt="Goal preview" /></div>
+    <button class="btn btn-primary" onclick="closeModal('peekModal')">Back to Puzzle</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="helpModal">
+  <div class="modal">
+    <h2>How to Play — STGames Slide</h2>
+    <p><strong>1. One Clean OPEN Block:</strong> There is always 1 open glowing space on the board.<br><br>
+    <strong>2. Swipe One by One:</strong> Swipe (or tap) any tile directly next to OPEN to glide it cleanly into place. Arrow / WASD keys also work.<br><br>
+    <strong>3. Very Easy → Master:</strong> Level 1 starts at <strong>2×2 Very Easy</strong> (just 2 swipes!) and climbs smoothly to <strong>6×6 Master</strong>. All 50 images are written in pure code — works 100% offline!</p>
+    <button class="btn btn-primary" onclick="closeModal('helpModal')">Start Playing!</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <h2>STGames Settings</h2>
+    <div class="setting-row">
+      <span>Sound Effects</span>
+      <input type="checkbox" id="sfxToggle" checked />
+    </div>
+    <div class="setting-row">
+      <span>Volume</span>
+      <input type="range" id="volRange" min="0" max="1" step="0.05" value="0.75" />
+    </div>
+    <div style="margin-top:14px; display:flex; flex-direction:column; gap:9px;">
+      <button class="btn btn-gold" id="btnUnlockAll">🔓 Unlock All 50 Levels</button>
+      <button class="btn btn-glass" id="btnResetProgress">🗑️ Reset Progress</button>
+      <button class="btn btn-primary" onclick="closeModal('settingsModal')">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="winModal">
+  <div class="modal">
+    <h2>🏆 Level Complete!</h2>
+    <div class="win-stars" id="winStars">★★★</div>
+    <p id="winSummary">Solved!</p>
+    <div style="display:flex; flex-direction:column; gap:9px;">
+      <button class="btn btn-primary" id="btnNextLevel">Next Level ▶</button>
+      <button class="btn btn-glass" id="btnReplayLevel">🔄 Play Again</button>
+      <button class="btn btn-glass" onclick="closeModal('winModal'); showScreen('levelsScreen'); renderLevels();">🗂️ All 50 Levels</button>
+    </div>
+  </div>
+</div>
+<script src="images-heroes.js"></script>
+<script src="images-nature.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
