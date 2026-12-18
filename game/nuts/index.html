@@ -1,0 +1,3483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2f96ff">
+<title>Adjust Screw — ST games</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Trebuchet MS", Roboto, sans-serif;
+    background: #61b7ff;
+    touch-action: manipulation;
+  }
+  #app {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: linear-gradient(180deg, #4ca6ff 0%, #86ceff 52%, #d2eeff 100%);
+  }
+  #gameCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  /* Overlay screen containers */
+  .screen {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .screen.active {
+    display: flex;
+  }
+  .screen.interactive {
+    pointer-events: auto;
+  }
+
+  /* ---------- LOADING SCREEN ---------- */
+  #screen-loading {
+    justify-content: space-between;
+    padding: max(36px, env(safe-area-inset-top) + 22px) 24px max(42px, env(safe-area-inset-bottom) + 28px);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .brand-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .st-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px 7px 18px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(235,246,255,0.92));
+    border: 2.5px solid #f0b628;
+    box-shadow: 0 6px 20px rgba(15, 72, 138, 0.22), inset 0 2px 0 #ffffff;
+  }
+  .st-badge-text {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    color: #0e4a92;
+  }
+  .on-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #43df67, #1ca33a);
+    border: 2px solid #0e6b24;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    box-shadow: 0 0 12px rgba(45, 214, 83, 0.55), inset 0 1.5px 0 rgba(255,255,255,0.65);
+  }
+  .on-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #d8ffde;
+    box-shadow: 0 0 6px #ffffff;
+  }
+  .game-title {
+    margin: 0;
+    font-size: clamp(32px, 7.5vw, 44px);
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #ffffff;
+    text-shadow:
+      0 3px 0 #0d4b94,
+      0 6px 0 rgba(8, 52, 108, 0.42),
+      0 12px 24px rgba(10, 56, 118, 0.30);
+    text-align: center;
+  }
+  .loading-footer {
+    width: min(310px, 82vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .progress-track {
+    width: 100%;
+    height: 20px;
+    border-radius: 999px;
+    background: rgba(16, 62, 118, 0.34);
+    border: 2.5px solid rgba(255, 255, 255, 0.92);
+    padding: 3px;
+    box-shadow: 0 6px 18px rgba(12, 56, 112, 0.24), inset 0 2px 5px rgba(8, 36, 74, 0.35);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #5c708a 0%, #8ea4be 38%, #f5b925 78%, #ffe36c 100%);
+    box-shadow: inset 0 2px 2px rgba(255,255,255,0.65);
+    transition: width 0.08s linear;
+  }
+  .loading-hint {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0e4a8c;
+    background: rgba(255,255,255,0.68);
+    padding: 4px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.3px;
+  }
+
+  /* ---------- MAIN MENU (STRICTLY 2 OPTIONS) ---------- */
+  #screen-menu {
+    justify-content: space-between;
+    padding: max(42px, env(safe-area-inset-top) + 28px) 24px max(52px, env(safe-area-inset-bottom) + 34px);
+    pointer-events: none;
+  }
+  .menu-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: min(4vh, 28px);
+    pointer-events: none;
+  }
+  .menu-logo-img {
+    width: clamp(118px, 28vw, 152px);
+    height: clamp(118px, 28vw, 152px);
+    border-radius: 30px;
+    filter: drop-shadow(0 12px 24px rgba(10, 52, 108, 0.28));
+    animation: floatGentle 3.6s ease-in-out infinite;
+    object-fit: contain;
+  }
+  @keyframes floatGentle {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-7px); }
+  }
+  .menu-buttons {
+    width: min(320px, 84vw);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: min(6vh, 38px);
+    pointer-events: auto;
+  }
+  .pill-btn {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    padding: 16px 24px;
+    border-radius: 999px;
+    border: 3px solid #ffffff;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: transform 0.14s ease, filter 0.14s ease;
+    outline: none;
+  }
+  .pill-btn::after {
+    content: "";
+    position: absolute;
+    top: -40%;
+    left: -60%;
+    width: 38%;
+    height: 180%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.48), transparent);
+    transform: rotate(24deg);
+    animation: sheenSweep 3.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .pill-btn.secondary::after {
+    animation-delay: 1.5s;
+  }
+  @keyframes sheenSweep {
+    0%, 62% { left: -60%; }
+    100% { left: 145%; }
+  }
+  .pill-btn:active {
+    transform: translateY(3px) scale(0.98);
+    filter: brightness(0.96);
+  }
+  .pill-btn.primary {
+    background: linear-gradient(180deg, #42e069 0%, #20ad40 60%, #168c31 100%);
+    box-shadow: 0 7px 0 #0d6221, 0 14px 26px rgba(10, 86, 32, 0.34), inset 0 2px 0 rgba(255,255,255,0.62);
+    animation: pulseGlow 2.6s ease-in-out infinite;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 7px 0 #0d6221, 0 14px 26px rgba(10, 86, 32, 0.34), inset 0 2px 0 rgba(255,255,255,0.62); }
+    50% { box-shadow: 0 7px 0 #0d6221, 0 16px 34px rgba(34, 214, 82, 0.56), inset 0 2px 0 rgba(255,255,255,0.72); }
+  }
+  .pill-btn.secondary {
+    background: linear-gradient(180deg, #4aa3ff 0%, #1c74e6 60%, #1152b0 100%);
+    box-shadow: 0 7px 0 #0a3578, 0 14px 24px rgba(10, 48, 108, 0.30), inset 0 2px 0 rgba(255,255,255,0.58);
+  }
+  .pill-btn-main {
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    color: #ffffff;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pill-btn-sub {
+    font-size: 12px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.92);
+    letter-spacing: 0.4px;
+  }
+  .mini-progress-wrap {
+    width: 78%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(6, 32, 74, 0.38);
+    overflow: hidden;
+    margin-top: 2px;
+    border: 1px solid rgba(255,255,255,0.45);
+  }
+  .mini-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ffd447, #fff19c);
+    width: 2%;
+  }
+
+  /* ---------- LEVELS SCREEN ---------- */
+  #screen-levels {
+    justify-content: flex-start;
+    background: linear-gradient(180deg, #52adff 0%, #9ad6ff 55%, #dff2ff 100%);
+    pointer-events: auto;
+  }
+  .levels-header {
+    width: 100%;
+    max-width: 600px;
+    padding: max(14px, env(safe-area-inset-top) + 10px) 16px 12px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 6px 20px rgba(15, 76, 145, 0.14);
+    z-index: 2;
+  }
+  .levels-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    border: 2.5px solid #ffffff;
+    background: linear-gradient(180deg, #439dff, #1b72e2);
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #0c4496, 0 8px 14px rgba(10, 52, 112, 0.22);
+    flex-shrink: 0;
+  }
+  .icon-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #0c4496;
+  }
+  .levels-title-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .levels-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 900;
+    color: #0d4587;
+  }
+  .levels-stats-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #1f5c99;
+    margin-top: 2px;
+  }
+  .star-pill {
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fff5be, #ffe066);
+    border: 2px solid #d49606;
+    color: #704900;
+    font-size: 13px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .levels-bar-bg {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(18, 72, 138, 0.16);
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .levels-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #27b946, #5ee87a);
+  }
+  .chapter-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .chapter-tabs::-webkit-scrollbar { display: none; }
+  .tab-chip {
+    flex: 0 0 auto;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 2px solid rgba(18, 86, 168, 0.22);
+    background: rgba(255, 255, 255, 0.78);
+    color: #18518f;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab-chip.active {
+    background: linear-gradient(180deg, #3c98ff, #1668d4);
+    border-color: #ffffff;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(16, 78, 164, 0.26);
+  }
+  .levels-scroll {
+    flex: 1;
+    width: 100%;
+    max-width: 600px;
+    overflow-y: auto;
+    padding: 14px 14px 18px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .levels-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+  @media (min-width: 520px) {
+    .levels-grid {
+      gap: 12px;
+    }
+  }
+  .lvl-card {
+    position: relative;
+    aspect-ratio: 0.92;
+    border-radius: 16px;
+    border: 2.5px solid #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    padding: 4px;
+    transition: transform 0.12s ease;
+  }
+  .lvl-card:active { transform: scale(0.94); }
+  .lvl-card.completed {
+    background: linear-gradient(180deg, #56e275 0%, #24ae42 100%);
+    box-shadow: 0 4px 0 #137027, 0 6px 12px rgba(12, 82, 28, 0.2);
+    color: #ffffff;
+  }
+  .lvl-card.current {
+    background: linear-gradient(180deg, #ffdd52 0%, #f2a70a 100%);
+    box-shadow: 0 4px 0 #a16800, 0 0 0 3px rgba(255, 255, 255, 0.9), 0 8px 16px rgba(180, 114, 0, 0.34);
+    color: #543200;
+  }
+  .lvl-card.unlocked {
+    background: linear-gradient(180deg, #54acff 0%, #2374e0 100%);
+    box-shadow: 0 4px 0 #0f4494, 0 6px 12px rgba(10, 52, 114, 0.22);
+    color: #ffffff;
+  }
+  .lvl-card.locked {
+    background: linear-gradient(180deg, #c6d8ea 0%, #9ab4ce 100%);
+    box-shadow: 0 4px 0 #668099;
+    color: #36506b;
+  }
+  .lvl-num {
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .lvl-stars {
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    line-height: 1.1;
+  }
+  .lvl-badges {
+    position: absolute;
+    top: -5px;
+    right: -4px;
+    display: flex;
+    gap: 2px;
+  }
+  .lvl-badge {
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 4px;
+    border-radius: 6px;
+    border: 1.5px solid #ffffff;
+    color: #ffffff;
+    line-height: 1;
+  }
+  .lvl-badge.cab { background: #1d6fe0; }
+  .lvl-badge.mys { background: #7f40d9; }
+  .lvl-badge.free { background: #1c9c39; }
+  .levels-footer {
+    width: 100%;
+    max-width: 600px;
+    padding: 10px 16px max(14px, env(safe-area-inset-bottom) + 10px);
+    background: rgba(255, 255, 255, 0.80);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 2px solid rgba(255, 255, 255, 0.9);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .legend-row {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #1d5185;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .levels-play-cta {
+    width: 100%;
+    padding: 12px 18px;
+    border-radius: 999px;
+    border: 2.5px solid #ffffff;
+    background: linear-gradient(180deg, #42df68, #1fa63d);
+    box-shadow: 0 5px 0 #0e6322, 0 10px 18px rgba(12, 86, 30, 0.28);
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .levels-play-cta:active { transform: translateY(2px); box-shadow: 0 3px 0 #0e6322; }
+
+  /* ---------- GAMEPLAY HUD ---------- */
+  #screen-game {
+    justify-content: flex-start;
+    pointer-events: none;
+  }
+  .game-hud-top {
+    width: 100%;
+    max-width: 560px;
+    padding: max(10px, env(safe-area-inset-top) + 8px) 14px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: auto;
+  }
+  .hud-level-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+  }
+  .hud-level-text {
+    font-size: 24px;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 2.5px 0 #0c448a, 0 5px 12px rgba(8, 48, 102, 0.28);
+    line-height: 1.05;
+  }
+  .hud-sub-text {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0e4787;
+    background: rgba(255,255,255,0.72);
+    padding: 2px 10px;
+    border-radius: 999px;
+  }
+
+  /* ---------- MODALS ---------- */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(10, 42, 82, 0.45);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+  }
+  .modal-backdrop.active { display: flex; }
+  .modal-card {
+    width: min(340px, 92vw);
+    border-radius: 26px;
+    background: linear-gradient(180deg, #f7fcff 0%, #e1f2ff 100%);
+    border: 3.5px solid #ffffff;
+    box-shadow: 0 18px 42px rgba(8, 42, 92, 0.36);
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+    color: #0f4482;
+  }
+  .modal-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 900;
+    color: #0e488f;
+  }
+  .modal-body {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.45;
+    color: #26598f;
+  }
+  .modal-stars {
+    font-size: 38px;
+    letter-spacing: 6px;
+    line-height: 1;
+    filter: drop-shadow(0 3px 6px rgba(180, 120, 0, 0.35));
+  }
+  .modal-stats {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    justify-content: center;
+  }
+  .stat-box {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.85);
+    border: 2px solid #cbe4fa;
+  }
+  .stat-label { font-size: 11px; font-weight: 800; color: #4c7aa8; }
+  .stat-val { font-size: 18px; font-weight: 900; color: #0e488f; }
+  .modal-btn {
+    width: 100%;
+    padding: 12px 18px;
+    border-radius: 999px;
+    border: 2.5px solid #ffffff;
+    font-size: 16px;
+    font-weight: 900;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .modal-btn.green {
+    background: linear-gradient(180deg, #42df68, #1fa63d);
+    box-shadow: 0 5px 0 #0e6322;
+  }
+  .modal-btn.blue {
+    background: linear-gradient(180deg, #47a2ff, #1a71e0);
+    box-shadow: 0 5px 0 #0a4291;
+  }
+  .modal-btn.amber {
+    background: linear-gradient(180deg, #ffd046, #ea9808);
+    box-shadow: 0 5px 0 #995f00;
+  }
+  .modal-btn.red {
+    background: linear-gradient(180deg, #ff6d6d, #db3131);
+    box-shadow: 0 5px 0 #8a1616;
+  }
+  .modal-btn:active { transform: translateY(2px); }
+  .setting-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.85);
+    border: 2px solid #cbe4fa;
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .toggle-pill {
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: none;
+    font-weight: 900;
+    font-size: 12px;
+    color: #ffffff;
+    cursor: pointer;
+    background: #1ea83d;
+  }
+  .toggle-pill.off { background: #7f94ab; }
+  .cab-tut-graphic {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 14px 20px;
+    border-radius: 18px;
+    background: #0e3f78;
+    color: #ffffff;
+    font-weight: 900;
+    border: 2px solid #75b8ff;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 1. LOADING SCREEN -->
+  <div id="screen-loading" class="screen active">
+    <div class="brand-header">
+      <div class="st-badge">
+        <span class="st-badge-text">ST games</span>
+        <span class="on-pill"><span class="on-dot"></span>ON</span>
+      </div>
+      <h1 class="game-title">ADJUST SCREW</h1>
+    </div>
+    <div class="loading-footer">
+      <div class="progress-track">
+        <div id="loadingBarFill" class="progress-fill"></div>
+      </div>
+      <div id="loadingLabel" class="loading-hint">Loading 50 levels… Tap to skip</div>
+    </div>
+  </div>
+
+  <!-- 2. START / MAIN MENU (STRICTLY 2 OPTIONS) -->
+  <div id="screen-menu" class="screen">
+    <div class="menu-hero">
+      <div class="st-badge">
+        <span class="st-badge-text">ST games</span>
+        <span class="on-pill"><span class="on-dot"></span>ON</span>
+      </div>
+      <img src="assets/logo.png" alt="Adjust Screw Logo" class="menu-logo-img" onerror="this.style.display='none'">
+      <h1 class="game-title">ADJUST SCREW</h1>
+    </div>
+    <div class="menu-buttons">
+      <button id="btnPlayPresent" class="pill-btn primary" type="button">
+        <span class="pill-btn-main" id="btnPlayMainText">▶ PLAY LEVEL 1</span>
+        <span class="pill-btn-sub" id="btnPlaySubText">Present Level · Ready</span>
+      </button>
+      <button id="btnOpenLevels" class="pill-btn secondary" type="button">
+        <span class="pill-btn-main">☰ LEVELS (50)</span>
+        <span class="pill-btn-sub" id="btnLevelsSubText">0 / 50 Completed · ★ 0</span>
+        <div class="mini-progress-wrap">
+          <div id="menuLevelsProgress" class="mini-progress-fill"></div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- 3. LEVELS SCREEN -->
+  <div id="screen-levels" class="screen">
+    <div class="levels-header">
+      <div class="levels-topbar">
+        <button id="btnLevelsBack" class="icon-btn" type="button" aria-label="Back">←</button>
+        <div class="levels-title-group">
+          <h2 class="levels-title">50 Levels</h2>
+          <div class="levels-stats-row">
+            <span id="levelsCompletedLabel">0 / 50 Done</span>
+            <span>•</span>
+            <span id="levelsPresentLabel">Present: Lv 1</span>
+          </div>
+        </div>
+        <div id="levelsStarsPill" class="star-pill">★ 0 / 150</div>
+      </div>
+      <div class="levels-bar-bg">
+        <div id="levelsBarFill" class="levels-bar-fill" style="width:0%"></div>
+      </div>
+      <div class="chapter-tabs" id="chapterTabs">
+        <button class="tab-chip active" data-filter="all" type="button">All (50)</button>
+        <button class="tab-chip" data-filter="starter" type="button">Starter</button>
+        <button class="tab-chip" data-filter="cabinets" type="button">▣ Cabinets</button>
+        <button class="tab-chip" data-filter="mystery" type="button">? Mystery</button>
+        <button class="tab-chip" data-filter="master" type="button">Master</button>
+      </div>
+    </div>
+    <div class="levels-scroll" id="levelsScroll">
+      <div class="levels-grid" id="levelsGrid"></div>
+    </div>
+    <div class="levels-footer">
+      <div class="legend-row">
+        <span class="legend-item"><span class="lvl-badge cab">▣</span> Cabinet</span>
+        <span class="legend-item"><span class="lvl-badge mys">?</span> Mystery</span>
+        <span class="legend-item"><span class="lvl-badge free">+</span> Free Bolts</span>
+      </div>
+      <button id="btnLevelsPlayCurrent" class="levels-play-cta" type="button">▶ Play Level 1</button>
+    </div>
+  </div>
+
+  <!-- 4. GAMEPLAY HUD -->
+  <div id="screen-game" class="screen">
+    <div class="game-hud-top">
+      <button id="btnSettings" class="icon-btn" type="button" aria-label="Settings">⚙</button>
+      <div class="hud-level-pill">
+        <div id="hudLevelText" class="hud-level-text">Level 1</div>
+        <div id="hudStatusText" class="hud-sub-text">Moves: 0 · Packed: 0/3</div>
+      </div>
+      <button id="btnRestart" class="icon-btn" type="button" aria-label="Restart">↻</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="modal-settings" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 class="modal-title">Settings</h3>
+      <div class="setting-row">
+        <span>Sound Effects</span>
+        <button id="btnToggleSound" class="toggle-pill" type="button">ON</button>
+      </div>
+      <button id="btnSettingsResume" class="modal-btn green" type="button">Resume</button>
+      <button id="btnSettingsLevels" class="modal-btn blue" type="button">Levels (50)</button>
+      <button id="btnSettingsMenu" class="modal-btn amber" type="button">Main Menu</button>
+      <button id="btnResetProgress" class="modal-btn red" type="button">Reset Progress</button>
+    </div>
+  </div>
+
+  <!-- CABINET TUTORIAL MODAL -->
+  <div id="modal-cabinet" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 class="modal-title">Cabinet</h3>
+      <div class="cab-tut-graphic">
+        <svg width="48" height="62" viewBox="0 0 48 62">
+          <rect x="6" y="4" width="36" height="54" rx="10" fill="#2176ec" stroke="#ff9f33" stroke-width="4"/>
+          <rect x="14" y="18" width="20" height="26" rx="5" fill="#e9f4ff"/>
+          <text x="24" y="38" text-anchor="middle" font-size="18" font-weight="900" fill="#0d448f">2</text>
+        </svg>
+        <div style="text-align:left; font-size:13px; line-height:1.35;">
+          Locked Bolt<br><span style="color:#ffd85e;">Complete target stacks</span><br>to remove sleeve!
+        </div>
+      </div>
+      <div class="modal-body">Complete the <b>target number</b> of full 4-nut stacks to open the Cabinet obstruction.</div>
+      <button id="btnCabinetOk" class="modal-btn green" type="button">Tap to continue!</button>
+    </div>
+  </div>
+
+  <!-- VICTORY MODAL -->
+  <div id="modal-win" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 id="winTitle" class="modal-title">Level 1 Complete!</h3>
+      <div id="winStars" class="modal-stars">★★★</div>
+      <div class="modal-stats">
+        <div class="stat-box">
+          <div class="stat-label">MOVES</div>
+          <div id="winMoves" class="stat-val">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">BEST STREAK</div>
+          <div id="winStreak" class="stat-val">x1</div>
+        </div>
+      </div>
+      <button id="btnWinNext" class="modal-btn green" type="button">Next Level ▶</button>
+      <button id="btnWinReplay" class="modal-btn amber" type="button">↻ Replay</button>
+      <button id="btnWinLevels" class="modal-btn blue" type="button">☰ Levels (50)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ==================== SAFE STORAGE & AUDIO ==================== */
+  var TOTAL_LEVELS = 50;
+  var SAVE_KEY = 'st_games_adjust_screw_v3';
+
+  var memStore = {};
+  function loadSave() {
+    var def = { currentLevel: 1, highestUnlocked: 1, stars: {}, sound: true, sawCabinetTut: false };
+    try {
+      var raw = window.localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          def.currentLevel = clampInt(parsed.currentLevel || 1, 1, TOTAL_LEVELS);
+          def.highestUnlocked = clampInt(parsed.highestUnlocked || 1, 1, TOTAL_LEVELS);
+          def.stars = (parsed.stars && typeof parsed.stars === 'object') ? parsed.stars : {};
+          def.sound = (typeof parsed.sound === 'boolean') ? parsed.sound : true;
+          def.sawCabinetTut = !!parsed.sawCabinetTut;
+        }
+      }
+    } catch (e) {
+      if (memStore[SAVE_KEY]) return memStore[SAVE_KEY];
+    }
+    return def;
+  }
+  function persistSave(obj) {
+    memStore[SAVE_KEY] = obj;
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(obj));
+    } catch (e) {}
+  }
+  function clampInt(v, lo, hi) {
+    v = parseInt(v, 10);
+    if (!isFinite(v)) return lo;
+    return Math.max(lo, Math.min(hi, v));
+  }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function easeInOutCubic(t) {
+    t = clamp(t, 0, 1);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+  function easeOutCubic(t) {
+    t = clamp(t, 0, 1);
+    return 1 - Math.pow(1 - t, 3);
+  }
+  function easeInCubic(t) {
+    t = clamp(t, 0, 1);
+    return t * t * t;
+  }
+
+  var save = loadSave();
+
+  var audioCtx = null;
+  function unlockAudio() {
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(function(){});
+      }
+    } catch (e) {}
+  }
+  function playTone(freq, endFreq, dur, vol, type, delay) {
+    if (!save.sound || !audioCtx) return;
+    try {
+      var now = audioCtx.currentTime + (delay || 0);
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq && endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol || 0.1, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    } catch (e) {}
+  }
+  function sfxLift() { playTone(320, 510, 0.10, 0.08, 'triangle'); }
+  function sfxSeat() { playTone(440, 220, 0.09, 0.10, 'triangle'); playTone(660, 520, 0.07, 0.05, 'sine', 0.02); }
+  function sfxPerfect(streak) {
+    var base = 440 + Math.min(streak, 6) * 55;
+    playTone(base, base * 1.25, 0.16, 0.09, 'triangle');
+    playTone(base * 1.5, base * 1.5, 0.22, 0.07, 'sine', 0.07);
+  }
+  function sfxBoxSeal() {
+    playTone(180, 95, 0.14, 0.13, 'triangle');
+    playTone(523, 659, 0.18, 0.08, 'sine', 0.06);
+    playTone(784, 1046, 0.22, 0.07, 'sine', 0.14);
+  }
+  function sfxUnlock() {
+    playTone(460, 690, 0.12, 0.09, 'triangle');
+    playTone(690, 920, 0.18, 0.08, 'sine', 0.08);
+  }
+  function sfxWin() {
+    var notes = [523, 659, 784, 1046];
+    for (var i = 0; i < notes.length; i++) {
+      playTone(notes[i], notes[i], 0.28, 0.10, 'triangle', i * 0.11);
+    }
+  }
+  function sfxClick() { playTone(520, 420, 0.05, 0.06, 'sine'); }
+
+  /* ==================== COLOR PALETTE ==================== */
+  var PALETTE = {
+    amber:  { name: 'Amber',  top: '#ffe261', mid: '#f2b200', left: '#ffcb29', right: '#bd7d00', rim: '#7c4e00', bore: '#694000', boxMain: '#f2b618', boxDark: '#b87e00', boxIn: '#754e00' },
+    red:    { name: 'Red',    top: '#ff7a7a', mid: '#e53535', left: '#f55656', right: '#a61c1c', rim: '#6b0f0f', bore: '#570a0a', boxMain: '#e53f3f', boxDark: '#a31b1b', boxIn: '#660e0e' },
+    blue:   { name: 'Blue',   top: '#6ab0ff', mid: '#2176ec', left: '#4794f7', right: '#13499e', rim: '#0c2d66', bore: '#09214d', boxMain: '#287ce8', boxDark: '#124b99', boxIn: '#0b2f61' },
+    green:  { name: 'Green',  top: '#78eb87', mid: '#2ab849', left: '#4fd166', right: '#17752c', rim: '#0d4c1b', bore: '#093813', boxMain: '#2eb84d', boxDark: '#16752b', boxIn: '#0d471a' },
+    brown:  { name: 'Brown',  top: '#e3ac76', mid: '#b87338', left: '#d18e54', right: '#7c471b', rim: '#4f2b0d', bore: '#3d2008', boxMain: '#b8773f', boxDark: '#7a491e', boxIn: '#4f2d10' },
+    cyan:   { name: 'Cyan',   top: '#6ee8f5', mid: '#18b4c7', left: '#3fd1e3', right: '#0d7180', rim: '#074852', bore: '#05353d', boxMain: '#1bb7c9', boxDark: '#0d7480', boxIn: '#08474f' },
+    orange: { name: 'Orange', top: '#ffb366', mid: '#f27418', left: '#fa9141', right: '#ad4607', rim: '#6e2a02', bore: '#542001', boxMain: '#f27c24', boxDark: '#a84708', boxIn: '#692a03' },
+    purple: { name: 'Purple', top: '#c48eff', mid: '#8e42e8', left: '#a967f5', right: '#581ea3', rim: '#37116b', bore: '#280b52', boxMain: '#8e45e6', boxDark: '#591fa1', boxIn: '#361166' },
+    pink:   { name: 'Pink',   top: '#ff96c8', mid: '#e64793', left: '#f56cb0', right: '#9e1f5e', rim: '#631039', bore: '#4a0b2a', boxMain: '#e64c97', boxDark: '#9e205e', boxIn: '#611038' },
+    lime:   { name: 'Lime',   top: '#c4f564', mid: '#82cf1b', left: '#a2e33f', right: '#4f8509', rim: '#305403', bore: '#223d01', boxMain: '#85cf21', boxDark: '#4f820b', boxIn: '#305204' }
+  };
+  var COLOR_KEYS = ['amber', 'red', 'blue', 'green', 'brown', 'cyan', 'orange', 'purple', 'pink', 'lime'];
+  var MYSTERY_COL = { top: '#b8c6d6', mid: '#7c8ea3', left: '#98a9bc', right: '#4f6075', rim: '#323f4f', bore: '#242e3b' };
+
+  /* ==================== DETERMINISTIC 50 LEVELS ==================== */
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function() {
+      a |= 0;
+      a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function buildAllLevels() {
+    var list = [];
+
+    // Level 1: Easy classic intro (auto-packing brown stack on start!)
+    list.push({
+      id: 1,
+      cols: ['brown', 'amber', 'red'],
+      binQueue: ['brown', 'amber', 'red'],
+      rows: [2, 3],
+      bolts: [
+        { nuts: [] },
+        { nuts: ['brown', 'brown', 'brown', 'brown'] },
+        { nuts: ['amber', 'red', 'amber', 'red'] },
+        { nuts: ['red', 'amber', 'amber'] },
+        { nuts: ['red'] }
+      ],
+      freeBolts: 0,
+      hasCabinet: false,
+      hasMystery: false
+    });
+
+    // Level 2: 5-color diamond layout with 2 Free side bolts
+    list.push({
+      id: 2,
+      cols: ['green', 'brown', 'cyan', 'amber', 'red'],
+      binQueue: ['green', 'brown', 'cyan', 'amber', 'red'],
+      rows: [2, 3, 2],
+      bolts: [
+        { nuts: ['amber', 'red', 'green', 'cyan'] },
+        { nuts: ['red', 'green', 'amber', 'red'] },
+        { nuts: ['brown', 'cyan', 'green', 'brown'] },
+        { nuts: ['cyan', 'amber', 'red', 'green'] },
+        { nuts: ['brown', 'amber', 'cyan', 'brown'] },
+        { nuts: [] },
+        { nuts: [] }
+      ],
+      freeBolts: 2,
+      hasCabinet: false,
+      hasMystery: false
+    });
+
+    // Level 3: Cabinet obstruction tutorial + 2 Free side bolts
+    list.push({
+      id: 3,
+      cols: ['orange', 'green', 'blue', 'red', 'amber'],
+      binQueue: ['orange', 'green', 'blue', 'red', 'amber'],
+      rows: [3, 3, 2],
+      bolts: [
+        { nuts: ['green', 'amber', 'orange', 'orange'] },
+        { nuts: ['red', 'blue', 'green', 'green'] },
+        { nuts: ['amber', 'orange', 'blue', 'red'] },
+        { nuts: ['blue', 'red', 'amber', 'orange'] },
+        { nuts: ['green', 'blue', 'red', 'amber'], cabinet: 2 },
+        { nuts: [] },
+        { nuts: [] },
+        { nuts: [] }
+      ],
+      freeBolts: 2,
+      hasCabinet: true,
+      hasMystery: false
+    });
+
+    // Levels 4..50 generated deterministically with exact 4x color counts & >=2 empty buffer bolts
+    for (var id = 4; id <= TOTAL_LEVELS; id++) {
+      var rng = mulberry32(id * 7919 + 4241);
+      var numColors;
+      if (id <= 6) numColors = 4;
+      else if (id <= 12) numColors = 5;
+      else if (id <= 20) numColors = 6;
+      else if (id <= 30) numColors = 7;
+      else if (id <= 40) numColors = 8;
+      else numColors = 9;
+
+      // Pick colors
+      var pool = COLOR_KEYS.slice();
+      for (var p = pool.length - 1; p > 0; p--) {
+        var j = Math.floor(rng() * (p + 1));
+        var tmp = pool[p]; pool[p] = pool[j]; pool[j] = tmp;
+      }
+      var chosen = pool.slice(0, numColors);
+
+      // Build stacks of 4 then scramble via reverse-valid moves
+      var emptyCount = numColors >= 7 ? 3 : 2;
+      var totalBolts = numColors + emptyCount;
+      var boltsData = [];
+      for (var c = 0; c < numColors; c++) {
+        boltsData.push([chosen[c], chosen[c], chosen[c], chosen[c]]);
+      }
+      for (var e = 0; e < emptyCount; e++) {
+        boltsData.push([]);
+      }
+
+      // Shuffle nuts across filled bolts ensuring zero pre-completed stacks
+      var movesToScramble = 28 + id * 3;
+      for (var m = 0; m < movesToScramble; m++) {
+        var src = Math.floor(rng() * numColors);
+        var dst = Math.floor(rng() * numColors);
+        if (src === dst) continue;
+        if (boltsData[src].length === 0 || boltsData[dst].length >= 4) continue;
+        boltsData[dst].push(boltsData[src].pop());
+      }
+      // Guarantee every stack is length 4 on first numColors bolts & emptyCount empty buffers
+      var flat = [];
+      for (var b = 0; b < totalBolts; b++) {
+        while (boltsData[b].length > 0) flat.push(boltsData[b].pop());
+      }
+      // Fisher-Yates shuffle ensuring no single bolt ends up 4-of-a-kind
+      for (var attempt = 0; attempt < 25; attempt++) {
+        for (var fi = flat.length - 1; fi > 0; fi--) {
+          var fj = Math.floor(rng() * (fi + 1));
+          var ftmp = flat[fi]; flat[fi] = flat[fj]; flat[fj] = ftmp;
+        }
+        var ok = true;
+        for (var bi = 0; bi < numColors; bi++) {
+          var slice = flat.slice(bi * 4, bi * 4 + 4);
+          if (slice[0] === slice[1] && slice[1] === slice[2] && slice[2] === slice[3]) {
+            ok = false; break;
+          }
+        }
+        if (ok) break;
+      }
+      // Re-pack cleanly
+      var finalBolts = [];
+      for (var b2 = 0; b2 < numColors; b2++) {
+        finalBolts.push({ nuts: flat.slice(b2 * 4, b2 * 4 + 4) });
+      }
+      for (var eb = 0; eb < emptyCount; eb++) {
+        finalBolts.push({ nuts: [] });
+      }
+
+      // Compute binQueue ordered by average top-exposure of each color so early bins are reachable
+      var scores = chosen.map(function(col) {
+        var sumDepth = 0;
+        for (var bi2 = 0; bi2 < numColors; bi2++) {
+          var arr = finalBolts[bi2].nuts;
+          for (var ni = 0; ni < arr.length; ni++) {
+            if (arr[ni] === col) sumDepth += (3 - ni);
+          }
+        }
+        return { col: col, score: sumDepth + rng() * 1.4 };
+      });
+      scores.sort(function(a, b) { return a.score - b.score; });
+      var binQueue = scores.map(function(x) { return x.col; });
+
+      // Cabinets (starting at id 3, periodic on levels 4..50)
+      var hasCabinet = false;
+      var cabTarget = 0;
+      if (id % 3 === 0 || (id >= 20 && id % 2 === 0)) {
+        hasCabinet = true;
+        cabTarget = id >= 24 ? 2 : 1;
+        var cabCount = (id >= 32 && numColors >= 8) ? 2 : 1;
+        var placed = 0;
+        var candidates = [];
+        for (var ci = 0; ci < numColors; ci++) candidates.push(ci);
+        for (var cp = candidates.length - 1; cp > 0; cp--) {
+          var cj = Math.floor(rng() * (cp + 1));
+          var ct = candidates[cp]; candidates[cp] = candidates[cj]; candidates[cj] = ct;
+        }
+        for (var k = 0; k < candidates.length && placed < cabCount; k++) {
+          finalBolts[candidates[k]].cabinet = cabTarget;
+          placed++;
+        }
+      }
+
+      // Mystery nuts (starting at level 11, NEVER the top nut of a bolt!)
+      var hasMystery = false;
+      if (id >= 11 && (id % 2 === 1 || id >= 26)) {
+        hasMystery = true;
+        var mysCount = id >= 30 ? 2 : 1;
+        for (var mi = 0; mi < numColors; mi++) {
+          if (finalBolts[mi].cabinet) continue;
+          if (rng() < 0.72) {
+            finalBolts[mi].mysteryMask = [];
+            for (var hi = 0; hi < Math.min(mysCount, 2); hi++) {
+              finalBolts[mi].mysteryMask.push(hi);
+            }
+          }
+        }
+      }
+
+      // Clean row distribution (max 4 bolts per row so geometry always stays big and crisp)
+      var rows = [];
+      if (totalBolts <= 6) {
+        rows = [Math.ceil(totalBolts / 2), Math.floor(totalBolts / 2)];
+      } else if (totalBolts <= 8) {
+        rows = [Math.ceil(totalBolts / 2), Math.floor(totalBolts / 2)];
+      } else if (totalBolts <= 11) {
+        var r1 = 3, r2 = 4, r3 = totalBolts - 7;
+        rows = r3 > 0 ? [r1, r2, r3] : [4, totalBolts - 4];
+      } else {
+        rows = [4, 4, totalBolts - 8];
+      }
+
+      list.push({
+        id: id,
+        cols: chosen,
+        binQueue: binQueue,
+        rows: rows,
+        bolts: finalBolts,
+        freeBolts: 2,
+        hasCabinet: hasCabinet,
+        hasMystery: hasMystery
+      });
+    }
+    return list;
+  }
+
+  var LEVELS = buildAllLevels();
+
+  /* ==================== CANVAS & LAYOUT ==================== */
+  var canvas = document.getElementById('gameCanvas');
+  var ctx = canvas.getContext('2d');
+  var appEl = document.getElementById('app');
+
+  var W = 390, H = 844, dpr = 1;
+  var screenName = 'loading';
+  var animTime = 0;
+  var lastFrameMs = 0;
+
+  // Safe rounded rect helper (works everywhere)
+  function drawRoundRect(x, y, w, h, r) {
+    if (w < 0) w = 0;
+    if (h < 0) h = 0;
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function resizeCanvas() {
+    var rect = appEl.getBoundingClientRect();
+    W = Math.max(240, rect.width || window.innerWidth || 390);
+    H = Math.max(320, rect.height || window.innerHeight || 844);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(W * dpr));
+    canvas.height = Math.max(1, Math.round(H * dpr));
+    if (screenName === 'game') computeGameLayout();
+  }
+  window.addEventListener('resize', resizeCanvas);
+  if (typeof ResizeObserver !== 'undefined') {
+    try {
+      new ResizeObserver(resizeCanvas).observe(appEl);
+    } catch (e) {}
+  }
+
+  /* ==================== AMBIENT SKY EFFECTS (LOADING & MENU) ==================== */
+  var clouds = [];
+  var birds = [];
+  var bokeh = [];
+  var sparkles = [];
+  var hexDrifters = [];
+  var ripples = [];
+  var burstParts = [];
+
+  function initSkyProps() {
+    clouds = [];
+    for (var i = 0; i < 6; i++) {
+      clouds.push({
+        x: Math.random() * 1.2 - 0.1,
+        y: 0.08 + (i % 3) * 0.16 + Math.random() * 0.08,
+        scale: 0.72 + Math.random() * 0.68,
+        speed: 0.008 + Math.random() * 0.011,
+        alpha: 0.55 + Math.random() * 0.30
+      });
+    }
+    birds = [];
+    for (var b = 0; b < 4; b++) {
+      birds.push({
+        x: Math.random(),
+        y: 0.14 + Math.random() * 0.25,
+        speed: 0.024 + Math.random() * 0.018,
+        phase: Math.random() * Math.PI * 2,
+        size: 7 + Math.random() * 5
+      });
+    }
+    bokeh = [];
+    for (var k = 0; k < 16; k++) {
+      bokeh.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 12 + Math.random() * 28,
+        vy: 0.012 + Math.random() * 0.020,
+        alpha: 0.12 + Math.random() * 0.16,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    sparkles = [];
+    for (var sp = 0; sp < 22; sp++) {
+      sparkles.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 4 + Math.random() * 6,
+        phase: Math.random() * Math.PI * 2,
+        speed: 1.4 + Math.random() * 1.8
+      });
+    }
+    hexDrifters = [];
+    var hCols = ['amber', 'red', 'green', 'blue', 'cyan', 'purple'];
+    for (var h = 0; h < 7; h++) {
+      hexDrifters.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 16 + Math.random() * 16,
+        vy: 0.008 + Math.random() * 0.014,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() > 0.5 ? 1 : -1) * (0.2 + Math.random() * 0.35),
+        col: hCols[h % hCols.length],
+        alpha: 0.18 + Math.random() * 0.16
+      });
+    }
+  }
+  initSkyProps();
+
+  function drawSkyBackground(dt, withMenuFX) {
+    // Rich bright daylight sky gradient
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#3a98ff');
+    g.addColorStop(0.52, '#82ccff');
+    g.addColorStop(1, '#dcf2ff');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle rotating daylight sunbeams
+    var sunX = W * 0.5;
+    var sunY = withMenuFX ? H * 0.30 : H * 0.34;
+    var beamR = Math.max(W, H) * 0.95;
+    ctx.save();
+    ctx.translate(sunX, sunY);
+    ctx.rotate(animTime * 0.05);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
+    for (var i = 0; i < 12; i++) {
+      var a1 = (i * Math.PI) / 6;
+      var a2 = a1 + Math.PI / 14;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a1) * beamR, Math.sin(a1) * beamR);
+      ctx.lineTo(Math.cos(a2) * beamR, Math.sin(a2) * beamR);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Soft sun halo
+    var sh = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, Math.min(W, H) * 0.42);
+    sh.addColorStop(0, 'rgba(255, 252, 224, 0.55)');
+    sh.addColorStop(1, 'rgba(255, 252, 224, 0)');
+    ctx.fillStyle = sh;
+    ctx.fillRect(0, 0, W, H);
+
+    // Parallax fluffy clouds
+    for (var ci = 0; ci < clouds.length; ci++) {
+      var c = clouds[ci];
+      c.x += c.speed * dt;
+      if (c.x > 1.18) c.x = -0.18;
+      var cx = c.x * W;
+      var cy = c.y * H;
+      var cs = c.scale * Math.min(W / 420, 1.3);
+      ctx.save();
+      ctx.globalAlpha = c.alpha;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24 * cs, 0, Math.PI * 2);
+      ctx.arc(cx - 22 * cs, cy + 7 * cs, 18 * cs, 0, Math.PI * 2);
+      ctx.arc(cx + 22 * cs, cy + 6 * cs, 20 * cs, 0, Math.PI * 2);
+      ctx.arc(cx + 40 * cs, cy + 12 * cs, 14 * cs, 0, Math.PI * 2);
+      ctx.arc(cx - 38 * cs, cy + 13 * cs, 13 * cs, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Soaring birds
+    ctx.strokeStyle = 'rgba(18, 72, 138, 0.42)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (var bi = 0; bi < birds.length; bi++) {
+      var bd = birds[bi];
+      bd.x += bd.speed * dt;
+      if (bd.x > 1.12) { bd.x = -0.12; bd.y = 0.14 + Math.random() * 0.25; }
+      var bx = bd.x * W;
+      var by = bd.y * H + Math.sin(animTime * 2 + bd.phase) * 6;
+      var flap = Math.sin(animTime * 6.5 + bd.phase) * 4.5;
+      ctx.beginPath();
+      ctx.moveTo(bx - bd.size, by + flap);
+      ctx.quadraticCurveTo(bx - bd.size * 0.4, by - 4, bx, by);
+      ctx.quadraticCurveTo(bx + bd.size * 0.4, by - 4, bx + bd.size, by + flap);
+      ctx.stroke();
+    }
+
+    if (withMenuFX) {
+      // Drifting translucent hex-nut silhouettes
+      for (var hi = 0; hi < hexDrifters.length; hi++) {
+        var hd = hexDrifters[hi];
+        hd.y -= hd.vy * dt;
+        hd.rot += hd.vrot * dt;
+        if (hd.y < -0.1) { hd.y = 1.1; hd.x = Math.random(); }
+        var hx = hd.x * W;
+        var hy = hd.y * H;
+        var col = PALETTE[hd.col];
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.rotate(hd.rot);
+        ctx.globalAlpha = hd.alpha;
+        ctx.fillStyle = col.mid;
+        ctx.beginPath();
+        for (var v = 0; v < 6; v++) {
+          var a = v * Math.PI / 3;
+          var px = Math.cos(a) * hd.r;
+          var py = Math.sin(a) * hd.r;
+          if (v === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.moveTo(hd.r * 0.46, 0);
+        ctx.arc(0, 0, hd.r * 0.46, 0, Math.PI * 2, true);
+        ctx.fill('evenodd');
+        ctx.restore();
+      }
+
+      // Luminous rising bokeh orbs
+      for (var ki = 0; ki < bokeh.length; ki++) {
+        var b = bokeh[ki];
+        b.y -= b.vy * dt;
+        if (b.y < -0.08) { b.y = 1.08; b.x = Math.random(); }
+        ctx.save();
+        ctx.globalAlpha = b.alpha;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(b.x * W + Math.sin(animTime + b.phase) * 10, b.y * H, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Twinkling four-point sparkles
+    for (var si = 0; si < sparkles.length; si++) {
+      var sp = sparkles[si];
+      var tw = 0.25 + 0.75 * Math.pow(Math.max(0, Math.sin(animTime * sp.speed + sp.phase)), 2);
+      var sx = sp.x * W;
+      var sy = sp.y * H;
+      var sr = sp.r * (0.65 + 0.5 * tw);
+      ctx.save();
+      ctx.globalAlpha = tw * (withMenuFX ? 0.85 : 0.65);
+      ctx.fillStyle = '#fff5b0';
+      drawFourPointStar(sx, sy, sr);
+      ctx.restore();
+    }
+
+    // Interactive menu ripples & bursts
+    for (var ri = ripples.length - 1; ri >= 0; ri--) {
+      var rp = ripples[ri];
+      rp.t += dt;
+      if (rp.t >= 0.75) { ripples.splice(ri, 1); continue; }
+      var pr = rp.t / 0.75;
+      ctx.save();
+      ctx.globalAlpha = (1 - pr) * 0.7;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3 * (1 - pr) + 1;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, 10 + pr * 78, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    updateAndDrawParticles(dt);
+  }
+
+  function drawFourPointStar(x, y, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r * 0.26, y - r * 0.26);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x + r * 0.26, y + r * 0.26);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - r * 0.26, y + r * 0.26);
+    ctx.lineTo(x - r, y);
+    ctx.lineTo(x - r * 0.26, y - r * 0.26);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /* ==================== PRECISION 4-PASS HOLLOW-BORE RENDERER (ZERO CLIP!) ==================== */
+  // Proportions guarantee shaft passes cleanly INSIDE nut bore with zero white side stripe!
+  var NUT_E = 0.40;
+  var NUT_H_UNIT = 17.0;
+  var NUT_ROUT_UNIT = 26.2;
+  var NUT_RIN_UNIT = 12.6;
+  var SHAFT_R_UNIT = 10.2;
+  var FLANGE_RX_UNIT = 31.0;
+  var FLANGE_RY_UNIT = 10.6;
+  var FLANGE_THICK_UNIT = 7.4;
+  var SHAFT_H_UNIT = 4 * NUT_H_UNIT + 22.0;
+
+  function drawFlangeBase(x, baseY, s, isHighlight) {
+    var rx = FLANGE_RX_UNIT * s;
+    var ry = FLANGE_RY_UNIT * s;
+    var th = FLANGE_THICK_UNIT * s;
+
+    // Grounded soft contact shadow
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 40, 82, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(x, baseY + th + 3.5 * s, rx * 1.12, ry * 1.15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    if (isHighlight) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 224, 72, 0.90)';
+      ctx.lineWidth = 3.2 * s;
+      ctx.beginPath();
+      ctx.ellipse(x, baseY + th * 0.5, rx * 1.16, ry * 1.18, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Flange side wall (satin brushed steel, zero white stripe)
+    var fgSide = ctx.createLinearGradient(x - rx, baseY, x + rx, baseY);
+    fgSide.addColorStop(0, '#364252');
+    fgSide.addColorStop(0.28, '#536275');
+    fgSide.addColorStop(0.50, '#728296');
+    fgSide.addColorStop(0.76, '#505f72');
+    fgSide.addColorStop(1, '#313c4a');
+    ctx.fillStyle = fgSide;
+    ctx.beginPath();
+    ctx.ellipse(x, baseY + th, rx, ry, 0, 0, Math.PI, false);
+    ctx.lineTo(x - rx, baseY);
+    ctx.ellipse(x, baseY, rx, ry, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#28323e';
+    ctx.lineWidth = Math.max(0.9, 1.1 * s);
+    ctx.stroke();
+
+    // Flange top disc
+    var fgTop = ctx.createRadialGradient(x, baseY - ry * 0.25, rx * 0.08, x, baseY, rx);
+    fgTop.addColorStop(0, '#8d9db0');
+    fgTop.addColorStop(0.65, '#6c7c90');
+    fgTop.addColorStop(1, '#4b5a6b');
+    ctx.fillStyle = fgTop;
+    ctx.beginPath();
+    ctx.ellipse(x, baseY, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#2c3644';
+    ctx.lineWidth = Math.max(0.9, 1.1 * s);
+    ctx.stroke();
+  }
+
+  function drawShaftSegment(x, yBot, yTop, s, drawThreads, capTop) {
+    if (yBot <= yTop + 0.1) return;
+    var sr = SHAFT_R_UNIT * s;
+    var sg = ctx.createLinearGradient(x - sr, 0, x + sr, 0);
+    sg.addColorStop(0.00, '#394554');
+    sg.addColorStop(0.24, '#5e6e82');
+    sg.addColorStop(0.50, '#8393a7'); // Smooth satin steel — NO stark white vertical highlight!
+    sg.addColorStop(0.76, '#5c6c80');
+    sg.addColorStop(1.00, '#35414f');
+    ctx.fillStyle = sg;
+    ctx.fillRect(x - sr, yTop, sr * 2, yBot - yTop + 0.8);
+
+    // Mathematical curved horizontal thread grooves (ZERO ctx.clip()!)
+    if (drawThreads) {
+      var pitch = 5.4 * s;
+      var startY = Math.ceil(yTop / pitch) * pitch + 2.5 * s;
+      var droop = sr * NUT_E * 0.65;
+      ctx.lineCap = 'round';
+      for (var ty = startY; ty < yBot - 1.5 * s; ty += pitch) {
+        if (ty < yTop + 2.2 * s) continue;
+        // Dark groove
+        ctx.strokeStyle = 'rgba(34, 44, 56, 0.50)';
+        ctx.lineWidth = Math.max(0.9, 1.25 * s);
+        ctx.beginPath();
+        ctx.moveTo(x - sr + 0.9, ty);
+        ctx.quadraticCurveTo(x, ty + droop, x + sr - 0.9, ty);
+        ctx.stroke();
+        // Soft cool ridge line (never stark white)
+        ctx.strokeStyle = 'rgba(160, 176, 196, 0.25)';
+        ctx.lineWidth = Math.max(0.6, 0.8 * s);
+        ctx.beginPath();
+        ctx.moveTo(x - sr + 1.2, ty + 1.3 * s);
+        ctx.quadraticCurveTo(x, ty + droop + 1.3 * s, x + sr - 1.2, ty + 1.3 * s);
+        ctx.stroke();
+      }
+    }
+
+    // Crisp dark steel side outlines
+    ctx.strokeStyle = '#2a3442';
+    ctx.lineWidth = Math.max(0.9, 1.05 * s);
+    ctx.beginPath();
+    ctx.moveTo(x - sr, yBot + 0.5);
+    ctx.lineTo(x - sr, yTop);
+    ctx.moveTo(x + sr, yBot + 0.5);
+    ctx.lineTo(x + sr, yTop);
+    ctx.stroke();
+
+    if (capTop) {
+      var capRy = sr * NUT_E * 0.95;
+      var cg = ctx.createRadialGradient(x, yTop - capRy * 0.2, sr * 0.1, x, yTop, sr);
+      cg.addColorStop(0, '#90a0b4');
+      cg.addColorStop(1, '#505f73');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.ellipse(x, yTop, sr, capRy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#2a3442';
+      ctx.lineWidth = Math.max(0.9, 1.05 * s);
+      ctx.stroke();
+    }
+  }
+
+  function getHexVerts(x, yCenter, rOut, e) {
+    var vs = [];
+    for (var k = 0; k < 6; k++) {
+      var a = (k * Math.PI) / 3;
+      vs.push([x + Math.cos(a) * rOut, yCenter + Math.sin(a) * rOut * e]);
+    }
+    return vs;
+  }
+
+  // PASS A: Back half of nut top face + dark recessed back inner bore wall (drawn BEHIND bolt shaft!)
+  function drawNutBack(x, yBot, s, colorKey, isMystery, standaloneAir) {
+    var c = isMystery ? MYSTERY_COL : (PALETTE[colorKey] || PALETTE.amber);
+    var Hn = NUT_H_UNIT * s;
+    var rOut = NUT_ROUT_UNIT * s;
+    var rIn = NUT_RIN_UNIT * s;
+    var yTop = yBot - Hn;
+    var v = getHexVerts(x, yTop, rOut, NUT_E);
+
+    // Back half of top hex face (going around BACK/TOP of center hole)
+    var tg = ctx.createLinearGradient(x - rOut, yTop - rOut * NUT_E, x + rOut, yTop);
+    tg.addColorStop(0, c.top);
+    tg.addColorStop(1, c.mid);
+    ctx.fillStyle = tg;
+    ctx.beginPath();
+    ctx.moveTo(v[3][0], v[3][1]);
+    ctx.lineTo(v[4][0], v[4][1]);
+    ctx.lineTo(v[5][0], v[5][1]);
+    ctx.lineTo(v[0][0], v[0][1]);
+    ctx.lineTo(x + rIn, yTop);
+    ctx.ellipse(x, yTop, rIn, rIn * NUT_E, 0, 0, Math.PI, true);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = c.rim;
+    ctx.lineWidth = Math.max(0.85, 1.05 * s);
+    ctx.stroke();
+
+    // Recessed inner cylindrical bore back wall (creates true visible hollow depth!)
+    var boreGrad = ctx.createLinearGradient(x - rIn, yTop, x + rIn, yTop);
+    boreGrad.addColorStop(0, c.bore);
+    boreGrad.addColorStop(0.5, c.rim);
+    boreGrad.addColorStop(1, c.bore);
+    ctx.fillStyle = boreGrad;
+    ctx.beginPath();
+    ctx.ellipse(x, yTop, rIn, rIn * NUT_E, 0, Math.PI, 0, false); // back/top arc
+    var boreBottomY = standaloneAir ? (yTop + Hn * 0.72) : (yBot + 0.5);
+    ctx.lineTo(x + rIn, boreBottomY);
+    ctx.ellipse(x, yTop, rIn, rIn * NUT_E, 0, 0, Math.PI, false); // visible bottom cavity floor
+    ctx.closePath();
+    ctx.fill();
+
+    if (standaloneAir) {
+      // Deep hole shadow inside airborne nut so you clearly see through the center hole!
+      ctx.fillStyle = 'rgba(10, 26, 48, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(x, yTop, rIn, rIn * NUT_E, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Sky peeking right through bottom inner opening
+      ctx.fillStyle = 'rgba(206, 236, 255, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(x, yTop + rIn * NUT_E * 0.45, rIn * 0.68, rIn * NUT_E * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // PASS C: Front 3 hex skirt quads + FRONT half of top hex face (cutting cleanly across front of bolt shaft!)
+  function drawNutFront(x, yBot, s, colorKey, isMystery, highlightGlow) {
+    var c = isMystery ? MYSTERY_COL : (PALETTE[colorKey] || PALETTE.amber);
+    var Hn = NUT_H_UNIT * s;
+    var rOut = NUT_ROUT_UNIT * s;
+    var rIn = NUT_RIN_UNIT * s;
+    var yTop = yBot - Hn;
+    var v = getHexVerts(x, yTop, rOut, NUT_E);
+
+    if (highlightGlow > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 232, 92, ' + (0.75 * highlightGlow) + ')';
+      ctx.lineWidth = 3.2 * s;
+      ctx.beginPath();
+      ctx.ellipse(x, yBot - Hn * 0.45, rOut * 1.12, rOut * NUT_E * 1.3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3 visible front skirt faces: right(0->1), center(1->2), left(2->3)
+    var faces = [
+      { a: 0, b: 1, col: c.right },
+      { a: 1, b: 2, col: c.mid },
+      { a: 2, b: 3, col: c.left }
+    ];
+    for (var fi = 0; fi < faces.length; fi++) {
+      var f = faces[fi];
+      var p0 = v[f.a], p1 = v[f.b];
+      ctx.fillStyle = f.col;
+      ctx.beginPath();
+      ctx.moveTo(p0[0], p0[1]);
+      ctx.lineTo(p1[0], p1[1]);
+      ctx.lineTo(p1[0], p1[1] + Hn);
+      ctx.lineTo(p0[0], p0[1] + Hn);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = c.rim;
+      ctx.lineWidth = Math.max(0.85, 1.05 * s);
+      ctx.stroke();
+    }
+
+    // Subtle specular sheen band across center-front face
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(v[1][0], v[1][1] + 2 * s);
+    ctx.lineTo(v[2][0], v[2][1] + 2 * s);
+    ctx.lineTo(v[2][0], v[2][1] + Hn * 0.42);
+    ctx.lineTo(v[1][0], v[1][1] + Hn * 0.42);
+    ctx.closePath();
+    ctx.fill();
+
+    // Front half of top hex face (connecting around FRONT/BOTTOM arc of circular bore hole)
+    var fg = ctx.createLinearGradient(x - rOut, yTop, x + rOut, yTop + rOut * NUT_E);
+    fg.addColorStop(0, c.top);
+    fg.addColorStop(0.65, c.top);
+    fg.addColorStop(1, c.left);
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(v[0][0], v[0][1]);
+    ctx.lineTo(v[1][0], v[1][1]);
+    ctx.lineTo(v[2][0], v[2][1]);
+    ctx.lineTo(v[3][0], v[3][1]);
+    ctx.lineTo(x - rIn, yTop);
+    ctx.ellipse(x, yTop, rIn, rIn * NUT_E, 0, Math.PI, 0, true); // FRONT/BOTTOM arc
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = c.rim;
+    ctx.lineWidth = Math.max(0.85, 1.05 * s);
+    ctx.stroke();
+
+    // Bright chamfer rim on front lip of hollow center bore
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = Math.max(0.8, 1.15 * s);
+    ctx.beginPath();
+    ctx.ellipse(x, yTop, rIn, rIn * NUT_E, 0, Math.PI * 0.08, Math.PI * 0.92, false);
+    ctx.stroke();
+
+    // Mystery "?" embossed emblem on center front face
+    if (isMystery) {
+      var mx = (v[1][0] + v[2][0]) * 0.5;
+      var my = (v[1][1] + v[2][1]) * 0.5 + Hn * 0.54;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 ' + Math.round(13.5 * s) + 'px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = '#2b394a';
+      ctx.lineWidth = Math.max(2, 2.5 * s);
+      ctx.strokeText('?', mx, my);
+      ctx.fillText('?', mx, my);
+    }
+  }
+
+  // Draws an entire bolt + any nuts currently aligned along its vertical axis (with exact occlusion!)
+  function drawBoltWithAxisNuts(x, baseY, s, axisNuts, opts) {
+    opts = opts || {};
+    var shaftH = SHAFT_H_UNIT * s;
+    var shaftTopY = baseY - shaftH;
+    var Hn = NUT_H_UNIT * s;
+
+    // 1. Wide flat circular flange base
+    drawFlangeBase(x, baseY, s, !!opts.highlight);
+
+    // 2. Sort axisNuts bottom-most (largest yBot) to top-most (smallest yBot)
+    var sorted = axisNuts.slice().sort(function(a, b) { return b.yBot - a.yBot; });
+
+    var currShaftY = baseY;
+    var capDrawn = false;
+
+    for (var i = 0; i < sorted.length; i++) {
+      var nt = sorted[i];
+      var nutTop = nt.yBot - Hn;
+      var overlapsShaft = (nutTop < shaftTopY) ? (nt.yBot > shaftTopY + 1) : true;
+
+      if (nt.yBot <= shaftTopY + 1) {
+        // Completely ABOVE bolt shaft tip -> finish bare shaft first, then draw airborne hollow nut!
+        if (!capDrawn) {
+          drawShaftSegment(x, currShaftY, shaftTopY, s, true, true);
+          capDrawn = true;
+        }
+        drawNutBack(x, nt.yBot, s, nt.col, nt.mystery, true);
+        drawNutFront(x, nt.yBot, s, nt.col, nt.mystery, nt.glow || 0);
+      } else if (overlapsShaft) {
+        // Exposed shaft segment BELOW this nut
+        if (currShaftY > nt.yBot - 0.5) {
+          drawShaftSegment(x, currShaftY, nt.yBot - 0.5, s, true, false);
+        }
+        // PASS A: Back half of nut + recessed bore behind shaft
+        drawNutBack(x, nt.yBot, s, nt.col, nt.mystery, false);
+        // PASS B: Satin brushed-steel shaft passing cleanly UP through this nut's bore!
+        var segTop = Math.max(nutTop - 0.5, shaftTopY);
+        var isCapHere = (nutTop <= shaftTopY + 0.5);
+        drawShaftSegment(x, nt.yBot + 0.6, segTop, s, true, isCapHere);
+        if (isCapHere) capDrawn = true;
+        // PASS C: Front hex skirt + front half of top face cutting cleanly across front of shaft!
+        drawNutFront(x, nt.yBot, s, nt.col, nt.mystery, nt.glow || 0);
+        currShaftY = Math.min(currShaftY, segTop);
+      }
+    }
+
+    if (!capDrawn) {
+      drawShaftSegment(x, currShaftY, shaftTopY, s, true, true);
+    }
+
+    // Cabinet ribbed sleeve overlay (if locked)
+    if (opts.cabinet && opts.cabinet > 0) {
+      var cw = FLANGE_RX_UNIT * 1.56 * s;
+      var ch = shaftH + 4 * s;
+      var cy = baseY - ch + 6 * s;
+      // Outer orange trim rim
+      drawRoundRect(x - cw * 0.52, cy - 3 * s, cw * 1.04, ch + 4 * s, 10 * s);
+      ctx.fillStyle = '#f28b22';
+      ctx.fill();
+      ctx.strokeStyle = '#7c4004';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Ribbed blue body
+      var cg = ctx.createLinearGradient(x - cw * 0.5, 0, x + cw * 0.5, 0);
+      cg.addColorStop(0, '#124a96');
+      cg.addColorStop(0.5, '#3b92fa');
+      cg.addColorStop(1, '#104185');
+      drawRoundRect(x - cw * 0.46, cy + 4 * s, cw * 0.92, ch - 10 * s, 8 * s);
+      ctx.fillStyle = cg;
+      ctx.fill();
+
+      // Horizontal ribs
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = Math.max(1.2, 2 * s);
+      for (var ry = cy + 16 * s; ry < cy + ch - 12 * s; ry += 14 * s) {
+        ctx.beginPath();
+        ctx.moveTo(x - cw * 0.42, ry);
+        ctx.lineTo(x + cw * 0.42, ry);
+        ctx.stroke();
+      }
+
+      // Target counter badge
+      var bw = 28 * s, bh = 32 * s;
+      drawRoundRect(x - bw / 2, baseY - shaftH * 0.52 - bh / 2, bw, bh, 7 * s);
+      ctx.fillStyle = '#f0f7ff';
+      ctx.fill();
+      ctx.strokeStyle = '#0c3f87';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#0d448f';
+      ctx.font = '900 ' + Math.round(18 * s) + 'px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(opts.cabinet), x, baseY - shaftH * 0.52 + 1 * s);
+    }
+  }
+
+  function drawFreeBoltStub(x, baseY, s, isUnlockable) {
+    drawFlangeBase(x, baseY, s * 0.92, false);
+    var stubH = 54 * s;
+    var sr = SHAFT_R_UNIT * s * 0.92;
+    var sg = ctx.createLinearGradient(x - sr, 0, x + sr, 0);
+    sg.addColorStop(0, '#44505e');
+    sg.addColorStop(0.5, '#788596');
+    sg.addColorStop(1, '#3d4854');
+    ctx.fillStyle = sg;
+    ctx.fillRect(x - sr, baseY - stubH, sr * 2, stubH);
+    ctx.strokeStyle = '#2d3742';
+    ctx.lineWidth = 1.1;
+    ctx.strokeRect(x - sr, baseY - stubH, sr * 2, stubH);
+    ctx.fillStyle = '#8b99aa';
+    ctx.beginPath();
+    ctx.ellipse(x, baseY - stubH, sr, sr * NUT_E, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Bright green "Free" pill
+    if (isUnlockable) {
+      var pw = 52 * s, ph = 22 * s;
+      var py = baseY - stubH * 0.34;
+      drawRoundRect(x - pw / 2, py - ph / 2, pw, ph, ph / 2);
+      ctx.fillStyle = '#27bd48';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 ' + Math.round(12 * s) + 'px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Free', x, py + 0.5);
+    }
+  }
+
+  /* ==================== PARTICLES & FLOATING TEXT ==================== */
+  var confetti = [];
+  var floatTexts = [];
+
+  function spawnSparkleBurst(x, y, count, color) {
+    for (var i = 0; i < count; i++) {
+      var a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      var spd = 45 + Math.random() * 95;
+      burstParts.push({
+        x: x, y: y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 20,
+        life: 0.45 + Math.random() * 0.35,
+        age: 0,
+        r: 3 + Math.random() * 4,
+        col: color || '#ffe866'
+      });
+    }
+  }
+  function spawnConfetti() {
+    confetti = [];
+    var cols = ['#ff5757', '#ffd43b', '#38d967', '#339af0', '#cc5de8', '#ff922b'];
+    for (var i = 0; i < 65; i++) {
+      confetti.push({
+        x: W * (0.1 + Math.random() * 0.8),
+        y: -15 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 140,
+        vy: 110 + Math.random() * 160,
+        w: 7 + Math.random() * 6,
+        h: 4 + Math.random() * 4,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 8,
+        col: cols[i % cols.length]
+      });
+    }
+  }
+  function updateAndDrawParticles(dt) {
+    for (var i = burstParts.length - 1; i >= 0; i--) {
+      var p = burstParts[i];
+      p.age += dt;
+      if (p.age >= p.life) { burstParts.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 120 * dt;
+      var a = 1 - p.age / p.life;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.col;
+      drawFourPointStar(p.x, p.y, p.r * (0.6 + 0.6 * a));
+      ctx.restore();
+    }
+    for (var c = confetti.length - 1; c >= 0; c--) {
+      var cf = confetti[c];
+      cf.x += cf.vx * dt;
+      cf.y += cf.vy * dt;
+      cf.rot += cf.vrot * dt;
+      if (cf.y > H + 30) { confetti.splice(c, 1); continue; }
+      ctx.save();
+      ctx.translate(cf.x, cf.y);
+      ctx.rotate(cf.rot);
+      ctx.fillStyle = cf.col;
+      ctx.fillRect(-cf.w / 2, -cf.h / 2, cf.w, cf.h);
+      ctx.restore();
+    }
+  }
+  function addFloatText(x, y, text, color, scale) {
+    floatTexts.push({ x: x, y: y, text: text, color: color || '#ffd942', scale: scale || 1, age: 0, life: 1.05 });
+  }
+  function updateAndDrawFloatTexts(dt) {
+    for (var i = floatTexts.length - 1; i >= 0; i--) {
+      var ft = floatTexts[i];
+      ft.age += dt;
+      if (ft.age >= ft.life) { floatTexts.splice(i, 1); continue; }
+      var pr = ft.age / ft.life;
+      var yy = ft.y - pr * 46;
+      var alpha = pr < 0.7 ? 1 : (1 - (pr - 0.7) / 0.3);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = '900 ' + Math.round(24 * ft.scale) + 'px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#0c3975';
+      ctx.strokeText(ft.text, ft.x, yy);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, yy);
+      ctx.restore();
+    }
+  }
+
+  /* ==================== LOADING SCREEN ANIMATION ==================== */
+  var loadProgress = 0;
+  var loadDuration = 2.4;
+  var loadingBarFill = document.getElementById('loadingBarFill');
+  var loadingLabel = document.getElementById('loadingLabel');
+
+  function finishLoading() {
+    if (screenName !== 'loading') return;
+    loadProgress = 1;
+    if (loadingBarFill) loadingBarFill.style.width = '100%';
+    showScreen('menu');
+  }
+
+  function renderLoadingScene(dt) {
+    drawSkyBackground(dt, false);
+
+    loadProgress = Math.min(1, loadProgress + dt / loadDuration);
+    if (loadingBarFill) loadingBarFill.style.width = Math.round(loadProgress * 100) + '%';
+    if (loadingLabel) {
+      loadingLabel.textContent = loadProgress < 0.99
+        ? 'Loading 50 levels… ' + Math.round(loadProgress * 100) + '% (Tap to skip)'
+        : 'Ready!';
+    }
+    if (loadProgress >= 1) {
+      finishLoading();
+      return;
+    }
+
+    // Floating daylight frosted pedestal + stationary hero bolt with 4 looping hollow nuts!
+    var s = clamp(Math.min(W, H) / 300, 1.05, 1.75);
+    var cx = W * 0.5;
+    var baseY = H * 0.62;
+
+    // Pedestal disc
+    ctx.save();
+    ctx.fillStyle = 'rgba(12, 54, 112, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY + 34 * s, 96 * s, 26 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    var pedG = ctx.createLinearGradient(cx - 88 * s, baseY, cx + 88 * s, baseY);
+    pedG.addColorStop(0, '#c8e4fb');
+    pedG.addColorStop(0.5, '#f2f9ff');
+    pedG.addColorStop(1, '#b8dbf7');
+    ctx.fillStyle = pedG;
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY + 14 * s, 88 * s, 24 * s, 0, 0, Math.PI, false);
+    ctx.lineTo(cx - 88 * s, baseY + 4 * s);
+    ctx.ellipse(cx, baseY + 4 * s, 88 * s, 24 * s, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#eaf6ff';
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY + 4 * s, 88 * s, 24 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // 4 colored hex nuts threading smoothly DOWN onto stationary hero bolt!
+    var demoCols = ['blue', 'red', 'green', 'amber'];
+    var Hn = NUT_H_UNIT * s;
+    var shaftTopY = baseY - SHAFT_H_UNIT * s;
+    var axisNuts = [];
+    var cycle = (animTime % 3.2);
+    for (var i = 0; i < 4; i++) {
+      var targetY = baseY - i * Hn;
+      var t0 = i * 0.42;
+      var p = clamp((cycle - t0) / 0.58, 0, 1);
+      if (cycle < 2.6) {
+        if (p > 0) {
+          var ep = easeInOutCubic(p);
+          var yy = lerp(shaftTopY - 46 * s, targetY, ep);
+          axisNuts.push({ yBot: yy, col: demoCols[i], mystery: false, glow: p >= 0.96 && p < 1 ? 0.8 : 0 });
+        }
+      } else {
+        // Soft hold then clear for next loop
+        axisNuts.push({ yBot: targetY, col: demoCols[i], mystery: false, glow: 0.4 });
+      }
+    }
+    drawBoltWithAxisNuts(cx, baseY, s, axisNuts, {});
+  }
+
+  /* ==================== GAMEPLAY STATE & ENGINE ==================== */
+  var state = null;
+  var layout = null;
+  var selectedBolt = -1;
+  var selectedHoverAmt = 0;
+  var transfers = [];   // Active 3-phase stand-to-stand nut transfers
+  var packs = [];       // Active full-size 90° horizontal lay-flat box packs
+  var historyStack = [];
+  var idleTimer = 0;
+  var hintPair = null;
+  var wonFlag = false;
+  var perfectStreak = 0;
+  var bestStreak = 1;
+  var movesCount = 0;
+  var boosters = { undo: 3, shuffle: 2, plusBolt: 1 };
+
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function startLevel(lvlId) {
+    lvlId = clampInt(lvlId, 1, TOTAL_LEVELS);
+    save.currentLevel = lvlId;
+    persistSave(save);
+
+    var tpl = LEVELS[lvlId - 1];
+    var bolts = [];
+    for (var i = 0; i < tpl.bolts.length; i++) {
+      var b = tpl.bolts[i];
+      var nuts = [];
+      for (var ni = 0; ni < b.nuts.length; ni++) {
+        var isMys = !!(b.mysteryMask && b.mysteryMask.indexOf(ni) !== -1 && ni < b.nuts.length - 1);
+        nuts.push({ col: b.nuts[ni], mystery: isMys });
+      }
+      bolts.push({
+        index: i,
+        nuts: nuts,
+        cabinet: b.cabinet || 0,
+        packing: false,
+        freeSlot: false
+      });
+    }
+
+    // Toolbox shelf: 4 slots total -> first 2 active open colored boxes, next 2 "+ FREE" unlockable!
+    var queue = tpl.binQueue.slice();
+    var slots = [];
+    for (var sIdx = 0; sIdx < 4; sIdx++) {
+      if (sIdx < 2) {
+        if (queue.length > 0) {
+          slots.push({
+            index: sIdx,
+            unlocked: true,
+            col: queue.shift(),
+            state: 'open',   // 'open' | 'packing' | 'sealed' | 'entering' | 'empty'
+            enterOffset: 0,
+            exitOffset: 0,
+            flapProg: 0,
+            sealScale: 0
+          });
+        } else {
+          slots.push({ index: sIdx, unlocked: true, col: null, state: 'empty', enterOffset: 0, exitOffset: 0, flapProg: 0, sealScale: 0 });
+        }
+      } else {
+        slots.push({ index: sIdx, unlocked: false, col: null, state: 'locked', enterOffset: 0, exitOffset: 0, flapProg: 0, sealScale: 0 });
+      }
+    }
+
+    state = {
+      levelId: lvlId,
+      rows: tpl.rows.slice(),
+      bolts: bolts,
+      freeBoltsLeft: tpl.freeBolts || 0,
+      freeBoltsMax: tpl.freeBolts || 0,
+      binQueue: queue,
+      totalBins: tpl.binQueue.length,
+      packedCount: 0,
+      slots: slots
+    };
+
+    selectedBolt = -1;
+    selectedHoverAmt = 0;
+    transfers = [];
+    packs = [];
+    historyStack = [];
+    floatTexts = [];
+    confetti = [];
+    idleTimer = 0;
+    hintPair = null;
+    wonFlag = false;
+    perfectStreak = 0;
+    bestStreak = 1;
+    movesCount = 0;
+    boosters = { undo: 5, shuffle: 2, plusBolt: 1 };
+
+    showScreen('game');
+    computeGameLayout();
+    updateHudText();
+
+    // Show Cabinet tutorial modal once on Level 3
+    if (lvlId === 3 && !save.sawCabinetTut) {
+      save.sawCabinetTut = true;
+      persistSave(save);
+      openModal('modal-cabinet');
+    }
+
+    // Immediate auto-pack check (Level 1 brown stack auto-packs right away!)
+    setTimeout(function() {
+      if (screenName === 'game' && state && state.levelId === lvlId) {
+        checkAllAutoPacks();
+      }
+    }, 360);
+  }
+
+  function updateHudText() {
+    if (!state) return;
+    document.getElementById('hudLevelText').textContent = 'Level ' + state.levelId;
+    var sub = 'Moves: ' + movesCount + ' · Packed: ' + state.packedCount + '/' + state.totalBins;
+    if (perfectStreak >= 2) sub += ' · ★ x' + perfectStreak;
+    document.getElementById('hudStatusText').textContent = sub;
+  }
+
+  function computeGameLayout() {
+    if (!state) return;
+    var boardW = Math.min(W, 560);
+    var boardLeft = (W - boardW) / 2;
+
+    var hudBottom = Math.max(66, (window.visualViewport ? 0 : 0) + 70);
+    var shelfTop = hudBottom + 6;
+    var shelfH = clamp(H * 0.138, 102, 126);
+    var shelfBarY = shelfTop + shelfH - 14;
+
+    // 4 shelf box slots
+    var shelfPad = 12;
+    var slotGap = 8;
+    var slotW = (boardW - shelfPad * 2 - slotGap * 3) / 4;
+    var boxW = slotW - 4;
+    var boxH = Math.min(62, shelfH - 36);
+    var slotRects = [];
+    for (var i = 0; i < 4; i++) {
+      var sx = boardLeft + shelfPad + i * (slotW + slotGap);
+      slotRects.push({
+        x: sx + (slotW - boxW) / 2,
+        y: shelfBarY - boxH,
+        w: boxW,
+        h: boxH,
+        cx: sx + slotW / 2,
+        cy: shelfBarY - boxH / 2
+      });
+    }
+
+    // Playfield region between shelf and bottom boosters
+    var boosterAreaH = 92;
+    var playTop = shelfBarY + 26;
+    var playBottom = H - boosterAreaH - 16;
+    var playH = Math.max(240, playBottom - playTop);
+
+    // Organize bolt rows (including unlocked free bolts on flanks)
+    var numRows = state.rows.length;
+    var maxColsInRow = 1;
+    for (var ri = 0; ri < numRows; ri++) {
+      if (state.rows[ri] > maxColsInRow) maxColsInRow = state.rows[ri];
+    }
+
+    // Account for free side bolt slots if any exist
+    var sideMargin = state.freeBoltsMax > 0 ? 58 : 16;
+    var availW = boardW - sideMargin * 2;
+    var colSpacing = maxColsInRow > 1 ? availW / (maxColsInRow - 0.1) : availW;
+    var rowSpacing = playH / Math.max(numRows, 1);
+
+    // Compute scale `s` so bolts NEVER overlap AND full 4-nut stack fits inside boxW at 100% scale!
+    var maxSByWidth = colSpacing / (FLANGE_RX_UNIT * 2.18);
+    var maxSByRow = rowSpacing / (SHAFT_H_UNIT + FLANGE_THICK_UNIT + 30);
+    var maxSByBox = Math.min((boxW - 10) / (4 * NUT_H_UNIT), (boxH - 6) / (NUT_ROUT_UNIT * 2)); // GUARANTEES full-size 90-deg stack fits box!
+    var s = clamp(Math.min(maxSByWidth, maxSByRow, maxSByBox, 1.12), 0.56, 1.12);
+
+    var boltCoords = [];
+    var idx = 0;
+    for (var r = 0; r < numRows; r++) {
+      var cnt = state.rows[r];
+      var rowWidth = (cnt - 1) * Math.min(colSpacing, boardW * 0.24);
+      // Center row gently
+      var stepX = cnt > 1 ? Math.min(availW / cnt * 1.12, Math.max(FLANGE_RX_UNIT * 2.25 * s, availW / (cnt + 0.15))) : 0;
+      if (cnt > 1 && stepX * (cnt - 1) > availW - FLANGE_RX_UNIT * 1.6 * s) {
+        stepX = (availW - FLANGE_RX_UNIT * 1.6 * s) / (cnt - 1);
+      }
+      var totalSpan = (cnt - 1) * stepX;
+      var startX = W / 2 - totalSpan / 2;
+      var baseY = playTop + (r + 0.72) * rowSpacing;
+      // Ensure top shaft tip never touches shelf bar!
+      var minBaseY = shelfBarY + SHAFT_H_UNIT * s + 34 * s;
+      if (r === 0 && baseY < minBaseY) baseY = minBaseY;
+      for (var c = 0; c < cnt && idx < state.bolts.length; c++) {
+        boltCoords.push({ x: startX + c * stepX, baseY: baseY });
+        idx++;
+      }
+    }
+    // Any unlocked extra Free bolts sit cleanly on the left/right edges at middle height
+    var midRowY = playTop + 0.52 * playH;
+    var leftStubPos = { x: boardLeft + Math.max(36, sideMargin * 0.62), baseY: midRowY };
+    var rightStubPos = { x: boardLeft + boardW - Math.max(36, sideMargin * 0.62), baseY: midRowY };
+    var freeStubCoords = [leftStubPos, rightStubPos];
+
+    var unlockedCount = 0;
+    for (var bi = idx; bi < state.bolts.length; bi++) {
+      boltCoords.push(freeStubCoords[unlockedCount % 2]);
+      unlockedCount++;
+    }
+
+    // Bottom 3 booster buttons
+    var btnSize = clamp(Math.min(72, boardW * 0.17), 56, 72);
+    var btnGap = 22;
+    var totalBtnsW = btnSize * 3 + btnGap * 2;
+    var btnStartX = W / 2 - totalBtnsW / 2;
+    var btnY = H - boosterAreaH + 10;
+    var boosterRects = [
+      { id: 'undo', x: btnStartX, y: btnY, w: btnSize, h: btnSize, label: 'Undo' },
+      { id: 'shuffle', x: btnStartX + btnSize + btnGap, y: btnY, w: btnSize, h: btnSize, label: 'Shuffle' },
+      { id: 'plusBolt', x: btnStartX + (btnSize + btnGap) * 2, y: btnY, w: btnSize, h: btnSize, label: '+1 Bolt' }
+    ];
+
+    layout = {
+      boardW: boardW,
+      boardLeft: boardLeft,
+      shelfTop: shelfTop,
+      shelfBarY: shelfBarY,
+      slotRects: slotRects,
+      boxW: boxW,
+      boxH: boxH,
+      s: s,
+      boltCoords: boltCoords,
+      freeStubCoords: freeStubCoords,
+      boosterRects: boosterRects
+    };
+  }
+
+  function getTopGroup(bolt) {
+    if (!bolt || bolt.nuts.length === 0) return [];
+    var topCol = bolt.nuts[bolt.nuts.length - 1].col;
+    var grp = [];
+    for (var i = bolt.nuts.length - 1; i >= 0; i--) {
+      if (bolt.nuts[i].mystery) break;
+      if (bolt.nuts[i].col === topCol) grp.push(i);
+      else break;
+    }
+    return grp;
+  }
+
+  function revealTopMystery(bolt) {
+    if (bolt && bolt.nuts.length > 0) {
+      var top = bolt.nuts[bolt.nuts.length - 1];
+      if (top.mystery) {
+        top.mystery = false;
+        if (layout && layout.boltCoords[bolt.index]) {
+          var bc = layout.boltCoords[bolt.index];
+          spawnSparkleBurst(bc.x, bc.baseY - (bolt.nuts.length - 0.5) * NUT_H_UNIT * layout.s, 10, '#c89eff');
+        }
+      }
+    }
+  }
+
+  function isBoltBusy(boltIdx) {
+    if (!state || !state.bolts[boltIdx]) return true;
+    if (state.bolts[boltIdx].packing) return true;
+    for (var i = 0; i < transfers.length; i++) {
+      if (transfers[i].srcIdx === boltIdx || transfers[i].dstIdx === boltIdx) return true;
+    }
+    return false;
+  }
+
+  function pushUndoSnapshot() {
+    if (!state) return;
+    historyStack.push({
+      bolts: deepClone(state.bolts),
+      moves: movesCount,
+      streak: perfectStreak
+    });
+    if (historyStack.length > 30) historyStack.shift();
+  }
+
+  function executeMove(srcIdx, dstIdx) {
+    var src = state.bolts[srcIdx];
+    var dst = state.bolts[dstIdx];
+    if (!src || !dst || srcIdx === dstIdx) return false;
+    if (src.cabinet > 0 || dst.cabinet > 0) return false;
+    if (isBoltBusy(srcIdx) || isBoltBusy(dstIdx)) return false;
+
+    var grp = getTopGroup(src);
+    if (grp.length === 0) return false;
+    var space = 4 - dst.nuts.length;
+    if (space <= 0) return false;
+
+    var moveCol = src.nuts[grp[0]].col;
+    if (dst.nuts.length > 0) {
+      var dstTop = dst.nuts[dst.nuts.length - 1];
+      if (dstTop.mystery || dstTop.col !== moveCol) return false;
+    }
+
+    pushUndoSnapshot();
+
+    var count = Math.min(grp.length, space);
+    var srcStartLen = src.nuts.length;
+    var dstStartLen = dst.nuts.length;
+    var isSmartMatch = (dstStartLen > 0 && dst.nuts[dstStartLen - 1].col === moveCol);
+
+    // Pop logical nuts immediately so state stays single-source-of-truth
+    var moved = [];
+    for (var k = 0; k < count; k++) {
+      moved.push(src.nuts.pop());
+    }
+    revealTopMystery(src);
+
+    var sc = layout.boltCoords[srcIdx];
+    var dc = layout.boltCoords[dstIdx];
+    var s = layout.s;
+    var Hn = NUT_H_UNIT * s;
+    var srcTipY = sc.baseY - SHAFT_H_UNIT * s - 28 * s;
+    var dstTipY = dc.baseY - SHAFT_H_UNIT * s - 28 * s;
+    var glideDist = Math.hypot(dc.x - sc.x, dc.baseY - sc.baseY);
+    var glideDur = clamp(0.46 + glideDist / 900, 0.48, 0.78);
+
+    // Spawn staggered slow, silky 3-phase transfers (lift -> glide -> thread down)
+    for (var m = 0; m < moved.length; m++) {
+      var nutObj = moved[m];
+      var startY = sc.baseY - (srcStartLen - 1 - m) * Hn;
+      var endY = dc.baseY - (dstStartLen + m) * Hn;
+      // Add subtle destination reservation slot visually handled via transfer arrival
+      transfers.push({
+        nut: nutObj,
+        srcIdx: srcIdx,
+        dstIdx: dstIdx,
+        startX: sc.x,
+        startY: startY,
+        srcTipY: srcTipY,
+        endX: dc.x,
+        endY: endY,
+        dstTipY: dstTipY,
+        delay: m * 0.22,
+        elapsed: 0,
+        liftDur: 0.34,
+        glideDur: glideDur,
+        threadDur: 0.38,
+        landed: false
+      });
+    }
+
+    selectedBolt = -1;
+    movesCount++;
+    idleTimer = 0;
+    hintPair = null;
+
+    if (isSmartMatch || (dstStartLen + count === 4)) {
+      perfectStreak++;
+      if (perfectStreak > bestStreak) bestStreak = perfectStreak;
+      sfxPerfect(perfectStreak);
+      var msg = perfectStreak >= 4 ? 'AMAZING!' : (perfectStreak === 3 ? 'EXCELLENT!' : (perfectStreak === 2 ? 'GREAT!' : 'PERFECT!'));
+      addFloatText(dc.x, dc.baseY - SHAFT_H_UNIT * s - 30 * s, msg + (perfectStreak >= 2 ? ' x' + perfectStreak : ''), '#ffe259', 1.0);
+    } else {
+      perfectStreak = 0;
+      sfxLift();
+    }
+    updateHudText();
+    return true;
+  }
+
+  function isCompleteStack(bolt) {
+    if (!bolt || bolt.nuts.length !== 4 || bolt.cabinet > 0 || bolt.packing) return false;
+    var c = bolt.nuts[0].col;
+    for (var i = 0; i < 4; i++) {
+      if (bolt.nuts[i].mystery || bolt.nuts[i].col !== c) return false;
+    }
+    return true;
+  }
+
+  function findOpenSlotForColor(col) {
+    for (var i = 0; i < state.slots.length; i++) {
+      var sl = state.slots[i];
+      if (sl.unlocked && sl.state === 'open' && sl.col === col) return sl;
+    }
+    return null;
+  }
+
+  function checkAllAutoPacks() {
+    if (!state || wonFlag) return;
+    for (var i = 0; i < state.bolts.length; i++) {
+      var b = state.bolts[i];
+      if (isBoltBusy(i)) continue;
+      if (isCompleteStack(b)) {
+        var col = b.nuts[0].col;
+        var slot = findOpenSlotForColor(col);
+        if (slot) {
+          startHorizontalPack(b, slot);
+        }
+      }
+    }
+    checkWinCondition();
+  }
+
+  function startHorizontalPack(bolt, slot) {
+    var bc = layout.boltCoords[bolt.index];
+    var sr = layout.slotRects[slot.index];
+    bolt.packing = true;
+    slot.state = 'packing';
+
+    var col = bolt.nuts[0].col;
+    var nutsCopy = bolt.nuts.splice(0, 4); // remove logically so bolt stays clean after lift
+
+    packs.push({
+      boltIdx: bolt.index,
+      slotIdx: slot.index,
+      col: col,
+      nuts: nutsCopy,
+      boltX: bc.x,
+      boltBaseY: bc.baseY,
+      slotCX: sr.cx,
+      slotCY: sr.cy,
+      slotTopY: sr.y,
+      t: 0,
+      // Smooth unhurried 6-phase full-size 90° horizontal packing (~4.2s)
+      tCharge: 0.50,
+      tLift: 1.05,
+      tGlide: 1.95,
+      tLower: 2.65,
+      tClose: 3.45,
+      tExit: 4.30,
+      sealedSfxPlayed: false,
+      cabinetDecremented: false
+    });
+  }
+
+  function decrementCabinets() {
+    for (var i = 0; i < state.bolts.length; i++) {
+      var b = state.bolts[i];
+      if (b.cabinet > 0) {
+        b.cabinet--;
+        if (b.cabinet === 0 && layout.boltCoords[i]) {
+          var bc = layout.boltCoords[i];
+          spawnSparkleBurst(bc.x, bc.baseY - SHAFT_H_UNIT * 0.5 * layout.s, 14, '#70c4ff');
+          addFloatText(bc.x, bc.baseY - SHAFT_H_UNIT * layout.s - 20 * layout.s, 'UNLOCKED!', '#7ee6ff', 0.95);
+          sfxUnlock();
+        }
+      }
+    }
+  }
+
+  function checkWinCondition() {
+    if (!state || wonFlag) return;
+    if (state.packedCount >= state.totalBins && packs.length === 0 && transfers.length === 0) {
+      wonFlag = true;
+      var earnedStars = movesCount <= state.totalBins * 4 ? 3 : (movesCount <= state.totalBins * 6 ? 2 : 1);
+      var prev = save.stars[state.levelId] || 0;
+      if (earnedStars > prev) save.stars[state.levelId] = earnedStars;
+      if (state.levelId >= save.highestUnlocked && state.levelId < TOTAL_LEVELS) {
+        save.highestUnlocked = state.levelId + 1;
+      }
+      persistSave(save);
+      spawnConfetti();
+      sfxWin();
+      setTimeout(function() {
+        if (screenName !== 'game' || !wonFlag) return;
+        document.getElementById('winTitle').textContent = 'Level ' + state.levelId + ' Complete!';
+        document.getElementById('winStars').textContent = '★'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
+        document.getElementById('winMoves').textContent = String(movesCount);
+        document.getElementById('winStreak').textContent = 'x' + bestStreak;
+        document.getElementById('btnWinNext').style.display = state.levelId < TOTAL_LEVELS ? 'block' : 'none';
+        openModal('modal-win');
+      }, 550);
+    }
+  }
+
+  function findBestHint() {
+    if (!state || transfers.length > 0) return null;
+    // Prefer moves that combine matching colors onto a non-empty bolt
+    for (var sIdx = 0; sIdx < state.bolts.length; sIdx++) {
+      var src = state.bolts[sIdx];
+      if (src.cabinet > 0 || src.packing || src.nuts.length === 0) continue;
+      var grp = getTopGroup(src);
+      if (grp.length === 0) continue;
+      var col = src.nuts[grp[0]].col;
+      for (var dIdx = 0; dIdx < state.bolts.length; dIdx++) {
+        if (dIdx === sIdx) continue;
+        var dst = state.bolts[dIdx];
+        if (dst.cabinet > 0 || dst.packing || dst.nuts.length >= 4) continue;
+        if (dst.nuts.length > 0 && !dst.nuts[dst.nuts.length - 1].mystery && dst.nuts[dst.nuts.length - 1].col === col) {
+          return { src: sIdx, dst: dIdx };
+        }
+      }
+    }
+    // Fallback: move onto empty bolt if bolt has mixed colors
+    for (var s2 = 0; s2 < state.bolts.length; s2++) {
+      var b2 = state.bolts[s2];
+      if (b2.cabinet > 0 || b2.packing || b2.nuts.length <= 1) continue;
+      var g2 = getTopGroup(b2);
+      if (g2.length === b2.nuts.length) continue; // already solid
+      for (var d2 = 0; d2 < state.bolts.length; d2++) {
+        if (state.bolts[d2].nuts.length === 0 && !state.bolts[d2].cabinet && !state.bolts[d2].packing) {
+          return { src: s2, dst: d2 };
+        }
+      }
+    }
+    return null;
+  }
+
+  function unlockFreeBolt() {
+    if (!state || state.freeBoltsLeft <= 0) return false;
+    state.freeBoltsLeft--;
+    state.bolts.push({
+      index: state.bolts.length,
+      nuts: [],
+      cabinet: 0,
+      packing: false,
+      freeSlot: true
+    });
+    computeGameLayout();
+    var pos = layout.boltCoords[state.bolts.length - 1];
+    spawnSparkleBurst(pos.x, pos.baseY - 30 * layout.s, 14, '#7bf088');
+    sfxUnlock();
+    return true;
+  }
+
+  function unlockFreeSlot(slotIdx) {
+    if (!state) return;
+    var sl = state.slots[slotIdx];
+    if (!sl || sl.unlocked) return;
+    sl.unlocked = true;
+    if (state.binQueue.length > 0) {
+      sl.col = state.binQueue.shift();
+      sl.state = 'entering';
+      sl.enterOffset = -layout.boxW * 1.6;
+    } else {
+      sl.col = null;
+      sl.state = 'empty';
+    }
+    var sr = layout.slotRects[slotIdx];
+    spawnSparkleBurst(sr.cx, sr.cy, 12, '#ffe866');
+    sfxUnlock();
+    checkAllAutoPacks();
+  }
+
+  function doUndo() {
+    if (!state || transfers.length > 0 || packs.length > 0 || historyStack.length === 0 || boosters.undo <= 0) return;
+    var snap = historyStack.pop();
+    state.bolts = snap.bolts;
+    movesCount = snap.moves;
+    perfectStreak = snap.streak;
+    selectedBolt = -1;
+    boosters.undo--;
+    computeGameLayout();
+    sfxClick();
+    updateHudText();
+  }
+
+  function doShuffle() {
+    if (!state || transfers.length > 0 || packs.length > 0 || boosters.shuffle <= 0) return;
+    var movableBolts = [];
+    var bag = [];
+    for (var i = 0; i < state.bolts.length; i++) {
+      var b = state.bolts[i];
+      if (b.cabinet > 0 || b.packing || b.nuts.length === 0 || isCompleteStack(b)) continue;
+      movableBolts.push(b);
+      while (b.nuts.length > 0) {
+        var n = b.nuts.pop();
+        n.mystery = false; // bonus reveal on shuffle!
+        bag.push(n);
+      }
+    }
+    if (bag.length === 0) return;
+    for (var k = bag.length - 1; k > 0; k--) {
+      var j = Math.floor(Math.random() * (k + 1));
+      var t = bag[k]; bag[k] = bag[j]; bag[j] = t;
+    }
+    var ptr = 0;
+    for (var bi = 0; bi < movableBolts.length; bi++) {
+      var mb = movableBolts[bi];
+      while (mb.nuts.length < 4 && ptr < bag.length) {
+        mb.nuts.push(bag[ptr++]);
+      }
+    }
+    selectedBolt = -1;
+    boosters.shuffle--;
+    sfxUnlock();
+    addFloatText(W / 2, H * 0.45, 'SHUFFLED!', '#ffffff', 1.0);
+    checkAllAutoPacks();
+  }
+
+  /* ==================== BOX DRAWING (2-PASS OPEN PACKING BOX) ==================== */
+  function drawBoxBack(x, y, w, h, colKey) {
+    var c = PALETTE[colKey] || PALETTE.amber;
+    // Soft shadow onto conveyor shelf
+    ctx.fillStyle = 'rgba(8, 38, 82, 0.22)';
+    drawRoundRect(x + 2, y + h - 4, w - 4, 9, 4);
+    ctx.fill();
+
+    // Open lid flap leaning back behind box
+    ctx.fillStyle = c.boxMain;
+    ctx.beginPath();
+    ctx.moveTo(x + 3, y + 6);
+    ctx.lineTo(x + 9, y - 9);
+    ctx.lineTo(x + w - 9, y - 9);
+    ctx.lineTo(x + w - 3, y + 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = c.boxIn;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Deep dark interior cavity
+    drawRoundRect(x + 2, y + 4, w - 4, h - 6, 7);
+    ctx.fillStyle = c.boxIn;
+    ctx.fill();
+    ctx.strokeStyle = c.boxDark;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Guide ridges inside box floor
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 1.2;
+    for (var rx = x + w * 0.24; rx < x + w * 0.85; rx += w * 0.18) {
+      ctx.beginPath();
+      ctx.moveTo(rx, y + 10);
+      ctx.lineTo(rx, y + h - 10);
+      ctx.stroke();
+    }
+  }
+
+  function drawBoxFront(x, y, w, h, colKey, flapProg, sealScale) {
+    var c = PALETTE[colKey] || PALETTE.amber;
+    // Outer front colored box wall
+    var fg = ctx.createLinearGradient(x, y + h * 0.28, x, y + h);
+    fg.addColorStop(0, c.boxMain);
+    fg.addColorStop(1, c.boxDark);
+    drawRoundRect(x, y + h * 0.26, w, h * 0.74, 8);
+    ctx.fillStyle = fg;
+    ctx.fill();
+    ctx.strokeStyle = c.boxIn;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Molded handle cut-in slot on front face
+    drawRoundRect(x + w * 0.30, y + h * 0.56, w * 0.40, h * 0.14, 4);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fill();
+
+    // Top thick front rim lip
+    drawRoundRect(x - 1.5, y + h * 0.20, w + 3, 7, 3.5);
+    ctx.fillStyle = c.top;
+    ctx.fill();
+    ctx.strokeStyle = c.boxIn;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Hinged colored lid flaps folding shut smoothly during closeFlaps!
+    if (flapProg > 0) {
+      var fp = easeInOutCubic(flapProg);
+      // Left & right side flaps fold inward
+      var sideSpan = lerp(0, w * 0.52, Math.min(1, fp * 1.4));
+      ctx.fillStyle = c.left;
+      ctx.strokeStyle = c.boxIn;
+      ctx.lineWidth = 1.4;
+      drawRoundRect(x, y + 4, sideSpan, h * 0.26 + 4, 4);
+      ctx.fill(); ctx.stroke();
+      drawRoundRect(x + w - sideSpan, y + 4, sideSpan, h * 0.26 + 4, 4);
+      ctx.fill(); ctx.stroke();
+
+      // Top lid sweeps down over full front seam
+      if (fp > 0.35) {
+        var tp = (fp - 0.35) / 0.65;
+        drawRoundRect(x - 1, y + 2, w + 2, lerp(6, h * 0.96, tp), 7);
+        ctx.fillStyle = c.boxMain;
+        ctx.fill();
+        ctx.strokeStyle = c.boxIn;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+    }
+
+    // Golden checkmark seal sticker
+    if (sealScale > 0) {
+      ctx.save();
+      ctx.translate(x + w / 2, y + h * 0.54);
+      ctx.scale(sealScale, sealScale);
+      ctx.fillStyle = '#ffd633';
+      ctx.strokeStyle = '#7d5000';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.min(w, h) * 0.30, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-6.5, 0.5);
+      ctx.lineTo(-1.8, 5.5);
+      ctx.lineTo(7, -4.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawLockedBinSlot(sr) {
+    drawRoundRect(sr.x, sr.y + 4, sr.w, sr.h - 4, 9);
+    ctx.fillStyle = 'rgba(26, 44, 68, 0.66)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Green + FREE pill
+    var pw = Math.min(sr.w - 10, 56), ph = 20;
+    drawRoundRect(sr.cx - pw / 2, sr.cy - ph / 2 + 2, pw, ph, ph / 2);
+    ctx.fillStyle = '#25b846';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 10.5px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('+ FREE', sr.cx, sr.cy + 2.5);
+  }
+
+  /* ==================== GAMEPLAY RENDER LOOP ==================== */
+  function renderGameplay(dt) {
+    if (!state || !layout) return;
+    var s = layout.s;
+    var Hn = NUT_H_UNIT * s;
+
+    // 1. Clean diamond-quilted sunlit slate-blue board background (zero shake!)
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#51adff');
+    bg.addColorStop(0.28, '#2864a8');
+    bg.addColorStop(1, '#1d4473');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle quilted diamond tile overlay below shelf
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1.2;
+    var tile = 54;
+    for (var gy = layout.shelfBarY; gy < H + tile; gy += tile) {
+      for (var gx = -tile; gx < W + tile; gx += tile) {
+        ctx.beginPath();
+        ctx.moveTo(gx, gy - tile / 2);
+        ctx.lineTo(gx + tile / 2, gy);
+        ctx.lineTo(gx, gy + tile / 2);
+        ctx.lineTo(gx - tile / 2, gy);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Update idle hint timer
+    if (transfers.length === 0 && packs.length === 0 && !wonFlag) {
+      idleTimer += dt;
+      if (idleTimer > 5.5 && !hintPair) hintPair = findBestHint();
+    } else {
+      idleTimer = 0;
+    }
+
+    // 2. Smoothly advance selected nut hover
+    if (selectedBolt >= 0) {
+      selectedHoverAmt = Math.min(1, selectedHoverAmt + dt * 7.5);
+    } else {
+      selectedHoverAmt = 0;
+    }
+
+    // 3. Advance active 3-phase nut transfers
+    var completedArrivals = false;
+    for (var ti = transfers.length - 1; ti >= 0; ti--) {
+      var tr = transfers[ti];
+      if (tr.delay > 0) { tr.delay -= dt; continue; }
+      tr.elapsed += dt;
+      var total = tr.liftDur + tr.glideDur + tr.threadDur;
+      if (tr.elapsed >= total) {
+        // Seat permanently onto destination bolt!
+        state.bolts[tr.dstIdx].nuts.push(tr.nut);
+        var dc = layout.boltCoords[tr.dstIdx];
+        spawnSparkleBurst(dc.x, tr.endY - Hn * 0.6, 5, PALETTE[tr.nut.col].top);
+        sfxSeat();
+        transfers.splice(ti, 1);
+        completedArrivals = true;
+      }
+    }
+    if (completedArrivals) {
+      checkAllAutoPacks();
+      updateHudText();
+    }
+
+    // 4. Advance slot entering slide animations
+    for (var si = 0; si < state.slots.length; si++) {
+      var sl = state.slots[si];
+      if (sl.state === 'entering') {
+        sl.enterOffset = lerp(sl.enterOffset, 0, Math.min(1, dt * 6.5));
+        if (Math.abs(sl.enterOffset) < 0.8) {
+          sl.enterOffset = 0;
+          sl.state = 'open';
+          checkAllAutoPacks();
+        }
+      }
+    }
+
+    // 5. Advance active full-size 90° horizontal lay-flat box packing animations
+    for (var pi = packs.length - 1; pi >= 0; pi--) {
+      var pk = packs[pi];
+      pk.t += dt;
+      var slot = state.slots[pk.slotIdx];
+
+      if (pk.t >= pk.tLower && !pk.cabinetDecremented) {
+        pk.cabinetDecremented = true;
+        decrementCabinets();
+      }
+      if (pk.t >= pk.tClose && !pk.sealedSfxPlayed) {
+        pk.sealedSfxPlayed = true;
+        sfxBoxSeal();
+        state.packedCount++;
+        updateHudText();
+      }
+      if (pk.t >= pk.tExit) {
+        // Release bolt & load next queued colored box smoothly sliding in!
+        state.bolts[pk.boltIdx].packing = false;
+        packs.splice(pi, 1);
+        if (state.binQueue.length > 0) {
+          slot.col = state.binQueue.shift();
+          slot.state = 'entering';
+          slot.enterOffset = -layout.boxW * 1.45;
+        } else {
+          slot.col = null;
+          slot.state = 'empty';
+        }
+        slot.flapProg = 0;
+        slot.sealScale = 0;
+        slot.exitOffset = 0;
+        checkAllAutoPacks();
+        checkWinCondition();
+      }
+    }
+
+    // 6. Shelf Conveyor Bar + Open Packing Boxes (Pass 1: Back interiors)
+    drawRoundRect(layout.boardLeft + 8, layout.shelfBarY - 2, layout.boardW - 16, 16, 8);
+    var shelfG = ctx.createLinearGradient(0, layout.shelfBarY, 0, layout.shelfBarY + 14);
+    shelfG.addColorStop(0, '#a3bbd6');
+    shelfG.addColorStop(1, '#4c688a');
+    ctx.fillStyle = shelfG;
+    ctx.fill();
+    ctx.strokeStyle = '#233b59';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Sync box exit slide offset for both back & front passes
+    for (var exi = 0; exi < state.slots.length; exi++) {
+      state.slots[exi].exitOffset = 0;
+    }
+    for (var exp = 0; exp < packs.length; exp++) {
+      var epk = packs[exp];
+      if (epk.t >= epk.tClose) {
+        var exP = clamp((epk.t - epk.tClose - 0.18) / (epk.tExit - epk.tClose - 0.18), 0, 1);
+        state.slots[epk.slotIdx].exitOffset = easeInCubic(exP) * (layout.boardW * 0.78);
+      }
+    }
+
+    for (var bi = 0; bi < state.slots.length; bi++) {
+      var sObj = state.slots[bi];
+      var sr = layout.slotRects[bi];
+      if (!sObj.unlocked) {
+        drawLockedBinSlot(sr);
+      } else if (sObj.col && sObj.state !== 'empty') {
+        var bx = sr.x + sObj.enterOffset + sObj.exitOffset;
+        drawBoxBack(bx, sr.y, sr.w, sr.h, sObj.col);
+      }
+    }
+
+    // 7. Draw horizontal packed stacks that are LOWERING INSIDE open boxes (between box back & box front!)
+    for (var pkIn = 0; pkIn < packs.length; pkIn++) {
+      var pk2 = packs[pkIn];
+      if (pk2.t >= pk2.tGlide && pk2.t < pk2.tClose) {
+        var boxSlot = state.slots[pk2.slotIdx];
+        var lProg = clamp((pk2.t - pk2.tGlide) / (pk2.tLower - pk2.tGlide), 0, 1);
+        var curY = lerp(pk2.slotTopY - 26 * s, pk2.slotCY + 4 * s, easeInOutCubic(lProg));
+        drawHorizontalFullSizeStack(pk2.slotCX + boxSlot.exitOffset, curY, Math.PI / 2, pk2.nuts, s, 0);
+      }
+    }
+
+    // 8. Pass 2: Box front walls + folding flaps + checkmark seal + exit slide
+    for (var bf = 0; bf < state.slots.length; bf++) {
+      var sf = state.slots[bf];
+      var srf = layout.slotRects[bf];
+      if (sf.unlocked && sf.col && sf.state !== 'empty') {
+        var activePk = null;
+        for (var pkF = 0; pkF < packs.length; pkF++) {
+          if (packs[pkF].slotIdx === bf) { activePk = packs[pkF]; break; }
+        }
+        var flap = 0, seal = 0, exitX = 0;
+        if (activePk) {
+          if (activePk.t >= activePk.tLower) {
+            flap = clamp((activePk.t - activePk.tLower) / (activePk.tClose - activePk.tLower), 0, 1);
+          }
+          if (activePk.t >= activePk.tClose) {
+            seal = easeOutCubic(clamp((activePk.t - activePk.tClose) / 0.25, 0, 1));
+            exitX = easeInCubic(clamp((activePk.t - activePk.tClose - 0.18) / (activePk.tExit - activePk.tClose - 0.18), 0, 1)) * (layout.boardW * 0.72);
+          }
+        }
+        drawBoxFront(srf.x + sf.enterOffset + exitX, srf.y, srf.w, srf.h, sf.col, flap, seal);
+      }
+    }
+
+    // 9. Draw Free bolt stubs on flanks (if still unlockable)
+    for (var fs = 0; fs < state.freeBoltsLeft; fs++) {
+      var fp = layout.freeStubCoords[fs];
+      drawFreeBoltStub(fp.x, fp.baseY, s, true);
+    }
+
+    // 10. Draw all playfield bolts back-to-front (with axis-aligned moving/selected/packing nuts interleaved!)
+    var sortedBolts = state.bolts.slice().sort(function(a, b) {
+      return layout.boltCoords[a.index].baseY - layout.boltCoords[b.index].baseY;
+    });
+
+    for (var sb = 0; sb < sortedBolts.length; sb++) {
+      var bolt = sortedBolts[sb];
+      var bc = layout.boltCoords[bolt.index];
+      var axisNuts = [];
+      var selGrp = (selectedBolt === bolt.index) ? getTopGroup(bolt) : [];
+      var liftPx = (selectedBolt === bolt.index) ? (easeOutCubic(selectedHoverAmt) * (SHAFT_H_UNIT * s + 18 * s)) : 0;
+
+      // Seated & lifted nuts
+      for (var ni = 0; ni < bolt.nuts.length; ni++) {
+        var nut = bolt.nuts[ni];
+        var isSel = selGrp.indexOf(ni) !== -1;
+        var yPos = bc.baseY - ni * Hn;
+        if (isSel) {
+          var rankInGrp = ni - (bolt.nuts.length - selGrp.length);
+          var tipHoverBase = bc.baseY - SHAFT_H_UNIT * s - 22 * s;
+          yPos = lerp(yPos, tipHoverBase - rankInGrp * Hn, easeOutCubic(selectedHoverAmt));
+        }
+        axisNuts.push({ yBot: yPos, col: nut.col, mystery: nut.mystery, glow: isSel ? 0.85 : 0 });
+      }
+
+      // Transferring nuts currently sliding UP source bolt shaft OR DOWN destination bolt shaft!
+      for (var ti2 = 0; ti2 < transfers.length; ti2++) {
+        var tr2 = transfers[ti2];
+        if (tr2.delay > 0) {
+          if (tr2.srcIdx === bolt.index) {
+            axisNuts.push({ yBot: tr2.startY, col: tr2.nut.col, mystery: tr2.nut.mystery, glow: 0.4 });
+          }
+          continue;
+        }
+        if (tr2.elapsed < tr2.liftDur && tr2.srcIdx === bolt.index) {
+          var lp = easeInOutCubic(tr2.elapsed / tr2.liftDur);
+          axisNuts.push({ yBot: lerp(tr2.startY, tr2.srcTipY, lp), col: tr2.nut.col, mystery: tr2.nut.mystery, glow: 0.55 });
+        } else if (tr2.elapsed >= tr2.liftDur + tr2.glideDur && tr2.dstIdx === bolt.index) {
+          var tp = easeInOutCubic((tr2.elapsed - tr2.liftDur - tr2.glideDur) / tr2.threadDur);
+          axisNuts.push({ yBot: lerp(tr2.dstTipY, tr2.endY, tp), col: tr2.nut.col, mystery: tr2.nut.mystery, glow: 0.55 });
+        }
+      }
+
+      // Packing stacks during charge & upright lift straight off shaft!
+      for (var pkB = 0; pkB < packs.length; pkB++) {
+        var pkb = packs[pkB];
+        if (pkb.boltIdx === bolt.index && pkb.t < pkb.tLift) {
+          var isCharge = pkb.t < pkb.tCharge;
+          var plp = isCharge ? 0 : easeInOutCubic((pkb.t - pkb.tCharge) / (pkb.tLift - pkb.tCharge));
+          var liftBaseY = lerp(bc.baseY, bc.baseY - SHAFT_H_UNIT * s - 28 * s, plp);
+          for (var pni = 0; pni < 4; pni++) {
+            axisNuts.push({ yBot: liftBaseY - pni * Hn, col: pkb.col, mystery: false, glow: isCharge ? (0.5 + 0.5 * Math.sin(pkb.t * 14)) : 0.7 });
+          }
+        }
+      }
+
+      var isHint = hintPair && (hintPair.src === bolt.index || hintPair.dst === bolt.index);
+      drawBoltWithAxisNuts(bc.x, bc.baseY, s, axisNuts, {
+        cabinet: bolt.cabinet,
+        highlight: isHint || selectedBolt === bolt.index
+      });
+    }
+
+    // 11. Draw airborne gliding nuts (smooth parabolic glide between shafts!)
+    for (var tg = 0; tg < transfers.length; tg++) {
+      var trg = transfers[tg];
+      if (trg.delay <= 0 && trg.elapsed >= trg.liftDur && trg.elapsed < trg.liftDur + trg.glideDur) {
+        var gp = easeInOutCubic((trg.elapsed - trg.liftDur) / trg.glideDur);
+        var gx = lerp(trg.startX, trg.endX, gp);
+        var arcH = 38 * s;
+        var gy = lerp(trg.srcTipY, trg.dstTipY, gp) - Math.sin(gp * Math.PI) * arcH;
+        // Soft tracking shadow on board below airborne nut
+        ctx.save();
+        ctx.fillStyle = 'rgba(10, 34, 70, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(gx, lerp(trg.startY, trg.endY, gp) + 12 * s, 18 * s, 6 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        // Full hollow nut showing center hole clearly!
+        drawNutBack(gx, gy, s, trg.nut.col, trg.nut.mystery, true);
+        drawNutFront(gx, gy, s, trg.nut.col, trg.nut.mystery, 0.65);
+      }
+    }
+
+    // 12. Draw full-size 90° rotating horizontal packing stacks flying from bolt tip to box top!
+    for (var pg = 0; pg < packs.length; pg++) {
+      var pkg = packs[pg];
+      if (pkg.t >= pkg.tLift && pkg.t < pkg.tGlide) {
+        var rotP = easeInOutCubic((pkg.t - pkg.tLift) / (pkg.tGlide - pkg.tLift));
+        var startCenterX = pkg.boltX;
+        var startCenterY = pkg.boltBaseY - SHAFT_H_UNIT * s - 28 * s - 2 * Hn;
+        var endCenterX = pkg.slotCX;
+        var endCenterY = pkg.slotTopY - 26 * s;
+        var px = lerp(startCenterX, endCenterX, rotP);
+        var py = lerp(startCenterY, endCenterY, rotP) - Math.sin(rotP * Math.PI) * (24 * s);
+        var angle = lerp(0, Math.PI / 2, rotP);
+        // STRICT 100% FULL SIZE — NO SHRINKING!
+        drawHorizontalFullSizeStack(px, py, angle, pkg.nuts, s, 0.6);
+      }
+    }
+
+    // 13. Bottom Booster Buttons
+    drawBoosters();
+
+    // 14. Particles & Floating Combo Text
+    updateAndDrawParticles(dt);
+    updateAndDrawFloatTexts(dt);
+  }
+
+  function drawHorizontalFullSizeStack(cx, cy, angle, nuts, s, glowAmt) {
+    var Hn = NUT_H_UNIT * s;
+    var totalH = nuts.length * Hn;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    // Optional gentle golden aura holding full stack together while rotating 90° flat
+    if (glowAmt > 0) {
+      ctx.strokeStyle = 'rgba(255, 232, 92, ' + (0.65 * glowAmt) + ')';
+      ctx.lineWidth = 3 * s;
+      drawRoundRect(-NUT_ROUT_UNIT * s * 1.12, -totalH / 2 - 4 * s, NUT_ROUT_UNIT * 2.24 * s, totalH + 8 * s, 12 * s);
+      ctx.stroke();
+    }
+    // Subtle horizontal stack alignment bar keeping the 4 full-size nuts grouped cleanly
+    ctx.strokeStyle = 'rgba(255, 240, 165, 0.45)';
+    ctx.lineWidth = 4 * s;
+    ctx.beginPath();
+    ctx.moveTo(0, -totalH / 2 - 2 * s);
+    ctx.lineTo(0, totalH / 2 + 2 * s);
+    ctx.stroke();
+    for (var i = 0; i < nuts.length; i++) {
+      var yBot = (totalH / 2) - i * Hn;
+      drawNutBack(0, yBot, s, nuts[i].col, false, false);
+      drawNutFront(0, yBot, s, nuts[i].col, false, 0);
+    }
+    ctx.restore();
+  }
+
+  function drawBoosters() {
+    if (!layout || !state) return;
+    for (var i = 0; i < layout.boosterRects.length; i++) {
+      var br = layout.boosterRects[i];
+      var count = boosters[br.id] || 0;
+      var enabled = count > 0;
+      if (br.id === 'undo' && (historyStack.length === 0 || transfers.length > 0 || packs.length > 0)) enabled = false;
+      if (br.id === 'shuffle' && (transfers.length > 0 || packs.length > 0)) enabled = false;
+      if (br.id === 'plusBolt' && state.freeBoltsLeft <= 0) enabled = false;
+
+      // Shadow base
+      drawRoundRect(br.x, br.y + 5, br.w, br.h, 18);
+      ctx.fillStyle = enabled ? '#0b3c87' : '#354d69';
+      ctx.fill();
+
+      // Main button body
+      var bg = ctx.createLinearGradient(0, br.y, 0, br.y + br.h);
+      if (enabled) {
+        bg.addColorStop(0, '#4ca6ff');
+        bg.addColorStop(1, '#1a70de');
+      } else {
+        bg.addColorStop(0, '#7c94ad');
+        bg.addColorStop(1, '#58708a');
+      }
+      drawRoundRect(br.x, br.y, br.w, br.h, 18);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Crisp centered icons
+      ctx.save();
+      ctx.strokeStyle = '#ffffff';
+      ctx.fillStyle = '#ffffff';
+      ctx.lineWidth = 3.6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      var cx = br.x + br.w / 2;
+      var cy = br.y + br.h / 2 - 2;
+      if (br.id === 'undo') {
+        ctx.beginPath();
+        ctx.arc(cx + 2, cy + 4, 13, -Math.PI * 0.78, Math.PI * 0.45, false);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, cy - 11);
+        ctx.lineTo(cx - 12, cy - 3);
+        ctx.lineTo(cx - 3, cy - 2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (br.id === 'shuffle') {
+        ctx.beginPath();
+        ctx.moveTo(cx - 13, cy - 8); ctx.lineTo(cx - 4, cy - 8); ctx.lineTo(cx + 5, cy + 8); ctx.lineTo(cx + 13, cy + 8);
+        ctx.moveTo(cx - 13, cy + 8); ctx.lineTo(cx - 4, cy + 8); ctx.lineTo(cx + 5, cy - 8); ctx.lineTo(cx + 13, cy - 8);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx + 9, cy - 12); ctx.lineTo(cx + 15, cy - 8); ctx.lineTo(cx + 9, cy - 4);
+        ctx.moveTo(cx + 9, cy + 4); ctx.lineTo(cx + 15, cy + 8); ctx.lineTo(cx + 9, cy + 12);
+        ctx.fill();
+      } else {
+        // +1 Bolt icon
+        ctx.fillRect(cx - 3, cy - 14, 10, 22);
+        ctx.fillRect(cx - 8, cy + 7, 20, 5);
+        ctx.font = '900 18px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+', cx - 12, cy - 2);
+      }
+      ctx.restore();
+
+      // Green "Free" / count badge
+      var pw = 36, ph = 18;
+      drawRoundRect(br.x + br.w / 2 - pw / 2, br.y - 9, pw, ph, ph / 2);
+      ctx.fillStyle = enabled ? '#26be47' : '#6f859c';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 10.5px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(count > 0 ? String(count) : '0', br.x + br.w / 2, br.y + 0.5);
+    }
+  }
+
+  /* ==================== POINTER INPUT ==================== */
+  canvas.addEventListener('pointerdown', function(e) {
+    unlockAudio();
+    var rect = canvas.getBoundingClientRect();
+    var px = e.clientX - rect.left;
+    var py = e.clientY - rect.top;
+
+    if (screenName === 'menu') {
+      ripples.push({ x: px, y: py, t: 0 });
+      spawnSparkleBurst(px, py, 8, '#fff4a8');
+      sfxClick();
+      return;
+    }
+    if (screenName !== 'game' || !state || !layout || wonFlag) return;
+
+    // 1. Check bottom booster buttons
+    for (var bi = 0; bi < layout.boosterRects.length; bi++) {
+      var br = layout.boosterRects[bi];
+      if (px >= br.x && px <= br.x + br.w && py >= br.y - 10 && py <= br.y + br.h + 6) {
+        if (br.id === 'undo') doUndo();
+        else if (br.id === 'shuffle') doShuffle();
+        else if (br.id === 'plusBolt' && boosters.plusBolt > 0 && state.freeBoltsLeft > 0) {
+          if (unlockFreeBolt()) boosters.plusBolt--;
+        }
+        return;
+      }
+    }
+
+    // 2. Check locked "+ FREE" top toolbox slots
+    for (var si = 0; si < layout.slotRects.length; si++) {
+      var sr = layout.slotRects[si];
+      if (!state.slots[si].unlocked && px >= sr.x - 4 && px <= sr.x + sr.w + 4 && py >= sr.y - 4 && py <= sr.y + sr.h + 8) {
+        unlockFreeSlot(si);
+        return;
+      }
+    }
+
+    // 3. Check unlockable flank "Free" bolt stubs
+    for (var fs = 0; fs < state.freeBoltsLeft; fs++) {
+      var fp = layout.freeStubCoords[fs];
+      if (Math.abs(px - fp.x) < 38 * layout.s && py > fp.baseY - 76 * layout.s && py < fp.baseY + 24 * layout.s) {
+        unlockFreeBolt();
+        return;
+      }
+    }
+
+    // 4. Hit-test bolts (generous touch area centered around bolt shaft + flange)
+    var bestIdx = -1;
+    var bestDist = 9999;
+    var hitW = Math.max(36, FLANGE_RX_UNIT * 1.4 * layout.s);
+    for (var i = 0; i < state.bolts.length; i++) {
+      var bc = layout.boltCoords[i];
+      var topY = bc.baseY - SHAFT_H_UNIT * layout.s - 34 * layout.s;
+      var botY = bc.baseY + 20 * layout.s;
+      if (px >= bc.x - hitW && px <= bc.x + hitW && py >= topY && py <= botY) {
+        var d = Math.abs(px - bc.x) + Math.abs(py - (bc.baseY - SHAFT_H_UNIT * 0.45 * layout.s)) * 0.35;
+        if (d < bestDist) { bestDist = d; bestIdx = i; }
+      }
+    }
+
+    if (bestIdx === -1) {
+      selectedBolt = -1;
+      return;
+    }
+
+    var clicked = state.bolts[bestIdx];
+    if (clicked.cabinet > 0 || isBoltBusy(bestIdx)) {
+      selectedBolt = -1;
+      return;
+    }
+
+    if (selectedBolt === -1) {
+      if (clicked.nuts.length > 0) {
+        selectedBolt = bestIdx;
+        selectedHoverAmt = 0;
+        sfxLift();
+      }
+    } else if (selectedBolt === bestIdx) {
+      selectedBolt = -1;
+      sfxSeat();
+    } else {
+      if (!executeMove(selectedBolt, bestIdx)) {
+        // Smooth one-tap switching if tapping another non-empty bolt
+        if (clicked.nuts.length > 0) {
+          selectedBolt = bestIdx;
+          selectedHoverAmt = 0;
+          sfxLift();
+        } else {
+          selectedBolt = -1;
+        }
+      }
+    }
+  });
+
+  /* ==================== SCREEN CONTROLLER & UI WIRING ==================== */
+  function showScreen(name) {
+    screenName = name;
+    var ids = ['loading', 'menu', 'levels', 'game'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById('screen-' + ids[i]);
+      if (!el) continue;
+      if (ids[i] === name) el.classList.add('active');
+      else el.classList.remove('active');
+    }
+    if (name === 'menu') refreshMenuStats();
+    if (name === 'levels') renderLevelsGrid(currentFilter);
+    if (name === 'game') computeGameLayout();
+    closeAllModals();
+  }
+
+  function openModal(id) {
+    closeAllModals();
+    var m = document.getElementById(id);
+    if (m) m.classList.add('active');
+  }
+  function closeAllModals() {
+    var ms = document.querySelectorAll('.modal-backdrop');
+    for (var i = 0; i < ms.length; i++) ms[i].classList.remove('active');
+  }
+
+  function getProgressTotals() {
+    var done = 0, stars = 0;
+    for (var id = 1; id <= TOTAL_LEVELS; id++) {
+      var st = save.stars[id] || 0;
+      if (st > 0) done++;
+      stars += st;
+    }
+    return { done: done, stars: stars };
+  }
+
+  function refreshMenuStats() {
+    var totals = getProgressTotals();
+    document.getElementById('btnPlayMainText').textContent = '▶ PLAY LEVEL ' + save.currentLevel;
+    document.getElementById('btnPlaySubText').textContent = 'Present Level · ' + (save.stars[save.currentLevel] ? 'Replay' : 'Continue');
+    document.getElementById('btnLevelsSubText').textContent = totals.done + ' / ' + TOTAL_LEVELS + ' Completed · ★ ' + totals.stars;
+    document.getElementById('menuLevelsProgress').style.width = Math.max(3, Math.round((totals.done / TOTAL_LEVELS) * 100)) + '%';
+  }
+
+  var currentFilter = 'all';
+  function renderLevelsGrid(filter) {
+    currentFilter = filter || 'all';
+    var totals = getProgressTotals();
+    document.getElementById('levelsCompletedLabel').textContent = totals.done + ' / ' + TOTAL_LEVELS + ' Done';
+    document.getElementById('levelsPresentLabel').textContent = 'Present: Lv ' + save.currentLevel;
+    document.getElementById('levelsStarsPill').textContent = '★ ' + totals.stars + ' / ' + (TOTAL_LEVELS * 3);
+    document.getElementById('levelsBarFill').style.width = Math.round((totals.done / TOTAL_LEVELS) * 100) + '%';
+    document.getElementById('btnLevelsPlayCurrent').textContent = '▶ Play Level ' + save.currentLevel;
+
+    var grid = document.getElementById('levelsGrid');
+    grid.innerHTML = '';
+
+    var filtered = LEVELS.filter(function(lv) {
+      if (currentFilter === 'starter') return lv.id <= 10;
+      if (currentFilter === 'cabinets') return lv.hasCabinet;
+      if (currentFilter === 'mystery') return lv.hasMystery;
+      if (currentFilter === 'master') return lv.id >= 31;
+      return true;
+    });
+
+    var currentCardEl = null;
+    for (var i = 0; i < filtered.length; i++) {
+      var lv = filtered[i];
+      var st = save.stars[lv.id] || 0;
+      var isDone = st > 0;
+      var isCur = lv.id === save.currentLevel;
+      var isUnlocked = lv.id <= save.highestUnlocked || isDone || isCur;
+
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'lvl-card ' + (isDone ? 'completed' : (isCur ? 'current' : (isUnlocked ? 'unlocked' : 'locked')));
+      if (isCur) currentCardEl = card;
+
+      var badgesHtml = '';
+      if (lv.hasCabinet || lv.hasMystery || lv.freeBolts > 0) {
+        badgesHtml = '<div class="lvl-badges">';
+        if (lv.hasCabinet) badgesHtml += '<span class="lvl-badge cab">▣</span>';
+        if (lv.hasMystery) badgesHtml += '<span class="lvl-badge mys">?</span>';
+        if (lv.freeBolts > 0) badgesHtml += '<span class="lvl-badge free">+</span>';
+        badgesHtml += '</div>';
+      }
+
+      card.innerHTML = badgesHtml +
+        '<div class="lvl-num">' + lv.id + '</div>' +
+        '<div class="lvl-stars">' + (isDone ? ('★'.repeat(st) + '☆'.repeat(3 - st)) : (isUnlocked ? 'PLAY' : '🔒')) + '</div>';
+
+      (function(levelId) {
+        card.addEventListener('click', function() {
+          unlockAudio();
+          sfxClick();
+          startLevel(levelId); // Allow direct browsing/testing of every level too!
+        });
+      })(lv.id);
+
+      grid.appendChild(card);
+    }
+
+    if (currentCardEl) {
+      setTimeout(function() {
+        try { currentCardEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }, 60);
+    }
+  }
+
+  // Bind UI buttons
+  document.getElementById('screen-loading').addEventListener('click', function() {
+    unlockAudio();
+    finishLoading();
+  });
+  document.getElementById('btnPlayPresent').addEventListener('click', function() {
+    unlockAudio(); sfxClick(); startLevel(save.currentLevel);
+  });
+  document.getElementById('btnOpenLevels').addEventListener('click', function() {
+    unlockAudio(); sfxClick(); showScreen('levels');
+  });
+  document.getElementById('btnLevelsBack').addEventListener('click', function() {
+    sfxClick(); showScreen('menu');
+  });
+  document.getElementById('btnLevelsPlayCurrent').addEventListener('click', function() {
+    unlockAudio(); sfxClick(); startLevel(save.currentLevel);
+  });
+  document.getElementById('chapterTabs').addEventListener('click', function(e) {
+    var btn = e.target.closest('.tab-chip');
+    if (!btn) return;
+    sfxClick();
+    var all = document.querySelectorAll('.tab-chip');
+    for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
+    btn.classList.add('active');
+    renderLevelsGrid(btn.getAttribute('data-filter'));
+  });
+  document.getElementById('btnSettings').addEventListener('click', function() {
+    sfxClick();
+    var tb = document.getElementById('btnToggleSound');
+    tb.textContent = save.sound ? 'ON' : 'OFF';
+    tb.className = 'toggle-pill' + (save.sound ? '' : ' off');
+    openModal('modal-settings');
+  });
+  document.getElementById('btnRestart').addEventListener('click', function() {
+    sfxClick();
+    if (state) startLevel(state.levelId);
+  });
+  document.getElementById('btnToggleSound').addEventListener('click', function() {
+    save.sound = !save.sound;
+    persistSave(save);
+    this.textContent = save.sound ? 'ON' : 'OFF';
+    this.className = 'toggle-pill' + (save.sound ? '' : ' off');
+    if (save.sound) { unlockAudio(); sfxClick(); }
+  });
+  document.getElementById('btnSettingsResume').addEventListener('click', function() { sfxClick(); closeAllModals(); });
+  document.getElementById('btnSettingsLevels').addEventListener('click', function() { sfxClick(); showScreen('levels'); });
+  document.getElementById('btnSettingsMenu').addEventListener('click', function() { sfxClick(); showScreen('menu'); });
+  document.getElementById('btnResetProgress').addEventListener('click', function() {
+    if (confirm('Reset all saved progress and stars across 50 levels?')) {
+      save = { currentLevel: 1, highestUnlocked: 1, stars: {}, sound: save.sound, sawCabinetTut: false };
+      persistSave(save);
+      closeAllModals();
+      showScreen('menu');
+    }
+  });
+  document.getElementById('btnCabinetOk').addEventListener('click', function() { sfxClick(); closeAllModals(); });
+  document.getElementById('btnWinNext').addEventListener('click', function() {
+    sfxClick();
+    if (state && state.levelId < TOTAL_LEVELS) startLevel(state.levelId + 1);
+  });
+  document.getElementById('btnWinReplay').addEventListener('click', function() {
+    sfxClick();
+    if (state) startLevel(state.levelId);
+  });
+  document.getElementById('btnWinLevels').addEventListener('click', function() {
+    sfxClick();
+    showScreen('levels');
+  });
+
+  /* ==================== MAIN RAF LOOP ==================== */
+  function loop(nowMs) {
+    if (!lastFrameMs) lastFrameMs = nowMs;
+    var dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
+    lastFrameMs = nowMs;
+    animTime += dt;
+
+    // Clean full reset every single frame (ZERO clipping leaks, ZERO half-bolts!)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    if (screenName === 'loading') {
+      renderLoadingScene(dt);
+    } else if (screenName === 'menu') {
+      drawSkyBackground(dt, true);
+    } else if (screenName === 'game') {
+      renderGameplay(dt);
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  resizeCanvas();
+  showScreen('loading');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
