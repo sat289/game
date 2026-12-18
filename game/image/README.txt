@@ -1,22 +1,27 @@
-STGAMES — TELUGU HEROES & NATURE SLIDING PUZZLE 50 (100% OFFLINE CODE EDITION)
-==============================================================================
+STGAMES — TELUGU HEROES & NATURE SLIDING PUZZLE 50 (HYBRID v3)
+==============================================================
 
-ALL 50 IMAGES ARE WRITTEN IN PURE SVG CODE — ZERO INTERNET REQUIRED!
+HOW HYBRID ONLINE / OFFLINE MODE WORKS:
+- ONLINE  : Automatically loads 30 real Telugu Hero photos (Wikimedia Commons) and
+            20 real HD Nature landscapes (Unsplash) with portrait-safe framing.
+- OFFLINE : Instantly loads all 50 built-in coded SVG artworks (30 Heroes + 20 Nature)
+            with zero blank screens or broken images.
+- CACHING : sw.js caches both the entire app shell AND any real photos you view online.
 
-FILES INCLUDED:
-1. index.html               - Modular main HTML (best for Acode / GitHub Pages / stgames.online)
-2. style.css                - Clean dark neon STGames stylesheet
-3. images-heroes.js         - All 30 Telugu Hero artworks written in SVG code (ST_HERO_IMAGES[1..30])
-4. images-nature.js         - All 20 Nature scenic artworks written in SVG code (ST_NATURE_IMAGES[1..20])
-5. game.js                  - Complete 50-level sliding engine (Very Easy 2x2 -> Master 6x6)
-6. stgames-logo.svg         - Animated STGames neon sliding-tile shield logo
-7. sw.js                    - Service Worker for 100% offline PWA caching
-8. manifest.json            - Installable web app manifest
-9. offline-all-in-one.html  - Bonus single-file version (open directly on mobile with 1 tap!)
-10. svg-code/heroes/        - Individual .svg code files for each of the 30 heroes (hero_01.svg..hero_30.svg)
-11. svg-code/nature/        - Individual .svg code files for each of the 20 nature scenes (nature_01.svg..nature_20.svg)
+DIFFICULTY PROGRESSION (2x2 ONLY FOR 2 LEVELS):
+- Levels  1 -  2 : 2x2 VERY EASY (quick 2-4 swipe onboarding)
+- Levels  3 - 15 : 3x3 EASY
+- Levels 16 - 30 : 4x4 MEDIUM
+- Levels 31 - 42 : 5x5 HARD
+- Levels 43 - 50 : 6x6 MASTER
 
-HOW TO RUN OFFLINE:
-- On mobile without a server: simply open `offline-all-in-one.html` OR extract all files and open `index.html`.
-- On GitHub Pages / stgames.online: upload `index.html`, `style.css`, `images-heroes.js`, `images-nature.js`,
-  `game.js`, `stgames-logo.svg`, `sw.js`, and `manifest.json` together. Service Worker caches everything offline!
+FILES IN THIS PACKAGE:
+1. index.html                   - Modular main HTML (best for GitHub Pages / stgames.online / Acode)
+2. style.css                    - Full neon animations, transitions, glows & responsive styling
+3. images-heroes.js             - 30 Heroes (Real online URLs + full offline SVG code)
+4. images-nature.js             - 20 Nature scenes (Real online URLs + full offline SVG code)
+5. game.js                      - Hybrid engine, particle FX, fireworks, combo streaks & haptics
+6. stgames-logo.svg             - Animated STGames shield logo
+7. sw.js & manifest.json        - Offline PWA Service Worker & install manifest
+8. stgames_slide50_all_in_one.html - Single complete file (1-tap mobile play!)
+9. svg-code/heroes/ & nature/   - All 50 individual .svg code files

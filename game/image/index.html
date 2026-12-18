@@ -3,22 +3,26 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<meta name="theme-color" content="#060914" />
-<title>STGames — Telugu Heroes &amp; Nature Sliding Puzzle 50 (Offline)</title>
+<meta name="theme-color" content="#050814" />
+<title>STGames — Telugu Heroes &amp; Nature Slide 50 (Hybrid Online/Offline)</title>
 <link rel="icon" type="image/svg+xml" href="stgames-logo.svg" />
 <link rel="manifest" href="manifest.json" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 <canvas id="bgCanvas"></canvas>
-<canvas id="confettiCanvas"></canvas>
+<canvas id="fxCanvas"></canvas>
 <div id="toast"></div>
 
+<!-- HOME SCREEN -->
 <section id="homeScreen" class="screen active">
   <div class="home-card">
-    <div class="brand-pill">⚡ STGAMES • 100% OFFLINE EDITION</div>
+    <div class="top-pills">
+      <div class="brand-pill">⚡ STGAMES.ONLINE</div>
+      <div class="net-pill online" id="homeNetPill"><span class="net-dot"></span>ONLINE • REAL HD</div>
+    </div>
     <div class="logo-wrap"><img src="stgames-logo.svg" alt="STGames Logo" /></div>
-    <div class="subtitle">Telugu Heroes &amp; Nature • 50 Coded Levels</div>
+    <div class="subtitle">Telugu Heroes &amp; Nature • Slide 50</div>
     <div class="stats-row">
       <div class="stat-pill">
         <div class="stat-label">Total Stars</div>
@@ -30,27 +34,32 @@
       </div>
     </div>
     <button class="btn btn-primary" id="btnPlayNow">▶ PLAY LEVEL 1</button>
-    <button class="btn btn-gold" id="btnOpenLevels">🗂️ 50 LEVELS (VERY EASY → MASTER)</button>
+    <button class="btn btn-gold" id="btnOpenLevels">🗂️ 50 LEVELS (2×2 → 6×6)</button>
     <div class="btn-row">
       <button class="btn btn-glass" id="btnCustomPhoto">📷 Custom Photo</button>
       <button class="btn btn-glass" id="btnOpenSettings">⚙️ Settings</button>
     </div>
     <input type="file" id="photoInput" accept="image/*" hidden />
-    <div class="st-footer">Powered by <strong>STGames</strong> • Works 100% Offline</div>
+    <div class="st-footer"><strong>Online:</strong> Real HD Photos • <strong>Offline:</strong> Coded SVG Art</div>
   </div>
 </section>
 
+<!-- LEVELS SCREEN -->
 <section id="levelsScreen" class="screen">
   <div class="top-bar">
     <button class="icon-btn" id="btnLevelsBack">← Home</button>
     <div class="top-title">STGAMES • 50 LEVELS</div>
     <div class="hud-chip" id="levelsStarCount">★ 0</div>
   </div>
+  <div class="progress-strip">
+    <span id="levelsProgText">0 / 50 Cleared</span>
+    <div class="prog-track"><div class="prog-fill" id="levelsProgFill"></div></div>
+  </div>
   <div class="tabs-bar" id="levelTabs">
     <button class="tab-btn active" data-filter="all">All (50)</button>
     <button class="tab-btn" data-filter="hero">⭐ Heroes (30)</button>
     <button class="tab-btn" data-filter="nature">🌿 Nature (20)</button>
-    <button class="tab-btn" data-filter="2">🟢 Very Easy 2×2</button>
+    <button class="tab-btn" data-filter="2">🟢 2×2 (Lv 1–2)</button>
     <button class="tab-btn" data-filter="3">🟢 Easy 3×3</button>
     <button class="tab-btn" data-filter="4">🟡 Medium 4×4</button>
     <button class="tab-btn" data-filter="5">🟠 Hard 5×5</button>
@@ -61,6 +70,7 @@
   </div>
 </section>
 
+<!-- GAME SCREEN -->
 <section id="gameScreen" class="screen">
   <div class="game-hud">
     <button class="icon-btn" id="btnGameBack">← Levels</button>
@@ -70,14 +80,18 @@
       <div class="hud-chip" id="hudTime">00:00</div>
     </div>
   </div>
-  <div class="guide-banner" id="guideBanner">👆 Swipe or tap any tile next to OPEN — one by one!</div>
+  <div class="guide-banner" id="guideBanner">👆 Swipe or tap any glowing tile next to OPEN — one by one!</div>
   <div class="board-stage">
     <div class="meta-bar">
-      <span class="brand-mini">STGAMES.ONLINE</span>
+      <span class="net-pill online" id="gameNetPill"><span class="net-dot"></span>REAL HD PHOTO</span>
       <span class="diff-tag" id="metaDiff">VERY EASY • 2×2</span>
     </div>
-    <div class="board-wrap">
+    <div class="board-wrap" id="boardWrap">
       <div class="board-inner" id="boardInner"></div>
+      <div class="board-loader" id="boardLoader">
+        <div class="spinner"></div>
+        <div id="loaderMsg">Loading Real HD Image...</div>
+      </div>
     </div>
   </div>
   <div class="controls-bar">
@@ -89,6 +103,7 @@
   </div>
 </section>
 
+<!-- PEEK MODAL -->
 <div class="modal-backdrop" id="peekModal">
   <div class="modal">
     <h2 id="peekTitle">Goal Picture</h2>
@@ -97,16 +112,19 @@
   </div>
 </div>
 
+<!-- HELP MODAL -->
 <div class="modal-backdrop" id="helpModal">
   <div class="modal">
     <h2>How to Play — STGames Slide</h2>
-    <p><strong>1. One Clean OPEN Block:</strong> There is always 1 open glowing space on the board.<br><br>
-    <strong>2. Swipe One by One:</strong> Swipe (or tap) any tile directly next to OPEN to glide it cleanly into place. Arrow / WASD keys also work.<br><br>
-    <strong>3. Very Easy → Master:</strong> Level 1 starts at <strong>2×2 Very Easy</strong> (just 2 swipes!) and climbs smoothly to <strong>6×6 Master</strong>. All 50 images are written in pure code — works 100% offline!</p>
-    <button class="btn btn-primary" onclick="closeModal('helpModal')">Start Playing!</button>
+    <p><strong>1. One Clean OPEN Block:</strong> Slide neighboring tiles one by one into the glowing dashed OPEN space.<br><br>
+    <strong>2. Swipe, Tap, or Keys:</strong> Swipe in any direction, tap an adjacent tile, or use Arrow / WASD keys.<br><br>
+    <strong>3. Hybrid Online + Offline Engine:</strong> Loads real HD Telugu Hero &amp; Nature photos when online, and automatically switches to coded SVG art when offline!<br><br>
+    <strong>4. Difficulty Curve:</strong> Levels 1–2 are quick <strong>2×2</strong> warmups, climbing from <strong>3×3 Easy</strong> up to <strong>6×6 Master</strong>.</p>
+    <button class="btn btn-primary" onclick="closeModal('helpModal')">Start Swiping!</button>
   </div>
 </div>
 
+<!-- SETTINGS MODAL -->
 <div class="modal-backdrop" id="settingsModal">
   <div class="modal">
     <h2>STGames Settings</h2>
@@ -118,6 +136,13 @@
       <span>Volume</span>
       <input type="range" id="volRange" min="0" max="1" step="0.05" value="0.75" />
     </div>
+    <div class="setting-row">
+      <span>Image Source</span>
+      <select id="imgModeSelect">
+        <option value="auto">Auto (Real Online / Code Offline)</option>
+        <option value="offline">Offline Coded SVG Only</option>
+      </select>
+    </div>
     <div style="margin-top:14px; display:flex; flex-direction:column; gap:9px;">
       <button class="btn btn-gold" id="btnUnlockAll">🔓 Unlock All 50 Levels</button>
       <button class="btn btn-glass" id="btnResetProgress">🗑️ Reset Progress</button>
@@ -126,10 +151,11 @@
   </div>
 </div>
 
+<!-- WIN MODAL -->
 <div class="modal-backdrop" id="winModal">
   <div class="modal">
     <h2>🏆 Level Complete!</h2>
-    <div class="win-stars" id="winStars">★★★</div>
+    <div class="win-stars" id="winStars"></div>
     <p id="winSummary">Solved!</p>
     <div style="display:flex; flex-direction:column; gap:9px;">
       <button class="btn btn-primary" id="btnNextLevel">Next Level ▶</button>
