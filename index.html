@@ -348,8 +348,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding-right: 12px;
-      border-right: 1px solid rgba(148, 163, 184, 0.35);
+      padding-right: 4px;
       min-width: 0;
       text-decoration: none;
     }
@@ -374,14 +373,13 @@
 
     .brand-name {
       margin: 0;
-      font-size: 16px;
+      font-size: 18px;
       line-height: 1.1;
       font-weight: 700;
+      letter-spacing: 0.4px;
       text-transform: uppercase;
       color: #07222d;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     body.dark-theme .brand-name { color: #f8fafc; }
     .brand-tagline {
@@ -398,9 +396,8 @@
     .header-icons {
       display: flex;
       align-items: center;
-      justify-content: space-around;
-      flex: 1;
-      max-width: 240px;
+      justify-content: flex-end;
+      flex-shrink: 0;
       gap: 4px;
     }
     .header-icon-btn {
@@ -974,6 +971,517 @@
       border-radius: 24px; overflow: hidden; display: flex; flex-direction: column;
     }
 
+    /* ================= THREE-LINE MENU BUTTON & LAG-FREE HALF DRAWER ================= */
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .menu-hamburger-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(13, 148, 136, 0.28);
+      background: rgba(13, 148, 136, 0.12);
+      color: #07222d;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4.5px;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+    }
+    body.dark-theme .menu-hamburger-btn {
+      background: rgba(50, 255, 220, 0.12);
+      border-color: rgba(50, 255, 220, 0.32);
+      color: var(--accent);
+    }
+    .menu-hamburger-btn:hover {
+      background: rgba(13, 148, 136, 0.22);
+      border-color: var(--accent);
+    }
+    body.dark-theme .menu-hamburger-btn:hover {
+      background: rgba(50, 255, 220, 0.2);
+    }
+    .menu-hamburger-btn:active {
+      transform: scale(0.92);
+    }
+    .menu-bar {
+      display: block;
+      width: 18px;
+      height: 2.2px;
+      border-radius: 999px;
+      background: currentColor;
+      transform-origin: center;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+    }
+    .menu-bar.bar-mid {
+      width: 14px;
+      align-self: flex-start;
+      margin-left: 9px;
+    }
+    .menu-hamburger-btn.is-open .bar-top {
+      transform: translate3d(0, 6.7px, 0) rotate(45deg);
+    }
+    .menu-hamburger-btn.is-open .bar-mid {
+      opacity: 0;
+      transform: scaleX(0);
+    }
+    .menu-hamburger-btn.is-open .bar-bot {
+      transform: translate3d(0, -6.7px, 0) rotate(-45deg);
+    }
+
+    @media (max-width: 400px) {
+      .header-card { gap: 6px; padding: 9px 10px; }
+      .header-left { gap: 8px; }
+      .brand-section { gap: 8px; padding-right: 2px; }
+      .brand-logo-box { width: 36px; height: 36px; border-radius: 10px; }
+      .brand-name { font-size: 16.5px; letter-spacing: 0.3px; }
+      .brand-tagline { font-size: 8.5px; }
+      .header-icon-btn { width: 34px; height: 34px; font-size: 16px; }
+      .menu-hamburger-btn { width: 36px; height: 36px; border-radius: 10px; }
+      .menu-bar.bar-mid { margin-left: 8px; }
+    }
+
+    /* Subtle left-edge swipe indicator pill */
+    .drawer-edge-handle {
+      position: fixed;
+      left: 0;
+      top: 50%;
+      transform: translate3d(0, -50%, 0);
+      z-index: 9994;
+      width: 12px;
+      height: 64px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      cursor: pointer;
+      opacity: 0.72;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .drawer-edge-handle::after {
+      content: "";
+      display: block;
+      width: 4px;
+      height: 46px;
+      border-radius: 0 999px 999px 0;
+      background: linear-gradient(180deg, #32ffdc 0%, #0d9488 100%);
+      box-shadow: 0 0 10px rgba(50, 255, 220, 0.55);
+    }
+    .drawer-edge-handle:hover {
+      opacity: 1;
+      transform: translate3d(2px, -50%, 0);
+    }
+    body.st-drawer-open .drawer-edge-handle {
+      opacity: 0;
+      pointer-events: none;
+    }
+    html[data-perf-tier="performance"] .drawer-edge-handle::after {
+      box-shadow: none;
+    }
+
+    /* Lock background page scroll cleanly while menu is open */
+    body.st-drawer-open {
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    /* Backdrop Scrim */
+    .st-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10030;
+      background: rgba(2, 12, 18, 0.56);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.26s ease, visibility 0.26s linear;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .st-drawer-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .st-drawer-backdrop.is-dragging {
+      visibility: visible;
+      pointer-events: auto;
+      transition: none !important;
+      will-change: opacity;
+    }
+
+    /* Half-Screen Slide-Out Menu Drawer (GPU-only transform for 60fps lag-free feel) */
+    .st-side-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 10040;
+      width: clamp(258px, 68vw, 316px);
+      max-width: 84vw;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.97);
+      color: #07222d;
+      border-right: 1.5px solid rgba(13, 148, 136, 0.3);
+      border-radius: 0 24px 24px 0;
+      box-shadow: 12px 0 36px rgba(7, 34, 45, 0.28);
+      transform: translate3d(-104%, 0, 0);
+      visibility: hidden;
+      pointer-events: none;
+      contain: layout style paint;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s linear;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      overflow: hidden;
+    }
+    body.dark-theme .st-side-drawer {
+      background: rgba(7, 24, 34, 0.97);
+      color: #f8fafc;
+      border-right-color: rgba(50, 255, 220, 0.28);
+      box-shadow: 14px 0 42px rgba(0, 0, 0, 0.62);
+    }
+    html[data-perf-tier="quality"] .st-side-drawer:not(.is-dragging) {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(255, 255, 255, 0.92);
+    }
+    html[data-perf-tier="quality"] body.dark-theme .st-side-drawer:not(.is-dragging) {
+      background: rgba(7, 24, 34, 0.92);
+    }
+    html[data-perf-tier="performance"] .st-side-drawer {
+      box-shadow: 4px 0 14px rgba(0, 0, 0, 0.25);
+      transition: transform 0.18s ease-out, visibility 0.18s linear;
+    }
+    .st-side-drawer.is-open {
+      transform: translate3d(0, 0, 0);
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .st-side-drawer.is-dragging {
+      visibility: visible;
+      pointer-events: auto;
+      transition: none !important;
+      will-change: transform;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 14px 12px 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      background: linear-gradient(135deg, rgba(50, 255, 220, 0.16), rgba(13, 148, 136, 0.06));
+      flex-shrink: 0;
+    }
+    body.dark-theme .drawer-header {
+      background: linear-gradient(135deg, rgba(50, 255, 220, 0.12), rgba(15, 23, 42, 0.4));
+      border-bottom-color: rgba(50, 255, 220, 0.18);
+    }
+    .drawer-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .drawer-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--accent);
+      background: #0f172a;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .drawer-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .drawer-brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.1;
+      text-transform: uppercase;
+    }
+    .drawer-brand-sub {
+      margin: 2px 0 0;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #0d9488;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    body.dark-theme .drawer-brand-sub { color: var(--accent); }
+
+    .drawer-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.06);
+      color: inherit;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, background-color 0.14s ease;
+    }
+    body.dark-theme .drawer-close-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(50, 255, 220, 0.25);
+    }
+    .drawer-close-btn:active { transform: scale(0.9); }
+
+    /* Scrollable Drawer Body */
+    .drawer-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 12px 14px 18px;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(13, 148, 136, 0.45) transparent;
+    }
+    .drawer-scroll::-webkit-scrollbar { width: 4px; }
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: rgba(13, 148, 136, 0.45);
+      border-radius: 999px;
+    }
+
+    /* Profile Mini Card inside Drawer */
+    .drawer-profile-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(7, 34, 45, 0.06);
+      border: 1px solid rgba(13, 148, 136, 0.2);
+      text-decoration: none;
+      margin-bottom: 12px;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    body.dark-theme .drawer-profile-card {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(50, 255, 220, 0.2);
+    }
+    .drawer-profile-card:hover { border-color: var(--accent); }
+    .drawer-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: linear-gradient(135deg, #0d9488, #4f46e5);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .drawer-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .drawer-profile-meta { min-width: 0; flex: 1; }
+    .drawer-profile-name {
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .drawer-profile-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #64748b;
+    }
+    body.dark-theme .drawer-profile-sub { color: #94a3b8; }
+
+    /* Quick Action 3-tile grid */
+    .drawer-quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .drawer-quick-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 9px 4px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      background: rgba(248, 250, 252, 0.9);
+      color: #07222d;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.14s ease;
+    }
+    body.dark-theme .drawer-quick-btn {
+      background: rgba(15, 23, 42, 0.8);
+      border-color: rgba(50, 255, 220, 0.2);
+      color: #e2e8f0;
+    }
+    .drawer-quick-btn i { font-size: 14px; color: #0d9488; }
+    body.dark-theme .drawer-quick-btn i { color: var(--accent); }
+    .drawer-quick-btn:active { transform: scale(0.94); }
+
+    .drawer-section-label {
+      margin: 12px 4px 7px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #0f766e;
+    }
+    body.dark-theme .drawer-section-label { color: var(--accent); }
+
+    .drawer-nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .drawer-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+    }
+    .drawer-item:hover {
+      background: rgba(13, 148, 136, 0.1);
+    }
+    body.dark-theme .drawer-item:hover {
+      background: rgba(50, 255, 220, 0.1);
+    }
+    .drawer-item:active { transform: scale(0.98); }
+    .drawer-item.is-active {
+      background: #07222d;
+      color: var(--accent);
+      border-color: rgba(50, 255, 220, 0.45);
+    }
+    body.dark-theme .drawer-item.is-active {
+      background: rgba(50, 255, 220, 0.18);
+      color: var(--accent);
+      border-color: rgba(50, 255, 220, 0.5);
+    }
+    .drawer-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .drawer-item-icon {
+      width: 24px;
+      text-align: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .drawer-pill-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      background: rgba(13, 148, 136, 0.14);
+      color: #0f766e;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    body.dark-theme .drawer-pill-badge {
+      background: rgba(50, 255, 220, 0.14);
+      color: var(--accent);
+    }
+    .drawer-item.is-active .drawer-pill-badge {
+      background: rgba(50, 255, 220, 0.22);
+      color: var(--accent);
+    }
+    .drawer-pill-live {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #050816 !important;
+    }
+
+    .drawer-perf-box {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 15px;
+      background: rgba(7, 34, 45, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    body.dark-theme .drawer-perf-box {
+      background: rgba(15, 23, 42, 0.65);
+      border-color: rgba(50, 255, 220, 0.18);
+    }
+    .drawer-perf-box .perf-seg {
+      width: 100%;
+      margin-top: 6px;
+    }
+    .drawer-perf-box .perf-seg-btn {
+      padding: 6px 6px;
+      font-size: 10.5px;
+    }
+
+    .drawer-footer-links {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+    }
+    body.dark-theme .drawer-footer-links { color: #94a3b8; }
+    .drawer-footer-links a,
+    .drawer-footer-links button {
+      background: none;
+      border: 0;
+      padding: 0;
+      color: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    .drawer-swipe-hint {
+      margin-top: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      text-align: center;
+    }
+    body.dark-theme .drawer-swipe-hint { color: #94a3b8; }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         scroll-behavior: auto !important;
@@ -987,6 +1495,140 @@
 </head>
 
 <body id="top" data-page="main">
+
+  <!-- LEFT-EDGE SWIPE HANDLE (Tap or swipe right from left edge to open half menu) -->
+  <button type="button"
+    id="drawerEdgeHandle"
+    class="drawer-edge-handle"
+    onclick="openSideMenu()"
+    title="Swipe right or tap to open menu"
+    aria-label="Open menu drawer"></button>
+
+  <!-- HALF-SCREEN MENU BACKDROP -->
+  <div id="stDrawerBackdrop" class="st-drawer-backdrop" onclick="closeSideMenu()" aria-hidden="true"></div>
+
+  <!-- THREE-LINES HALF-SCREEN SLIDE-OUT MENU DRAWER -->
+  <aside id="stSideDrawer" class="st-side-drawer" role="dialog" aria-modal="true" aria-label="ST Games Main Menu" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-brand">
+        <div class="drawer-logo">
+          <img src="https://stgames.online/logo/logo.jpg" alt="ST Games Logo"
+            onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+          <i class="fa-solid fa-gamepad hidden" style="color:var(--accent);font-size:16px" aria-hidden="true"></i>
+        </div>
+        <div style="min-width:0">
+          <p class="brand-font drawer-brand-title">ST GAMES</p>
+          <p class="drawer-brand-sub">Skill | Strategy | Victory</p>
+        </div>
+      </div>
+      <button type="button" id="drawerCloseBtn" class="drawer-close-btn" onclick="closeSideMenu()" aria-label="Close menu">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="drawer-scroll">
+      <!-- Player Profile Card -->
+      <a href="https://stgames.online/login.html" class="drawer-profile-card" onclick="closeSideMenu()">
+        <div id="drawerUserAvatar" class="drawer-avatar">G</div>
+        <div class="drawer-profile-meta">
+          <div id="drawerUserName" class="drawer-profile-name">Guest Player</div>
+          <div id="drawerUserSub" class="drawer-profile-sub">Tap to Login / Sync Profile</div>
+        </div>
+        <i class="fa-solid fa-chevron-right" style="font-size:11px;opacity:0.6" aria-hidden="true"></i>
+      </a>
+
+      <!-- Quick Controls -->
+      <div class="drawer-quick-grid">
+        <button type="button" class="drawer-quick-btn" onclick="toggleTheme()" aria-label="Switch Theme">
+          <i id="drawerThemeIcon" class="fa-solid fa-moon" aria-hidden="true"></i>
+          <span id="drawerThemeLabel">Dark</span>
+        </button>
+        <button type="button" class="drawer-quick-btn" onclick="handleSfxToggle(event)" aria-label="Toggle Sound Effects">
+          <i id="drawerSfxIcon" class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+          <span id="drawerSfxLabel">SFX ON</span>
+        </button>
+        <button type="button" class="drawer-quick-btn" onclick="closeSideMenu(); pickRandomGame();" aria-label="Play Random Game">
+          <i class="fa-solid fa-dice" aria-hidden="true"></i>
+          <span>Random</span>
+        </button>
+      </div>
+
+      <!-- Categories -->
+      <div class="drawer-section-label">Game Categories</div>
+      <nav class="drawer-nav-list" aria-label="Menu Game Categories">
+        <button type="button" class="drawer-item is-active" data-drawer-cat="all" onclick="drawerSelectCategory('all')">
+          <span class="drawer-item-left"><span class="drawer-item-icon" aria-hidden="true">🎮</span><span>All Games</span></span>
+          <span id="drawerCountAll" class="drawer-pill-badge">30+</span>
+        </button>
+        <button type="button" class="drawer-item" data-drawer-cat="popular" onclick="drawerSelectCategory('popular')">
+          <span class="drawer-item-left"><span class="drawer-item-icon" aria-hidden="true">🔥</span><span>Popular</span></span>
+        </button>
+        <button type="button" class="drawer-item" data-drawer-cat="1v1" onclick="drawerSelectCategory('1v1')">
+          <span class="drawer-item-left"><span class="drawer-item-icon" aria-hidden="true">⚔️</span><span>1v1 Battle</span></span>
+        </button>
+        <button type="button" class="drawer-item" data-drawer-cat="classic" onclick="drawerSelectCategory('classic')">
+          <span class="drawer-item-left"><span class="drawer-item-icon" aria-hidden="true">🕹️</span><span>Classic</span></span>
+        </button>
+        <button type="button" class="drawer-item" data-drawer-cat="racing" onclick="drawerSelectCategory('racing')">
+          <span class="drawer-item-left"><span class="drawer-item-icon" aria-hidden="true">🏎️</span><span>Racing</span></span>
+        </button>
+        <button type="button" class="drawer-item" data-drawer-cat="sports" onclick="drawerSelectCategory('sports')">
+          <span class="drawer-item-left"><span class="drawer-item-icon" aria-hidden="true">⚽</span><span>Sports</span></span>
+        </button>
+        <button type="button" class="drawer-item" id="drawerFavItem" onclick="drawerToggleFavorites()">
+          <span class="drawer-item-left"><span class="drawer-item-icon" style="color:#fb7185" aria-hidden="true"><i class="fa-solid fa-heart"></i></span><span>My Favourites</span></span>
+          <span id="drawerCountFav" class="drawer-pill-badge">0</span>
+        </button>
+      </nav>
+
+      <!-- Portal Pages -->
+      <div class="drawer-section-label">Explore Portal</div>
+      <nav class="drawer-nav-list" aria-label="Menu Portal Pages">
+        <a href="./School/index.html" class="drawer-item" onclick="closeSideMenu()">
+          <span class="drawer-item-left"><span class="drawer-item-icon" aria-hidden="true">🏫</span><span>ST School Portal</span></span>
+          <span class="drawer-pill-badge drawer-pill-live">LIVE</span>
+        </a>
+        <a href="https://stgames.online/leaderboard.html" class="drawer-item" onclick="closeSideMenu()">
+          <span class="drawer-item-left"><span class="drawer-item-icon" aria-hidden="true">🏆</span><span>Leaderboard</span></span>
+        </a>
+        <a href="https://stgames.online/achievements.html" class="drawer-item" onclick="closeSideMenu()">
+          <span class="drawer-item-left"><span class="drawer-item-icon" aria-hidden="true">🎖️</span><span>Achievements</span></span>
+        </a>
+        <button type="button" class="drawer-item" onclick="drawerJumpToSection('strategyGuides')">
+          <span class="drawer-item-left"><span class="drawer-item-icon" aria-hidden="true">📖</span><span>Strategy Guides</span></span>
+        </button>
+        <button type="button" class="drawer-item" onclick="drawerJumpToSection('playerReviewsSection')">
+          <span class="drawer-item-left"><span class="drawer-item-icon" aria-hidden="true">⭐</span><span>Player Reviews</span></span>
+        </button>
+        <a href="./feedback/" class="drawer-item" onclick="closeSideMenu()">
+          <span class="drawer-item-left"><span class="drawer-item-icon" aria-hidden="true">💬</span><span>Give Feedback</span></span>
+        </a>
+      </nav>
+
+      <!-- Performance Mode Switcher -->
+      <div class="drawer-perf-box">
+        <div class="perf-title" style="font-size:11.5px">
+          <i class="fa-solid fa-gauge-high" style="color:#0d9488" aria-hidden="true"></i>
+          <span>Graphics &amp; Speed Mode</span>
+        </div>
+        <div class="perf-seg" role="group" aria-label="Drawer performance mode">
+          <button type="button" class="perf-seg-btn" data-set-perf="auto" onclick="selectPerfMode('auto')">Auto</button>
+          <button type="button" class="perf-seg-btn" data-set-perf="performance" onclick="selectPerfMode('performance')">Perf</button>
+          <button type="button" class="perf-seg-btn" data-set-perf="quality" onclick="selectPerfMode('quality')">High HQ</button>
+        </div>
+      </div>
+
+      <!-- Legal & Reset -->
+      <div class="drawer-footer-links">
+        <a href="https://stgames.online/about.html" onclick="closeSideMenu()">About</a>
+        <a href="https://stgames.online/privacy.html" onclick="closeSideMenu()">Privacy</a>
+        <a href="https://stgames.online/terms.html" onclick="closeSideMenu()">Terms</a>
+        <a href="https://stgames.online/contact.html" onclick="closeSideMenu()">Contact</a>
+        <button type="button" onclick="closeSideMenu(); openResetModal();">Reset Progress</button>
+      </div>
+      <div class="drawer-swipe-hint">← Swipe left to close • Swipe from left edge to open →</div>
+    </div>
+  </aside>
 
   <!-- HIGH-QUALITY AMBIENT BACKGROUND FX (Auto-hidden in Performance Mode / Low-RAM) -->
   <div class="bg-fx-layer" aria-hidden="true">
@@ -1010,7 +1652,21 @@
     <!-- STICKY HEADER -->
     <header class="site-header">
       <div class="theme-surface header-card">
-        <a href="#top" onclick="scrollToTop(event)" class="brand-section">
+        <div class="header-left">
+          <button type="button"
+            id="menuToggleBtn"
+            class="menu-hamburger-btn"
+            onclick="toggleSideMenu()"
+            title="Open Menu (or swipe from left edge)"
+            aria-label="Open navigation menu"
+            aria-controls="stSideDrawer"
+            aria-expanded="false">
+            <span class="menu-bar bar-top" aria-hidden="true"></span>
+            <span class="menu-bar bar-mid" aria-hidden="true"></span>
+            <span class="menu-bar bar-bot" aria-hidden="true"></span>
+          </button>
+
+          <a href="#top" onclick="scrollToTop(event)" class="brand-section">
           <div class="brand-logo-box">
             <img id="headerLogoImg" src="https://stgames.online/logo/logo.jpg" alt="ST Games Logo"
               onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
@@ -1020,12 +1676,10 @@
             <h1 class="brand-font brand-name">ST GAMES</h1>
             <p class="brand-tagline">Skill | Strategy | Victory</p>
           </div>
-        </a>
+          </a>
+        </div>
 
         <div class="header-icons">
-          <button type="button" class="header-icon-btn" onclick="jumpToPopular()" title="Popular Games" aria-label="Popular Games">
-            <i class="fa-solid fa-fire-flame-curved" style="color:#fb923c" aria-hidden="true"></i>
-          </button>
           <button type="button" class="header-icon-btn" onclick="pickRandomGame()" title="Surprise Me" aria-label="Play a random game">
             <i class="fa-solid fa-gamepad" aria-hidden="true"></i>
           </button>
@@ -1735,6 +2389,10 @@
       btn.classList.toggle('is-off', !enabled);
       icon.className = enabled ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-volume-xmark';
       text.textContent = enabled ? 'SFX ON' : 'SFX OFF';
+      const dIco = document.getElementById('drawerSfxIcon');
+      const dLbl = document.getElementById('drawerSfxLabel');
+      if (dIco) dIco.className = enabled ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-volume-xmark';
+      if (dLbl) dLbl.textContent = enabled ? 'SFX ON' : 'SFX OFF';
     }
 
     function handleSfxToggle(event) {
@@ -1807,6 +2465,10 @@
       if (window.STBgFX && typeof window.STBgFX.sync === 'function') {
         window.STBgFX.sync();
       }
+      const tIco = document.getElementById('drawerThemeIcon');
+      const tLbl = document.getElementById('drawerThemeLabel');
+      if (tIco) tIco.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+      if (tLbl) tLbl.textContent = isDark ? 'Light' : 'Dark';
     }
     function toggleTheme() {
       const isDark = !document.body.classList.contains('dark-theme');
@@ -1928,6 +2590,7 @@
         const filtered = Boolean(currentSearch || favoritesOnly || currentCategory !== 'all');
         labelEl.textContent = filtered ? `of ${GAMES_DATA.length} Games` : 'Games Online';
       }
+      syncSideMenuState();
     }
 
     window.stPaintRatingsFromCache = function paintRatings(root) {
@@ -2376,6 +3039,212 @@
     });
     window.addEventListener('online', () => { loadNotice(); loadSharedGamesCatalog(); });
 
+    /* ================= LAG-FREE HALF-SCREEN SIDE MENU & LEFT-EDGE SWIPE ENGINE ================= */
+    let isSideMenuOpen = false;
+
+    function syncSideMenuState() {
+      const allBadge = document.getElementById('drawerCountAll');
+      const favBadge = document.getElementById('drawerCountFav');
+      if (allBadge) allBadge.textContent = String(GAMES_DATA.length || '30+');
+      if (favBadge) favBadge.textContent = String(favoriteGames.size);
+
+      document.querySelectorAll('[data-drawer-cat]').forEach(btn => {
+        const cat = btn.getAttribute('data-drawer-cat');
+        btn.classList.toggle('is-active', !favoritesOnly && currentCategory === cat);
+      });
+      const favItem = document.getElementById('drawerFavItem');
+      if (favItem) favItem.classList.toggle('is-active', Boolean(favoritesOnly));
+    }
+
+    function openSideMenu() {
+      const drawer = document.getElementById('stSideDrawer');
+      const backdrop = document.getElementById('stDrawerBackdrop');
+      const btn = document.getElementById('menuToggleBtn');
+      if (!drawer || !backdrop) return;
+      drawer.classList.remove('is-dragging');
+      backdrop.classList.remove('is-dragging');
+      drawer.style.transform = '';
+      backdrop.style.opacity = '';
+      isSideMenuOpen = true;
+      drawer.classList.add('is-open');
+      drawer.setAttribute('aria-hidden', 'false');
+      backdrop.classList.add('is-open');
+      backdrop.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('st-drawer-open');
+      if (btn) {
+        btn.classList.add('is-open');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+      syncSideMenuState();
+    }
+
+    function closeSideMenu() {
+      const drawer = document.getElementById('stSideDrawer');
+      const backdrop = document.getElementById('stDrawerBackdrop');
+      const btn = document.getElementById('menuToggleBtn');
+      if (!drawer || !backdrop) return;
+      drawer.classList.remove('is-dragging', 'is-open');
+      backdrop.classList.remove('is-dragging', 'is-open');
+      drawer.style.transform = '';
+      backdrop.style.opacity = '';
+      isSideMenuOpen = false;
+      drawer.setAttribute('aria-hidden', 'true');
+      backdrop.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('st-drawer-open');
+      if (btn) {
+        btn.classList.remove('is-open');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    function toggleSideMenu() {
+      if (isSideMenuOpen) closeSideMenu();
+      else openSideMenu();
+    }
+
+    function drawerSelectCategory(cat) {
+      favoritesOnly = false;
+      const favBtn = document.getElementById('favFilterBtn');
+      const favTxt = document.getElementById('favFilterText');
+      if (favBtn) { favBtn.classList.remove('is-fav-active'); favBtn.setAttribute('aria-pressed', 'false'); }
+      if (favTxt) favTxt.textContent = 'Favourites';
+
+      const targetBtn = Array.from(document.querySelectorAll('.cat-btn')).find(b => {
+        const oc = b.getAttribute('onclick') || '';
+        return oc.includes(`'${cat}'`);
+      });
+      filterCategory(cat, targetBtn || document.querySelector('.cat-btn'));
+      closeSideMenu();
+      jumpToPopular();
+    }
+
+    function drawerToggleFavorites() {
+      if (!favoritesOnly) toggleFavoritesFilter();
+      closeSideMenu();
+      jumpToPopular();
+    }
+
+    function drawerJumpToSection(sectionId) {
+      closeSideMenu();
+      const el = document.getElementById(sectionId);
+      if (el) {
+        const behavior = (window.STPerf && window.STPerf.getTier() === 'performance') ? 'auto' : 'smooth';
+        window.setTimeout(() => el.scrollIntoView({ behavior, block: 'start' }), 120);
+      }
+    }
+
+    function initSideMenuGestures() {
+      const drawer = document.getElementById('stSideDrawer');
+      const backdrop = document.getElementById('stDrawerBackdrop');
+      if (!drawer || !backdrop) return;
+
+      const EDGE_ZONE_PX = 36;
+      const LOCK_THRESHOLD_PX = 10;
+      let tracking = false;
+      let dragging = false;
+      let mode = ''; // 'open' or 'close'
+      let startX = 0;
+      let startY = 0;
+      let startTime = 0;
+      let lastX = 0;
+      let drawerWidth = 280;
+      let rafId = 0;
+      let pendingProgress = 0;
+
+      function isHorizontalScroller(target) {
+        if (!target || !target.closest) return false;
+        return Boolean(target.closest('.cat-filter-row, .recent-row'));
+      }
+
+      function applyDragFrame() {
+        rafId = 0;
+        const offsetPx = (pendingProgress - 1) * drawerWidth;
+        drawer.style.transform = `translate3d(${offsetPx.toFixed(1)}px, 0, 0)`;
+        backdrop.style.opacity = String(Math.max(0, Math.min(1, pendingProgress)));
+      }
+
+      document.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        if (!isSideMenuOpen) {
+          if (t.clientX > EDGE_ZONE_PX) return;
+          if (isHorizontalScroller(e.target)) return;
+          mode = 'open';
+        } else {
+          mode = 'close';
+        }
+        tracking = true;
+        dragging = false;
+        startX = t.clientX;
+        startY = t.clientY;
+        lastX = t.clientX;
+        startTime = performance.now();
+        drawerWidth = drawer.getBoundingClientRect().width || 280;
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!tracking || !e.touches || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - startX;
+        const dy = t.clientY - startY;
+
+        if (!dragging) {
+          if (Math.abs(dy) > Math.abs(dx) * 1.15 && Math.abs(dy) > LOCK_THRESHOLD_PX) {
+            tracking = false;
+            return;
+          }
+          if (mode === 'open' && dx > LOCK_THRESHOLD_PX && dx > Math.abs(dy) * 1.2) {
+            dragging = true;
+            drawer.classList.add('is-dragging');
+            backdrop.classList.add('is-dragging');
+          } else if (mode === 'close' && dx < -LOCK_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            dragging = true;
+            drawer.classList.add('is-dragging');
+            backdrop.classList.add('is-dragging');
+          } else {
+            return;
+          }
+        }
+
+        lastX = t.clientX;
+        if (mode === 'open') {
+          pendingProgress = Math.max(0, Math.min(1, dx / drawerWidth));
+        } else {
+          pendingProgress = Math.max(0, Math.min(1, 1 + (dx / drawerWidth)));
+        }
+        if (!rafId) rafId = window.requestAnimationFrame(applyDragFrame);
+      }, { passive: true });
+
+      function finishDrag() {
+        if (!tracking) return;
+        tracking = false;
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        if (!dragging) return;
+        dragging = false;
+
+        const dt = Math.max(16, performance.now() - startTime);
+        const vx = (lastX - startX) / dt; // px per ms
+
+        if (mode === 'open') {
+          if (pendingProgress > 0.30 || vx > 0.32) openSideMenu();
+          else closeSideMenu();
+        } else {
+          if (pendingProgress < 0.70 || vx < -0.32) closeSideMenu();
+          else openSideMenu();
+        }
+      }
+
+      document.addEventListener('touchend', finishDrag, { passive: true });
+      document.addEventListener('touchcancel', finishDrag, { passive: true });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isSideMenuOpen) closeSideMenu();
+      });
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('footerYear').textContent = String(new Date().getFullYear());
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -2401,7 +3270,20 @@
         }
         const lbl = document.getElementById('bottomLoginLabel');
         if (lbl) lbl.textContent = savedName;
+
+        const dAvatar = document.getElementById('drawerUserAvatar');
+        const dName = document.getElementById('drawerUserName');
+        const dSub = document.getElementById('drawerUserSub');
+        if (dAvatar) {
+          if (savedPhoto) dAvatar.innerHTML = `<img src="${escapeHTML(savedPhoto)}" alt="${escapeHTML(savedName)}" decoding="async">`;
+          else dAvatar.textContent = savedName.charAt(0).toUpperCase();
+        }
+        if (dName) dName.textContent = savedName;
+        if (dSub) dSub.textContent = 'View Profile & Stats';
       }
+
+      initSideMenuGestures();
+      syncSideMenuState();
     });
   </script>
 
