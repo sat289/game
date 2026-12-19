@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SkyPop Typing — 10-Finger Balloon Typing Game</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap');
+
+    :root {
+      /* Exact 5-color finger palette matching the reference guide */
+      --f-pinky: #74d600;   /* Green: Left & Right Pinky */
+      --f-ring: #facc15;    /* Yellow: Left & Right Ring */
+      --f-middle: #fb923c;  /* Orange: Left & Right Middle */
+      --f-index: #ef4444;   /* Red: Left & Right Index */
+      --f-thumb: #9b8ec7;   /* Lavender/Purple: Thumbs (Space) */
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #070b14;
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Screen shake on wrong key / heart loss */
+    @keyframes screenShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake-hit {
+      animation: screenShake 0.32s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* Heart animations */
+    .heart-icon {
+      display: inline-flex;
+      transition: transform 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+    }
+    .heart-alive {
+      color: #ff2e5b;
+      filter: drop-shadow(0 0 6px rgba(255, 46, 91, 0.7));
+      animation: heartBeat 2.2s infinite ease-in-out;
+    }
+    .heart-lost {
+      color: #334155;
+      opacity: 0.45;
+      transform: scale(0.82);
+      filter: none;
+    }
+    .heart-breaking {
+      animation: heartBreak 0.48s ease-out forwards;
+    }
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.12); }
+      28% { transform: scale(1); }
+    }
+    @keyframes heartBreak {
+      0% { transform: scale(1.35) rotate(0deg); color: #ff2e5b; filter: drop-shadow(0 0 14px #ff2e5b); }
+      40% { transform: scale(1.1) rotate(-18deg); color: #fb7185; }
+      100% { transform: scale(0.82) rotate(12deg); color: #334155; opacity: 0.45; }
+    }
+
+    /* 3D Beveled Keyboard Keys matching reference image */
+    .kb-key {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.45rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: #0b1120;
+      user-select: none;
+      cursor: pointer;
+      height: 2.55rem;
+      min-width: 0;
+      flex: 1 1 0%;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      border-bottom: 4px solid rgba(0, 0, 0, 0.42);
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.4), 0 3px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    @media (max-width: 640px) {
+      .kb-key {
+        height: 2.15rem;
+        font-size: 0.72rem;
+        border-radius: 0.35rem;
+      }
+    }
+
+    .kb-key.kb-mod {
+      font-size: 0.65rem;
+      letter-spacing: 0.03em;
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      opacity: 0.82;
+      cursor: default;
+    }
+
+    .kb-key.home-dot::after {
+      content: '';
+      position: absolute;
+      bottom: 4px;
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #0b1120;
+      box-shadow: 0 0 2px rgba(255,255,255,0.6);
+    }
+
+    /* Smooth glowing target key animation */
+    .kb-key.target-glow {
+      z-index: 15;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.65);
+      border-color: #ffffff;
+      animation: keyGlowPulse 0.95s infinite ease-in-out;
+    }
+
+    @keyframes keyGlowPulse {
+      0%, 100% {
+        transform: translateY(-2px) scale(1.06);
+        box-shadow:
+          0 0 0 2px #ffffff,
+          0 0 16px var(--glow-col, #38bdf8),
+          0 0 32px var(--glow-col, #38bdf8),
+          inset 0 0 12px rgba(255, 255, 255, 0.55);
+      }
+      50% {
+        transform: translateY(-4px) scale(1.12);
+        box-shadow:
+          0 0 0 3px #ffffff,
+          0 0 24px var(--glow-col, #38bdf8),
+          0 0 46px var(--glow-col, #38bdf8),
+          inset 0 0 18px rgba(255, 255, 255, 0.75);
+      }
+    }
+
+    /* Key press feedback animations */
+    .kb-key.press-ok {
+      transform: translateY(3px) scale(0.95) !important;
+      filter: brightness(1.35);
+      box-shadow: 0 0 28px #4ade80, 0 0 10px #ffffff !important;
+    }
+    .kb-key.press-err {
+      transform: translateY(2px) scale(0.95) !important;
+      background: #dc2626 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 26px #ef4444 !important;
+      animation: keyErrShake 0.25s ease;
+    }
+    @keyframes keyErrShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    /* Ripple wave ring when key is struck */
+    .key-ripple {
+      position: absolute;
+      inset: -4px;
+      border-radius: 0.55rem;
+      border: 2.5px solid #ffffff;
+      pointer-events: none;
+      animation: rippleOut 0.42s ease-out forwards;
+    }
+    @keyframes rippleOut {
+      0% { transform: scale(0.95); opacity: 0.95; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+
+    /* SVG Hand Finger Glow Animations */
+    .svg-finger {
+      transition: filter 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
+      transform-origin: center bottom;
+      opacity: 0.78;
+    }
+    .svg-finger.active-finger {
+      opacity: 1;
+      animation: fingerPulseGlow 0.95s infinite ease-in-out;
+    }
+    .svg-finger.tap-finger {
+      transform: translateY(4px) scale(0.95);
+    }
+    @keyframes fingerPulseGlow {
+      0%, 100% {
+        transform: translateY(-2px) scale(1.04);
+        filter: drop-shadow(0 0 6px #ffffff) drop-shadow(0 0 14px var(--f-glow, #ef4444));
+      }
+      50% {
+        transform: translateY(-6px) scale(1.1);
+        filter: drop-shadow(0 0 10px #ffffff) drop-shadow(0 0 22px var(--f-glow, #ef4444));
+      }
+    }
+
+    .finger-label-text {
+      transition: transform 0.18s ease, fill 0.18s ease, filter 0.18s ease;
+    }
+    .finger-label-text.active-label {
+      fill: #ffffff !important;
+      filter: drop-shadow(0 0 8px var(--f-glow, #38bdf8));
+    }
+  </style>
+</head>
+<body class="antialiased select-none">
+  <div id="app-shell" class="max-w-5xl mx-auto px-2.5 sm:px-4 py-2.5 flex flex-col gap-2.5 min-h-screen">
+
+    <!-- TOP HUD BAR -->
+    <header class="bg-slate-900/85 backdrop-blur-md border border-slate-800 rounded-2xl px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xl">
+      <!-- Brand + Hearts -->
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 3.74 2.86 6.84 6.25 7.42V18h-1a1 1 0 000 2h1v1a1 1 0 102 0v-1h1a1 1 0 100-2h-1v-1.58C16.14 15.84 19 12.74 19 9c0-3.87-3.13-7-7-7z"/>
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <div class="text-sm font-black tracking-tight text-white">SkyPop <span class="text-sky-400">Typing</span></div>
+            <div class="text-[10px] font-semibold text-slate-400">Level <span id="hud-level" class="text-amber-300 font-bold">1</span></div>
+          </div>
+        </div>
+
+        <!-- HEART SYSTEM -->
+        <div id="hearts-container" class="flex items-center gap-1 bg-slate-950/75 border border-slate-800 px-2.5 py-1 rounded-xl" title="Hearts (Wrong key or escaped balloon loses 1 heart)"></div>
+      </div>
+
+      <!-- LIVE STATS -->
+      <div class="flex items-center gap-3 sm:gap-4 font-mono-code">
+        <div class="text-center">
+          <div class="text-[9px] font-sans font-bold uppercase tracking-wider text-slate-400">Score</div>
+          <div id="hud-score" class="text-sm sm:text-base font-extrabold text-amber-400 leading-none">0</div>
+        </div>
+        <div class="text-center">
+          <div class="text-[9px] font-sans font-bold uppercase tracking-wider text-slate-400">WPM</div>
+          <div id="hud-wpm" class="text-sm sm:text-base font-extrabold text-sky-400 leading-none">0</div>
+        </div>
+        <div class="text-center">
+          <div class="text-[9px] font-sans font-bold uppercase tracking-wider text-slate-400">Accuracy</div>
+          <div id="hud-acc" class="text-sm sm:text-base font-extrabold text-emerald-400 leading-none">100%</div>
+        </div>
+        <div class="text-center hidden sm:block">
+          <div class="text-[9px] font-sans font-bold uppercase tracking-wider text-slate-400">Streak</div>
+          <div id="hud-streak" class="text-sm sm:text-base font-extrabold text-fuchsia-400 leading-none">0</div>
+        </div>
+      </div>
+
+      <!-- MODE & CONTROLS -->
+      <div class="flex items-center gap-1.5">
+        <select id="sel-mode" aria-label="Practice Mode" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-bold text-slate-100 focus:outline-none focus:border-sky-400">
+          <option value="home">Home Row (ASDF JKL;)</option>
+          <option value="top">Top Row (QWERTYUIOP)</option>
+          <option value="bottom">Bottom Row (ZXCVBNM)</option>
+          <option value="all" selected>All Letters (A–Z)</option>
+          <option value="words">Sky Words + Space</option>
+        </select>
+
+        <button id="btn-pause" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition">Pause</button>
+        <button id="btn-sound" type="button" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 transition" title="Toggle Sound">
+          <svg id="icon-snd-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+          </svg>
+          <svg id="icon-snd-off" class="w-4 h-4 text-slate-500 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path d="M23 9l-6 6M17 9l6 6"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ANIMATED SKY BALLOON CANVAS STAGE -->
+    <section id="sky-stage" class="relative w-full h-[270px] sm:h-[310px] rounded-2xl overflow-hidden border border-slate-700/70 shadow-2xl">
+      <canvas id="sky-canvas" class="block w-full h-full"></canvas>
+
+      <!-- Red damage vignette overlay -->
+      <div id="damage-flash" class="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200" style="box-shadow: inset 0 0 70px 18px rgba(239, 68, 68, 0.85);"></div>
+
+      <!-- LIVE FINGER CALLOUT PILL (Top-Center of Sky) -->
+      <div class="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/80 backdrop-blur-md border border-white/15 shadow-lg">
+        <span id="callout-dot" class="w-3 h-3 rounded-full shrink-0 shadow-sm" style="background: #ef4444;"></span>
+        <span id="callout-text" class="text-xs sm:text-sm font-extrabold tracking-wide text-white whitespace-nowrap">Press Start to Pop Balloons!</span>
+      </div>
+
+      <!-- START / PAUSE / GAME OVER OVERLAY -->
+      <div id="game-overlay" class="absolute inset-0 z-20 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900/95 border border-slate-700 rounded-2xl p-5 sm:p-6 max-w-md w-full text-center shadow-2xl">
+          <div id="ov-badge" class="inline-block px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/30 mb-2">10-Finger Balloon Typing</div>
+          <h1 id="ov-title" class="text-2xl font-black text-white tracking-tight">SkyPop Typing</h1>
+          <p id="ov-desc" class="text-xs sm:text-sm text-slate-300 mt-1.5">
+            Pop the balloons floating in the sky using the glowing finger shown below. Wrong keys or escaped balloons cost a <span class="text-rose-400 font-bold">♥ Heart</span>!
+          </p>
+
+          <div id="ov-stats-grid" class="hidden grid-cols-3 gap-2 my-4 font-mono-code">
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2">
+              <div class="text-[10px] font-sans text-slate-400 uppercase">Popped</div>
+              <div id="ov-popped" class="text-lg font-extrabold text-amber-400">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2">
+              <div class="text-[10px] font-sans text-slate-400 uppercase">WPM</div>
+              <div id="ov-wpm" class="text-lg font-extrabold text-sky-400">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2">
+              <div class="text-[10px] font-sans text-slate-400 uppercase">Accuracy</div>
+              <div id="ov-acc" class="text-lg font-extrabold text-emerald-400">100%</div>
+            </div>
+          </div>
+
+          <button id="btn-start" type="button" class="mt-4 w-full py-2.5 px-5 rounded-xl bg-gradient-to-r from-sky-400 to-blue-500 hover:from-sky-300 hover:to-blue-400 text-slate-950 font-black text-sm shadow-lg shadow-sky-500/30 transition transform active:scale-95">
+            Start Playing
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLOR-CODED SPLIT KEYBOARD + ILLUSTRATED GLOWING HANDS -->
+    <section class="bg-black/95 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col gap-3 shadow-2xl">
+      <!-- Split Keyboard Container (Matches reference image layout & colors) -->
+      <div id="split-keyboard" class="flex flex-col gap-1.5 max-w-4xl mx-auto w-full"></div>
+
+      <!-- TWO ILLUSTRATED HANDS WITH COLOR-CODED GLOWING FINGERS (A S D F | J K L ;) -->
+      <div class="flex items-center justify-center gap-6 sm:gap-16 pt-1">
+        <!-- LEFT HAND SVG -->
+        <div class="flex flex-col items-center">
+          <svg id="svg-left-hand" viewBox="0 0 210 155" class="w-40 sm:w-52 h-auto overflow-visible">
+            <!-- Finger Home Labels -->
+            <text id="lbl-LP" x="34" y="46" text-anchor="middle" fill="#a3e635" font-family="JetBrains Mono, monospace" font-weight="800" font-size="18" class="finger-label-text">A</text>
+            <text id="lbl-LR" x="66" y="25" text-anchor="middle" fill="#facc15" font-family="JetBrains Mono, monospace" font-weight="800" font-size="18" class="finger-label-text">S</text>
+            <text id="lbl-LM" x="100" y="18" text-anchor="middle" fill="#fb923c" font-family="JetBrains Mono, monospace" font-weight="800" font-size="18" class="finger-label-text">D</text>
+            <text id="lbl-LI" x="134" y="27" text-anchor="middle" fill="#ef4444" font-family="JetBrains Mono, monospace" font-weight="800" font-size="18" class="finger-label-text">F</text>
+
+            <!-- Palm Outline -->
+            <path d="M52,152 L48,108 L36,68 C33,57 45,53 50,63 L64,95 L63,46 C63,34 78,34 79,46 L82,91 L91,37 C92,25 107,26 107,38 L107,91 L122,45 C125,33 140,37 137,49 L126,101 L149,89 C159,83 168,94 159,104 L132,136 L128,152" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+            <!-- Colored Interactive Finger Overlays -->
+            <!-- Left Pinky (Green) -->
+            <path id="f-LP" data-finger="LP" style="--f-glow: #74d600;" class="svg-finger" d="M36,68 C33,57 45,53 50,63 L62,95 L49,103 Z" fill="#74d600" stroke="#ffffff" stroke-width="1.5"/>
+            <!-- Left Ring (Yellow) -->
+            <path id="f-LR" data-finger="LR" style="--f-glow: #facc15;" class="svg-finger" d="M63,46 C63,34 78,34 79,46 L82,91 L65,93 Z" fill="#facc15" stroke="#ffffff" stroke-width="1.5"/>
+            <!-- Left Middle (Orange) -->
+            <path id="f-LM" data-finger="LM" style="--f-glow: #fb923c;" class="svg-finger" d="M91,37 C92,25 107,26 107,38 L107,91 L87,91 Z" fill="#fb923c" stroke="#ffffff" stroke-width="1.5"/>
+            <!-- Left Index (Red) -->
+            <path id="f-LI" data-finger="LI" style="--f-glow: #ef4444;" class="svg-finger" d="M122,45 C125,33 140,37 137,49 L126,99 L111,93 Z" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>
+            <!-- Left Thumb (Lavender) -->
+            <path id="f-LTH" data-finger="TH" style="--f-glow: #9b8ec7;" class="svg-finger" d="M137,97 L151,89 C160,84 167,95 159,104 L141,124 L130,111 Z" fill="#9b8ec7" stroke="#ffffff" stroke-width="1.5"/>
+          </svg>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 -mt-1">Left Hand</span>
+        </div>
+
+        <!-- CENTER LEGEND BADGE -->
+        <div class="hidden md:flex flex-col items-center gap-1 text-center px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active Finger</div>
+          <div id="hand-center-finger" class="text-sm font-black text-white">Ready</div>
+          <div id="hand-center-key" class="text-xs font-mono-code font-bold text-sky-400">Place fingers on F &amp; J</div>
+        </div>
+
+        <!-- RIGHT HAND SVG (Mirrored) -->
+        <div class="flex flex-col items-center">
+          <svg id="svg-right-hand" viewBox="0 0 210 155" class="w-40 sm:w-52 h-auto overflow-visible">
+            <!-- Finger Home Labels -->
+            <text id="lbl-RI" x="76" y="27" text-anchor="middle" fill="#ef4444" font-family="JetBrains Mono, monospace" font-weight="800" font-size="18" class="finger-label-text">J</text>
+            <text id="lbl-RM" x="110" y="18" text-anchor="middle" fill="#fb923c" font-family="JetBrains Mono, monospace" font-weight="800" font-size="18" class="finger-label-text">K</text>
+            <text id="lbl-RR" x="144" y="25" text-anchor="middle" fill="#facc15" font-family="JetBrains Mono, monospace" font-weight="800" font-size="18" class="finger-label-text">L</text>
+            <text id="lbl-RP" x="176" y="46" text-anchor="middle" fill="#a3e635" font-family="JetBrains Mono, monospace" font-weight="800" font-size="18" class="finger-label-text">;</text>
+
+            <!-- Palm Outline -->
+            <path d="M158,152 L162,108 L174,68 C177,57 165,53 160,63 L146,95 L147,46 C147,34 132,34 131,46 L128,91 L119,37 C118,25 103,26 103,38 L103,91 L88,45 C85,33 70,37 73,49 L84,101 L61,89 C51,83 42,94 51,104 L78,136 L82,152" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+            <!-- Right Thumb (Lavender) -->
+            <path id="f-RTH" data-finger="TH" style="--f-glow: #9b8ec7;" class="svg-finger" d="M73,97 L59,89 C50,84 43,95 51,104 L69,124 L80,111 Z" fill="#9b8ec7" stroke="#ffffff" stroke-width="1.5"/>
+            <!-- Right Index (Red) -->
+            <path id="f-RI" data-finger="RI" style="--f-glow: #ef4444;" class="svg-finger" d="M88,45 C85,33 70,37 73,49 L84,99 L99,93 Z" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>
+            <!-- Right Middle (Orange) -->
+            <path id="f-RM" data-finger="RM" style="--f-glow: #fb923c;" class="svg-finger" d="M119,37 C118,25 103,26 103,38 L103,91 L123,91 Z" fill="#fb923c" stroke="#ffffff" stroke-width="1.5"/>
+            <!-- Right Ring (Yellow) -->
+            <path id="f-RR" data-finger="RR" style="--f-glow: #facc15;" class="svg-finger" d="M147,46 C147,34 132,34 131,46 L128,91 L145,93 Z" fill="#facc15" stroke="#ffffff" stroke-width="1.5"/>
+            <!-- Right Pinky (Green) -->
+            <path id="f-RP" data-finger="RP" style="--f-glow: #74d600;" class="svg-finger" d="M174,68 C177,57 165,53 160,63 L148,95 L161,103 Z" fill="#74d600" stroke="#ffffff" stroke-width="1.5"/>
+          </svg>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 -mt-1">Right Hand</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         1. REFERENCE COLOR PALETTE & FINGER MAPPINGS
+      ============================================================ */
+      const FINGER_META = {
+        LP: { name: 'Left Pinky Finger', color: '#74d600', bg: 'linear-gradient(180deg, #9be81c 0%, #65c300 100%)' },
+        LR: { name: 'Left Ring Finger', color: '#facc15', bg: 'linear-gradient(180deg, #fef08a 0%, #eab308 100%)' },
+        LM: { name: 'Left Middle Finger', color: '#fb923c', bg: 'linear-gradient(180deg, #fdba74 0%, #f97316 100%)' },
+        LI: { name: 'Left Index Finger', color: '#ef4444', bg: 'linear-gradient(180deg, #f87171 0%, #dc2626 100%)' },
+        TH: { name: 'Thumb (Space Bar)', color: '#9b8ec7', bg: 'linear-gradient(180deg, #c4b5fd 0%, #8b7ec2 100%)' },
+        RI: { name: 'Right Index Finger', color: '#ef4444', bg: 'linear-gradient(180deg, #f87171 0%, #dc2626 100%)' },
+        RM: { name: 'Right Middle Finger', color: '#fb923c', bg: 'linear-gradient(180deg, #fdba74 0%, #f97316 100%)' },
+        RR: { name: 'Right Ring Finger', color: '#facc15', bg: 'linear-gradient(180deg, #fef08a 0%, #eab308 100%)' },
+        RP: { name: 'Right Pinky Finger', color: '#74d600', bg: 'linear-gradient(180deg, #9be81c 0%, #65c300 100%)' }
+      };
+
+      const KEY_TO_FINGER = {
+        'q': 'LP', 'a': 'LP', 'z': 'LP',
+        'w': 'LR', 's': 'LR', 'x': 'LR',
+        'e': 'LM', 'd': 'LM', 'c': 'LM',
+        'r': 'LI', 't': 'LI', 'f': 'LI', 'g': 'LI', 'v': 'LI', 'b': 'LI',
+        ' ': 'TH',
+        'y': 'RI', 'u': 'RI', 'h': 'RI', 'j': 'RI', 'n': 'RI', 'm': 'RI',
+        'i': 'RM', 'k': 'RM', ',': 'RM',
+        'o': 'RR', 'l': 'RR', '.': 'RR',
+        'p': 'RP', ';': 'RP', "'": 'RP', '/': 'RP'
+      };
+
+      // Split keyboard rows matching 16391.gif
+      const SPLIT_ROWS = [
+        {
+          left: [
+            { k: 'q', f: 'LP' }, { k: 'w', f: 'LR' }, { k: 'e', f: 'LM' }, { k: 'r', f: 'LI' }, { k: 't', f: 'LI' }
+          ],
+          right: [
+            { k: 'y', f: 'RI' }, { k: 'u', f: 'RI' }, { k: 'i', f: 'RM' }, { k: 'o', f: 'RR' }, { k: 'p', f: 'RP' }
+          ],
+          padClass: 'px-3 sm:px-10'
+        },
+        {
+          left: [
+            { k: 'CAPS', f: 'LP', mod: true, w: 1.5 },
+            { k: 'a', f: 'LP' }, { k: 's', f: 'LR' }, { k: 'd', f: 'LM' }, { k: 'f', f: 'LI', dot: true }, { k: 'g', f: 'LI' }
+          ],
+          right: [
+            { k: 'h', f: 'RI' }, { k: 'j', f: 'RI', dot: true }, { k: 'k', f: 'RM' }, { k: 'l', f: 'RR' }, { k: ';', f: 'RP' },
+            { k: "'", f: 'RP' }, { k: 'RETURN', f: 'RP', mod: true, w: 1.5 }
+          ],
+          padClass: ''
+        },
+        {
+          left: [
+            { k: 'SHIFT', f: 'LP', mod: true, w: 1.8 },
+            { k: 'z', f: 'LP' }, { k: 'x', f: 'LR' }, { k: 'c', f: 'LM' }, { k: 'v', f: 'LI' }, { k: 'b', f: 'LI' }
+          ],
+          right: [
+            { k: 'n', f: 'RI' }, { k: 'm', f: 'RI' }, { k: ',', f: 'RM' }, { k: '.', f: 'RR' }, { k: '/', f: 'RP' },
+            { k: 'SHIFT', f: 'RP', mod: true, w: 1.8 }
+          ],
+          padClass: ''
+        }
+      ];
+
+      const POOLS = {
+        home: ['a','s','d','f','g','h','j','k','l',';'],
+        top: ['q','w','e','r','t','y','u','i','o','p'],
+        bottom: ['z','x','c','v','b','n','m',',','.'],
+        all: 'qwertyuiopasdfghjklzxcvbnm'.split(''),
+        words: [
+          'sky', 'fly', 'pop', 'sun', 'air', 'joy', 'red', 'win', 'run', 'top',
+          'star', 'wind', 'glow', 'fast', 'jump', 'blue', 'gold', 'bird', 'wave',
+          'kite', 'zoom', 'fire', 'play', 'type', 'hero', 'dash', 'beam', 'ring',
+          'cloud', 'float', 'spark', 'shine', 'swift', 'light', 'happy', 'dream'
+        ]
+      };
+
+      /* ============================================================
+         2. WEB AUDIO SYNTHESIZER (Pop, Chime, Spark, Heart Break)
+      ============================================================ */
+      const Sound = {
+        ctx: null,
+        muted: false,
+        unlock() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        beep(freq, dur, type = 'sine', vol = 0.08, endFreq = null) {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+            g.gain.setValueAtTime(vol, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur);
+          } catch (e) {}
+        },
+        keyHit(streak) {
+          const f = Math.min(920, 440 + streak * 18);
+          this.beep(f, 0.07, 'triangle', 0.08, f * 1.25);
+        },
+        balloonPop() {
+          this.beep(320, 0.08, 'sine', 0.14, 90);
+          this.beep(680, 0.11, 'triangle', 0.08, 1180);
+        },
+        heartLost() {
+          this.beep(190, 0.22, 'sawtooth', 0.1, 70);
+          setTimeout(() => this.beep(130, 0.2, 'square', 0.07, 55), 80);
+        },
+        heartGain() {
+          [523, 659, 784, 1046].forEach((f, i) => {
+            setTimeout(() => this.beep(f, 0.14, 'triangle', 0.09), i * 70);
+          });
+        }
+      };
+
+      /* ============================================================
+         3. GAME STATE & DOM ELEMENTS
+      ============================================================ */
+      const MAX_HEARTS = 5;
+      const state = {
+        running: false,
+        paused: false,
+        gameOver: false,
+        mode: 'all',
+        hearts: MAX_HEARTS,
+        score: 0,
+        level: 1,
+        popped: 0,
+        hits: 0,
+        misses: 0,
+        streak: 0,
+        maxStreak: 0,
+        startTime: 0,
+        rafId: null,
+        lastTs: 0,
+        spawnTimer: 0.4,
+        nextId: 1,
+        lockedBalloonId: null,
+        targetChar: '',
+        balloons: [],
+        clouds: [],
+        birds: [],
+        particles: [],
+        beams: [],
+        popups: []
+      };
+
+      const el = {
+        appShell: document.getElementById('app-shell'),
+        skyStage: document.getElementById('sky-stage'),
+        canvas: document.getElementById('sky-canvas'),
+        damageFlash: document.getElementById('damage-flash'),
+        heartsContainer: document.getElementById('hearts-container'),
+        hudLevel: document.getElementById('hud-level'),
+        hudScore: document.getElementById('hud-score'),
+        hudWpm: document.getElementById('hud-wpm'),
+        hudAcc: document.getElementById('hud-acc'),
+        hudStreak: document.getElementById('hud-streak'),
+        selMode: document.getElementById('sel-mode'),
+        btnPause: document.getElementById('btn-pause'),
+        btnSound: document.getElementById('btn-sound'),
+        iconSndOn: document.getElementById('icon-snd-on'),
+        iconSndOff: document.getElementById('icon-snd-off'),
+        calloutDot: document.getElementById('callout-dot'),
+        calloutText: document.getElementById('callout-text'),
+        handCenterFinger: document.getElementById('hand-center-finger'),
+        handCenterKey: document.getElementById('hand-center-key'),
+        gameOverlay: document.getElementById('game-overlay'),
+        ovBadge: document.getElementById('ov-badge'),
+        ovTitle: document.getElementById('ov-title'),
+        ovDesc: document.getElementById('ov-desc'),
+        ovStatsGrid: document.getElementById('ov-stats-grid'),
+        ovPopped: document.getElementById('ov-popped'),
+        ovWpm: document.getElementById('ov-wpm'),
+        ovAcc: document.getElementById('ov-acc'),
+        btnStart: document.getElementById('btn-start'),
+        splitKeyboard: document.getElementById('split-keyboard')
+      };
+
+      const ctx = el.canvas.getContext('2d');
+      let W = 900;
+      let H = 300;
+      const keyMap = {};
+
+      /* ============================================================
+         4. BUILD SPLIT KEYBOARD & HEARTS UI
+      ============================================================ */
+      function buildKeyboard() {
+        el.splitKeyboard.innerHTML = '';
+
+        SPLIT_ROWS.forEach(row => {
+          const rowEl = document.createElement('div');
+          rowEl.className = `flex items-center justify-center gap-1 sm:gap-1.5 w-full ${row.padClass}`;
+
+          const addSide = (keys) => {
+            keys.forEach(item => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              const meta = FINGER_META[item.f];
+              btn.className = 'kb-key' + (item.mod ? ' kb-mod' : '') + (item.dot ? ' home-dot' : '');
+              btn.style.background = meta.bg;
+              btn.style.setProperty('--glow-col', meta.color);
+              if (item.w) btn.style.flexGrow = String(item.w);
+              btn.textContent = item.mod ? item.k : item.k.toUpperCase();
+
+              if (!item.mod) {
+                btn.dataset.key = item.k;
+                btn.dataset.finger = item.f;
+                btn.addEventListener('pointerdown', (e) => {
+                  e.preventDefault();
+                  Sound.unlock();
+                  handleKeyInput(item.k);
+                });
+                keyMap[item.k] = btn;
+              }
+              rowEl.appendChild(btn);
+            });
+          };
+
+          addSide(row.left);
+
+          // Ergonomic split gap down the center just like the reference image
+          const gap = document.createElement('div');
+          gap.className = 'w-2 sm:w-5 shrink-0';
+          rowEl.appendChild(gap);
+
+          addSide(row.right);
+          el.splitKeyboard.appendChild(rowEl);
+        });
+
+        // Space bar row
+        const spaceRow = document.createElement('div');
+        spaceRow.className = 'flex items-center justify-center px-14 sm:px-44 mt-0.5';
+        const sp = document.createElement('button');
+        sp.type = 'button';
+        sp.className = 'kb-key tracking-widest text-xs sm:text-sm';
+        sp.style.background = FINGER_META.TH.bg;
+        sp.style.setProperty('--glow-col', FINGER_META.TH.color);
+        sp.textContent = 'SPACE BAR';
+        sp.dataset.key = ' ';
+        sp.dataset.finger = 'TH';
+        sp.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          Sound.unlock();
+          handleKeyInput(' ');
+        });
+        keyMap[' '] = sp;
+        spaceRow.appendChild(sp);
+        el.splitKeyboard.appendChild(spaceRow);
+      }
+
+      function renderHearts(breakingIndex = -1) {
+        el.heartsContainer.innerHTML = '';
+        for (let i = 0; i < MAX_HEARTS; i++) {
+          const span = document.createElement('span');
+          const alive = i < state.hearts;
+          span.className = 'heart-icon ' + (i === breakingIndex ? 'heart-breaking' : (alive ? 'heart-alive' : 'heart-lost'));
+          span.innerHTML = `<svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+          el.heartsContainer.appendChild(span);
+        }
+      }
+
+      /* ============================================================
+         5. GLOWING KEYBOARD & ILLUSTRATED FINGER GUIDE
+      ============================================================ */
+      function highlightTargetChar(ch) {
+        state.targetChar = (ch || '').toLowerCase();
+
+        // Clear existing glows
+        Object.values(keyMap).forEach(b => b.classList.remove('target-glow'));
+        document.querySelectorAll('.svg-finger').forEach(f => f.classList.remove('active-finger'));
+        document.querySelectorAll('.finger-label-text').forEach(l => l.classList.remove('active-label'));
+
+        if (!state.targetChar || !keyMap[state.targetChar]) {
+          el.calloutText.textContent = state.running ? 'Watch the sky for balloons...' : 'Press Start to Pop Balloons!';
+          el.handCenterFinger.textContent = 'Ready';
+          el.handCenterKey.textContent = 'Rest fingers on F & J';
+          return;
+        }
+
+        const fCode = KEY_TO_FINGER[state.targetChar] || 'TH';
+        const meta = FINGER_META[fCode];
+        const btn = keyMap[state.targetChar];
+        if (btn) btn.classList.add('target-glow');
+
+        // Glow matching SVG finger(s)
+        document.querySelectorAll(`.svg-finger[data-finger="${fCode}"]`).forEach(f => {
+          f.classList.add('active-finger');
+        });
+        const lbl = document.getElementById('lbl-' + fCode);
+        if (lbl) lbl.classList.add('active-label');
+
+        const keyDisp = state.targetChar === ' ' ? 'SPACE' : state.targetChar.toUpperCase();
+        el.calloutDot.style.background = meta.color;
+        el.calloutText.textContent = `Use ${meta.name}  →  Press "${keyDisp}"`;
+        el.handCenterFinger.textContent = meta.name;
+        el.handCenterFinger.style.color = meta.color;
+        el.handCenterKey.textContent = `Next Key: ${keyDisp}`;
+      }
+
+      function animateKeyPress(ch, isOk) {
+        const btn = keyMap[ch];
+        if (!btn) return;
+        const cls = isOk ? 'press-ok' : 'press-err';
+        btn.classList.remove('press-ok', 'press-err');
+        void btn.offsetWidth;
+        btn.classList.add(cls);
+        setTimeout(() => btn.classList.remove(cls), 200);
+
+        // Add expanding glowing ripple on correct hit
+        if (isOk) {
+          const rip = document.createElement('span');
+          rip.className = 'key-ripple';
+          rip.style.borderColor = FINGER_META[KEY_TO_FINGER[ch] || 'TH'].color;
+          btn.appendChild(rip);
+          setTimeout(() => rip.remove(), 430);
+
+          // Tap animation on SVG finger
+          const fCode = KEY_TO_FINGER[ch] || 'TH';
+          document.querySelectorAll(`.svg-finger[data-finger="${fCode}"]`).forEach(f => {
+            f.classList.add('tap-finger');
+            setTimeout(() => f.classList.remove('tap-finger'), 140);
+          });
+        }
+      }
+
+      function getKeyAnchorX(ch) {
+        const btn = keyMap[ch];
+        if (!btn) return W / 2;
+        const kRect = btn.getBoundingClientRect();
+        const cRect = el.canvas.getBoundingClientRect();
+        return Math.max(20, Math.min(W - 20, (kRect.left + kRect.width / 2) - cRect.left));
+      }
+
+      /* ============================================================
+         6. SKY ENVIRONMENT & BALLOON MECHANICS
+      ============================================================ */
+      function initSkyBackdrop() {
+        state.clouds = [];
+        for (let i = 0; i < 6; i++) {
+          state.clouds.push({
+            x: Math.random() * W,
+            y: 26 + Math.random() * (H * 0.55),
+            scale: 0.65 + Math.random() * 0.75,
+            speed: 10 + Math.random() * 14,
+            alpha: 0.55 + Math.random() * 0.35
+          });
+        }
+        state.birds = [];
+        for (let i = 0; i < 3; i++) {
+          state.birds.push({
+            x: Math.random() * W,
+            y: 35 + Math.random() * 90,
+            speed: 28 + Math.random() * 20,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function spawnBalloon() {
+        const pool = POOLS[state.mode] || POOLS.all;
+        let text = pool[Math.floor(Math.random() * pool.length)];
+
+        // Avoid duplicate starting letters on screen when possible
+        const existingFirst = new Set(state.balloons.map(b => b.text[0]));
+        for (let i = 0; i < 10; i++) {
+          const cand = pool[Math.floor(Math.random() * pool.length)];
+          if (!existingFirst.has(cand[0])) { text = cand; break; }
+        }
+
+        // In words mode, occasionally append a space+short letter or keep clean words
+        const firstFinger = KEY_TO_FINGER[text[0]] || 'LI';
+        const color = FINGER_META[firstFinger].color;
+        const isHeartBonus = state.hearts < MAX_HEARTS && state.popped > 0 && state.popped % 14 === 0 && !state.balloons.some(b => b.isHeartBonus);
+
+        const radius = text.length > 1 ? Math.min(44, 24 + text.length * 4.2) : 27;
+        const margin = radius + 24;
+        const x = margin + Math.random() * Math.max(40, W - margin * 2);
+        const speed = 26 + state.level * 5.2 + Math.random() * 12;
+
+        state.balloons.push({
+          id: state.nextId++,
+          text: text.toLowerCase(),
+          typed: 0,
+          x,
+          baseX: x,
+          y: H + radius + 16,
+          radius,
+          speed,
+          swayAmp: 10 + Math.random() * 14,
+          swayFreq: 1.2 + Math.random() * 0.9,
+          phase: Math.random() * Math.PI * 2,
+          color: isHeartBonus ? '#ff2e5b' : color,
+          isHeartBonus
+        });
+      }
+
+      function getActiveBalloon() {
+        if (state.balloons.length === 0) return null;
+        if (state.lockedBalloonId) {
+          const locked = state.balloons.find(b => b.id === state.lockedBalloonId);
+          if (locked) return locked;
+          state.lockedBalloonId = null;
+        }
+        // Highest balloon (smallest y = closest to escaping the sky)
+        return state.balloons.reduce((a, b) => (a.y < b.y ? a : b));
+      }
+
+      function syncTargetBalloon() {
+        const active = getActiveBalloon();
+        if (active) {
+          highlightTargetChar(active.text[active.typed]);
+        } else {
+          highlightTargetChar('');
+        }
+      }
+
+      function loseHeart(reasonText, xPos = W / 2, yPos = H / 2) {
+        if (state.gameOver) return;
+        const brokenIdx = state.hearts - 1;
+        state.hearts = Math.max(0, state.hearts - 1);
+        state.streak = 0;
+        Sound.heartLost();
+        renderHearts(brokenIdx);
+
+        // Red flash + gentle shake
+        el.damageFlash.style.opacity = '1';
+        setTimeout(() => { el.damageFlash.style.opacity = '0'; }, 220);
+        el.appShell.classList.remove('shake-hit');
+        void el.appShell.offsetWidth;
+        el.appShell.classList.add('shake-hit');
+
+        state.popups.push({
+          text: reasonText || '−1 ♥',
+          x: xPos,
+          y: yPos,
+          color: '#ff2e5b',
+          life: 0.95,
+          scale: 1.15
+        });
+
+        updateHud();
+
+        if (state.hearts <= 0) {
+          endGame();
+        }
+      }
+
+      function handleKeyInput(rawKey) {
+        if (!state.running || state.paused || state.gameOver) return;
+        const ch = rawKey.toLowerCase();
+        if (ch.length !== 1 || !KEY_TO_FINGER[ch]) return;
+
+        if (!state.startTime) state.startTime = performance.now();
+
+        let target = state.balloons.find(b => b.id === state.lockedBalloonId);
+        if (!target) {
+          // Match highest balloon whose next character equals ch
+          const matches = state.balloons.filter(b => b.text[b.typed] === ch);
+          if (matches.length > 0) {
+            target = matches.reduce((a, b) => (a.y < b.y ? a : b));
+            if (target.text.length > 1) state.lockedBalloonId = target.id;
+          }
+        }
+
+        if (target && target.text[target.typed] === ch) {
+          // CORRECT KEY!
+          state.hits++;
+          state.streak++;
+          state.maxStreak = Math.max(state.maxStreak, state.streak);
+          animateKeyPress(ch, true);
+          Sound.keyHit(state.streak);
+
+          const fCol = FINGER_META[KEY_TO_FINGER[ch]].color;
+          // Energy beam shooting up from key to balloon
+          state.beams.push({
+            x1: getKeyAnchorX(ch),
+            y1: H,
+            x2: target.x,
+            y2: target.y,
+            color: fCol,
+            life: 0.24
+          });
+
+          target.typed++;
+          target.y += 10; // gentle bounce down on hit
+
+          if (target.typed >= target.text.length) {
+            // POP THE BALLOON!
+            Sound.balloonPop();
+            state.popped++;
+            const mult = 1 + Math.floor(state.streak / 10);
+            const pts = (target.text.length * 25) * mult;
+            state.score += pts;
+            state.level = 1 + Math.floor(state.popped / 10);
+
+            // Heart bonus restore!
+            if (target.isHeartBonus && state.hearts < MAX_HEARTS) {
+              state.hearts++;
+              renderHearts();
+              Sound.heartGain();
+              state.popups.push({ text: '+1 ♥ RESTORED!', x: target.x, y: target.y - 24, color: '#4ade80', life: 1.1, scale: 1.2 });
+            } else {
+              state.popups.push({
+                text: mult > 1 ? `+${pts} (x${mult}!)` : `+${pts}`,
+                x: target.x,
+                y: target.y - 10,
+                color: '#fef08a',
+                life: 0.85,
+                scale: 1
+              });
+            }
+
+            // Confetti & sparkle burst
+            const burstColors = [target.color, '#ffffff', '#fde047', '#38bdf8', '#f472b6'];
+            for (let i = 0; i < 22; i++) {
+              const ang = Math.random() * Math.PI * 2;
+              const spd = 55 + Math.random() * 175;
+              state.particles.push({
+                x: target.x,
+                y: target.y,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd - 35,
+                size: 3 + Math.random() * 4.5,
+                color: burstColors[i % burstColors.length],
+                life: 0.55 + Math.random() * 0.35,
+                gravity: 220
+              });
+            }
+
+            state.balloons = state.balloons.filter(b => b.id !== target.id);
+            if (state.lockedBalloonId === target.id) state.lockedBalloonId = null;
+
+            // Keep sky lively immediately if empty
+            if (state.balloons.length === 0) {
+              spawnBalloon();
+              state.spawnTimer = 1.1;
+            }
+          }
+        } else {
+          // WRONG KEY → LOSE 1 HEART!
+          state.misses++;
+          animateKeyPress(ch, false);
+          loseHeart('WRONG KEY  −1 ♥', getKeyAnchorX(ch), H - 45);
+        }
+
+        syncTargetBalloon();
+        updateHud();
+      }
+
+      /* ============================================================
+         7. UPDATE & RENDER LOOP
+      ============================================================ */
+      function computeWpm() {
+        if (!state.startTime || state.hits === 0) return 0;
+        const mins = Math.max(0.02, (performance.now() - state.startTime) / 60000);
+        return Math.min(200, Math.round((state.hits / 5) / mins));
+      }
+
+      function computeAcc() {
+        const tot = state.hits + state.misses;
+        return tot === 0 ? 100 : Math.round((state.hits / tot) * 100);
+      }
+
+      function updateHud() {
+        el.hudLevel.textContent = String(state.level);
+        el.hudScore.textContent = String(state.score);
+        el.hudWpm.textContent = String(computeWpm());
+        el.hudAcc.textContent = computeAcc() + '%';
+        el.hudStreak.textContent = String(state.streak);
+      }
+
+      function update(dt) {
+        // Clouds & Birds drift smoothly even when paused? Only when active
+        state.clouds.forEach(c => {
+          c.x += c.speed * dt;
+          if (c.x - 80 > W) c.x = -80;
+        });
+        state.birds.forEach(b => {
+          b.x += b.speed * dt;
+          b.phase += dt * 7;
+          if (b.x - 20 > W) {
+            b.x = -20;
+            b.y = 30 + Math.random() * 90;
+          }
+        });
+
+        // Spawn balloons
+        state.spawnTimer -= dt;
+        const maxOnScreen = Math.min(7, 3 + Math.floor(state.level / 2));
+        const interval = Math.max(0.75, 2.05 - state.level * 0.11);
+        if (state.spawnTimer <= 0 && state.balloons.length < maxOnScreen) {
+          spawnBalloon();
+          state.spawnTimer = interval;
+        }
+
+        // Move balloons upward with gentle wind sway
+        for (let i = state.balloons.length - 1; i >= 0; i--) {
+          const b = state.balloons[i];
+          b.y -= b.speed * dt;
+          b.phase += b.swayFreq * dt;
+          b.x = Math.max(b.radius + 10, Math.min(W - b.radius - 10, b.baseX + Math.sin(b.phase) * b.swayAmp));
+
+          if (b.y + b.radius < -12) {
+            // Balloon escaped the sky!
+            const escX = b.x;
+            if (state.lockedBalloonId === b.id) state.lockedBalloonId = null;
+            state.balloons.splice(i, 1);
+            loseHeart('ESCAPED!  −1 ♥', escX, 42);
+            if (state.gameOver) return;
+          }
+        }
+
+        // Particles
+        state.particles.forEach(p => {
+          p.vy += p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+        });
+        state.particles = state.particles.filter(p => p.life > 0);
+
+        // Energy beams
+        state.beams.forEach(bm => { bm.life -= dt; });
+        state.beams = state.beams.filter(bm => bm.life > 0);
+
+        // Floating score popups
+        state.popups.forEach(pp => {
+          pp.y -= 36 * dt;
+          pp.life -= dt;
+        });
+        state.popups = state.popups.filter(pp => pp.life > 0);
+
+        syncTargetBalloon();
+      }
+
+      function drawCloud(c) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.scale(c.scale, c.scale);
+        ctx.fillStyle = `rgba(255, 255, 255, ${c.alpha})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.arc(20, -6, 26, 0, Math.PI * 2);
+        ctx.arc(44, 0, 20, 0, Math.PI * 2);
+        ctx.arc(22, 10, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBalloon(b, isActive) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+
+        // Target lock glowing ring on the active balloon
+        if (isActive) {
+          const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.08;
+          ctx.save();
+          ctx.scale(pulse, pulse);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
+          ctx.shadowColor = b.color;
+          ctx.shadowBlur = 18;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, b.radius + 7, b.radius * 1.15 + 7, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Curly swaying string
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, b.radius * 1.15 + 4);
+        ctx.quadraticCurveTo(Math.sin(b.phase * 1.5) * 9, b.radius * 1.15 + 20, 0, b.radius * 1.15 + 36);
+        ctx.stroke();
+
+        // Balloon knot
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.moveTo(-4, b.radius * 1.15 + 5);
+        ctx.lineTo(4, b.radius * 1.15 + 5);
+        ctx.lineTo(0, b.radius * 1.15 - 1);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glossy 3D-shaded balloon body
+        const grad = ctx.createRadialGradient(-b.radius * 0.3, -b.radius * 0.35, b.radius * 0.12, 0, 0, b.radius * 1.2);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.24, b.color);
+        grad.addColorStop(1, shadeColor(b.color, -35));
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, b.radius, b.radius * 1.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rim highlight
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Specular shine oval
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(-b.radius * 0.36, -b.radius * 0.36, b.radius * 0.16, b.radius * 0.28, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Heart badge if bonus balloon
+        if (b.isHeartBonus) {
+          ctx.font = '700 11px Inter, sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.fillText('♥ BONUS', 0, -b.radius * 0.52);
+        }
+
+        // Text inside balloon
+        ctx.font = b.text.length > 1 ? '800 16px "JetBrains Mono", monospace' : '900 24px "JetBrains Mono", monospace';
+        ctx.textBaseline = 'middle';
+        const fullW = ctx.measureText(b.text.toUpperCase()).width;
+        let cx = -fullW / 2;
+        ctx.textAlign = 'left';
+
+        for (let i = 0; i < b.text.length; i++) {
+          const ch = b.text[i].toUpperCase();
+          if (i < b.typed) {
+            ctx.fillStyle = '#4ade80';
+          } else if (i === b.typed) {
+            ctx.fillStyle = '#ffffff';
+          } else {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          }
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+          ctx.strokeText(ch, cx, 2);
+          ctx.fillText(ch, cx, 2);
+          cx += ctx.measureText(ch).width;
+        }
+        ctx.textBaseline = 'alphabetic';
+        ctx.restore();
+      }
+
+      function shadeColor(hex, pct) {
+        const num = parseInt(hex.replace('#', ''), 16);
+        const r = Math.max(0, Math.min(255, (num >> 16) + pct));
+        const g = Math.max(0, Math.min(255, ((num >> 8) & 0x00ff) + pct));
+        const b = Math.max(0, Math.min(255, (num & 0x0000ff) + pct));
+        return `rgb(${r},${g},${b})`;
+      }
+
+      function render() {
+        // Dynamic sky gradient shifting slightly with level (bright day -> golden sunset -> twilight)
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+        if (state.level % 3 === 1) {
+          skyGrad.addColorStop(0, '#0284c7');
+          skyGrad.addColorStop(0.58, '#38bdf8');
+          skyGrad.addColorStop(1, '#bae6fd');
+        } else if (state.level % 3 === 2) {
+          skyGrad.addColorStop(0, '#4f46e5');
+          skyGrad.addColorStop(0.52, '#ec4899');
+          skyGrad.addColorStop(1, '#fdba74');
+        } else {
+          skyGrad.addColorStop(0, '#0f172a');
+          skyGrad.addColorStop(0.55, '#1e3a8a');
+          skyGrad.addColorStop(1, '#38bdf8');
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Glowing sun / moon orb
+        ctx.save();
+        const sunGrad = ctx.createRadialGradient(W - 72, 54, 6, W - 72, 54, 58);
+        sunGrad.addColorStop(0, 'rgba(254, 249, 195, 0.95)');
+        sunGrad.addColorStop(0.4, 'rgba(253, 224, 71, 0.35)');
+        sunGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = sunGrad;
+        ctx.beginPath();
+        ctx.arc(W - 72, 54, 58, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Clouds
+        state.clouds.forEach(drawCloud);
+
+        // Birds
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.lineWidth = 1.8;
+        state.birds.forEach(b => {
+          const wing = Math.sin(b.phase) * 4;
+          ctx.beginPath();
+          ctx.moveTo(b.x - 7, b.y + wing);
+          ctx.quadraticCurveTo(b.x - 3, b.y - 4, b.x, b.y);
+          ctx.quadraticCurveTo(b.x + 3, b.y - 4, b.x + 7, b.y + wing);
+          ctx.stroke();
+        });
+
+        // Energy beams from keyboard to popped balloon
+        state.beams.forEach(bm => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, bm.life * 4);
+          ctx.strokeStyle = bm.color;
+          ctx.lineWidth = 4;
+          ctx.shadowColor = bm.color;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.moveTo(bm.x1, bm.y1);
+          ctx.lineTo(bm.x2, bm.y2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Balloons
+        const active = getActiveBalloon();
+        state.balloons.forEach(b => drawBalloon(b, active && active.id === b.id));
+
+        // Confetti particles
+        state.particles.forEach(p => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life * 1.4);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Floating popups
+        state.popups.forEach(pp => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pp.life * 1.2);
+          ctx.font = `900 ${Math.round(15 * pp.scale)}px "Inter", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.strokeText(pp.text, pp.x, pp.y);
+          ctx.fillStyle = pp.color;
+          ctx.fillText(pp.text, pp.x, pp.y);
+          ctx.restore();
+        });
+      }
+
+      function loop(ts) {
+        const dt = Math.min(0.05, Math.max(0.001, (ts - state.lastTs) / 1000));
+        state.lastTs = ts;
+        if (state.running && !state.paused && !state.gameOver) {
+          update(dt);
+        }
+        render();
+        state.rafId = requestAnimationFrame(loop);
+      }
+
+      /* ============================================================
+         8. LIFECYCLE CONTROLS & RESIZE
+      ============================================================ */
+      function resizeCanvas() {
+        const rect = el.skyStage.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = rect.width;
+        H = rect.height;
+        el.canvas.width = Math.round(W * dpr);
+        el.canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        render();
+      }
+
+      function startGame() {
+        Sound.unlock();
+        state.running = true;
+        state.paused = false;
+        state.gameOver = false;
+        state.hearts = MAX_HEARTS;
+        state.score = 0;
+        state.level = 1;
+        state.popped = 0;
+        state.hits = 0;
+        state.misses = 0;
+        state.streak = 0;
+        state.maxStreak = 0;
+        state.startTime = 0;
+        state.balloons = [];
+        state.particles = [];
+        state.beams = [];
+        state.popups = [];
+        state.lockedBalloonId = null;
+        state.spawnTimer = 0.25;
+
+        el.btnPause.textContent = 'Pause';
+        el.gameOverlay.classList.add('hidden');
+        renderHearts();
+        spawnBalloon();
+        syncTargetBalloon();
+        updateHud();
+        state.lastTs = performance.now();
+      }
+
+      function endGame() {
+        state.gameOver = true;
+        state.running = false;
+        highlightTargetChar('');
+
+        el.ovBadge.textContent = 'Out of Hearts!';
+        el.ovTitle.textContent = `Final Score: ${state.score}`;
+        el.ovDesc.textContent = `You reached Level ${state.level} with a top streak of ${state.maxStreak}.`;
+        el.ovPopped.textContent = String(state.popped);
+        el.ovWpm.textContent = String(computeWpm());
+        el.ovAcc.textContent = computeAcc() + '%';
+        el.ovStatsGrid.classList.remove('hidden');
+        el.ovStatsGrid.classList.add('grid');
+        el.btnStart.textContent = 'Play Again';
+        el.gameOverlay.classList.remove('hidden');
+      }
+
+      function togglePause() {
+        if (!state.running || state.gameOver) return;
+        state.paused = !state.paused;
+        el.btnPause.textContent = state.paused ? 'Resume' : 'Pause';
+        if (state.paused) {
+          el.ovBadge.textContent = 'Paused';
+          el.ovTitle.textContent = 'Take a Breather';
+          el.ovDesc.textContent = 'Keep your index fingers resting on F and J.';
+          el.ovStatsGrid.classList.add('hidden');
+          el.btnStart.textContent = 'Resume Game';
+          el.gameOverlay.classList.remove('hidden');
+        } else {
+          el.gameOverlay.classList.add('hidden');
+          state.lastTs = performance.now();
+        }
+      }
+
+      function bindEvents() {
+        el.btnStart.addEventListener('click', () => {
+          if (state.paused && state.running) {
+            togglePause();
+          } else {
+            startGame();
+          }
+        });
+
+        el.btnPause.addEventListener('click', togglePause);
+
+        el.selMode.addEventListener('change', (e) => {
+          state.mode = e.target.value;
+          if (state.running && !state.gameOver) startGame();
+        });
+
+        el.btnSound.addEventListener('click', () => {
+          Sound.muted = !Sound.muted;
+          el.iconSndOn.classList.toggle('hidden', Sound.muted);
+          el.iconSndOff.classList.toggle('hidden', !Sound.muted);
+          if (!Sound.muted) Sound.keyHit(3);
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            togglePause();
+            return;
+          }
+          if (!state.running && !state.paused && e.key === 'Enter') {
+            e.preventDefault();
+            startGame();
+            return;
+          }
+          if (!state.running || state.paused || state.gameOver) return;
+          if (e.key === ' ' || e.key === '/' || e.key === "'") e.preventDefault();
+          if (e.key.length === 1) {
+            Sound.unlock();
+            handleKeyInput(e.key);
+          }
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+      }
+
+      window.onload = function () {
+        buildKeyboard();
+        renderHearts();
+        resizeCanvas();
+        initSkyBackdrop();
+        bindEvents();
+        state.lastTs = performance.now();
+        if (state.rafId) cancelAnimationFrame(state.rafId);
+        state.rafId = requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
