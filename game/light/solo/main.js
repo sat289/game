@@ -448,6 +448,8 @@
   }
 
   async function launchSoloMode() {
+    // Request immersive WebXR immediately from the player's tap so Android can grant camera/ARCore access.
+    const xrStart = window.LWAR_XR ? window.LWAR_XR.start() : Promise.resolve(false);
     SFX.init();
     VFX.clearAll();
     AICover.reset();
@@ -493,10 +495,15 @@
     // Always enable hardware motion sensor immediately when entering Solo AR!
     toggleGyro(true);
 
-    if (profile.preferAR) {
+    const xrReady = await xrStart;
+    if (xrReady) {
+      disableARCamera();
+      showToast('ARCore world tracking active');
+    } else if (profile.preferAR) {
+      // Explicit camera permission fallback for browsers without immersive WebXR.
       await enableARCamera();
     } else {
-      disableARCamera();
+      await enableARCamera();
     }
 
     Firing.renderMagSegments(STATE.ammo, STATE.maxAmmo, false);
@@ -541,6 +548,7 @@
     STATE.drones = [];
     STATE.enemyBolts = [];
     VFX.clearAll();
+    if (window.LWAR_XR && window.LWAR_XR.active) window.LWAR_XR.stop(true);
     disableARCamera();
     toggleGyro(false);
     document.getElementById('hud-layer').classList.add('hidden');
@@ -1084,8 +1092,11 @@
 
   function onResize() {
     if (!canvas) return;
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    const stage = document.getElementById('app-stage');
+    const rect = stage ? stage.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
+    canvas.width = Math.max(1, Math.round(rect.width * Math.min(devicePixelRatio || 1, 2)));
+    canvas.height = Math.max(1, Math.round(rect.height * Math.min(devicePixelRatio || 1, 2)));
+    canvas.style.width = '100%'; canvas.style.height = '100%';
   }
   window.addEventListener('resize', onResize);
 
