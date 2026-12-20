@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getSkyPalette } from "./shaders-glsl.js?v=54";
+import { getSkyPalette } from "./shaders-glsl.js?v=55";
 import {
   BUILDING_LABELS,
   getRequiredSize,
@@ -7,7 +7,7 @@ import {
   getTwoPlotGroup,
   getBlockPlotIds,
   getEightPlotGroup
-} from "./world-constants.js?v=54";
+} from "./world-constants.js?v=55";
 
 export const cinematicMethods = {
   setTimeOfDay(mode) {
@@ -1269,7 +1269,7 @@ export const cinematicMethods = {
   },
 
   getSheruGlbUrl() {
-    return (this.heroModelUrls && this.heroModelUrls.statue) || this.defaultSheruGlb || "./sheru-bhai-animated.glb?v=54";
+    return (this.heroModelUrls && this.heroModelUrls.statue) || this.defaultSheruGlb || "./sheru-bhai-animated.glb?v=55";
   },
 
   setHeroModelUrls(urls = {}) {

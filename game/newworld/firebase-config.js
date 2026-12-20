@@ -18,6 +18,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 export const ADMIN_UID = "5jHYBUS059OzkpgFHVWLJhknP3M2";
+export const ADMIN_UIDS = ["5jHYBUS059OzkpgFHVWLJhknP3M2", "8lcgTTcPxrOSAdyv2NTe2FwCUC93"];
+export const ADMIN_ACCESS_CODE = "5jHYBUS059OzkpgFHVWLJhknP3M2";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBzLchy5M2fLne4c7Ghw1KNN8wVrlZdd8M",

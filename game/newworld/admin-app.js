@@ -1,5 +1,7 @@
 import {
   ADMIN_UID,
+  ADMIN_UIDS,
+  ADMIN_ACCESS_CODE,
   db,
   auth,
   ref,
@@ -9,7 +11,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
-} from "./firebase-config.js?v=54";
+} from "./firebase-config.js?v=55";
 import {
   FollowerTownEngine,
   BUILDING_LABELS,
@@ -18,7 +20,7 @@ import {
   getBlockPlotIds,
   getEightPlotGroup,
   getSixteenPlotGroup
-} from "./world-engine.js?v=54";
+} from "./world-engine.js?v=55";
 
 let isAdmin = false;
 let selectedPlotId = "plot_0001";
@@ -686,21 +688,75 @@ onValue(worldRef, (snapshot) => {
   document.getElementById("w-life").value = engine.lifeEnabled ? "on" : "off";
 });
 
+const ADMIN_CODE_SESSION_KEY = "sheru_city_admin_code_ok";
+const codeLoginForm = document.getElementById("code-login-form");
+const codeLoginInput = document.getElementById("admin-code-input");
+const codeLoginError = document.getElementById("code-login-error");
+const tabLoginCode = document.getElementById("tab-login-code");
+const tabLoginEmail = document.getElementById("tab-login-email");
+
+function unlockAdminStudio(label = "Admin Studio Unlocked") {
+  isAdmin = true;
+  adminGate.classList.add("hidden");
+  topHud.classList.remove("hidden");
+  adminDock.classList.remove("hidden");
+  showToast(label);
+}
+
+function lockAdminStudio() {
+  isAdmin = false;
+  adminGate.classList.remove("hidden");
+  topHud.classList.add("hidden");
+  adminDock.classList.add("hidden");
+  plotCard.classList.add("hidden");
+  closeAllDrawers();
+}
+
+if (tabLoginCode && tabLoginEmail && codeLoginForm && loginForm) {
+  tabLoginCode.addEventListener("click", () => {
+    codeLoginForm.classList.remove("hidden");
+    loginForm.classList.add("hidden");
+    tabLoginCode.className = "primary-btn";
+    tabLoginEmail.className = "secondary-btn";
+  });
+  tabLoginEmail.addEventListener("click", () => {
+    loginForm.classList.remove("hidden");
+    codeLoginForm.classList.add("hidden");
+    tabLoginEmail.className = "primary-btn";
+    tabLoginCode.className = "secondary-btn";
+  });
+}
+
+if (codeLoginForm && codeLoginInput) {
+  codeLoginForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (codeLoginError) codeLoginError.textContent = "";
+    const entered = codeLoginInput.value.trim();
+    if (entered === ADMIN_ACCESS_CODE) {
+      sessionStorage.setItem(ADMIN_CODE_SESSION_KEY, "1");
+      codeLoginInput.value = "";
+      unlockAdminStudio("🔓 Admin Studio Unlocked!");
+    } else {
+      if (codeLoginError) codeLoginError.textContent = "Invalid Admin Code. Please check and try again.";
+    }
+  });
+}
+
+if (sessionStorage.getItem(ADMIN_CODE_SESSION_KEY) === "1") {
+  unlockAdminStudio("🔓 Admin Studio Unlocked!");
+}
+
 onAuthStateChanged(auth, (user) => {
-  if (user && user.uid === ADMIN_UID) {
-    isAdmin = true;
-    adminGate.classList.add("hidden");
-    topHud.classList.remove("hidden");
-    adminDock.classList.remove("hidden");
-    showToast("Admin Studio Unlocked");
+  const isAuthorizedUid = Boolean(user && (ADMIN_UIDS.includes(user.uid) || user.uid === ADMIN_UID));
+  const isCodeUnlocked = sessionStorage.getItem(ADMIN_CODE_SESSION_KEY) === "1";
+
+  if (isAuthorizedUid) {
+    unlockAdminStudio("🔓 Admin Studio Unlocked (Firebase)");
+  } else if (isCodeUnlocked) {
+    unlockAdminStudio("🔓 Admin Studio Unlocked");
   } else {
-    isAdmin = false;
-    adminGate.classList.remove("hidden");
-    topHud.classList.add("hidden");
-    adminDock.classList.add("hidden");
-    plotCard.classList.add("hidden");
-    closeAllDrawers();
-    if (user && user.uid !== ADMIN_UID) {
+    lockAdminStudio();
+    if (user && !isAuthorizedUid) {
       loginError.textContent = "Access Denied: This UID is not authorized.";
       signOut(auth);
     }
@@ -721,7 +777,12 @@ loginForm.addEventListener("submit", async (e) => {
   }
 });
 
-document.getElementById("btn-logout").addEventListener("click", () => signOut(auth));
+document.getElementById("btn-logout").addEventListener("click", () => {
+  sessionStorage.removeItem(ADMIN_CODE_SESSION_KEY);
+  lockAdminStudio();
+  signOut(auth).catch(() => {});
+  showToast("🔒 Signed Out");
+});
 
 document.getElementById("btn-save-plot").addEventListener("click", async () => {
   if (!isAdmin || selectedPlotId === "ST_JUNCTION" || selectedPlotId === "AIRPORT" || selectedPlotId === "BEACH" || selectedPlotId === "RAILWAY_STATION" || selectedPlotId === "RAILWAY_SOUTH") return;
