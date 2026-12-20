@@ -1,5 +1,5 @@
-import { db, ref, onValue, push, set, runTransaction } from "./firebase-config.js?v=53";
-import { FollowerTownEngine, BUILDING_LABELS, getRequiredSize } from "./world-engine.js?v=53";
+import { db, ref, onValue, push, set, runTransaction } from "./firebase-config.js?v=54";
+import { FollowerTownEngine, BUILDING_LABELS, getRequiredSize } from "./world-engine.js?v=54";
 
 let allPlots = {};
 const container = document.getElementById("canvas-container");
@@ -153,7 +153,7 @@ function openPlotCard(plotId, data) {
   if (plotId === "ST_JUNCTION") {
     document.getElementById("card-badge").textContent = "CITY CENTER LANDMARK";
     document.getElementById("card-owner").textContent = "🦁 SHERU BHAI • ST JUNCTION";
-    document.getElementById("card-role").textContent = "Official Hub of Follower Nagaram • Play more games on ST Games!";
+    document.getElementById("card-role").textContent = "Official Hub of Sheru Bhai City • Play more games on ST Games!";
     document.getElementById("card-type").textContent = "stgames.online";
     document.getElementById("card-day").textContent = "";
     websiteBtn.classList.remove("hidden");
@@ -169,7 +169,7 @@ function openPlotCard(plotId, data) {
     const size = data.size || getRequiredSize(data.buildingType);
     document.getElementById("card-badge").textContent = label;
     document.getElementById("card-owner").textContent = data.ownerName || label;
-    document.getElementById("card-role").textContent = data.role || "Follower Nagaram Resident";
+    document.getElementById("card-role").textContent = data.role || "Sheru Bhai City Resident";
     document.getElementById("card-type").textContent =
       size === 8
         ? (data.buildingType === "swamy_school" ? "8-PLOT SWAMY E.M. SCHOOL" : data.buildingType === "dmart_mega" ? "8-PLOT MEGA D-MART" : data.buildingType === "inorbit_mall" ? "8-PLOT INORBIT MALL" : data.buildingType === "billionaire_villa" ? "8-PLOT BILLIONAIRE VILLA" : data.buildingType === "function_hall" ? "8-PLOT FUNCTION HALL" : data.buildingType === "imax_theater" ? "8-PLOT IMAX 3D DOME" : data.buildingType === "movie_theater" ? "8-PLOT MOVIE THEATER" : data.buildingType === "mahindra_showroom" ? "8-PLOT MAHINDRA SHOWROOM" : data.buildingType === "bmw_showroom" ? "8-PLOT BMW SHOWROOM" : data.buildingType === "audi_showroom" ? "8-PLOT AUDI SHOWROOM" : "8-PLOT MEGA STADIUM")
@@ -204,8 +204,11 @@ function openPlotCard(plotId, data) {
 }
 
 let initialLoadDone = false;
-onValue(ref(db, "plots"), (snapshot) => {
-  const data = snapshot.val() || {};
+let githubPlots = {};
+let firebasePlots = {};
+
+function applyMergedPlots() {
+  const data = { ...githubPlots, ...firebasePlots };
   const keys = Object.keys(data);
 
   engine.syncLandmarkFootprints(data);
@@ -275,12 +278,30 @@ onValue(ref(db, "plots"), (snapshot) => {
   allPlots = data;
   initialLoadDone = true;
   document.getElementById("stat-houses").textContent = `${builtCount} Places`;
+}
+
+// 1. Load static GitHub-hosted houses snapshot (`city-plots.json`)
+fetch(`./city-plots.json?t=${Date.now()}`, { cache: "no-store" })
+  .then((r) => (r.ok ? r.json() : {}))
+  .then((json) => {
+    if (json && typeof json === "object") {
+      githubPlots = json;
+      applyMergedPlots();
+    }
+  })
+  .catch(() => {});
+
+// 2. Listen to live Firebase `plots` (new & updated houses override GitHub snapshot immediately!)
+onValue(ref(db, "plots"), (snapshot) => {
+  firebasePlots = snapshot.val() || {};
+  applyMergedPlots();
 });
 
 onValue(ref(db, "worldSettings"), (snapshot) => {
   const val = snapshot.val();
   if (!val) return;
-  const name = val.townName || "FOLLOWER NAGARAM";
+  const rawTown = (val.townName || "").trim();
+  const name = (!rawTown || /follower\s*nagaram/i.test(rawTown)) ? "SHERU BHAI CITY" : rawTown;
   document.getElementById("town-title").textContent = name;
   document.getElementById("stat-day").textContent = `Day ${val.dayNumber || 1}`;
   engine.setTownName(name);

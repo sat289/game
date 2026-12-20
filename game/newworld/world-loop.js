@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getSkyPalette } from "./shaders-glsl.js?v=53";
+import { getSkyPalette } from "./shaders-glsl.js?v=54";
 
 export const loopMethods = {
   _animate() {

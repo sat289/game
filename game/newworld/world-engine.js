@@ -5,11 +5,11 @@ import {
   getSkyPalette,
   createGLSLOceanMaterial,
   createGLSLContactShadowMaterial
-} from "./shaders-glsl.js?v=53";
-import { createProceduralTextureSuite } from "./textures-pbr.js?v=53";
-import { WasmPerfEngine } from "./wasm-perf.js?v=53";
-import { optimizeStaticPlotMeshes } from "./mesh-batcher.js?v=53";
-import { QualityManager } from "./quality-manager.js?v=53";
+} from "./shaders-glsl.js?v=54";
+import { createProceduralTextureSuite } from "./textures-pbr.js?v=54";
+import { WasmPerfEngine } from "./wasm-perf.js?v=54";
+import { optimizeStaticPlotMeshes } from "./mesh-batcher.js?v=54";
+import { QualityManager } from "./quality-manager.js?v=54";
 import {
   SIXTEEN_PLOT_TYPES,
   EIGHT_PLOT_TYPES,
@@ -24,21 +24,21 @@ import {
   getTwoPlotGroup,
   getEightPlotGroup,
   getSixteenPlotGroup
-} from "./world-constants.js?v=53";
-import { zoneMethods } from "./world-zones.js?v=53";
-import { buildingMethods } from "./world-buildings.js?v=53";
-import { cinematicMethods } from "./world-cinematics.js?v=53";
-import { loopMethods } from "./world-loop.js?v=53";
-import { outskirtsMethods } from "./world-outskirts.js?v=53";
-import { v37LandmarkMethods } from "./world-landmarks-v37.js?v=53";
-import { v40VillaMethods } from "./world-villa-v40.js?v=53";
-import { v41MetroPlayerMethods } from "./world-metro-player-v41.js?v=53";
-import { v43StreetLifeMethods } from "./world-streetlife-v43.js?v=53";
-import { v47GiveawayMethods } from "./world-giveaway-v47.js?v=53";
-import { v48StreamlineMethods } from "./world-streamline-v48.js?v=53";
-import { v51GiveawayVillaMethods } from "./world-giveaway-villa-v51.js?v=53";
-import { v52MayorMethods } from "./world-mayor-v52.js?v=53";
-import { v53TeluguYtArenaMethods } from "./world-telugu-yt-arena-v53.js?v=53";
+} from "./world-constants.js?v=54";
+import { zoneMethods } from "./world-zones.js?v=54";
+import { buildingMethods } from "./world-buildings.js?v=54";
+import { cinematicMethods } from "./world-cinematics.js?v=54";
+import { loopMethods } from "./world-loop.js?v=54";
+import { outskirtsMethods } from "./world-outskirts.js?v=54";
+import { v37LandmarkMethods } from "./world-landmarks-v37.js?v=54";
+import { v40VillaMethods } from "./world-villa-v40.js?v=54";
+import { v41MetroPlayerMethods } from "./world-metro-player-v41.js?v=54";
+import { v43StreetLifeMethods } from "./world-streetlife-v43.js?v=54";
+import { v47GiveawayMethods } from "./world-giveaway-v47.js?v=54";
+import { v48StreamlineMethods } from "./world-streamline-v48.js?v=54";
+import { v51GiveawayVillaMethods } from "./world-giveaway-villa-v51.js?v=54";
+import { v52MayorMethods } from "./world-mayor-v52.js?v=54";
+import { v53TeluguYtArenaMethods } from "./world-telugu-yt-arena-v53.js?v=54";
 
 export {
   SIXTEEN_PLOT_TYPES,
@@ -139,7 +139,7 @@ export class FollowerTownEngine {
     this.composer = null;
     this.bloomPass = null;
     this._bloomLoading = false;
-    this.defaultSheruGlb = "./sheru-bhai-animated.glb?v=53";
+    this.defaultSheruGlb = "./sheru-bhai-animated.glb?v=54";
     this.heroModelUrls = { statue: "", audi: "", heli: "" };
     this.glbCache = new Map();
     this._glbPending = new Map();
@@ -195,7 +195,7 @@ export class FollowerTownEngine {
     this.RING_ROAD_WIDTH = 13.0;
 
     this.currentGridRadius = 0;
-    this.townName = "FOLLOWER NAGARAM";
+    this.townName = "SHERU BHAI CITY";
     this.plotDataMap = new Map();
     this.plotMeshes = new Map();
     this.landmarkCoveredPlots = new Set();
@@ -1124,7 +1124,7 @@ export class FollowerTownEngine {
   }
 
   setTownName(name) {
-    const clean = (name || "FOLLOWER NAGARAM").trim();
+    const clean = (name || "SHERU BHAI CITY").trim();
     if (clean !== this.townName) {
       this.townName = clean;
       if (this.currentGridRadius > 0) this._rebuildRoadsAndRingRoad();

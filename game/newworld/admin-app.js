@@ -9,7 +9,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
-} from "./firebase-config.js?v=53";
+} from "./firebase-config.js?v=54";
 import {
   FollowerTownEngine,
   BUILDING_LABELS,
@@ -18,7 +18,7 @@ import {
   getBlockPlotIds,
   getEightPlotGroup,
   getSixteenPlotGroup
-} from "./world-engine.js?v=53";
+} from "./world-engine.js?v=54";
 
 let isAdmin = false;
 let selectedPlotId = "plot_0001";
@@ -26,7 +26,7 @@ let pendingPreFillReqId = null;
 let allPlots = {};
 let pendingNewFollowers = [];
 let worldSettings = {
-  townName: "FOLLOWER NAGARAM",
+  townName: "SHERU BHAI CITY",
   dayNumber: 1,
   timeOfDay: "day",
   lifeEnabled: true,
@@ -531,9 +531,22 @@ function findNextFreePlotId(reservedSet, startNum = 1) {
 const plotsRef = ref(db, "plots");
 const worldRef = ref(db, "worldSettings");
 let initialLoadDone = false;
+let githubPlots = {};
+let firebasePlots = {};
 
-onValue(plotsRef, (snapshot) => {
-  const data = snapshot.val() || {};
+function updateGithubSyncCounters() {
+  const ghEl = document.getElementById("gh-stat-github");
+  const fbEl = document.getElementById("gh-stat-firebase");
+  if (ghEl) {
+    ghEl.textContent = String(Object.values(githubPlots || {}).filter((p) => p && p.status === "built").length);
+  }
+  if (fbEl) {
+    fbEl.textContent = String(Object.keys(firebasePlots || {}).length);
+  }
+}
+
+function applyMergedPlots() {
+  const data = { ...githubPlots, ...firebasePlots };
   const keys = Object.keys(data);
 
   engine.syncLandmarkFootprints(data);
@@ -604,13 +617,34 @@ onValue(plotsRef, (snapshot) => {
   allPlots = data;
   initialLoadDone = true;
   document.getElementById("stat-houses").textContent = `${builtCount} Places`;
+  updateGithubSyncCounters();
+}
+
+async function loadGithubPlotsSnapshot() {
+  try {
+    const res = await fetch(`./city-plots.json?t=${Date.now()}`, { cache: "no-store" });
+    if (res.ok) {
+      const json = await res.json();
+      if (json && typeof json === "object") {
+        githubPlots = json;
+        applyMergedPlots();
+      }
+    }
+  } catch (e) {}
+}
+loadGithubPlotsSnapshot();
+
+onValue(plotsRef, (snapshot) => {
+  firebasePlots = snapshot.val() || {};
+  applyMergedPlots();
 });
 
 onValue(worldRef, (snapshot) => {
   const val = snapshot.val();
   if (!val) return;
   worldSettings = { ...worldSettings, ...val };
-  const name = worldSettings.townName || "FOLLOWER NAGARAM";
+  const rawTown = (worldSettings.townName || "").trim();
+  const name = (!rawTown || /follower\s*nagaram/i.test(rawTown)) ? "SHERU BHAI CITY" : rawTown;
   document.getElementById("town-title").textContent = `ADMIN • ${name}`;
   document.getElementById("stat-day").textContent = `Day ${worldSettings.dayNumber || 1}`;
   engine.setTownName(name);
@@ -1149,7 +1183,7 @@ document.getElementById("btn-save-world").addEventListener("click", async () => 
   if (!isAdmin) return;
   try {
     await update(worldRef, {
-      townName: document.getElementById("w-name").value.trim() || "FOLLOWER NAGARAM",
+      townName: document.getElementById("w-name").value.trim() || "SHERU BHAI CITY",
       beachOwner: (document.getElementById("w-beach-owner")?.value.trim() || "@follower_beach"),
       railwayOwner: (document.getElementById("w-railway-owner")?.value.trim() || "@_ur_bunny_108_"),
       islandOwner: (document.getElementById("w-island-owner")?.value.trim() || "@vip_island_king"),
@@ -3057,6 +3091,169 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
       await update(ref(db, "worldSettings/mayor"), payload);
       showToast("👑 Mayor & Election Settings Saved!");
       drawer.classList.add("hidden");
+    });
+  }
+})();
+
+
+// =========================================================
+// 🐙 v54 ADMIN GITHUB HYBRID STORAGE SYNC (UPLOAD & CLEAR FIREBASE)
+// =========================================================
+(function initAdminGithubSync() {
+  const btnOpen = document.getElementById("btn-open-gh-drawer");
+  const drawer = document.getElementById("github-sync-drawer");
+  const btnClose = document.getElementById("btn-close-gh-drawer");
+  const inpToken = document.getElementById("gh-token-input");
+  const inpRepo = document.getElementById("gh-repo-input");
+  const inpBranch = document.getElementById("gh-branch-input");
+  const inpPath = document.getElementById("gh-path-input");
+  const statusEl = document.getElementById("gh-sync-status");
+  const btnUpload = document.getElementById("btn-gh-upload-sync");
+  const btnReload = document.getElementById("btn-gh-reload");
+
+  if (!btnOpen || !drawer) return;
+
+  const LS_TOKEN = "sheru_city_gh_token";
+  const LS_REPO = "sheru_city_gh_repo";
+  const LS_BRANCH = "sheru_city_gh_branch";
+  const LS_PATH = "sheru_city_gh_path";
+
+  if (inpToken) inpToken.value = localStorage.getItem(LS_TOKEN) || "";
+  if (inpRepo) inpRepo.value = localStorage.getItem(LS_REPO) || "sat289/game";
+  if (inpBranch) inpBranch.value = localStorage.getItem(LS_BRANCH) || "main";
+  if (inpPath) inpPath.value = localStorage.getItem(LS_PATH) || "game/newworld/follower-town/city-plots.json";
+
+  const savePrefs = () => {
+    if (inpToken) localStorage.setItem(LS_TOKEN, inpToken.value.trim());
+    if (inpRepo) localStorage.setItem(LS_REPO, inpRepo.value.trim());
+    if (inpBranch) localStorage.setItem(LS_BRANCH, inpBranch.value.trim());
+    if (inpPath) localStorage.setItem(LS_PATH, inpPath.value.trim());
+  };
+
+  const setStatus = (msg, color = "#cbd5e1") => {
+    if (statusEl) {
+      statusEl.textContent = msg;
+      statusEl.style.color = color;
+    }
+  };
+
+  const utf8ToBase64 = (str) => btoa(unescape(encodeURIComponent(str)));
+  const base64ToUtf8 = (b64) => decodeURIComponent(escape(atob(b64.replace(/\s+/g, ""))));
+
+  btnOpen.addEventListener("click", () => {
+    if (typeof closeAllDrawers === "function") closeAllDrawers();
+    updateGithubSyncCounters();
+    drawer.classList.remove("hidden");
+  });
+  if (btnClose) btnClose.addEventListener("click", () => drawer.classList.add("hidden"));
+
+  if (btnReload) {
+    btnReload.addEventListener("click", async () => {
+      setStatus("🔄 Reloading city-plots.json...", "#38bdf8");
+      await loadGithubPlotsSnapshot();
+      setStatus("✅ Reloaded latest city-plots.json!", "#4ade80");
+    });
+  }
+
+  if (btnUpload) {
+    btnUpload.addEventListener("click", async () => {
+      if (!isAdmin) return showToast("Login as Admin first!");
+      savePrefs();
+      const token = (inpToken?.value || "").trim();
+      const repo = (inpRepo?.value || "").trim();
+      const branch = (inpBranch?.value || "main").trim();
+      const filePath = (inpPath?.value || "").trim().replace(/^\/+/, "");
+
+      if (!token) return setStatus("❌ Please enter your GitHub Personal Access Token first!", "#f87171");
+      if (!repo.includes("/")) return setStatus("❌ Repo must be in owner/repo format (e.g. sat289/game)", "#f87171");
+      if (!filePath) return setStatus("❌ Please enter the JSON file path.", "#f87171");
+
+      const fbKeys = Object.keys(firebasePlots || {});
+      if (fbKeys.length === 0) {
+        return setStatus("ℹ️ No pending houses in Firebase to upload right now.", "#fde047");
+      }
+
+      btnUpload.disabled = true;
+      setStatus("⏳ 1/3 Fetching existing city-plots.json from GitHub...", "#38bdf8");
+
+      const apiUrl = `https://api.github.com/repos/${repo}/contents/${filePath}`;
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+
+      try {
+        let existingRemote = {};
+        let existingSha = null;
+
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+        if (getRes.ok) {
+          const getJson = await getRes.json();
+          existingSha = getJson.sha || null;
+          if (getJson.content) {
+            try {
+              const decoded = base64ToUtf8(getJson.content);
+              const parsed = JSON.parse(decoded);
+              if (parsed && typeof parsed === "object") existingRemote = parsed;
+            } catch (parseErr) {
+              existingRemote = { ...githubPlots };
+            }
+          }
+        } else if (getRes.status !== 404) {
+          const errData = await getRes.json().catch(() => ({}));
+          throw new Error(errData.message || `GitHub GET failed (${getRes.status})`);
+        }
+
+        // Merge Firebase changes on top of GitHub snapshot!
+        const merged = { ...existingRemote };
+        for (const [pid, pdata] of Object.entries(firebasePlots || {})) {
+          if (!pdata || pdata.status === "empty") {
+            delete merged[pid];
+          } else {
+            merged[pid] = pdata;
+          }
+        }
+
+        const totalBuilt = Object.values(merged).filter((p) => p && p.status === "built").length;
+        const jsonString = JSON.stringify(merged, null, 2) + "\n";
+
+        setStatus(`⏳ 2/3 Uploading ${totalBuilt} houses to GitHub (${filePath})...`, "#38bdf8");
+
+        const putBody = {
+          message: `Sheru Bhai City: Sync ${fbKeys.length} plot updates (${totalBuilt} total houses)`,
+          content: utf8ToBase64(jsonString),
+          branch
+        };
+        if (existingSha) putBody.sha = existingSha;
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify(putBody)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `GitHub PUT failed (${putRes.status})`);
+        }
+
+        // 3/3 ONLY after GitHub commit succeeds: update local snapshot & clear Firebase `plots`!
+        setStatus("⏳ 3/3 Clearing synced plots from Firebase...", "#fde047");
+        githubPlots = merged;
+        await remove(plotsRef);
+        firebasePlots = {};
+        applyMergedPlots();
+
+        setStatus(`✅ Uploaded ${fbKeys.length} updates (${totalBuilt} total houses) to GitHub & cleared Firebase!`, "#4ade80");
+        showToast(`🐙 Synced ${totalBuilt} houses to GitHub & cleared Firebase!`);
+      } catch (err) {
+        console.error("GitHub Sync Error:", err);
+        setStatus(`❌ Sync failed: ${err.message}`, "#f87171");
+        showToast("GitHub Sync failed: " + err.message);
+      } finally {
+        btnUpload.disabled = false;
+      }
     });
   }
 })();
