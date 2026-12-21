@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#050b18" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <title>Electron Rush — by STGames</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Auto-rotated 16:9 Master Viewport (Never asks user to rotate) -->
+  <div id="viewport-root">
+    <div id="game-stage">
+
+      <!-- ==================== 1. LOADING SCREEN ==================== -->
+      <section id="screen-loading" class="screen active">
+        <div class="loading-bg"></div>
+        <div class="loading-content">
+          <div class="loading-logo-wrap">
+            <img src="assets/logo.png" alt="Electron Rush by STGames" class="loading-logo" />
+          </div>
+          <div class="loading-bar-wrap">
+            <div class="loading-bar-track">
+              <div id="loading-bar-fill" class="loading-bar-fill"></div>
+            </div>
+            <div class="loading-meta">
+              <span id="loading-status">INITIALIZING ELECTRON ENGINE...</span>
+              <span id="loading-percent">0%</span>
+            </div>
+          </div>
+          <div class="loading-footer">16:9 REAL-CAMERA AR EDITION • STGAMES</div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. LOBBY SCREEN ==================== -->
+      <section id="screen-lobby" class="screen">
+        <!-- Tactical Blue Cityscape Background -->
+        <div class="lobby-bg">
+          <div class="city-skyline"></div>
+          <div class="lobby-diagonal-overlay"></div>
+        </div>
+
+        <!-- Top Navigation Bar -->
+        <header class="top-nav">
+          <div class="nav-left">
+            <img src="assets/logo.png" alt="Electron Rush" class="nav-logo" />
+          </div>
+
+          <nav class="nav-tabs" role="tablist">
+            <button class="nav-tab active" data-tab="home">HOME</button>
+            <button class="nav-tab" data-tab="armory">ARMORY</button>
+            <button class="nav-tab" data-tab="standings">STANDINGS</button>
+            <button class="nav-tab" data-tab="store">
+              <span class="badge-free">FREE</span>
+              STORE
+            </button>
+          </nav>
+
+          <div class="nav-right">
+            <div class="currency-pill" id="btn-add-credits" title="Electron Credits">
+              <span class="currency-icon">⚡</span>
+              <span id="lobby-credits">250</span>
+              <span class="currency-plus">+</span>
+            </div>
+            <button class="icon-btn" id="btn-settings" aria-label="Settings">⚙</button>
+          </div>
+        </header>
+
+        <!-- TAB 1: HOME (Matches Reference Lobby) -->
+        <div id="tab-home" class="lobby-tab active">
+          <div class="home-left">
+            <div class="weapon-header">
+              <h1 id="home-weapon-name">VIPER</h1>
+              <div class="weapon-sub">AR TACTICAL SYSTEM</div>
+            </div>
+            <div class="weapon-rarity-box">
+              <span id="home-weapon-rarity" class="rarity-label">UNCOMMON</span>
+              <span id="home-weapon-skin" class="skin-label">FACTORY</span>
+            </div>
+          </div>
+
+          <div class="home-center">
+            <canvas id="weapon-preview-canvas" width="640" height="360"></canvas>
+            <div class="drag-hint">DRAG TO ROTATE WEAPON</div>
+          </div>
+
+          <div class="home-right">
+            <div class="pass-card" id="btn-electron-pass">
+              <span class="pass-alert">!</span>
+              <img src="assets/logo.png" alt="Electron Pass" class="pass-emblem" />
+              <div class="pass-title">ELECTRON PASS</div>
+              <div class="pass-tier">TIER 1</div>
+            </div>
+
+            <div class="play-area">
+              <button class="crate-btn" id="btn-supply-crate" title="Daily Supply Crate">📦</button>
+              <button class="btn-play-main" id="btn-lobby-play">PLAY</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: ARMORY -->
+        <div id="tab-armory" class="lobby-tab">
+          <div class="tab-panel-header">
+            <h2>ARMORY LOADOUT</h2>
+            <p>Select your AR blaster for live camera combat</p>
+          </div>
+          <div id="armory-grid" class="card-grid-3"></div>
+        </div>
+
+        <!-- TAB 3: STANDINGS -->
+        <div id="tab-standings" class="lobby-tab">
+          <div class="tab-panel-header">
+            <h2>GLOBAL STANDINGS</h2>
+            <p>Top Electron Rush AR Operatives</p>
+          </div>
+          <div class="standings-table-wrap">
+            <table class="standings-table">
+              <thead>
+                <tr>
+                  <th>RANK</th>
+                  <th>OPERATIVE</th>
+                  <th>MODE</th>
+                  <th>ELIMS</th>
+                  <th>SCORE</th>
+                </tr>
+              </thead>
+              <tbody id="standings-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 4: STORE -->
+        <div id="tab-store" class="lobby-tab">
+          <div class="tab-panel-header">
+            <h2>ELECTRON STORE</h2>
+            <p>Claim free daily drops and upgrade your gear</p>
+          </div>
+          <div id="store-grid" class="card-grid-3"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. CHOOSE MODE SCREEN ==================== -->
+      <section id="screen-mode" class="screen">
+        <div class="lobby-bg">
+          <div class="city-skyline"></div>
+          <div class="lobby-diagonal-overlay"></div>
+        </div>
+
+        <header class="top-nav">
+          <div class="nav-left">
+            <img src="assets/logo.png" alt="Electron Rush" class="nav-logo" />
+          </div>
+          <div class="mode-nav-title">SELECT BATTLEFIELD</div>
+          <div class="nav-right">
+            <div class="currency-pill">
+              <span class="currency-icon">⚡</span>
+              <span id="mode-credits">250</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="mode-content">
+          <div class="mode-header-row">
+            <button class="btn-back-square" id="btn-mode-back" aria-label="Back">‹</button>
+            <h2>CHOOSE MODE</h2>
+          </div>
+
+          <div class="mode-cards-row">
+            <!-- SOLO -->
+            <button class="mode-card mode-solo" data-mode="solo">
+              <div class="mode-card-inner">
+                <div class="mode-art">
+                  <div class="mode-sun"></div>
+                  <div class="mode-icon-badge">🎯</div>
+                </div>
+                <div class="mode-label">SOLO</div>
+                <div class="mode-desc">AR Target Rush • Live Camera</div>
+              </div>
+            </button>
+
+            <!-- FREE FOR ALL -->
+            <button class="mode-card mode-ffa" data-mode="ffa">
+              <div class="mode-card-inner">
+                <div class="mode-art">
+                  <div class="mode-icon-badge">⚔️</div>
+                </div>
+                <div class="mode-label">FREE FOR ALL</div>
+                <div class="mode-desc">Fast AR Skirmish • Every Bot For Itself</div>
+              </div>
+            </button>
+
+            <!-- TEAMS -->
+            <button class="mode-card mode-teams" data-mode="teams">
+              <div class="mode-card-inner">
+                <div class="mode-art">
+                  <div class="mode-icon-badge">⚡</div>
+                </div>
+                <div class="mode-label">TEAMS</div>
+                <div class="mode-desc">Blue Team vs Red Team • 2:00 Match</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. AR CAMERA GAMEPLAY SCREEN ==================== -->
+      <section id="screen-game" class="screen">
+        <!-- REAL MOBILE CAMERA LIVE VIDEO LAYER (100% visible, NO black screen) -->
+        <video id="ar-camera-video" autoplay playsinline webkit-playsinline muted></video>
+
+        <!-- TRANSPARENT AR GAMEPLAY CANVAS OVERLAY -->
+        <canvas id="ar-game-canvas" width="1280" height="720"></canvas>
+
+        <!-- DAMAGE VIGNETTE -->
+        <div id="damage-flash" class="damage-flash"></div>
+
+        <!-- IN-GAME HUD (Matches Electron Rush Logo Design) -->
+        <div class="hud-layer">
+          <!-- Top Bar -->
+          <div class="hud-top">
+            <!-- Radar + Logo -->
+            <div class="hud-top-left">
+              <canvas id="hud-radar" width="108" height="108"></canvas>
+              <img src="assets/logo.png" alt="Electron Rush" class="hud-brand-logo" />
+            </div>
+
+            <!-- Scoreboard & Timer -->
+            <div class="hud-scoreboard">
+              <div class="team-badge team-blue">
+                <span class="team-name" id="hud-left-label">BLUE TEAM</span>
+                <span class="team-score" id="hud-blue-score">0</span>
+              </div>
+              <div class="match-timer" id="hud-timer">02:00</div>
+              <div class="team-badge team-red">
+                <span class="team-name" id="hud-right-label">RED TEAM</span>
+                <span class="team-score" id="hud-red-score">0</span>
+              </div>
+            </div>
+
+            <!-- Quick Controls -->
+            <div class="hud-top-right">
+              <button class="hud-mini-btn" id="btn-switch-cam" title="Switch Rear/Front Camera">📷</button>
+              <button class="hud-mini-btn" id="btn-mute-game" title="Toggle Sound">🔊</button>
+              <button class="hud-mini-btn hud-exit-btn" id="btn-exit-game" title="Exit to Lobby">✕</button>
+            </div>
+          </div>
+
+          <!-- Center Tactical Crosshair -->
+          <div id="hud-crosshair" class="hud-crosshair">
+            <div class="ch-ring"></div>
+            <div class="ch-dot"></div>
+            <div id="hud-hitmarker" class="hud-hitmarker"></div>
+          </div>
+
+          <!-- Bottom Controls -->
+          <div class="hud-bottom">
+            <!-- Left: Health & Aim Assist Info -->
+            <div class="hud-bottom-left">
+              <div class="hp-panel">
+                <div class="hp-label">SHIELD &amp; HP <span id="hud-hp-text">100</span></div>
+                <div class="hp-bar-track">
+                  <div id="hud-hp-fill" class="hp-bar-fill"></div>
+                </div>
+              </div>
+              <div class="camera-live-pill" id="camera-status-pill">
+                <span class="live-dot"></span>
+                <span id="camera-status-text">LIVE MOBILE CAMERA</span>
+              </div>
+            </div>
+
+            <!-- Right: Weapon Ammo & Action Buttons -->
+            <div class="hud-bottom-right">
+              <div class="ammo-panel">
+                <div class="ammo-weapon-name" id="hud-weapon-name">VIPER</div>
+                <div class="ammo-count">
+                  <span id="hud-ammo-mag">30</span>
+                  <span class="ammo-sep">/</span>
+                  <span id="hud-ammo-reserve">90</span>
+                </div>
+              </div>
+
+              <div class="action-buttons">
+                <button class="hud-action-btn btn-reload" id="btn-reload" title="Reload">↻</button>
+                <button class="hud-action-btn btn-dash" id="btn-dash" title="Shield Dash">⚡</button>
+                <button class="hud-action-btn btn-fire" id="btn-fire" title="Fire">◎</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CAMERA PERMISSION / REAL VIDEO FALLBACK OVERLAY (Only visible if camera fails) -->
+        <div id="camera-fallback-overlay" class="modal-backdrop hidden">
+          <div class="modal-box camera-modal">
+            <img src="assets/logo.png" alt="Electron Rush" class="modal-logo" />
+            <h3>MOBILE CAMERA REQUIRED</h3>
+            <p id="camera-error-msg">
+              Allow camera access to play Electron Rush in real-world AR using your mobile camera.
+            </p>
+            <div class="camera-hint">
+              Tip: On mobile browsers, live camera requires <strong>HTTPS</strong> or <strong>localhost</strong>. If testing offline, you can also load a real video recorded on your phone.
+            </div>
+            <div class="modal-actions-col">
+              <button class="btn-green" id="btn-retry-rear">ENABLE REAR CAMERA</button>
+              <button class="btn-blue" id="btn-retry-front">TRY FRONT CAMERA</button>
+              <label class="btn-outline file-upload-btn">
+                LOAD REAL MOBILE VIDEO (.MP4/.MOV)
+                <input type="file" id="input-real-video" accept="video/*" hidden />
+              </label>
+              <button class="btn-muted" id="btn-cam-back">BACK TO LOBBY</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODAL: SAFETY CHECK ==================== -->
+      <div id="modal-safety" class="modal-backdrop hidden">
+        <div class="modal-box safety-modal">
+          <h3>CHECK YOUR SURROUNDINGS</h3>
+          <ul class="safety-list">
+            <li>My space is open, well lit, and clear of stairs, traffic, water and fragile objects.</li>
+            <li>I have permission to play here, and the people around me know about the game.</li>
+            <li>I will watch where I'm going. I will not run or climb, or play near roads or while driving or cycling.</li>
+            <li>Flashing lights: this game may trigger seizures. If I or a family member has a history of seizures, I have asked a doctor first. I will stop if I feel unwell.</li>
+          </ul>
+          <div class="modal-actions-row">
+            <button class="btn-muted" id="btn-safety-back">BACK</button>
+            <button class="btn-green" id="btn-safety-agree">I AGREE</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== MODAL: SETTINGS ==================== -->
+      <div id="modal-settings" class="modal-backdrop hidden">
+        <div class="modal-box settings-modal">
+          <img src="assets/logo.png" alt="Electron Rush" class="modal-logo-sm" />
+          <h3>GAME SETTINGS</h3>
+          <div class="settings-row">
+            <span>Sound Effects</span>
+            <button class="btn-toggle" id="toggle-sfx">ON</button>
+          </div>
+          <div class="settings-row">
+            <span>Fullscreen Landscape</span>
+            <button class="btn-blue-sm" id="btn-force-fs">LOCK NOW</button>
+          </div>
+          <div class="settings-row">
+            <span>Preferred Camera</span>
+            <button class="btn-toggle" id="toggle-cam-facing">REAR</button>
+          </div>
+          <div class="modal-actions-row">
+            <button class="btn-green" id="btn-settings-close">DONE</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== MODAL: MATCH OVER ==================== -->
+      <div id="modal-gameover" class="modal-backdrop hidden">
+        <div class="modal-box gameover-modal">
+          <img src="assets/logo.png" alt="Electron Rush" class="modal-logo" />
+          <h2 id="gameover-title">VICTORY!</h2>
+          <div class="gameover-stats">
+            <div class="stat-pill"><span>SCORE</span><strong id="go-score">0</strong></div>
+            <div class="stat-pill"><span>ELIMS</span><strong id="go-elims">0</strong></div>
+            <div class="stat-pill"><span>REWARD</span><strong id="go-reward">+0 ⚡</strong></div>
+          </div>
+          <div class="modal-actions-row">
+            <button class="btn-muted" id="btn-go-lobby">LOBBY</button>
+            <button class="btn-green" id="btn-go-replay">PLAY AGAIN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="toast hidden"></div>
+
+    </div><!-- /#game-stage -->
+  </div><!-- /#viewport-root -->
+
+  <!-- Clean Modular Scripts (Zero external build tools required) -->
+  <script src="js/orientation.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/lobby.js"></script>
+</body>
+</html>
