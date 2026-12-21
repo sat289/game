@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./animations.css" />
 </head>
 <body>
-  <div id="app-stage">
+  <div id="app-stage" class="auto-rotate-ui">
     <div id="xr-hud" class="xr-hidden" aria-live="polite"><div id="xr-status">Preparing AR camera and world tracking…</div><button id="xr-place" type="button">PLACE ARENA</button><button id="xr-exit" type="button">EXIT AR</button></div>
     <!-- Live Rear AR Camera Feed -->
     <video id="ar-video" autoplay playsinline muted></video>
@@ -24,7 +24,7 @@
     <!-- First-Person Photorealistic Gloved Hands + Viper Pistol PNG Overlay -->
     <div id="fp-gun-wrap" class="hidden">
       <div id="fp-muzzle-flash"></div>
-      <img id="fp-gun-img" src="./gun_fp_viper.png" alt="First-Person Viper Blaster" />
+      <img id="fp-gun-img" src="./gun_fp_striker.png" alt="First-Person Viper Blaster" />
     </div>
 
     <!-- Hidden Luminance Probe Canvas for Automatic TOO DARK Detection -->
@@ -323,7 +323,8 @@
       <!-- TOP-RIGHT: AR Toggle + Green Dot + 17/17 Vertical Segmented Ammo -->
       <div class="absolute top-3 right-3 sm:top-4 sm:right-5 flex flex-col items-end gap-1.5 pointer-events-auto">
         <div class="flex items-center gap-2">
-          <button id="btn-hud-cam" class="px-2 py-0.5 rounded bg-slate-950/60 border border-white/25 text-[10px] font-bold text-white hover:bg-white/15 transition">AR CAM</button>
+          <button id="btn-rotate-ui" class="rotatable-ui px-2 py-0.5 rounded bg-slate-950/60 border border-sky-400/40 text-[10px] font-bold text-sky-200 hover:bg-sky-500/20 transition" title="Rotate Buttons Only (Never Rotates Camera)">ROT UI</button>
+          <button id="btn-hud-cam" class="rotatable-ui px-2 py-0.5 rounded bg-slate-950/60 border border-white/25 text-[10px] font-bold text-white hover:bg-white/15 transition">AR CAM</button>
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
         </div>
         <div class="flex items-baseline gap-0.5 font-title drop-shadow">
@@ -332,6 +333,22 @@
         </div>
         <div id="hud-mag-segments" class="flex flex-col gap-[2px] items-end pr-0.5"></div>
       </div>
+
+      <!-- LIGHT WARS AR SURFACE SCANNER BANNER -->
+      <div id="surface-scan-banner" class="hidden">
+        <div class="flex flex-col items-center gap-1">
+          <svg class="w-6 h-6 text-sky-400 scan-sweep" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M4 7V5a1 1 0 011-1h2M20 7V5a1 1 0 00-1-1h-2M4 17v2a1 1 0 001 1h2M20 17v2a1 1 0 01-1 1h-2"/>
+            <rect x="7" y="8" width="10" height="8" rx="2"/>
+            <circle cx="12" cy="12" r="2"/>
+          </svg>
+          <div class="font-title text-base sm:text-xl font-black tracking-wider text-white drop-shadow">FIND A TEXTURED SURFACE</div>
+          <div id="surface-scan-sub" class="text-[11px] sm:text-xs font-semibold text-sky-200/95">Move your phone slowly from side to side</div>
+        </div>
+      </div>
+
+      <!-- LOW AMMO / RELOADING INDICATOR (Light Wars AR Style) -->
+      <div id="low-ammo-banner" class="hidden">LOW AMMO</div>
 
       <!-- CENTER RETICLE & HITMARKER -->
       <div id="reticle-wrap"><div class="ret-ring"><div class="ret-dot"></div></div></div>
@@ -348,8 +365,8 @@
 
       <!-- BOTTOM-LEFT: Horizon Recenter + AIM Control -->
       <div class="absolute bottom-4 left-4 sm:bottom-6 sm:left-8 flex flex-col items-center gap-2.5 pointer-events-auto">
-        <button id="btn-recenter" class="ar-circle-btn w-10 h-10 text-[9px] font-bold tracking-wider" title="Center Horizon">CTR</button>
-        <button id="btn-aim" class="ar-circle-btn w-16 h-16 sm:w-20 sm:h-20 font-title text-sm sm:text-base font-black tracking-wider">AIM</button>
+        <button id="btn-recenter" class="rotatable-ui ar-circle-btn w-10 h-10 text-[9px] font-bold tracking-wider" title="Center Horizon">CTR</button>
+        <button id="btn-aim" class="rotatable-ui ar-circle-btn w-16 h-16 sm:w-20 sm:h-20 font-title text-sm sm:text-base font-black tracking-wider">AIM</button>
       </div>
 
       <!-- 360° SPATIAL DRONE RADAR -->
@@ -359,10 +376,12 @@
 
       <!-- BOTTOM-RIGHT: Reload + FIRE -->
       <div class="absolute bottom-4 right-4 sm:bottom-6 sm:right-8 flex flex-col items-center gap-3 pointer-events-auto">
-        <button id="btn-reload" class="ar-circle-btn w-12 h-12" title="Reload (R)">
+        <div id="hud-weapon-pill" class="rotatable-ui px-2.5 py-0.5 rounded-full bg-slate-950/70 border border-sky-400/45 text-[9px] font-bold text-sky-300 uppercase whitespace-nowrap">STRIKER MK-IV</div>
+        <button id="btn-swap-gun" class="rotatable-ui ar-circle-btn w-11 h-11 text-[9px] font-black tracking-wider" title="Switch Gun (Q / 1-7)">GUN</button>
+        <button id="btn-reload" class="rotatable-ui ar-circle-btn w-12 h-12" title="Reload (R)">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
         </button>
-        <button id="btn-fire" class="ar-circle-btn w-16 h-16 sm:w-20 sm:h-20 font-title text-sm sm:text-base font-black tracking-wider">FIRE</button>
+        <button id="btn-fire" class="rotatable-ui ar-circle-btn w-16 h-16 sm:w-20 sm:h-20 font-title text-sm sm:text-base font-black tracking-wider">FIRE</button>
       </div>
     </div>
 

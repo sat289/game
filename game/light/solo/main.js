@@ -385,8 +385,8 @@
     const w = Guns.getWeapon();
     STATE.reloading = true;
     STATE.reloadTimer = w.reloadMs / 1000;
-    SFX.reload();
-    Firing.triggerGunReloadAnim();
+    SFX.reload(w.id, w.reloadMs);
+    Firing.triggerGunReloadAnim(w.reloadMs);
     Firing.renderMagSegments(STATE.ammo, STATE.maxAmmo, true);
   }
 
@@ -1109,4 +1109,109 @@
     lastTime = performance.now();
     loop(lastTime);
   });
+
+
+  /* ===================================================================== */
+  /* REAL AR UPGRADE v2: GUN SWAP, BUTTON-ONLY ROTATION, SURFACE SCAN & SFX */
+  /* ===================================================================== */
+  (function initRealARUpgradesV2() {
+    const stageEl = document.getElementById('app-stage');
+    const swapBtn = document.getElementById('btn-swap-gun');
+    const rotBtn = document.getElementById('btn-rotate-ui');
+    const aimBtn = document.getElementById('btn-aim');
+    const weaponPill = document.getElementById('hud-weapon-pill');
+    const fpImg = document.getElementById('fp-gun-img');
+    const scanBanner = document.getElementById('surface-scan-banner');
+    const scanSub = document.getElementById('surface-scan-sub');
+
+    function syncActiveWeaponHUD(playSwap) {
+      const w = Guns.getWeapon();
+      if (!w) return;
+      if (fpImg) {
+        fpImg.src = w.imgFP;
+        fpImg.style.filter = Guns.getCombinedFilter(w);
+      }
+      if (weaponPill) weaponPill.textContent = w.name;
+      STATE.maxAmmo = w.mag;
+      STATE.ammo = w.mag;
+      STATE.reloading = false;
+      STATE.reloadTimer = 0;
+      Firing.renderMagSegments(STATE.ammo, STATE.maxAmmo, false);
+      if (playSwap) {
+        if (SFX.weaponSwap) SFX.weaponSwap();
+        if (Firing.triggerGunSwapAnim) Firing.triggerGunSwapAnim();
+        showToast(`EQUIPPED: ${w.name} (${w.category || 'BLASTER'})`);
+      }
+    }
+
+    if (swapBtn) {
+      swapBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        Guns.cycleOwnedWeapon(1);
+        syncActiveWeaponHUD(true);
+      });
+    }
+
+    // Button-Only Rotation Toggle — NEVER rotates #ar-video!
+    if (rotBtn && stageEl) {
+      rotBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        SFX.click();
+        const active = stageEl.classList.toggle('ui-buttons-rotated');
+        rotBtn.textContent = active ? 'UI 90°' : 'ROT UI';
+        showToast(active ? 'Buttons Rotated 90° (Camera Upright)' : 'Buttons Normal (Camera Upright)');
+      });
+    }
+
+    // Add ADS servo SFX when pressing AIM
+    if (aimBtn) {
+      aimBtn.addEventListener('pointerdown', () => {
+        if (SFX.ads) SFX.ads(!STATE.isADS);
+      });
+    }
+
+    // Keyboard shortcuts: Q to cycle guns, 1-7 to pick specific gun, R to reload
+    window.addEventListener('keydown', (e) => {
+      if (STATE.screen !== 'playing') return;
+      if (e.key === 'q' || e.key === 'Q') {
+        Guns.cycleOwnedWeapon(1);
+        syncActiveWeaponHUD(true);
+      } else if (e.key >= '1' && e.key <= '7') {
+        const idx = parseInt(e.key, 10) - 1;
+        const w = Guns.WEAPONS[idx];
+        if (w) {
+          const prof = Guns.getProfile();
+          if (!prof.owned.includes(w.id)) prof.owned.push(w.id);
+          prof.equipped = w.id;
+          Guns.saveProfile();
+          syncActiveWeaponHUD(true);
+        }
+      }
+    });
+
+    // Light Wars AR Surface Scan Banner when entering playing state
+    let lastScreen = STATE.screen;
+    setInterval(() => {
+      if (STATE.screen === 'playing' && lastScreen !== 'playing') {
+        syncActiveWeaponHUD(false);
+        if (SFX.waveStart) SFX.waveStart();
+        if (scanBanner) {
+          scanBanner.classList.remove('hidden');
+          scanBanner.style.opacity = '1';
+          if (scanSub) scanSub.textContent = 'Move your phone slowly from side to side';
+          if (SFX.surfacePing) SFX.surfacePing();
+          setTimeout(() => {
+            if (scanSub) scanSub.textContent = 'Surface locked — Hostiles detected!';
+            if (SFX.surfaceLocked) SFX.surfaceLocked();
+          }, 1800);
+          setTimeout(() => {
+            scanBanner.style.opacity = '0';
+            setTimeout(() => scanBanner.classList.add('hidden'), 380);
+          }, 3000);
+        }
+      }
+      lastScreen = STATE.screen;
+    }, 250);
+  })();
+
 })();
