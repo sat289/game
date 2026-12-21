@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d22" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Banana Kong: Money Royale</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="landscape-stage">
+    <!-- 3D Arena WebGL Mount -->
+    <div id="game-canvas-wrap"></div>
+
+    <!-- Overhead 2D Labels (Monkey banana counts) -->
+    <div id="overhead-layer"></div>
+
+    <!-- Money Particle Canvas (Loading & Menu Background) -->
+    <canvas id="money-bg-canvas"></canvas>
+
+    <!-- ===================== LOADING SCREEN (0% -> 100% in 3.0s) ===================== -->
+    <section id="screen-loading" class="screen active">
+      <div class="vault-sunburst"></div>
+      <div class="vault-vignette"></div>
+
+      <div class="loading-crest-wrap">
+        <div class="crest-badge">MONEY EDITION &bull; 50 LEVELS</div>
+        <h1 class="crest-title">
+          <span class="title-banana">BANANA KONG</span>
+          <span class="title-royale">MONEY ROYALE</span>
+        </h1>
+        <div class="crest-fanned-bills">
+          <span class="fan-bill b1">$100</span>
+          <span class="fan-bill b2">$100</span>
+          <span class="fan-bill b3">$100</span>
+          <span class="fan-coin">🍌</span>
+          <span class="fan-bill b4">$100</span>
+          <span class="fan-bill b5">$100</span>
+          <span class="fan-bill b6">$100</span>
+        </div>
+      </div>
+
+      <div class="loading-bar-zone">
+        <div class="loading-status-row">
+          <span id="loading-tip">Polishing golden bananas &amp; counting stacks...</span>
+          <span id="loading-pct">0%</span>
+        </div>
+        <div class="capsule-track">
+          <div id="loading-fill" class="capsule-fill">
+            <div class="capsule-shine"></div>
+            <div class="capsule-tip-coin">🍌</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== MAIN MENU SCREEN ===================== -->
+    <section id="screen-menu" class="screen">
+      <div class="menu-top-bar">
+        <div class="wallet-pill">
+          <span class="pill-icon">🏆</span>
+          <span id="menu-progress-text">UNLOCKED: 2 / 50</span>
+        </div>
+        <div class="top-utility-btns">
+          <button id="btn-menu-sound" class="util-btn" title="Toggle Sound">🔊</button>
+          <button id="btn-menu-flip" class="util-btn flip-only" title="Flip Landscape">⇄</button>
+          <button id="btn-menu-fs" class="util-btn" title="Fullscreen">⛶</button>
+        </div>
+      </div>
+
+      <div class="menu-center-card">
+        <div class="menu-logo-crown">👑</div>
+        <h2 class="menu-title">BANANA KONG</h2>
+        <div class="menu-subtitle">MONEY ROYALE &bull; 3D ARENA</div>
+
+        <div class="menu-rules-strip">
+          <span>🍌 25 On Stage (Instant Refill)</span>
+          <span>⚡ Evolve Every 25 🍌</span>
+          <span>🥊 KO Wager: ±10 🍌</span>
+        </div>
+
+        <div class="menu-btn-stack">
+          <button id="btn-play-main" class="btn-gold-primary">
+            <span class="btn-icon">▶</span>
+            <span id="btn-play-label">PLAY LEVEL 1</span>
+          </button>
+          <button id="btn-open-levels" class="btn-emerald-secondary">
+            <span class="btn-icon">🗺️</span>
+            <span>LEVELS (50)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 50-LEVEL SELECTOR SCREEN ===================== -->
+    <section id="screen-levels" class="screen">
+      <div class="levels-header">
+        <button id="btn-levels-back" class="util-btn back-btn">← MENU</button>
+        <div class="levels-title-group">
+          <h2>SELECT LEVEL</h2>
+          <span id="levels-chapter-name">Chapter 1: Emerald Cash Roof</span>
+        </div>
+        <div class="levels-header-right">
+          <button id="btn-unlock-all" class="btn-mini-gold">🔓 UNLOCK ALL 50</button>
+          <button id="btn-levels-flip" class="util-btn flip-only" title="Flip">⇄</button>
+        </div>
+      </div>
+
+      <div id="chapter-tabs" class="chapter-tabs"></div>
+      <div id="levels-grid" class="levels-grid"></div>
+    </section>
+
+    <!-- ===================== IN-GAME HUD ===================== -->
+    <div id="game-hud" class="hud hidden">
+      <div class="hud-top">
+        <!-- Left: Level & Evolution Stage -->
+        <div class="hud-left">
+          <div class="hud-level-badge" id="hud-level-label">LVL 1</div>
+          <div class="hud-stage-box">
+            <div class="hud-stage-row">
+              <span id="hud-stage-name">STAGE 1: BABY BOXER</span>
+              <span id="hud-stage-next">0 / 25</span>
+            </div>
+            <div class="hud-stage-bar">
+              <div id="hud-stage-fill" class="hud-stage-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center: Bananas & Rivals -->
+        <div class="hud-center">
+          <div class="hud-stat-pill banana-pill" id="hud-banana-pill">
+            <span class="stat-emoji">🍌</span>
+            <span id="hud-bananas">10</span>
+          </div>
+          <div class="hud-stat-pill rivals-pill">
+            <span class="stat-emoji">🦍</span>
+            <span id="hud-rivals">2 LEFT</span>
+          </div>
+          <div class="hud-stat-pill stage-count-pill" title="Bananas active on stage">
+            <span class="stat-emoji">✨</span>
+            <span id="hud-stage-bananas">25/25</span>
+          </div>
+        </div>
+
+        <!-- Right: Controls -->
+        <div class="hud-right">
+          <button id="btn-hud-sound" class="util-btn" title="Mute/Unmute">🔊</button>
+          <button id="btn-hud-pause" class="util-btn" title="Pause">⏸</button>
+          <button id="btn-hud-flip" class="util-btn flip-only" title="Flip Landscape">⇄</button>
+          <button id="btn-hud-fs" class="util-btn" title="Fullscreen">⛶</button>
+        </div>
+      </div>
+
+      <!-- Danger warning banner when under 10 bananas -->
+      <div id="hud-danger-banner" class="danger-banner hidden">
+        ⚠ UNDER 10 🍌 — ONE KO RESTARTS LEVEL!
+      </div>
+
+      <!-- Floating Event Toasts -->
+      <div id="toast-container"></div>
+
+      <!-- Virtual Joystick -->
+      <div id="joystick-zone">
+        <div id="joystick-base" class="joystick-base hidden">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <!-- Bottom controls hint -->
+      <div class="hud-bottom-hint">DRAG TO MOVE &bull; BUMP WEAKER MONKEYS (GREEN RING) TO KO FOR +10 🍌</div>
+    </div>
+
+    <!-- ===================== BILLOWING CLOUD TRANSITION ===================== -->
+    <div id="cloud-transition" class="cloud-transition hidden">
+      <div class="cloud c1"></div>
+      <div class="cloud c2"></div>
+      <div class="cloud c3"></div>
+      <div class="cloud c4"></div>
+      <div class="cloud c5"></div>
+    </div>
+
+    <!-- ===================== PAUSE MODAL ===================== -->
+    <div id="modal-pause" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-badge">PAUSED</div>
+        <h3 id="pause-level-title">LEVEL 1</h3>
+        <div class="modal-btn-col">
+          <button id="btn-pause-resume" class="btn-gold-primary">▶ RESUME</button>
+          <button id="btn-pause-restart" class="btn-emerald-secondary">↻ RESTART LEVEL</button>
+          <button id="btn-pause-levels" class="btn-dark-secondary">🗺️ LEVELS</button>
+          <button id="btn-pause-menu" class="btn-dark-secondary">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== VICTORY MODAL ===================== -->
+    <div id="modal-victory" class="modal-backdrop hidden">
+      <div class="modal-card victory-card">
+        <div class="modal-crown">👑</div>
+        <div class="modal-badge gold">ARENA CHAMPION!</div>
+        <h3 id="victory-title">LEVEL 1 CLEARED!</h3>
+        <div class="victory-stats">
+          <div class="v-stat">
+            <span class="v-label">FINAL BANANAS</span>
+            <span id="victory-bananas" class="v-val">🍌 42</span>
+          </div>
+          <div class="v-stat">
+            <span class="v-label">FINAL STAGE</span>
+            <span id="victory-stage" class="v-val">STAGE 2</span>
+          </div>
+          <div class="v-stat">
+            <span class="v-label">KNOCKOUTS</span>
+            <span id="victory-kos" class="v-val">🥊 3</span>
+          </div>
+        </div>
+        <div class="modal-btn-row">
+          <button id="btn-victory-replay" class="btn-emerald-secondary">↻ REPLAY</button>
+          <button id="btn-victory-next" class="btn-gold-primary">NEXT LEVEL ▶</button>
+        </div>
+        <button id="btn-victory-levels" class="btn-link-subtle">Back to 50 Levels</button>
+      </div>
+    </div>
+
+    <!-- ===================== DEFEAT MODAL (UNDER 10 BANANAS KO) ===================== -->
+    <div id="modal-defeat" class="modal-backdrop hidden">
+      <div class="modal-card defeat-card">
+        <div class="modal-crown">💥</div>
+        <div class="modal-badge red">KNOCKED OUT!</div>
+        <h3>RESTART LEVEL</h3>
+        <p id="defeat-reason" class="defeat-reason">
+          You were knocked out with fewer than 10 🍌! Collect bananas fast and avoid red-ring giants.
+        </p>
+        <div class="modal-btn-row">
+          <button id="btn-defeat-levels" class="btn-dark-secondary">🗺️ LEVELS</button>
+          <button id="btn-defeat-restart" class="btn-gold-primary">↻ RESTART NOW</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== WEBGL FALLBACK ERROR ===================== -->
+    <div id="modal-error" class="modal-backdrop hidden">
+      <div class="modal-card defeat-card">
+        <div class="modal-badge red">3D ENGINE NOTICE</div>
+        <h3>Could Not Load 3D Renderer</h3>
+        <p id="error-message" class="defeat-reason">Please check your internet connection so Three.js can load, then tap Retry.</p>
+        <button id="btn-error-retry" class="btn-gold-primary">↻ RETRY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Modules (Classic scripts for 100% file:// and web server compatibility) -->
+  <script src="audio.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
