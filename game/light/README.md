@@ -37,3 +37,18 @@ Camera access is user-controlled. This project does not upload or record camera 
 4. Tap to place the arena; the portal and drone wave should appear anchored in the tracked space.
 5. Test the FIRE control and verify that the XR scene remains world-locked while moving the phone gently in place.
 6. On unsupported devices, verify that the app requests ordinary camera permission and enters the fallback renderer.
+
+
+## Real AR Studio (safe standalone experience)
+Open `ar-studio.html` from the HTTPS site or select **START REAL AR** on the homepage. This is a separate, non-combat WebXR experience with live camera passthrough, real-world hit-testing, optional anchors, a portal and floating light sculptures. Tap the screen to place objects; switch between Portal and Light modes; Clear Objects removes the placements.
+
+### Android Chrome requirements and limitations
+- Use HTTPS (GitHub Pages is suitable), current Android Chrome, an ARCore-compatible phone, and updated Google Play Services for AR. Availability varies by exact phone, Android version, Chrome version and regional/device configuration.
+- The app checks `navigator.xr.isSessionSupported('immersive-ar')` before enabling Start. It requests `hit-test` as required and anchors/light-estimation as optional features so missing optional support does not prevent startup.
+- Chrome handles the camera and 3D-mapping permission prompt. The page does not call `getUserMedia`, upload camera frames, or record video.
+- Hit-testing detects surfaces; anchors keep placed objects aligned during the current AR session when supported. These anchors are not saved as permanent room coordinates after the session ends.
+- This browser implementation does not promise a full room mesh or universal per-pixel occlusion on every Android phone. Depth sensing and plane/mesh APIs vary by device/runtime.
+- If unsupported, the page explains that immersive AR is unavailable; it does not pretend a normal video overlay is world tracking.
+
+### Safe testing
+Use a clear, stationary place with good lighting. Keep the phone in your hands while standing still; do not use AR near roads, stairs, balconies, or while walking. Do not point the camera at people without their permission.
