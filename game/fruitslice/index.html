@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#140b24" />
+  <meta name="description" content="Fruit Slice by ST GAMES — Arcade fruit slicing game with 3 modes, 50 levels, special fruits, unlockable blades, backgrounds, and English/Telugu support." />
+  <title>Fruit Slice — ST GAMES</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+Telugu:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Full-screen game canvas -->
+    <canvas id="gameCanvas" aria-label="Fruit Slice Game Canvas"></canvas>
+
+    <!-- Ambient screen FX overlays (Freeze / Bomb flash / Level Win glow) -->
+    <div id="fxOverlay" aria-hidden="true"></div>
+
+    <!-- Floating Toast (Achievements / Warnings / Unlocks) -->
+    <div id="toastContainer" aria-live="polite"></div>
+
+    <!-- 1. LOADING SCREEN -->
+    <section id="loadingScreen" class="screen active" aria-label="Loading Screen">
+      <div class="loading-card">
+        <div class="st-logo" aria-label="ST GAMES Logo">
+          <svg viewBox="0 0 120 120" class="st-logo-svg" role="img" aria-hidden="true">
+            <defs>
+              <linearGradient id="stGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffb703" />
+                <stop offset="50%" stop-color="#fb8500" />
+                <stop offset="100%" stop-color="#e63946" />
+              </linearGradient>
+              <linearGradient id="slashGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00f5d4" />
+                <stop offset="100%" stop-color="#ffffff" />
+              </linearGradient>
+            </defs>
+            <rect x="8" y="8" width="104" height="104" rx="28" fill="#1c1130" stroke="url(#stGrad)" stroke-width="5" />
+            <path d="M18 92 L102 28" stroke="url(#slashGrad)" stroke-width="6" stroke-linecap="round" opacity="0.85" />
+            <text x="60" y="69" text-anchor="middle" fill="url(#stGrad)" font-family="Fredoka, system-ui, sans-serif" font-size="44" font-weight="700" letter-spacing="1">ST</text>
+            <text x="60" y="92" text-anchor="middle" fill="#fff7e6" font-family="Fredoka, system-ui, sans-serif" font-size="13" font-weight="600" letter-spacing="4">GAMES</text>
+          </svg>
+        </div>
+
+        <h1 class="game-title">
+          <span class="title-fruit">FRUIT</span>
+          <span class="title-slice">SLICE</span>
+        </h1>
+        <p class="loading-subtitle" data-i18n="loadingSubtitle">Slice juicy fruits • Avoid bombs • Master 50 levels</p>
+
+        <div class="progress-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loadingProgressBar">
+          <div class="progress-track">
+            <div class="progress-fill" id="loadingFill"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="loadingStatus">Preparing blades...</span>
+            <span id="loadingPercent">0%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MAIN MENU -->
+    <section id="menuScreen" class="screen" aria-label="Main Menu">
+      <div class="menu-top-bar">
+        <div class="menu-brand-chip">
+          <span class="brand-badge">ST</span>
+          <span class="brand-text">GAMES</span>
+        </div>
+        <div class="menu-stats-group">
+          <div class="pill-stat coin-pill" title="Coins">
+            <span class="pill-icon">🪙</span>
+            <span id="menuCoins">0</span>
+          </div>
+          <div class="pill-stat star-pill" title="Stars">
+            <span class="pill-icon">⭐</span>
+            <span id="menuStars">0/150</span>
+          </div>
+          <button id="menuLangBtn" class="pill-btn" type="button" title="Toggle Language">తె / EN</button>
+        </div>
+      </div>
+
+      <div class="menu-center">
+        <div class="menu-hero">
+          <h1 class="game-title menu-title">
+            <span class="title-fruit">FRUIT</span>
+            <span class="title-slice">SLICE</span>
+          </h1>
+          <p class="menu-tagline" data-i18n="menuTagline">Swipe to Slice • Chase High Combos</p>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btnPlayGame" class="btn btn-primary btn-xl" type="button">
+            <span class="btn-icon">▶️</span>
+            <span data-i18n="playGame">PLAY GAME</span>
+          </button>
+          <div class="menu-secondary-grid">
+            <button id="btnLevels" class="btn btn-secondary" type="button">
+              <span class="btn-icon">🎯</span>
+              <span data-i18n="levels">LEVELS</span>
+            </button>
+            <button id="btnRewards" class="btn btn-secondary" type="button">
+              <span class="btn-icon">🏆</span>
+              <span data-i18n="rewards">REWARDS</span>
+            </button>
+            <button id="btnSettings" class="btn btn-secondary" type="button">
+              <span class="btn-icon">⚙️</span>
+              <span data-i18n="settings">SETTINGS</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-legend">
+          <span class="legend-chip">🍉 +10</span>
+          <span class="legend-chip">🍍 +50</span>
+          <span class="legend-chip">🌈 2x–3x</span>
+          <span class="legend-chip">❄️ <span data-i18n="slowMo">Slow</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MODE SELECT MODAL -->
+    <div id="modeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modeModalTitle">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h2 id="modeModalTitle" data-i18n="chooseMode">CHOOSE MODE</h2>
+          <button class="icon-close" data-close="modeModal" type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="mode-grid">
+          <button class="mode-card mode-classic" data-mode="classic" type="button">
+            <div class="mode-emoji">🍉</div>
+            <h3 data-i18n="modeClassic">Classic Mode</h3>
+            <p data-i18n="modeClassicDesc">Slice fruits, avoid bombs. 3 lives limit!</p>
+            <div class="mode-best"><span data-i18n="best">Best</span>: <strong id="bestClassic">0</strong></div>
+          </button>
+
+          <button class="mode-card mode-time" data-mode="timeAttack" type="button">
+            <div class="mode-emoji">⏱️</div>
+            <h3 data-i18n="modeTime">Time Attack</h3>
+            <p data-i18n="modeTimeDesc">Score maximum points in 60 seconds!</p>
+            <div class="mode-best"><span data-i18n="best">Best</span>: <strong id="bestTime">0</strong></div>
+          </button>
+
+          <button class="mode-card mode-zen" data-mode="zen" type="button">
+            <div class="mode-emoji">🧘</div>
+            <h3 data-i18n="modeZen">Zen Mode</h3>
+            <p data-i18n="modeZenDesc">No timer, no bombs. Pure relaxing slicing!</p>
+            <div class="mode-best"><span data-i18n="best">Best</span>: <strong id="bestZen">0</strong></div>
+          </button>
+        </div>
+        <div class="modal-footer-row">
+          <button id="btnModeToLevels" class="btn btn-outline" type="button">
+            🎯 <span data-i18n="openLevels">Play 50 Levels</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. LEVELS MODAL -->
+    <div id="levelsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="levelsModalTitle">
+      <div class="modal-card modal-xl">
+        <div class="modal-header">
+          <div>
+            <h2 id="levelsModalTitle" data-i18n="levelsTitle">50 LEVELS</h2>
+            <p class="modal-subtitle" id="levelsSummary">Unlocked: 1/50 • Stars: 0/150</p>
+          </div>
+          <button class="icon-close" data-close="levelsModal" type="button" aria-label="Close">✕</button>
+        </div>
+
+        <div class="tier-tabs" id="tierTabs" role="tablist">
+          <button class="tier-tab active" data-tier="0" type="button">🟢 1–10 <span data-i18n="tierEasy">Easy</span></button>
+          <button class="tier-tab" data-tier="1" type="button">🟡 11–20 <span data-i18n="tierMedium">Medium</span></button>
+          <button class="tier-tab" data-tier="2" type="button">🔴 21–30 <span data-i18n="tierHard">Hard</span></button>
+          <button class="tier-tab" data-tier="3" type="button">💜 31–40 <span data-i18n="tierExpert">Expert</span></button>
+          <button class="tier-tab" data-tier="4" type="button">🔥 41–50 <span data-i18n="tierMaster">Master</span></button>
+        </div>
+
+        <div class="levels-grid" id="levelsGrid"></div>
+      </div>
+    </div>
+
+    <!-- 5. REWARDS MODAL (BLADES / BACKGROUNDS / ACHIEVEMENTS) -->
+    <div id="rewardsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="rewardsModalTitle">
+      <div class="modal-card modal-xl">
+        <div class="modal-header">
+          <div class="rewards-title-wrap">
+            <h2 id="rewardsModalTitle" data-i18n="rewardsTitle">REWARDS</h2>
+            <span class="pill-stat coin-pill small">🪙 <strong id="rewardsCoins">0</strong></span>
+          </div>
+          <button class="icon-close" data-close="rewardsModal" type="button" aria-label="Close">✕</button>
+        </div>
+
+        <div class="reward-tabs" role="tablist">
+          <button class="reward-tab active" data-tab="blades" type="button">⚔️ <span data-i18n="tabBlades">Blades</span></button>
+          <button class="reward-tab" data-tab="backgrounds" type="button">🌌 <span data-i18n="tabBackgrounds">Backgrounds</span></button>
+          <button class="reward-tab" data-tab="achievements" type="button">🏆 <span data-i18n="tabAchievements">Achievements</span></button>
+        </div>
+
+        <div id="rewardsContent" class="rewards-content"></div>
+      </div>
+    </div>
+
+    <!-- 6. SETTINGS MODAL -->
+    <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-card modal-medium">
+        <div class="modal-header">
+          <h2 id="settingsModalTitle" data-i18n="settingsTitle">SETTINGS</h2>
+          <button class="icon-close" data-close="settingsModal" type="button" aria-label="Close">✕</button>
+        </div>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div>
+              <div class="setting-name" data-i18n="language">Language</div>
+              <div class="setting-desc" data-i18n="languageDesc">English / తెలుగు</div>
+            </div>
+            <div class="segmented">
+              <button type="button" class="seg-btn" id="langEnBtn" data-lang="en">EN</button>
+              <button type="button" class="seg-btn" id="langTeBtn" data-lang="te">తెలుగు</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-name" data-i18n="soundFx">Sound Effects</div>
+              <div class="setting-desc" data-i18n="soundFxDesc">Blade slices, bonuses &amp; alerts</div>
+            </div>
+            <button type="button" class="toggle-btn" id="toggleSfx" aria-pressed="true">ON</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-name" data-i18n="hoverSlice">Mouse Hover Slice</div>
+              <div class="setting-desc" data-i18n="hoverSliceDesc">Slice by moving mouse without clicking</div>
+            </div>
+            <button type="button" class="toggle-btn" id="toggleHover" aria-pressed="false">OFF</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-name" data-i18n="vibration">Touch Vibration</div>
+              <div class="setting-desc" data-i18n="vibrationDesc">Haptic feedback on supported devices</div>
+            </div>
+            <button type="button" class="toggle-btn" id="toggleVibe" aria-pressed="true">ON</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-name" data-i18n="controlsInfo">Controls</div>
+              <div class="setting-desc" data-i18n="controlsDesc">Mobile/Tablet: Swipe • PC: Drag or Hover</div>
+            </div>
+            <span class="badge-soft">📱 💻</span>
+          </div>
+
+          <div class="setting-row danger-row">
+            <div>
+              <div class="setting-name" data-i18n="resetProgress">Reset Progress</div>
+              <div class="setting-desc" data-i18n="resetProgressDesc">Clear coins, levels, blades &amp; scores</div>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" id="btnAskReset" data-i18n="resetBtn">RESET</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. GAMEPLAY HUD -->
+    <header id="hud" class="hud hidden" aria-label="Game Interface">
+      <div class="hud-left">
+        <div class="hud-chip score-chip">
+          <span class="hud-icon">🏆</span>
+          <div class="hud-val-stack">
+            <span class="hud-label" data-i18n="hudScore">SCORE</span>
+            <span class="hud-val" id="hudScore">0</span>
+          </div>
+        </div>
+
+        <div class="hud-chip coin-chip">
+          <span class="hud-icon">🪙</span>
+          <span class="hud-val" id="hudCoins">0</span>
+        </div>
+
+        <div class="hud-chip combo-chip hidden" id="hudComboChip">
+          <span class="hud-icon">🔥</span>
+          <span class="hud-val" id="hudCombo">2x</span>
+        </div>
+      </div>
+
+      <div class="hud-center" id="hudCenter">
+        <!-- Level progress (shown only in Level mode) -->
+        <div id="hudLevelBar" class="level-progress-chip hidden">
+          <div class="level-progress-top">
+            <span id="hudLevelTag">LVL 1</span>
+            <span id="hudLevelScore">0 / 100</span>
+          </div>
+          <div class="level-track">
+            <div id="hudLevelFill" class="level-fill"></div>
+          </div>
+        </div>
+
+        <!-- Active Bonus Badges (Rainbow / Freeze) -->
+        <div id="hudBonusBadges" class="bonus-badges"></div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-chip timer-chip" id="hudTimerChip">
+          <span class="hud-icon">⏱️</span>
+          <span class="hud-val" id="hudTimer">60</span>
+        </div>
+
+        <div class="hud-chip lives-chip" id="hudLivesChip">
+          <span class="hud-hearts" id="hudLives">❤️❤️❤️</span>
+        </div>
+
+        <button id="btnPause" class="hud-pause-btn" type="button" aria-label="Pause Game">⏸️</button>
+      </div>
+    </header>
+
+    <!-- 8. PAUSE MODAL -->
+    <div id="pauseModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="pauseModalTitle">
+      <div class="modal-card modal-small">
+        <h2 id="pauseModalTitle" data-i18n="pausedTitle">PAUSED</h2>
+        <p class="modal-subtitle" id="pauseSubtitle">Score: 0</p>
+        <div class="modal-btn-stack">
+          <button id="btnResume" class="btn btn-primary" type="button">▶️ <span data-i18n="resume">RESUME</span></button>
+          <button id="btnPauseRestart" class="btn btn-secondary" type="button">🔄 <span data-i18n="restart">RESTART</span></button>
+          <button id="btnPauseLevels" class="btn btn-outline" type="button">🎯 <span data-i18n="levels">LEVELS</span></button>
+          <button id="btnPauseMenu" class="btn btn-outline" type="button">🏠 <span data-i18n="mainMenu">MAIN MENU</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. LEVEL COMPLETE MODAL -->
+    <div id="levelCompleteModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="lvlWinTitle">
+      <div class="modal-card modal-small win-card">
+        <div class="win-badge" id="winLevelBadge">LVL 1</div>
+        <h2 id="lvlWinTitle" data-i18n="levelComplete">LEVEL COMPLETE!</h2>
+        <div class="win-stars" id="winStars" aria-label="Stars earned">⭐⭐⭐</div>
+        <div class="result-stats">
+          <div class="res-row"><span data-i18n="hudScore">Score</span><strong id="winScore">0 / 100</strong></div>
+          <div class="res-row"><span data-i18n="bestCombo">Max Combo</span><strong id="winCombo">0</strong></div>
+          <div class="res-row"><span data-i18n="coinsEarned">Coins Earned</span><strong id="winCoins">+0 🪙</strong></div>
+          <div class="res-row"><span data-i18n="nextUnlocked">Unlocked</span><strong id="winUnlock">Level 2</strong></div>
+        </div>
+        <div class="modal-btn-stack">
+          <button id="btnNextLevel" class="btn btn-primary" type="button">➡️ <span data-i18n="nextLevel">NEXT LEVEL</span></button>
+          <div class="btn-pair">
+            <button id="btnWinReplay" class="btn btn-secondary" type="button">🔄 <span data-i18n="replay">REPLAY</span></button>
+            <button id="btnWinLevels" class="btn btn-outline" type="button">🎯 <span data-i18n="levels">LEVELS</span></button>
+          </div>
+          <button id="btnWinMenu" class="btn btn-outline" type="button">🏠 <span data-i18n="mainMenu">MAIN MENU</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10. GAME OVER / ROUND END MODAL -->
+    <div id="gameOverModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+      <div class="modal-card modal-small over-card">
+        <div class="over-emoji" id="gameOverEmoji">💥</div>
+        <h2 id="gameOverTitle" data-i18n="gameOver">GAME OVER</h2>
+        <p class="modal-subtitle" id="gameOverReason"></p>
+        <div class="result-stats">
+          <div class="res-row"><span data-i18n="hudScore">Score</span><strong id="overScore">0</strong></div>
+          <div class="res-row" id="overTargetRow"><span data-i18n="targetScore">Target</span><strong id="overTarget">100</strong></div>
+          <div class="res-row"><span data-i18n="bestScore">Best</span><strong id="overBest">0</strong></div>
+          <div class="res-row"><span data-i18n="fruitsSliced">Fruits Sliced</span><strong id="overSliced">0</strong></div>
+          <div class="res-row"><span data-i18n="coinsEarned">Coins Earned</span><strong id="overCoins">+0 🪙</strong></div>
+        </div>
+        <div class="modal-btn-stack">
+          <button id="btnRetry" class="btn btn-primary" type="button">🔄 <span data-i18n="tryAgain">PLAY AGAIN</span></button>
+          <div class="btn-pair">
+            <button id="btnOverLevels" class="btn btn-outline" type="button">🎯 <span data-i18n="levels">LEVELS</span></button>
+            <button id="btnOverMenu" class="btn btn-outline" type="button">🏠 <span data-i18n="mainMenu">MAIN MENU</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 11. RESET CONFIRM MODAL -->
+    <div id="resetConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="resetConfirmTitle">
+      <div class="modal-card modal-small">
+        <h2 id="resetConfirmTitle" data-i18n="confirmResetTitle">Reset All Progress?</h2>
+        <p class="modal-subtitle" data-i18n="confirmResetDesc">All coins, stars, unlocked levels, blades, backgrounds, and achievements will be permanently cleared.</p>
+        <div class="btn-pair">
+          <button id="btnCancelReset" class="btn btn-outline" type="button" data-i18n="cancel">CANCEL</button>
+          <button id="btnConfirmReset" class="btn btn-danger" type="button" data-i18n="confirmDelete">RESET</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
