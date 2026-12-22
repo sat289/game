@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sky Tower Builder — 50 Levels</title>
+  <meta name="theme-color" content="#1976D2" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="gameCanvas" aria-label="Sky Tower Builder Game Canvas"></canvas>
+
+    <!-- 1. LOADING SCREEN (0% to 100%) -->
+    <div id="loading-screen" class="screen">
+      <img src="assets/logo.svg" alt="Sky Tower Builder Logo" class="logo-hero" />
+      <div class="load-card">
+        <div class="load-label">
+          <span>LOADING</span>
+          <span id="load-percent">0%</span>
+        </div>
+        <div class="load-track">
+          <div id="load-fill" class="load-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. START / HOME SCREEN -->
+    <div id="home-screen" class="screen hidden">
+      <div class="home-top-bar">
+        <button id="home-sound-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      </div>
+
+      <div class="home-center">
+        <img src="assets/logo.svg" alt="Sky Tower Builder" class="logo-hero" />
+        <div id="home-progress-pill" class="progress-pill">50 Levels • Unlocked: 1 / 50</div>
+
+        <div class="home-actions">
+          <button id="play-btn" class="btn btn-play">▶ PLAY</button>
+          <button id="levels-btn" class="btn btn-blue">⊞ LEVELS</button>
+        </div>
+      </div>
+
+      <div style="font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">
+        Stack cleanly to reach Level 50!
+      </div>
+    </div>
+
+    <!-- 3. 50-LEVEL SELECTOR SCREEN -->
+    <div id="levels-screen" class="screen hidden">
+      <div class="levels-header">
+        <button id="levels-back-btn" class="btn btn-gold btn-sm">← BACK</button>
+        <div class="levels-title">LEVELS (1–50)</div>
+        <div style="width: 72px; text-align: right;">
+          <button id="levels-reset-btn" class="icon-btn" title="Reset Progress" aria-label="Reset Progress" style="width:40px;height:40px;font-size:16px;">↺</button>
+        </div>
+      </div>
+      <div class="levels-legend">L1 = 4 Blocks • L2 = 6 Blocks • L3 = 8 Blocks • … • L50 = 102 Blocks</div>
+      <div id="levels-grid" class="levels-grid"></div>
+    </div>
+
+    <!-- 4. ACTIVE GAME HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-row">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="hud-home-btn" class="icon-btn" title="Levels" aria-label="Back to Levels">⊞</button>
+          <div id="hud-level" class="hud-badge">LV 1</div>
+          <div id="hud-theme" class="hud-badge theme-pill">Sunny Metro</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div id="hud-blocks" class="hud-badge">0 / 4</div>
+          <button id="hud-sound-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        </div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div id="hud-progress-fill" class="progress-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- 5. DROP BUTTON -->
+    <div id="bottom-controls" class="hidden">
+      <button id="drop-btn" class="btn btn-gold">DROP</button>
+      <div class="hint-tag">Tap screen or press SPACE to drop</div>
+    </div>
+
+    <!-- 6. CONGRATULATIONS / VICTORY MODAL -->
+    <div id="victory-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-title win" id="victory-title">Congratulations!</div>
+        <div class="modal-stars" id="victory-stars">⭐⭐⭐</div>
+        <div class="modal-sub" id="victory-sub">Level 1 Completed!</div>
+        <div class="modal-stats">
+          <div class="stat-box">
+            <div class="stat-label">Blocks</div>
+            <div class="stat-val" id="victory-blocks">4 / 4</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Perfect</div>
+            <div class="stat-val" id="victory-perfect">0</div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="next-level-btn" class="btn btn-play">NEXT LEVEL →</button>
+          <div class="modal-actions-row">
+            <button id="victory-replay-btn" class="btn btn-gold btn-sm">↻ REPLAY</button>
+            <button id="victory-levels-btn" class="btn btn-blue btn-sm">⊞ LEVELS</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. MANUAL-ONLY FAILED MODAL (Shown AFTER Tip + Fall + Ground Crash!) -->
+    <div id="fail-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-title fail">Block Fell!</div>
+        <div class="modal-sub" id="fail-sub">The tower block hit the ground. Try Level 1 again from the start!</div>
+        <div class="modal-stats">
+          <div class="stat-box">
+            <div class="stat-label">Level</div>
+            <div class="stat-val" id="fail-level">1</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Placed</div>
+            <div class="stat-val" id="fail-placed">0 / 4</div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="restart-level-btn" class="btn btn-red">↻ RESTART LEVEL</button>
+          <button id="fail-levels-btn" class="btn btn-blue btn-sm">⊞ LEVELS</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
