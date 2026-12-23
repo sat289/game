@@ -211,6 +211,245 @@
     const audio = new CandyAudio();
 
     // =========================================================
+    // 3B. VAST VIDEO AD MANAGER (REWARDED & INTERSTITIAL)
+    // =========================================================
+    const VAST_TAG_URL = 'https://enchantingboss.com/dCm.FZzcdqGmNnvJZcGqUZ/Ie/m/9Eu/ZVUKltk/PYTXcZ2/MPjacO0GMiDOUPtXN/zwYbyhNCzzQfw/OxStZ_suamW_1Tp/dCDF0vxi';
+
+    class VastAdManager {
+      constructor(tagUrl) {
+        this.tagUrl = tagUrl;
+        this.modal = document.getElementById('modalVastAd');
+        this.video = document.getElementById('vastVideo');
+        this.fallbackEl = document.getElementById('adFallbackMsg');
+        this.closeBtn = document.getElementById('btnAdClose');
+        this.titleEl = document.getElementById('adTitleLabel');
+        this.subEl = document.getElementById('adSubLabel');
+        this.ctaLink = document.getElementById('adCtaLink');
+        this.levelsWonSinceAd = 0;
+        this.lastAdTime = 0;
+        this.active = false;
+        this.timerId = null;
+        this.onFinish = null;
+        this.rewardGranted = false;
+        this.trackers = {};
+        this.firedEvents = new Set();
+
+        this.closeBtn.addEventListener('click', () => {
+          if (this.closeBtn.disabled) return;
+          this.fireTrack('skip');
+          this.close(this.rewardGranted);
+        });
+      }
+
+      ping(url) {
+        if (!url || !url.startsWith('http')) return;
+        try {
+          const img = new Image();
+          img.referrerPolicy = 'no-referrer';
+          img.src = url;
+        } catch (_) {}
+      }
+
+      fireTrack(evt) {
+        if (this.firedEvents.has(evt)) return;
+        this.firedEvents.add(evt);
+        (this.trackers[evt] || []).forEach(u => this.ping(u));
+      }
+
+      async fetchVastXml(url, depth = 0) {
+        if (depth > 3) return null;
+        const ctrl = new AbortController();
+        const to = setTimeout(() => ctrl.abort(), 5500);
+        try {
+          const res = await fetch(url, { mode: 'cors', signal: ctrl.signal });
+          clearTimeout(to);
+          if (!res.ok) return null;
+          const xmlText = await res.text();
+          const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+
+          // Collect impressions & tracking events at this hop
+          const impressions = Array.from(doc.querySelectorAll('Impression')).map(n => n.textContent.trim()).filter(Boolean);
+          const trackers = {};
+          doc.querySelectorAll('Tracking').forEach(n => {
+            const ev = n.getAttribute('event');
+            const u = n.textContent.trim();
+            if (ev && u) (trackers[ev] = trackers[ev] || []).push(u);
+          });
+
+          // Handle VAST Wrapper redirect
+          const wrapperUri = doc.querySelector('VASTAdTagURI')?.textContent?.trim();
+          if (wrapperUri) {
+            const child = await this.fetchVastXml(wrapperUri, depth + 1);
+            if (!child) return null;
+            child.impressions = [...impressions, ...child.impressions];
+            Object.keys(trackers).forEach(k => {
+              child.trackers[k] = [...(trackers[k] || []), ...(child.trackers[k] || [])];
+            });
+            return child;
+          }
+
+          // Extract playable MediaFile (prefer mp4/webm)
+          const mediaNodes = Array.from(doc.querySelectorAll('MediaFile'));
+          let bestMedia = null;
+          for (const m of mediaNodes) {
+            const type = (m.getAttribute('type') || '').toLowerCase();
+            const src = m.textContent.trim();
+            if (!src.startsWith('http')) continue;
+            if (type.includes('mp4')) { bestMedia = src; break; }
+            if (type.includes('webm') && !bestMedia) bestMedia = src;
+          }
+          if (!bestMedia && mediaNodes.length) {
+            const raw = mediaNodes[0].textContent.trim();
+            if (raw.startsWith('http')) bestMedia = raw;
+          }
+
+          const clickThrough = doc.querySelector('ClickThrough')?.textContent?.trim() || '';
+          return { mediaUrl: bestMedia, clickThrough, impressions, trackers };
+        } catch (_) {
+          clearTimeout(to);
+          return null;
+        }
+      }
+
+      async show({ mode = 'interstitial', rewardLabel = 'Reward', onComplete = () => {} }) {
+        if (this.active) return;
+        this.active = true;
+        this.onFinish = onComplete;
+        this.rewardGranted = false;
+        this.firedEvents = new Set();
+        this.trackers = {};
+        this.lastAdTime = Date.now();
+
+        // Pause background music cleanly while ad plays
+        this.wasMusicOn = audio.musicOn;
+        if (this.wasMusicOn) audio.stopMusicLoop();
+
+        this.titleEl.textContent = mode === 'rewarded' ? `🎁 ${rewardLabel}` : 'Sponsored Break';
+        this.subEl.textContent = mode === 'rewarded' ? 'Watch to claim your reward!' : 'Candy Blast – STGames';
+        this.ctaLink.style.display = 'none';
+        this.video.style.display = 'none';
+        this.video.pause();
+        this.video.removeAttribute('src');
+        this.fallbackEl.style.display = 'block';
+        this.fallbackEl.textContent = 'Loading sponsored video...';
+
+        let waitSecs = mode === 'rewarded' ? 6 : 5;
+        this.closeBtn.disabled = true;
+        this.closeBtn.textContent = mode === 'rewarded' ? `Reward in ${waitSecs}s` : `Skip in ${waitSecs}s`;
+        this.modal.classList.add('open');
+
+        // Start safe countdown so user is NEVER stuck even if network/CORS blocks VAST
+        const startCountdown = (secs, isFallback = false) => {
+          clearInterval(this.timerId);
+          let rem = secs;
+          this.closeBtn.disabled = true;
+          this.closeBtn.textContent = mode === 'rewarded' ? `Reward in ${rem}s` : `Skip in ${rem}s`;
+          this.timerId = setInterval(() => {
+            rem--;
+            if (rem <= 0) {
+              clearInterval(this.timerId);
+              this.rewardGranted = true;
+              this.closeBtn.disabled = false;
+              this.closeBtn.textContent = mode === 'rewarded' ? 'Claim Reward ✓' : 'Skip Ad ✕';
+              if (isFallback && mode === 'interstitial') {
+                this.close(true);
+              }
+            } else {
+              this.closeBtn.textContent = mode === 'rewarded' ? `Reward in ${rem}s` : `Skip in ${rem}s`;
+            }
+          }, 1000);
+        };
+
+        const vast = await this.fetchVastXml(this.tagUrl);
+        if (!this.active) return;
+
+        if (vast && vast.mediaUrl) {
+          this.trackers = vast.trackers || {};
+          (vast.impressions || []).forEach(u => this.ping(u));
+
+          if (vast.clickThrough && vast.clickThrough.startsWith('http')) {
+            this.ctaLink.href = vast.clickThrough;
+            this.ctaLink.style.display = 'inline-flex';
+          }
+
+          this.fallbackEl.style.display = 'none';
+          this.video.style.display = 'block';
+          this.video.src = vast.mediaUrl;
+          this.video.muted = false;
+
+          this.video.ontimeupdate = () => {
+            const d = this.video.duration || 0;
+            const t = this.video.currentTime || 0;
+            if (d > 0) {
+              if (t > 0.2) this.fireTrack('start');
+              if (t >= d * 0.25) this.fireTrack('firstQuartile');
+              if (t >= d * 0.5) this.fireTrack('midpoint');
+              if (t >= d * 0.75) this.fireTrack('thirdQuartile');
+            }
+          };
+
+          this.video.onended = () => {
+            this.fireTrack('complete');
+            this.rewardGranted = true;
+            this.close(true);
+          };
+
+          this.video.onerror = () => {
+            this.video.style.display = 'none';
+            this.fallbackEl.style.display = 'block';
+            this.fallbackEl.textContent = mode === 'rewarded'
+              ? '✨ Sponsor bonus unlocked! Tap Claim Reward.'
+              : '🍬 Returning to Candy Blast – STGames...';
+            startCountdown(2, true);
+          };
+
+          startCountdown(waitSecs, false);
+          this.video.play().catch(() => {
+            // Retry muted if browser blocks unmuted autoplay
+            this.video.muted = true;
+            this.video.play().catch(() => {
+              this.video.onerror();
+            });
+          });
+        } else {
+          // Graceful fallback when offline / ad-blocked / no-fill
+          this.fallbackEl.textContent = mode === 'rewarded'
+            ? '🍬 Sponsor preview — your reward unlocks in a moment!'
+            : '🍬 Candy Blast – STGames • Loading next stage...';
+          startCountdown(mode === 'rewarded' ? 3 : 2, true);
+        }
+      }
+
+      shouldShowInterstitial() {
+        this.levelsWonSinceAd++;
+        const cooldownOk = (Date.now() - this.lastAdTime) > 45000;
+        if (this.levelsWonSinceAd >= 2 && cooldownOk) {
+          this.levelsWonSinceAd = 0;
+          return true;
+        }
+        return false;
+      }
+
+      close(rewarded) {
+        if (!this.active) return;
+        this.active = false;
+        clearInterval(this.timerId);
+        this.video.pause();
+        this.video.ontimeupdate = null;
+        this.video.onended = null;
+        this.video.onerror = null;
+        this.video.removeAttribute('src');
+        this.modal.classList.remove('open');
+        if (this.wasMusicOn && audio.musicOn) audio.startMusicLoop();
+        const cb = this.onFinish;
+        this.onFinish = null;
+        if (cb) cb(rewarded);
+      }
+    }
+
+    const vastAds = new VastAdManager(VAST_TAG_URL);
+
+    // =========================================================
     // 4. FRUIT PALETTE & 15 HANDCRAFTED LEVELS
     // =========================================================
     const CANDY_COLORS = [
@@ -1982,6 +2221,24 @@
       audio.unlock(); audio.playSelect();
       showScreen('home');
     });
+    document.getElementById('btnSagaRewardAd').addEventListener('click', () => {
+      audio.unlock(); audio.playSelect();
+      vastAds.show({
+        mode: 'rewarded',
+        rewardLabel: 'Free Booster Reward',
+        onComplete: (ok) => {
+          if (!ok) return;
+          const keys = ['hammer', 'switch', 'bomb'];
+          const pick = keys[Math.floor(Math.random() * keys.length)];
+          saveData.boosters[pick]++;
+          persistSave();
+          updateBoosterUI();
+          const names = { hammer: '🔨 +1 Lollipop Hammer', switch: '🔀 +1 Free Switch', bomb: '🍫 +1 Choco Bomb' };
+          audio.playStar(3);
+          showToast(`Reward Claimed: ${names[pick]}!`);
+        }
+      });
+    });
 
     // Pre-Play modal buttons
     document.getElementById('btnPreCancel').addEventListener('click', () => {
@@ -2041,7 +2298,13 @@
     });
     document.getElementById('btnWinNext').addEventListener('click', () => {
       audio.playSelect();
-      startLevel(currentLevelIdx + 1);
+      const goNext = () => startLevel(currentLevelIdx + 1);
+      if (vastAds.shouldShowInterstitial()) {
+        closeAllModals();
+        vastAds.show({ mode: 'interstitial', onComplete: goNext });
+      } else {
+        goNext();
+      }
     });
     document.getElementById('btnWinMap').addEventListener('click', () => {
       audio.playSelect();
@@ -2053,6 +2316,27 @@
       renderSagaMap(saveData.unlocked, lastWinFromLevel);
     });
 
+    document.getElementById('btnLoseExtraMoves').addEventListener('click', () => {
+      audio.unlock(); audio.playSelect();
+      closeAllModals();
+      vastAds.show({
+        mode: 'rewarded',
+        rewardLabel: '+5 Extra Moves',
+        onComplete: (ok) => {
+          if (ok) {
+            movesLeft += 5;
+            gameOver = false;
+            busy = false;
+            updateHUD();
+            audio.playStar(3);
+            showCallout('+5 MOVES!', 2);
+            showToast('🎬 +5 Extra Moves Added!');
+          } else {
+            document.getElementById('modalLose').classList.add('open');
+          }
+        }
+      });
+    });
     document.getElementById('btnLoseRetry').addEventListener('click', () => {
       audio.playSelect();
       startLevel(currentLevelIdx);
@@ -2068,8 +2352,19 @@
         if (busy || gameOver) return;
         const key = e.currentTarget.dataset.booster;
         if (saveData.boosters[key] <= 0) {
-          showToast('Win levels to earn more boosters!');
-          audio.playInvalid();
+          const names = { hammer: 'Lollipop Hammer', switch: 'Free Switch', bomb: 'Choco Bomb' };
+          vastAds.show({
+            mode: 'rewarded',
+            rewardLabel: `+1 ${names[key]}`,
+            onComplete: (ok) => {
+              if (!ok) return;
+              saveData.boosters[key]++;
+              persistSave();
+              updateBoosterUI();
+              audio.playStar(3);
+              showToast(`🎁 +1 ${names[key]} Unlocked!`);
+            }
+          });
           return;
         }
         activeBooster = activeBooster === key ? null : key;
@@ -2083,14 +2378,22 @@
     document.getElementById('btnHint').addEventListener('click', () => {
       audio.unlock();
       if (busy || gameOver) return;
-      hintCells = findHintMove();
-      if (hintCells) {
-        audio.playSelect();
-        showToast('💡 Try the glowing fruits!');
-      } else {
-        showToast('No moves — shuffling!');
-        shuffleBoardImmediate();
-      }
+      audio.playSelect();
+      vastAds.show({
+        mode: 'rewarded',
+        rewardLabel: 'Reveal Best Move Hint',
+        onComplete: (ok) => {
+          if (!ok || gameOver) return;
+          hintCells = findHintMove();
+          if (hintCells) {
+            audio.playStar(2);
+            showToast('💡 Best move highlighted!');
+          } else {
+            showToast('No moves — shuffling!');
+            shuffleBoardImmediate();
+          }
+        }
+      });
     });
 
     // =========================================================
