@@ -211,15 +211,16 @@
     const audio = new CandyAudio();
 
     // =========================================================
-    // 3B. AD MANAGER (UNFOLDEDTRADE SCRIPT TAG — REWARDED & INTERSTITIAL)
+    // 3B. HILLTOPADS VAST VIDEO MANAGER (Google IMA SDK)
+    // Rewards are granted only after the IMA SDK reports COMPLETE.
     // =========================================================
-    const AD_SCRIPT_SRC = "https://unfoldedtrade.com/b-X.VJsGdjGxlE0MYNWYcg/Le/m/9nufZpUUlRkLPoTpcD2jM_jwcC0EMCTCMOteNqzPYvyCN/zyQIxCNlwQ";
+    const VAST_TAG_URL = "https://enchantingboss.com/dmmdFTzud.G/NzvzZkGhUQ/Keamz9xu/Z/UvlZkPP-TOci2XMKjEcf0TMFDcU_tMNLzAYDyONZz/Qbw/OVQl";
 
-    class ScriptAdManager {
-      constructor(scriptSrc) {
-        this.scriptSrc = scriptSrc;
+    class VastAdManager {
+      constructor() {
         this.modal = document.getElementById('modalVastAd');
-        this.slotEl = document.getElementById('adScriptSlot');
+        this.slotEl = document.getElementById('imaAdContainer');
+        this.videoEl = document.getElementById('vastVideo');
         this.fallbackEl = document.getElementById('adFallbackMsg');
         this.closeBtn = document.getElementById('btnAdClose');
         this.titleEl = document.getElementById('adTitleLabel');
@@ -228,67 +229,120 @@
         this.levelsWonSinceAd = 0;
         this.lastAdTime = 0;
         this.active = false;
-        this.timerId = null;
-        this.onFinish = null;
         this.rewardGranted = false;
-
+        this.onFinish = null;
+        this.adsLoader = null;
+        this.adsManager = null;
+        this.adDisplayContainer = null;
+        this.wasMusicOn = false;
+        this.mode = 'rewarded';
+        this.sdkReady = !!(window.google && window.google.ima);
         this.closeBtn.addEventListener('click', () => {
-          if (this.closeBtn.disabled) return;
-          this.close(this.rewardGranted);
+          if (!this.closeBtn.disabled) this.close(this.rewardGranted);
         });
       }
 
-      injectAdScript(container) {
-        try {
-          const sc = document.createElement('script');
-          sc.settings = {};
-          sc.src = this.scriptSrc;
-          sc.async = true;
-          sc.referrerPolicy = 'no-referrer-when-downgrade';
-          container.appendChild(sc);
-        } catch (_) {}
-      }
-
-      show({ mode = 'interstitial', rewardLabel = 'Reward', onComplete = () => {} }) {
+      show({ mode = 'rewarded', rewardLabel = 'Reward', onComplete = () => {} }) {
         if (this.active) return;
         this.active = true;
+        this.mode = mode;
         this.onFinish = onComplete;
         this.rewardGranted = false;
         this.lastAdTime = Date.now();
-
-        // Pause background music while ad overlay is open
         this.wasMusicOn = audio.musicOn;
         if (this.wasMusicOn) audio.stopMusicLoop();
 
-        this.titleEl.textContent = mode === 'rewarded' ? `🎁 ${rewardLabel}` : 'Sponsored Break';
-        this.subEl.textContent = mode === 'rewarded' ? 'Sponsor powered by STGames' : 'Candy Blast – STGames';
+        this.titleEl.textContent = mode === 'rewarded' ? `🎁 ${rewardLabel}` : 'Sponsored Video';
+        this.subEl.textContent = 'HilltopAds • ST Games';
         this.ctaLink.style.display = 'none';
         this.slotEl.innerHTML = '';
+        this.videoEl.pause();
+        this.videoEl.removeAttribute('src');
+        this.videoEl.load();
         this.fallbackEl.style.display = 'block';
-        this.fallbackEl.textContent = mode === 'rewarded'
-          ? '🍬 Loading sponsor... Your reward unlocks in a moment!'
-          : '🍬 Candy Blast – STGames • Sponsored Break';
-
-        // Trigger the user's ad script cleanly inside the ad slot (no CORS restrictions!)
-        this.injectAdScript(this.slotEl);
-
-        let rem = mode === 'rewarded' ? 5 : 4;
+        this.fallbackEl.textContent = 'Loading video ad…';
         this.closeBtn.disabled = true;
-        this.closeBtn.textContent = mode === 'rewarded' ? `Reward in ${rem}s` : `Skip in ${rem}s`;
+        this.closeBtn.textContent = 'Loading…';
         this.modal.classList.add('open');
 
-        clearInterval(this.timerId);
-        this.timerId = setInterval(() => {
-          rem--;
-          if (rem <= 0) {
-            clearInterval(this.timerId);
+        if (!this.sdkReady) {
+          this.fail('Video ad player did not load. Please refresh and try again.');
+          return;
+        }
+
+        try {
+          this.adDisplayContainer = new google.ima.AdDisplayContainer(this.slotEl, this.videoEl);
+          this.adDisplayContainer.initialize();
+          this.adsLoader = new google.ima.AdsLoader(this.adDisplayContainer);
+          this.adsLoader.addEventListener(google.ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, e => this.onAdsManagerLoaded(e), false);
+          this.adsLoader.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, e => this.fail(this.getAdError(e)), false);
+
+          const request = new google.ima.AdsRequest();
+          request.adTagUrl = VAST_TAG_URL;
+          request.linearAdSlotWidth = Math.max(280, this.slotEl.clientWidth || 360);
+          request.linearAdSlotHeight = Math.max(158, this.slotEl.clientHeight || 203);
+          request.nonLinearAdSlotWidth = request.linearAdSlotWidth;
+          request.nonLinearAdSlotHeight = Math.max(50, Math.round(request.linearAdSlotHeight / 3));
+          request.setAdWillAutoPlay(true);
+          request.setAdWillPlayMuted(false);
+          this.adsLoader.requestAds(request);
+        } catch (error) {
+          this.fail('Unable to start the video ad. Please try again.');
+        }
+      }
+
+      onAdsManagerLoaded(event) {
+        if (!this.active) return;
+        try {
+          const settings = new google.ima.AdsRenderingSettings();
+          settings.restoreCustomPlaybackStateOnAdBreakComplete = true;
+          this.adsManager = event.getAdsManager(this.videoEl, settings);
+          this.adsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, e => this.fail(this.getAdError(e)));
+          this.adsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_PAUSE_REQUESTED, () => {
+            this.fallbackEl.style.display = 'none';
+            this.videoEl.style.display = 'block';
+          });
+          this.adsManager.addEventListener(google.ima.AdEvent.Type.STARTED, () => {
+            this.fallbackEl.style.display = 'none';
+            this.closeBtn.disabled = true;
+            this.closeBtn.textContent = 'Ad playing…';
+          });
+          this.adsManager.addEventListener(google.ima.AdEvent.Type.COMPLETE, () => {
             this.rewardGranted = true;
             this.closeBtn.disabled = false;
-            this.closeBtn.textContent = mode === 'rewarded' ? 'Claim Reward ✓' : 'Continue ✕';
-          } else {
-            this.closeBtn.textContent = mode === 'rewarded' ? `Reward in ${rem}s` : `Skip in ${rem}s`;
-          }
-        }, 1000);
+            this.closeBtn.textContent = this.mode === 'rewarded' ? 'Claim reward ✓' : 'Continue ✓';
+            this.fallbackEl.style.display = 'block';
+            this.fallbackEl.textContent = 'Ad completed. You can continue.';
+          });
+          this.adsManager.addEventListener(google.ima.AdEvent.Type.ALL_ADS_COMPLETED, () => {
+            if (this.rewardGranted) this.close(true);
+          });
+          this.adsManager.addEventListener(google.ima.AdEvent.Type.SKIPPED, () => this.fail('The ad was skipped. No reward was granted.'));
+          this.adsManager.init(Math.max(280, this.slotEl.clientWidth || 360), Math.max(158, this.slotEl.clientHeight || 203), google.ima.ViewMode.NORMAL);
+          this.adsManager.start();
+        } catch (error) {
+          this.fail('The video ad could not be started.');
+        }
+      }
+
+      getAdError(event) {
+        try {
+          const err = event.getError();
+          return err && err.getMessage ? err.getMessage() : 'No video ad is available right now.';
+        } catch (_) { return 'No video ad is available right now.'; }
+      }
+
+      fail(message) {
+        if (!this.active) return;
+        this.rewardGranted = false;
+        this.fallbackEl.style.display = 'block';
+        this.fallbackEl.textContent = `${message} No reward was granted.`;
+        this.closeBtn.disabled = false;
+        this.closeBtn.textContent = 'Close';
+        if (this.adsManager) {
+          try { this.adsManager.destroy(); } catch (_) {}
+          this.adsManager = null;
+        }
       }
 
       shouldShowInterstitial() {
@@ -304,17 +358,26 @@
       close(rewarded) {
         if (!this.active) return;
         this.active = false;
-        clearInterval(this.timerId);
+        if (this.adsManager) {
+          try { this.adsManager.destroy(); } catch (_) {}
+          this.adsManager = null;
+        }
+        if (this.adsLoader) {
+          try { this.adsLoader.contentComplete(); } catch (_) {}
+          this.adsLoader = null;
+        }
         this.slotEl.innerHTML = '';
+        this.videoEl.pause();
+        this.videoEl.style.display = 'none';
         this.modal.classList.remove('open');
         if (this.wasMusicOn && audio.musicOn) audio.startMusicLoop();
         const cb = this.onFinish;
         this.onFinish = null;
-        if (cb) cb(rewarded);
+        if (cb) cb(!!rewarded);
       }
     }
 
-    const vastAds = new ScriptAdManager(AD_SCRIPT_SRC);
+    const vastAds = new VastAdManager();
 
     // =========================================================
     // 4. FRUIT PALETTE & 15 HANDCRAFTED LEVELS
