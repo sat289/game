@@ -788,6 +788,22 @@
         </div>
 
         <!-- 4 LIVE ST REWARDS KPI CARDS -->
+                <!-- 1-Click friendsgame-872f5 Admin Auth Banner (prevents permission_denied) -->
+        <div id="rwAdminAuthBanner" class="hidden mb-4 p-3.5 rounded-xl border border-amber-400/45 bg-amber-500/10 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <i class="fa-solid fa-shield-halved text-amber-400 text-lg mt-0.5"></i>
+            <div>
+              <div class="text-xs sm:text-sm font-extrabold theme-heading">Connect ST Rewards Admin (<span class="code-font">friendsgame-872f5</span>)</div>
+              <p id="rwAdminAuthMsg" class="text-[11px] theme-subtext font-medium mt-0.5">
+                Sign in once with <span class="code-font font-bold">satishkommana630@gmail.com</span> to unlock live ST Rewards users, CPX config &amp; payouts.
+              </p>
+            </div>
+          </div>
+          <button type="button" onclick="connectRewardsFirebaseAdmin()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md hover:brightness-110 active:scale-95 transition flex items-center gap-2">
+            <i class="fa-brands fa-google"></i> Connect Google Admin
+          </button>
+        </div>
+
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
           <div class="kpi-card">
             <div class="text-[10px] font-extrabold uppercase theme-label">Reward Users</div>
@@ -2594,6 +2610,82 @@ Testing and new ideas</textarea>
     /* ==========================================================
        FIREBASE TELEMETRY SYNC (friendsgame-872f5)
     ========================================================== */
+    let firebaseRewardsAuth = null;
+    let rwEarnListenerAttached = false;
+    const RW_ADMIN_EMAILS = ['satishkommana630@gmail.com'];
+    const RW_ADMIN_UIDS = ['5jHYBUS059OzkpgFHVWLJhknP3M2', '8lcgTTcPxrOSAdyv2NTe2FwCUC93'];
+
+    function isRewardsAdminUser(user) {
+      if (!user) return false;
+      const email = String(user.email || '').toLowerCase();
+      return RW_ADMIN_EMAILS.includes(email) || RW_ADMIN_UIDS.includes(user.uid);
+    }
+
+    function updateRewardsAuthUI(user) {
+      const banner = document.getElementById('rwAdminAuthBanner');
+      const msgEl = document.getElementById('rwAdminAuthMsg');
+      const badge = document.getElementById('rwLiveBadge');
+      if (isRewardsAdminUser(user)) {
+        if (banner) banner.classList.add('hidden');
+        if (badge) badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span> Admin Live';
+      } else {
+        if (banner) banner.classList.remove('hidden');
+        if (msgEl) {
+          msgEl.innerHTML = user
+            ? `Signed in as <span class="code-font font-bold">${user.email || user.uid}</span> (not authorized). Switch to <span class="code-font font-bold">satishkommana630@gmail.com</span>.`
+            : 'Sign in once with <span class="code-font font-bold">satishkommana630@gmail.com</span> to unlock live ST Rewards users, CPX config &amp; payouts.';
+        }
+        if (badge) badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Sign In Required';
+      }
+    }
+
+    function attachRewardsEarnListener() {
+      if (!firebaseDb || rwEarnListenerAttached) return;
+      rwEarnListenerAttached = true;
+      firebaseDb.ref('earn_app').on('value', (snapshot) => {
+        applyStRewardsSnapshot(snapshot.val() || {});
+      }, (err) => {
+        rwEarnListenerAttached = false;
+        updateRewardsAuthUI(firebaseRewardsAuth ? firebaseRewardsAuth.currentUser : null);
+      });
+    }
+
+    function detachRewardsEarnListener() {
+      if (!firebaseDb || !rwEarnListenerAttached) return;
+      try { firebaseDb.ref('earn_app').off(); } catch (_) {}
+      rwEarnListenerAttached = false;
+    }
+
+    async function connectRewardsFirebaseAdmin() {
+      try {
+        if (!firebaseRewardsAuth && firebaseApp && typeof firebaseApp.auth === 'function') {
+          firebaseRewardsAuth = firebaseApp.auth();
+        }
+        if (!firebaseRewardsAuth) {
+          showToast('Firebase Auth not ready yet. Refresh the page.', 'error');
+          return;
+        }
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account', login_hint: 'satishkommana630@gmail.com' });
+        try {
+          const res = await firebaseRewardsAuth.signInWithPopup(provider);
+          if (res && isRewardsAdminUser(res.user)) {
+            showToast('ST Rewards Admin connected!', 'success');
+          } else {
+            showToast('Please select satishkommana630@gmail.com', 'error');
+          }
+        } catch (popErr) {
+          if (popErr && (popErr.code === 'auth/popup-blocked' || popErr.code === 'auth/operation-not-supported-in-this-environment')) {
+            await firebaseRewardsAuth.signInWithRedirect(provider);
+          } else if (popErr && popErr.code !== 'auth/popup-closed-by-user' && popErr.code !== 'auth/cancelled-popup-request') {
+            showToast('Admin connect error: ' + (popErr.message || popErr.code), 'error');
+          }
+        }
+      } catch (err) {
+        showToast('Admin connect failed: ' + err.message, 'error');
+      }
+    }
+
     function initFirebaseLiveSync() {
       try {
         if (typeof firebase !== 'undefined') {
@@ -2606,9 +2698,19 @@ Testing and new ideas</textarea>
               firebaseConnected = true;
               applyFirebaseSnapshot(snapshot.val() || {});
             }, () => fetchFirebaseRestSnapshot());
-            firebaseDb.ref('earn_app').on('value', (snapshot) => {
-              applyStRewardsSnapshot(snapshot.val() || {});
-            }, () => loadStRewardsAdmin(false));
+          }
+          if (typeof firebaseApp.auth === 'function') {
+            firebaseRewardsAuth = firebaseApp.auth();
+            try { firebaseRewardsAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (_) {}
+            firebaseRewardsAuth.getRedirectResult().catch(() => {});
+            firebaseRewardsAuth.onAuthStateChanged((user) => {
+              updateRewardsAuthUI(user);
+              if (isRewardsAdminUser(user)) {
+                attachRewardsEarnListener();
+              } else {
+                detachRewardsEarnListener();
+              }
+            });
           }
         }
       } catch (_) { fetchFirebaseRestSnapshot(); }
@@ -3890,17 +3992,25 @@ Testing and new ideas</textarea>
     }
 
     async function loadStRewardsAdmin(manual = false) {
+      const user = firebaseRewardsAuth ? firebaseRewardsAuth.currentUser : null;
+      if (!isRewardsAdminUser(user)) {
+        updateRewardsAuthUI(user);
+        if (manual) showToast('Tap "Connect Google Admin" to sync ST Rewards.', 'info');
+        return;
+      }
       try {
         if (firebaseDb) {
           const snap = await firebaseDb.ref('earn_app').once('value');
           applyStRewardsSnapshot(snap.val() || {});
-        } else {
-          const res = await fetch(`${FB_DB_URL}/earn_app.json?t=${Date.now()}`, { cache: 'no-store' });
-          if (res.ok) applyStRewardsSnapshot((await res.json()) || {});
         }
         if (manual) showToast('ST Rewards data refreshed!', 'success');
       } catch (err) {
-        if (manual) showToast('ST Rewards sync error: ' + err.message, 'error');
+        if (String(err && err.message || '').toLowerCase().includes('permission')) {
+          updateRewardsAuthUI(user);
+          if (manual) showToast('Tap "Connect Google Admin" with satishkommana630@gmail.com.', 'error');
+        } else if (manual) {
+          showToast('ST Rewards sync error: ' + err.message, 'error');
+        }
       }
     }
 
