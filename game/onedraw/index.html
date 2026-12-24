@@ -505,13 +505,58 @@
     font-size: 0.94rem;
     margin-bottom: 22px;
   }
+
+  /* ================= TOP AD BANNER (WELCOME & LEVELS ONLY) ================= */
+  #top-ad-banner {
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(728px, calc(100% - 24px));
+    min-height: 54px;
+    max-height: 90px;
+    z-index: 35;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: rgba(15, 22, 54, 0.78);
+    border: 1px solid rgba(0, 245, 255, 0.25);
+    overflow: hidden;
+    pointer-events: auto;
+  }
+
+  body.ads-enabled #top-ad-banner {
+    display: flex;
+  }
+
+  body.ads-enabled #welcomeScreen,
+  body.ads-enabled #levelsScreen {
+    padding-top: calc(max(16px, env(safe-area-inset-top)) + 68px);
+    overflow-y: auto;
+  }
+
+  body.ads-enabled #levelsScreen .panel-card {
+    max-height: calc(100vh - 96px);
+  }
+
+  /* Hide top ad banner and all third-party injected overlays during gameplay */
+  body.in-gameplay #top-ad-banner,
+  body.in-gameplay > :not([data-game-ui="true"]) {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
 </style>
 </head>
-<body>
+<body class="ads-enabled">
 
-<canvas id="bgCanvas"></canvas>
+<div id="top-ad-banner" data-game-ui="true" aria-label="Advertisement"></div>
 
-<section id="welcomeScreen" class="screen active">
+<canvas id="bgCanvas" data-game-ui="true"></canvas>
+
+<section id="welcomeScreen" class="screen active" data-game-ui="true">
   <div class="welcome-card">
     <canvas id="welcomeCanvas" width="312" height="312"></canvas>
     <h1 class="game-title">ONE DRAW</h1>
@@ -525,7 +570,7 @@
   </div>
 </section>
 
-<section id="gameScreen" class="screen">
+<section id="gameScreen" class="screen" data-game-ui="true">
   <div class="hud-top">
     <button id="backHomeBtn" class="icon-btn" title="Home" aria-label="Home">⌂</button>
     <div class="level-badge">
@@ -553,7 +598,7 @@
   </div>
 </section>
 
-<section id="levelsScreen" class="screen">
+<section id="levelsScreen" class="screen" data-game-ui="true">
   <div class="panel-card">
     <div class="panel-header">
       <h2 class="panel-title">Select Level</h2>
@@ -563,7 +608,7 @@
   </div>
 </section>
 
-<section id="settingsScreen" class="screen">
+<section id="settingsScreen" class="screen" data-game-ui="true">
   <div class="panel-card">
     <div class="panel-header">
       <h2 class="panel-title">Settings</h2>
@@ -590,7 +635,7 @@
   </div>
 </section>
 
-<div id="victoryModal" class="modal-overlay">
+<div id="victoryModal" class="modal-overlay" data-game-ui="true">
   <div class="modal-card">
     <div class="victory-icon">✨</div>
     <h2 id="victoryTitle" class="victory-title">LEVEL CLEARED!</h2>
@@ -600,7 +645,7 @@
   </div>
 </div>
 
-<script>
+<script data-game-ui="true">
 (() => {
   'use strict';
 
@@ -1401,6 +1446,34 @@
   let previousScreen = 'welcome';
   let resetConfirmStep = false;
 
+
+  /* ================= AD MANAGER (WELCOME & LEVELS TOP ONLY) ================= */
+  const AdManager = (() => {
+    let scriptLoaded = false;
+
+    function loadAdScript() {
+      if (scriptLoaded) return;
+      scriptLoaded = true;
+      const banner = document.getElementById('top-ad-banner');
+      const target = banner || [document.documentElement, document.body].filter(Boolean).pop();
+      const s = document.createElement('script');
+      s.dataset.zone = '12560576';
+      s.src = 'https://nap5k.com/tag.min.js';
+      target.appendChild(s);
+    }
+
+    function setScreen(screenName) {
+      const allowAds = (screenName === 'welcome' || screenName === 'levels');
+      document.body.classList.toggle('ads-enabled', allowAds);
+      document.body.classList.toggle('in-gameplay', !allowAds);
+      if (allowAds) {
+        loadAdScript();
+      }
+    }
+
+    return { setScreen };
+  })();
+
   function showScreen(name) {
     clearDeadEndTimer();
     isDragging = false;
@@ -1408,6 +1481,7 @@
     Object.entries(screens).forEach(([k, el]) => {
       el.classList.toggle('active', k === name);
     });
+    AdManager.setScreen(name);
     if (name === 'game') resizeGameCanvas();
     if (name === 'levels') renderLevelsGrid();
     if (name === 'welcome') updateWelcomeUI();
@@ -1565,6 +1639,7 @@
   resizeBg();
   updateWelcomeUI();
   updateSettingsUI();
+  AdManager.setScreen('welcome');
   requestAnimationFrame(mainLoop);
 })();
 </script>
