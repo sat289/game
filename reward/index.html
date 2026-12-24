@@ -1355,6 +1355,121 @@
     .gift-open-btn:disabled {
       opacity: 0.65; cursor: not-allowed; filter: grayscale(0.2);
     }
+
+    /* Fullscreen In-App Game Player Overlay (Timer Runs ONLY While Actively Playing Here) */
+    .game-player-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #04131c;
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+    }
+    .game-player-overlay.open {
+      display: flex;
+    }
+    .gp-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
+      background: linear-gradient(135deg, #07222d, #0d3b4c);
+      border-bottom: 1.5px solid rgba(50, 255, 220, 0.45);
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .gp-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .gp-exit-btn {
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .gp-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid rgba(50, 255, 220, 0.5);
+      flex-shrink: 0;
+    }
+    .gp-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+    .gp-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.15;
+    }
+    .gp-sub {
+      font-size: 0.63rem;
+      font-weight: 700;
+      color: #32ffdc;
+      white-space: nowrap;
+    }
+    .gp-timer-pill {
+      flex-shrink: 0;
+      border: 1.5px solid rgba(50, 255, 220, 0.55);
+      background: rgba(7, 34, 45, 0.9);
+      color: #32ffdc;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      cursor: default;
+      white-space: nowrap;
+    }
+    .gp-timer-pill.ready {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #6ee7b7;
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+      animation: pulseClaim 1.2s ease-in-out infinite;
+    }
+    .gp-progress-strip {
+      width: 100%;
+      height: 4px;
+      background: rgba(50, 255, 220, 0.16);
+      flex-shrink: 0;
+    }
+    .gp-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #14b8a6, #32ffdc, #fde047);
+      transition: width 0.35s linear;
+    }
+    .gp-frame {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #000000;
+      display: block;
+    }
+    .play-timer-btn.paused {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #fde047;
+      border: 1px solid rgba(253, 224, 71, 0.5);
+    }
   </style>
 </head>
 <body>
@@ -1826,6 +1941,25 @@
     </div>
   </div>
 
+  <!-- ==================== FULLSCREEN IN-APP GAME PLAYER (REAL PLAY-TIME ONLY) ==================== -->
+  <div id="gamePlayerOverlay" class="game-player-overlay" aria-hidden="true">
+    <div class="gp-hud">
+      <div class="gp-left">
+        <button type="button" id="gpExitBtn" class="gp-exit-btn">← Exit</button>
+        <img id="gpLogo" class="gp-logo" src="./coin.png" alt="" />
+        <div class="gp-title-wrap">
+          <div id="gpTitle" class="gp-title">ST Game</div>
+          <div id="gpSub" class="gp-sub">Played: 0s / 120s</div>
+        </div>
+      </div>
+      <button type="button" id="gpTimerPill" class="gp-timer-pill">⏱ 02:00 left</button>
+    </div>
+    <div class="gp-progress-strip">
+      <div id="gpProgressFill" class="gp-progress-fill"></div>
+    </div>
+    <iframe id="gpFrame" class="gp-frame" src="about:blank" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -2226,11 +2360,12 @@
     }
 
     function readActiveTimers() {
-      try { return JSON.parse(localStorage.getItem("st_rw_active_timers_v1") || "{}") || {}; } catch (e) { return {}; }
+      try { return JSON.parse(localStorage.getItem("st_rw_active_timers_v2") || "{}") || {}; } catch (e) { return {}; }
     }
     function writeActiveTimers(obj) {
-      try { localStorage.setItem("st_rw_active_timers_v1", JSON.stringify(obj)); } catch (e) {}
+      try { localStorage.setItem("st_rw_active_timers_v2", JSON.stringify(obj)); } catch (e) {}
     }
+    let activeGameSession = null; // { gameId, title, url, logo, sec, coins } — ONLY ticks while this overlay is open & visible!
 
     function isGameClaimedToday(gameId) {
       const today = getTodayKey();
@@ -2283,13 +2418,12 @@
     }
 
     function getVisiblePlayGames(timers) {
-      // Prioritize active/ready timer games first, then automatically fill with the next unplayed games today!
+      // Prioritize in-progress / ready games first, then automatically fill with the next unplayed games today!
       const unplayed = liveWebsiteGames.filter(g => !isGameClaimedToday(g.id));
-      const running = unplayed.filter(g => timers[g.id] && timers[g.id].startedAt);
-      const fresh = unplayed.filter(g => !(timers[g.id] && timers[g.id].startedAt));
-      const queue = [...running, ...fresh];
+      const inProgress = unplayed.filter(g => timers[g.id] && Number(timers[g.id].playedSec || 0) > 0);
+      const fresh = unplayed.filter(g => !(timers[g.id] && Number(timers[g.id].playedSec || 0) > 0));
+      const queue = [...inProgress, ...fresh];
       if (queue.length >= 4) return queue.slice(0, 4);
-      // If fewer than 4 unplayed games remain in catalog, pad with completed games
       const played = liveWebsiteGames.filter(g => isGameClaimedToday(g.id));
       return [...queue, ...played].slice(0, 4);
     }
@@ -2329,16 +2463,16 @@
       }
       lastRenderedPlayKey = renderKey;
 
-      const now = Date.now();
       grid.innerHTML = featured.map((g) => {
         const playSec = GAME_PLAY_SECONDS;
         const coins = Math.min(GAME_REWARD_COINS, Math.max(0, DAILY_GAME_COIN_LIMIT - todayCoins)) || GAME_REWARD_COINS;
         const claimed = isGameClaimedToday(g.id);
         const t = timers[g.id];
-        const isRunning = !limitReached && !claimed && Boolean(t && t.startedAt);
-        const playedSec = isRunning ? Math.min(playSec, Math.floor((now - t.startedAt) / 1000)) : 0;
-        const leftSec = isRunning ? Math.max(0, playSec - playedSec) : playSec;
-        const pct = isRunning ? Math.min(100, Math.round((playedSec / playSec) * 100)) : 0;
+        const playedSec = (!limitReached && !claimed && t) ? Math.min(playSec, Math.floor(Number(t.playedSec || 0))) : 0;
+        const leftSec = Math.max(0, playSec - playedSec);
+        const pct = Math.min(100, Math.round((playedSec / playSec) * 100));
+        const hasProgress = !limitReached && !claimed && playedSec > 0;
+        const isActivelyPlaying = Boolean(activeGameSession && activeGameSession.gameId === g.id);
 
         let cardClass = "";
         let btnClass = "";
@@ -2353,16 +2487,21 @@
           btnClass = "done";
           btnText = "✓ Completed Today";
           action = "done";
-        } else if (isRunning) {
+        } else if (hasProgress) {
           if (leftSec <= 0) {
             cardClass = "is-ready";
             btnClass = "ready";
             btnText = `✨ Claim +${coins} ST Coins`;
             action = "claim";
-          } else {
+          } else if (isActivelyPlaying) {
             cardClass = "is-running";
             btnClass = "running";
             btnText = `🎮 Playing • ${formatMMSS(leftSec)} left`;
+            action = "resume";
+          } else {
+            cardClass = "is-running";
+            btnClass = "paused";
+            btnText = `▶ Resume (${leftSec}s left)`;
             action = "resume";
           }
         }
@@ -2382,16 +2521,16 @@
               <span class="play-reward-pill"><img class="coin-img sm" src="./coin.png" alt="" /> +${coins} ST Coins</span>
               <span style="font-size:0.64rem;font-weight:800;color:var(--text-muted);">Next auto</span>
             </div>
-            <div class="play-timer-stats" data-stats-box style="display:${isRunning ? "block" : "none"};">
+            <div class="play-timer-stats" data-stats-box style="display:${hasProgress ? "block" : "none"};">
               <div class="play-timer-nums">
                 <span data-played-txt>Played: ${playedSec}s / ${playSec}s</span>
-                <span class="left-txt" data-left-txt>${leftSec > 0 ? `${leftSec}s left` : "Done!"}</span>
+                <span class="left-txt" data-left-txt>${leftSec > 0 ? (isActivelyPlaying ? `${leftSec}s left` : `Paused • ${leftSec}s`) : "Done!"}</span>
               </div>
               <div class="play-timer-bar">
                 <div class="play-timer-bar-fill" data-bar-fill style="width:${pct}%;"></div>
               </div>
             </div>
-            <button class="play-timer-btn ${btnClass}" data-play-game="${esc(g.id)}" data-action="${action}" data-url="${esc(gameUrl)}" data-sec="${playSec}" data-coins="${coins}" data-title="${esc(g.title)}">${btnText}</button>
+            <button class="play-timer-btn ${btnClass}" data-play-game="${esc(g.id)}" data-action="${action}" data-url="${esc(gameUrl)}" data-logo="${esc(logoUrl)}" data-sec="${playSec}" data-coins="${coins}" data-title="${esc(g.title)}">${btnText}</button>
           </div>`;
       }).join("");
     }
@@ -2400,11 +2539,9 @@
       const grid = document.getElementById("playEarnGrid");
       if (!grid) return;
       const todayCoins = getTodayGameCoins();
-      const limitReached = todayCoins >= DAILY_GAME_COIN_LIMIT;
-      if (limitReached) return;
+      if (todayCoins >= DAILY_GAME_COIN_LIMIT) return;
 
       const timers = readActiveTimers();
-      const now = Date.now();
       grid.querySelectorAll("[data-play-card]").forEach((card) => {
         const gameId = card.dataset.playCard;
         const btn = card.querySelector("[data-play-game]");
@@ -2418,6 +2555,10 @@
         const coins = Number(btn.dataset.coins || GAME_REWARD_COINS);
         const claimed = isGameClaimedToday(gameId);
         const t = timers[gameId];
+        const playedSec = (!claimed && t) ? Math.min(playSec, Math.floor(Number(t.playedSec || 0))) : 0;
+        const leftSec = Math.max(0, playSec - playedSec);
+        const pct = Math.min(100, Math.round((playedSec / playSec) * 100));
+        const isActivelyPlaying = Boolean(activeGameSession && activeGameSession.gameId === gameId);
 
         if (claimed) {
           card.classList.remove("is-running", "is-ready");
@@ -2428,13 +2569,10 @@
           return;
         }
 
-        if (t && t.startedAt) {
-          const playedSec = Math.min(playSec, Math.floor((now - t.startedAt) / 1000));
-          const leftSec = Math.max(0, playSec - playedSec);
-          const pct = Math.min(100, Math.round((playedSec / playSec) * 100));
+        if (playedSec > 0) {
           if (statsBox) statsBox.style.display = "block";
           if (playedTxt) playedTxt.textContent = `Played: ${playedSec}s / ${playSec}s`;
-          if (leftTxt) leftTxt.textContent = leftSec > 0 ? `${leftSec}s left` : "Done!";
+          if (leftTxt) leftTxt.textContent = leftSec > 0 ? (isActivelyPlaying ? `${leftSec}s left` : `Paused • ${leftSec}s`) : "Done!";
           if (barFill) barFill.style.width = `${pct}%`;
 
           if (leftSec <= 0) {
@@ -2443,15 +2581,89 @@
             btn.className = "play-timer-btn ready";
             btn.dataset.action = "claim";
             btn.textContent = `✨ Claim +${coins} ST Coins`;
-          } else {
+          } else if (isActivelyPlaying) {
             card.classList.add("is-running");
             card.classList.remove("is-ready");
             btn.className = "play-timer-btn running";
             btn.dataset.action = "resume";
             btn.textContent = `🎮 Playing • ${formatMMSS(leftSec)} left`;
+          } else {
+            card.classList.add("is-running");
+            card.classList.remove("is-ready");
+            btn.className = "play-timer-btn paused";
+            btn.dataset.action = "resume";
+            btn.textContent = `▶ Resume (${leftSec}s left)`;
           }
         }
       });
+    }
+
+    function updateGamePlayerHud() {
+      if (!activeGameSession) return;
+      const timers = readActiveTimers();
+      const t = timers[activeGameSession.gameId] || { playedSec: 0 };
+      const sec = activeGameSession.sec || GAME_PLAY_SECONDS;
+      const playedSec = Math.min(sec, Math.floor(Number(t.playedSec || 0)));
+      const leftSec = Math.max(0, sec - playedSec);
+      const pct = Math.min(100, Math.round((playedSec / sec) * 100));
+
+      const subEl = document.getElementById("gpSub");
+      const pillEl = document.getElementById("gpTimerPill");
+      const barEl = document.getElementById("gpProgressFill");
+      if (subEl) subEl.textContent = `Played: ${playedSec}s / ${sec}s`;
+      if (barEl) barEl.style.width = `${pct}%`;
+      if (pillEl) {
+        if (leftSec <= 0) {
+          pillEl.classList.add("ready");
+          pillEl.textContent = `✨ Claim +${activeGameSession.coins}`;
+        } else {
+          pillEl.classList.remove("ready");
+          pillEl.textContent = `⏱ ${formatMMSS(leftSec)} left`;
+        }
+      }
+    }
+
+    function openInAppGamePlayer(session) {
+      activeGameSession = session;
+      const overlay = document.getElementById("gamePlayerOverlay");
+      const frame = document.getElementById("gpFrame");
+      const titleEl = document.getElementById("gpTitle");
+      const logoEl = document.getElementById("gpLogo");
+      if (titleEl) titleEl.textContent = session.title;
+      if (logoEl) logoEl.src = session.logo || "https://stgames.online/logo/logo.jpg";
+      if (frame) frame.src = session.url;
+      if (overlay) {
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+      }
+      document.body.style.overflow = "hidden";
+      updateGamePlayerHud();
+      updatePlayTimersInPlace();
+    }
+
+    function closeInAppGamePlayer(showPauseToast = true) {
+      const prev = activeGameSession;
+      activeGameSession = null;
+      const overlay = document.getElementById("gamePlayerOverlay");
+      const frame = document.getElementById("gpFrame");
+      if (overlay) {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      }
+      if (frame) frame.src = "about:blank";
+      document.body.style.overflow = "";
+      updatePlayTimersInPlace();
+      if (showPauseToast && prev) {
+        const timers = readActiveTimers();
+        const t = timers[prev.gameId];
+        const playedSec = t ? Math.min(prev.sec, Math.floor(Number(t.playedSec || 0))) : 0;
+        const leftSec = Math.max(0, prev.sec - playedSec);
+        if (leftSec <= 0) {
+          showToast(`🎉 2 mins completed for ${prev.title}! Tap Claim +${prev.coins} ST Coins!`);
+        } else if (playedSec > 0) {
+          showToast(`⏸ Paused ${prev.title} at ${playedSec}s / ${prev.sec}s (${leftSec}s left). Resume anytime!`);
+        }
+      }
     }
 
     function renderWebsiteGamesRow() {
@@ -2893,86 +3105,119 @@
     });
 
     // Play-Timer Games Click Handler (Real Timer + Daily Lock)
+    async function claimGameReward(gameId, title, sec, coins) {
+      const todayCoins = getTodayGameCoins();
+      if (todayCoins >= DAILY_GAME_COIN_LIMIT) {
+        showToast("Today's game limit is reached. Come back tomorrow — Surveys & Tasks are still open!");
+        renderPlayEarnGames(true);
+        return false;
+      }
+      if (isGameClaimedToday(gameId)) {
+        showToast(`${title} already completed today! Play the next game.`);
+        renderPlayEarnGames(true);
+        return false;
+      }
+      const timers = readActiveTimers();
+      const t = timers[gameId];
+      const playedSec = t ? Math.floor(Number(t.playedSec || 0)) : 0;
+      if (!t || playedSec < sec) {
+        const left = Math.max(1, sec - playedSec);
+        showToast(`Played ${playedSec}s / ${sec}s — play ${left}s more inside the game to claim!`);
+        updatePlayTimersInPlace();
+        return false;
+      }
+      const remainingAllowance = Math.max(0, DAILY_GAME_COIN_LIMIT - todayCoins);
+      const creditAmt = Math.min(coins, remainingAllowance);
+      if (creditAmt <= 0) {
+        showToast("Today's game limit is reached!");
+        renderPlayEarnGames(true);
+        return false;
+      }
+
+      const today = getTodayKey();
+      if (!state.gameClaims) state.gameClaims = {};
+      if (!state.gameClaims[today]) state.gameClaims[today] = {};
+      state.gameClaims[today][gameId] = true;
+      if (!state.dailyGameCoins) state.dailyGameCoins = {};
+      const newTodayTotal = Math.min(DAILY_GAME_COIN_LIMIT, todayCoins + creditAmt);
+      state.dailyGameCoins[today] = newTodayTotal;
+
+      delete timers[gameId];
+      writeActiveTimers(timers);
+      saveLocalState();
+      if (activeGameSession && activeGameSession.gameId === gameId) {
+        closeInAppGamePlayer(false);
+      }
+      renderPlayEarnGames(true);
+      playSfx("coin");
+      fireConfetti(45);
+      await creditCoins(creditAmt, `Play 2m: ${title}`, {
+        [`gameClaims/${today}/${gameId}`]: true,
+        [`dailyGameCoins/${today}`]: newTodayTotal
+      });
+      if (newTodayTotal >= DAILY_GAME_COIN_LIMIT) {
+        showToast(`+${creditAmt} ST Coins! Today's game limit is now reached. Come back tomorrow for more game coins!`);
+      } else {
+        showToast(`+${creditAmt} ST Coins earned for ${title}! Next game unlocked!`);
+      }
+      return true;
+    }
+
+    document.getElementById("gpExitBtn").addEventListener("click", () => {
+      playSfx("tap");
+      closeInAppGamePlayer(true);
+    });
+
+    document.getElementById("gpTimerPill").addEventListener("click", async () => {
+      if (!activeGameSession) return;
+      const timers = readActiveTimers();
+      const t = timers[activeGameSession.gameId];
+      const playedSec = t ? Math.floor(Number(t.playedSec || 0)) : 0;
+      if (playedSec >= activeGameSession.sec) {
+        await claimGameReward(activeGameSession.gameId, activeGameSession.title, activeGameSession.sec, activeGameSession.coins);
+      } else {
+        const left = Math.max(1, activeGameSession.sec - playedSec);
+        showToast(`Keep playing ${activeGameSession.title} — ${left}s left!`);
+      }
+    });
+
     document.getElementById("playEarnGrid").addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-play-game]");
       if (!btn) return;
       const gameId = btn.dataset.playGame;
       const action = btn.dataset.action;
       const url = btn.dataset.url;
+      const logo = btn.dataset.logo || "https://stgames.online/logo/logo.jpg";
       const sec = Number(btn.dataset.sec || GAME_PLAY_SECONDS);
       const coins = Number(btn.dataset.coins || GAME_REWARD_COINS);
       const title = btn.dataset.title || "ST Game";
 
       const todayCoins = getTodayGameCoins();
       if (action === "limit" || todayCoins >= DAILY_GAME_COIN_LIMIT) {
-        showToast("Today's game limit is reached (200/200 ST Coins). Come back tomorrow — Surveys & Tasks are still open!");
-        renderPlayEarnGames();
+        showToast("Today's game limit is reached. Come back tomorrow — Surveys & Tasks are still open!");
+        renderPlayEarnGames(true);
         return;
       }
 
       if (action === "done" || isGameClaimedToday(gameId)) {
         showToast(`${title} already completed today! Play the next game.`);
-        renderPlayEarnGames();
+        renderPlayEarnGames(true);
         return;
       }
 
-      const timers = readActiveTimers();
       if (action === "claim") {
-        const t = timers[gameId];
-        const playedSec = t && t.startedAt ? Math.floor((Date.now() - t.startedAt) / 1000) : 0;
-        if (!t || playedSec < sec) {
-          const left = Math.max(1, sec - playedSec);
-          showToast(`Played ${playedSec}s / ${sec}s — play ${left}s more to claim!`);
-          renderPlayEarnGames();
-          return;
-        }
-        const remainingAllowance = Math.max(0, DAILY_GAME_COIN_LIMIT - todayCoins);
-        const creditAmt = Math.min(coins, remainingAllowance);
-        if (creditAmt <= 0) {
-          showToast("Today's game limit is reached (200/200 ST Coins)!");
-          renderPlayEarnGames();
-          return;
-        }
-
-        const today = getTodayKey();
-        if (!state.gameClaims) state.gameClaims = {};
-        if (!state.gameClaims[today]) state.gameClaims[today] = {};
-        state.gameClaims[today][gameId] = true;
-        if (!state.dailyGameCoins) state.dailyGameCoins = {};
-        const newTodayTotal = Math.min(DAILY_GAME_COIN_LIMIT, todayCoins + creditAmt);
-        state.dailyGameCoins[today] = newTodayTotal;
-
-        delete timers[gameId];
-        writeActiveTimers(timers);
-        saveLocalState();
-        renderPlayEarnGames();
-        playSfx("coin");
-        fireConfetti(45);
-        await creditCoins(creditAmt, `Play 2m: ${title}`, {
-          [`gameClaims/${today}/${gameId}`]: true,
-          [`dailyGameCoins/${today}`]: newTodayTotal
-        });
-        if (newTodayTotal >= DAILY_GAME_COIN_LIMIT) {
-          showToast(`+${creditAmt} ST Coins! Today's game limit is now reached. Come back tomorrow for more game coins!`);
-        } else {
-          showToast(`+${creditAmt} ST Coins earned for ${title}! Next game unlocked!`);
-        }
+        await claimGameReward(gameId, title, sec, coins);
         return;
       }
 
-      // Start or resume timer & launch game
+      // Open Fullscreen In-App Game Player — timer ONLY runs while actively inside this game!
       playSfx("tap");
-      if (!timers[gameId] || !timers[gameId].startedAt) {
-        timers[gameId] = { startedAt: Date.now(), sec, coins, title };
+      const timers = readActiveTimers();
+      if (!timers[gameId]) {
+        timers[gameId] = { playedSec: 0, sec, coins, title };
         writeActiveTimers(timers);
-        showToast(`Timer started! Play ${title} for 2 mins (120s) to claim +${coins} ST Coins.`);
-      } else {
-        const playedSec = Math.min(sec, Math.floor((Date.now() - timers[gameId].startedAt) / 1000));
-        const leftSec = Math.max(0, sec - playedSec);
-        showToast(`${title}: Played ${playedSec}s / ${sec}s (${leftSec}s left).`);
       }
-      renderPlayEarnGames();
-      window.open(url, "_blank", "noopener");
+      openInAppGamePlayer({ gameId, title, url, logo, sec, coins });
     });
 
     // Dedicated Verified One-Time ST Games Feedback (+70 ST Coins) Handler
@@ -3018,11 +3263,23 @@
       window.open("https://stgames.online/feedback/", "_blank", "noopener");
     });
 
-    // Live 1-second smooth in-place timer tick (updates only text & bar, zero image blinking!)
+    // Strict real play-time 1-second ticker: ONLY counts while actively inside the Game Player overlay AND tab is visible!
     setInterval(() => {
+      if (!activeGameSession || document.hidden) return;
       const timers = readActiveTimers();
-      if (Object.keys(timers).length > 0) {
+      const id = activeGameSession.gameId;
+      const sec = activeGameSession.sec || GAME_PLAY_SECONDS;
+      const cur = timers[id] || { playedSec: 0, sec, coins: activeGameSession.coins, title: activeGameSession.title };
+      const prevPlayed = Math.floor(Number(cur.playedSec || 0));
+      if (prevPlayed < sec) {
+        cur.playedSec = prevPlayed + 1;
+        timers[id] = cur;
+        writeActiveTimers(timers);
+        updateGamePlayerHud();
         updatePlayTimersInPlace();
+        if (cur.playedSec === sec) {
+          playSfx("success");
+        }
       }
     }, 1000);
     document.addEventListener("visibilitychange", () => {
