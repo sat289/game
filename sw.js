@@ -1,12 +1,11 @@
-
-/* ST GAMES + MONETAG SERVICE WORKER
+/* ST GAMES + MONETAG + ST REWARDS SERVICE WORKER
    Upload to: https://stgames.online/sw.js
 */
 
 "use strict";
 
 /* ==============================
-   MONETAG INTEGRATION
+   MONETAG INTEGRATION (PRESERVED)
 ============================== */
 
 self.options = {
@@ -25,9 +24,17 @@ importScripts(
 ============================== */
 
 const GAME_CACHE = "stgames-apk-cache-v4";
-const SW_CACHE = "stgames-root-shell-v1";
+const SW_CACHE = "stgames-root-shell-v2";
+const ASSET_CACHE = "stgames-fast-assets-v1";
 
 const APP_SHELL = [
+    "/",
+    "/index.html",
+    "/games.json",
+    "/reward/",
+    "/reward/index.html",
+    "/reward/rewards_banner.png",
+    "/reward/coin.png",
     "/stgames-apk/",
     "/stgames-apk/index.html",
     "/stgames-apk/manifest.json"
@@ -40,23 +47,28 @@ const APP_SHELL = [
 self.addEventListener("install", event => {
     event.waitUntil(
         caches.open(SW_CACHE)
-            .then(cache => cache.addAll(APP_SHELL))
+            .then(cache => Promise.allSettled(APP_SHELL.map(url => cache.add(url))))
             .then(() => self.skipWaiting())
     );
 });
 
 /* ==============================
-   ACTIVATE
+   ACTIVATE (Keep GAME_CACHE intact)
 ============================== */
 
 self.addEventListener("activate", event => {
+    const KEEP_CACHES = new Set([GAME_CACHE, SW_CACHE, ASSET_CACHE]);
     event.waitUntil(
-        self.clients.claim()
+        caches.keys()
+            .then(keys => Promise.all(
+                keys.filter(k => !KEEP_CACHES.has(k)).map(k => caches.delete(k))
+            ))
+            .then(() => self.clients.claim())
     );
 });
 
 /* ==============================
-   FETCH - OFFLINE GAME SUPPORT
+   FETCH - INSTANT CACHE-FIRST + OFFLINE GAME SUPPORT
 ============================== */
 
 self.addEventListener("fetch", event => {
@@ -68,53 +80,99 @@ self.addEventListener("fetch", event => {
 
     // Only handle requests from this website.
     if (url.origin !== self.location.origin) return;
-   // Always fetch the latest game catalog from the server.
-if (url.pathname === "/games.json") {
-    event.respondWith(
-        fetch(request, { cache: "no-store" })
-    );
-    return;
-}
 
+    // Never cache admin.html so admin studio always loads latest code.
+    if (url.pathname === "/admin.html") {
+        event.respondWith(fetch(request));
+        return;
+    }
+
+    // Cache-first for games.json (instant 0ms load after first visit, silent background refresh).
+    if (url.pathname === "/games.json") {
+        event.respondWith((async () => {
+            const cache = await caches.open(ASSET_CACHE);
+            const cached = await cache.match(request, { ignoreSearch: true });
+            const networkFetch = fetch(request).then(resp => {
+                if (resp && resp.status === 200) {
+                    cache.put("/games.json", resp.clone());
+                }
+                return resp;
+            }).catch(() => cached);
+            return cached || networkFetch;
+        })());
+        return;
+    }
+
+    // Cache-first for all static assets (game logos, reward banners, ST Coins, MP3/MP4, CSS, JS, fonts)
+    // Loads ONCE and stays instant with zero repeat network loading.
+    if (/\.(png|jpe?g|webp|svg|gif|ico|mp3|wav|mp4|css|js|woff2?)$/i.test(url.pathname)) {
+        event.respondWith((async () => {
+            const gameCache = await caches.open(GAME_CACHE);
+            const fromGame = await gameCache.match(request, { ignoreSearch: true });
+            if (fromGame) return fromGame;
+
+            const assetCache = await caches.open(ASSET_CACHE);
+            const fromAsset = await assetCache.match(request, { ignoreSearch: true });
+            if (fromAsset) return fromAsset;
+
+            const shellCache = await caches.open(SW_CACHE);
+            const fromShell = await shellCache.match(request, { ignoreSearch: true });
+            if (fromShell) return fromShell;
+
+            try {
+                const netResp = await fetch(request);
+                if (netResp && netResp.status === 200) {
+                    assetCache.put(request, netResp.clone());
+                }
+                return netResp;
+            } catch (err) {
+                return new Response("", { status: 504 });
+            }
+        })());
+        return;
+    }
+
+    // HTML & offline game navigation
     event.respondWith((async () => {
         try {
             // First: check downloaded game cache.
             const gameCache = await caches.open(GAME_CACHE);
-
-            let cachedResponse = await gameCache.match(request);
-
-            if (!cachedResponse) {
-                cachedResponse = await gameCache.match(request, {
-                    ignoreSearch: true
-                });
-            }
-
+            let cachedResponse = await gameCache.match(request)
+                || await gameCache.match(request, { ignoreSearch: true });
             if (cachedResponse) {
                 return cachedResponse;
             }
 
-            // Second: check ST GAMES app shell.
+            // Second: check ST GAMES app shell (instant open, background refresh).
             const shellCache = await caches.open(SW_CACHE);
-
-            cachedResponse = await shellCache.match(request);
-
+            cachedResponse = await shellCache.match(request, { ignoreSearch: true });
             if (cachedResponse) {
+                fetch(request).then(resp => {
+                    if (resp && resp.status === 200) {
+                        shellCache.put(request, resp.clone());
+                    }
+                }).catch(() => {});
                 return cachedResponse;
             }
 
-            // Third: try internet.
-            return await fetch(request);
+            // Third: fetch from internet & cache for next visit.
+            const netResp = await fetch(request);
+            if (netResp && netResp.status === 200 && request.mode === "navigate") {
+                shellCache.put(request, netResp.clone());
+            }
+            return netResp;
 
         } catch (error) {
-
             // Offline fallback for app navigation.
             if (request.mode === "navigate") {
                 const shellCache = await caches.open(SW_CACHE);
-
-                const offlinePage = await shellCache.match(
-                    "/stgames-apk/index.html"
-                );
-
+                const fallbackKey = url.pathname.startsWith("/stgames-apk")
+                    ? "/stgames-apk/index.html"
+                    : url.pathname.startsWith("/reward")
+                        ? "/reward/index.html"
+                        : "/index.html";
+                const offlinePage = await shellCache.match(fallbackKey)
+                    || await shellCache.match("/stgames-apk/index.html");
                 if (offlinePage) {
                     return offlinePage;
                 }
