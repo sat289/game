@@ -4,7 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0d9488" />
-  <title>ST Games Rewards — Earn ST Coins, Mystery Gift Box &amp; ₹10+ Payouts</title>
+  <title>ST Rewards Hub — Play ST Games, Surveys &amp; Earn ST Coins | stgames.online</title>
+  <meta name="description" content="Play free HTML5 games on ST Games, complete quick CPX Research surveys, open the ST Mystery Gift Box, and earn ST Coins redeemable for ₹10+ UPI / Paytm cash and Google Play codes." />
+  <meta name="keywords" content="ST Games, ST Rewards, ST Coins, play games earn coins, free HTML5 games, CPX Research surveys, Paytm cash, UPI rewards, Google Play redeem code, stgames.online" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://stgames.online/reward/" />
+  <link rel="icon" type="image/png" href="https://stgames.online/reward/coin.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="ST Games" />
+  <meta property="og:title" content="ST Rewards Hub — Play ST Games &amp; Earn ST Coins" />
+  <meta property="og:description" content="Play free games on ST Games, open the ST Mystery Gift Box, complete surveys, and redeem ST Coins for ₹10+ UPI / Paytm cash and Google Play codes." />
+  <meta property="og:url" content="https://stgames.online/reward/" />
+  <meta property="og:image" content="https://stgames.online/reward/rewards_banner.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ST Rewards Hub — Play ST Games &amp; Earn ST Coins" />
+  <meta name="twitter:description" content="Play free HTML5 games on ST Games, open the Mystery Gift Box, and earn ST Coins for ₹10+ payouts." />
+  <meta name="twitter:image" content="https://stgames.online/reward/rewards_banner.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
@@ -1455,9 +1470,9 @@
       <!-- ==================== PLAY & EARN TIMER GAMES (TOP SECTION) ==================== -->
       <div class="sec-head" style="margin-top:4px;">
         <h2 class="brand-font sec-title">Play ST Games &amp; Earn</h2>
-        <span class="sec-chip">⏱ 2 Min • 200/Day Max</span>
+        <span class="sec-chip">⏱ Play 2 Mins • Earn</span>
       </div>
-      <div id="dailyGameLimitBox" class="daily-game-limit-box"></div>
+      <div id="dailyGameLimitBox" class="daily-game-limit-box" style="display:none;"></div>
       <div id="playEarnGrid" class="play-earn-grid"></div>
 
       <!-- Below Row: Website Games Logos Strip -->
@@ -2241,7 +2256,7 @@
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length >= 4) {
             liveWebsiteGames = parsed.filter(g => g && g.id && g.title && g.url);
-            renderPlayEarnGames();
+            renderPlayEarnGames(true);
             renderWebsiteGamesRow();
           }
         }
@@ -2253,7 +2268,7 @@
           if (Array.isArray(list) && list.length >= 4) {
             liveWebsiteGames = list.filter(g => g && g.id && g.title && g.url);
             try { localStorage.setItem("st_cached_catalog", JSON.stringify(liveWebsiteGames)); } catch (e) {}
-            renderPlayEarnGames();
+            renderPlayEarnGames(true);
             renderWebsiteGamesRow();
           }
         }
@@ -2279,51 +2294,56 @@
       return [...queue, ...played].slice(0, 4);
     }
 
-    function renderPlayEarnGames() {
+    let lastRenderedPlayKey = "";
+
+    function renderPlayEarnGames(forceRebuild = false) {
       const grid = document.getElementById("playEarnGrid");
       const limitBox = document.getElementById("dailyGameLimitBox");
       if (!grid) return;
 
       const todayCoins = getTodayGameCoins();
-      const completedCount = getTodayCompletedGamesCount();
       const limitReached = todayCoins >= DAILY_GAME_COIN_LIMIT;
-      const pctLimit = Math.min(100, Math.round((todayCoins / DAILY_GAME_COIN_LIMIT) * 100));
 
+      // Never show daily limit before it is reached; only show clearly after completing it
       if (limitBox) {
-        limitBox.innerHTML = `
-          <div class="daily-limit-top">
-            <span class="daily-limit-label">🎮 Daily Game Coins</span>
-            <span class="daily-limit-count">${Math.min(todayCoins, DAILY_GAME_COIN_LIMIT)} / ${DAILY_GAME_COIN_LIMIT} ST Coins</span>
-          </div>
-          <div class="daily-limit-track">
-            <div class="daily-limit-fill ${limitReached ? "reached" : ""}" style="width:${pctLimit}%;"></div>
-          </div>
-          <div class="daily-limit-sub">
-            <span>✅ ${completedCount} game${completedCount === 1 ? "" : "s"} completed today</span>
-            <span>${limitReached ? "Daily cap reached" : `${DAILY_GAME_COIN_LIMIT - todayCoins} ST Coins left today`}</span>
-          </div>
-          ${limitReached ? `
-            <div class="daily-limit-reached-banner">
-              <strong>🛑 Today's Game Limit Reached (200 / 200 ST Coins)</strong>
-              You have reached today's 200 ST Coins limit for games. Come back tomorrow for more game coins! Surveys, Mystery Gift Box &amp; Quick Tasks are still open.
-            </div>
-          ` : ""}`;
+        if (limitReached) {
+          limitBox.style.display = "block";
+          limitBox.innerHTML = `
+            <div class="daily-limit-reached-banner" style="margin-top:0;">
+              <strong>🛑 Today's Game Limit Reached</strong>
+              You have reached today's game rewards limit. Come back tomorrow for more game coins! Surveys, Mystery Gift Box &amp; Quick Tasks are still open.
+            </div>`;
+        } else {
+          limitBox.style.display = "none";
+          limitBox.innerHTML = "";
+        }
       }
 
       const timers = readActiveTimers();
       const featured = getVisiblePlayGames(timers);
-      const now = Date.now();
+      const renderKey = featured.map(g => g.id).join("|") + "::" + (limitReached ? "1" : "0");
 
+      if (!forceRebuild && lastRenderedPlayKey === renderKey && grid.children.length === featured.length) {
+        updatePlayTimersInPlace();
+        return;
+      }
+      lastRenderedPlayKey = renderKey;
+
+      const now = Date.now();
       grid.innerHTML = featured.map((g) => {
         const playSec = GAME_PLAY_SECONDS;
         const coins = Math.min(GAME_REWARD_COINS, Math.max(0, DAILY_GAME_COIN_LIMIT - todayCoins)) || GAME_REWARD_COINS;
         const claimed = isGameClaimedToday(g.id);
         const t = timers[g.id];
+        const isRunning = !limitReached && !claimed && Boolean(t && t.startedAt);
+        const playedSec = isRunning ? Math.min(playSec, Math.floor((now - t.startedAt) / 1000)) : 0;
+        const leftSec = isRunning ? Math.max(0, playSec - playedSec) : playSec;
+        const pct = isRunning ? Math.min(100, Math.round((playedSec / playSec) * 100)) : 0;
+
         let cardClass = "";
         let btnClass = "";
         let btnText = `▶ Play 2m → +${coins}`;
         let action = "start";
-        let timerStatsHtml = "";
 
         if (limitReached) {
           btnClass = "done";
@@ -2333,20 +2353,7 @@
           btnClass = "done";
           btnText = "✓ Completed Today";
           action = "done";
-        } else if (t && t.startedAt) {
-          const playedSec = Math.min(playSec, Math.floor((now - t.startedAt) / 1000));
-          const leftSec = Math.max(0, playSec - playedSec);
-          const pct = Math.min(100, Math.round((playedSec / playSec) * 100));
-          timerStatsHtml = `
-            <div class="play-timer-stats">
-              <div class="play-timer-nums">
-                <span>Played: ${playedSec}s / ${playSec}s</span>
-                <span class="left-txt">${leftSec > 0 ? `${leftSec}s left` : "Done!"}</span>
-              </div>
-              <div class="play-timer-bar">
-                <div class="play-timer-bar-fill" style="width:${pct}%;"></div>
-              </div>
-            </div>`;
+        } else if (isRunning) {
           if (leftSec <= 0) {
             cardClass = "is-ready";
             btnClass = "ready";
@@ -2363,9 +2370,9 @@
         const logoUrl = resolveSiteUrl(g.logo, false) || "https://stgames.online/logo/logo.jpg";
         const gameUrl = resolveSiteUrl(g.url, true);
         return `
-          <div class="play-game-card ${cardClass}">
+          <div class="play-game-card ${cardClass}" data-play-card="${esc(g.id)}">
             <div class="play-game-top">
-              <img class="play-game-logo" src="${esc(logoUrl)}" alt="${esc(g.title)}" onerror="this.onerror=null;this.src='https://stgames.online/logo/logo.jpg'" />
+              <img class="play-game-logo" src="${esc(logoUrl)}" alt="${esc(g.title)}" loading="eager" decoding="async" onerror="this.onerror=null;this.src='https://stgames.online/logo/logo.jpg'" />
               <div class="play-game-meta">
                 <div class="play-game-title">${esc(g.title)}</div>
                 <div class="play-game-goal">⏱ Play 2 Mins (120s)</div>
@@ -2375,10 +2382,76 @@
               <span class="play-reward-pill"><img class="coin-img sm" src="./coin.png" alt="" /> +${coins} ST Coins</span>
               <span style="font-size:0.64rem;font-weight:800;color:var(--text-muted);">Next auto</span>
             </div>
-            ${timerStatsHtml}
+            <div class="play-timer-stats" data-stats-box style="display:${isRunning ? "block" : "none"};">
+              <div class="play-timer-nums">
+                <span data-played-txt>Played: ${playedSec}s / ${playSec}s</span>
+                <span class="left-txt" data-left-txt>${leftSec > 0 ? `${leftSec}s left` : "Done!"}</span>
+              </div>
+              <div class="play-timer-bar">
+                <div class="play-timer-bar-fill" data-bar-fill style="width:${pct}%;"></div>
+              </div>
+            </div>
             <button class="play-timer-btn ${btnClass}" data-play-game="${esc(g.id)}" data-action="${action}" data-url="${esc(gameUrl)}" data-sec="${playSec}" data-coins="${coins}" data-title="${esc(g.title)}">${btnText}</button>
           </div>`;
       }).join("");
+    }
+
+    function updatePlayTimersInPlace() {
+      const grid = document.getElementById("playEarnGrid");
+      if (!grid) return;
+      const todayCoins = getTodayGameCoins();
+      const limitReached = todayCoins >= DAILY_GAME_COIN_LIMIT;
+      if (limitReached) return;
+
+      const timers = readActiveTimers();
+      const now = Date.now();
+      grid.querySelectorAll("[data-play-card]").forEach((card) => {
+        const gameId = card.dataset.playCard;
+        const btn = card.querySelector("[data-play-game]");
+        const statsBox = card.querySelector("[data-stats-box]");
+        const playedTxt = card.querySelector("[data-played-txt]");
+        const leftTxt = card.querySelector("[data-left-txt]");
+        const barFill = card.querySelector("[data-bar-fill]");
+        if (!btn) return;
+
+        const playSec = Number(btn.dataset.sec || GAME_PLAY_SECONDS);
+        const coins = Number(btn.dataset.coins || GAME_REWARD_COINS);
+        const claimed = isGameClaimedToday(gameId);
+        const t = timers[gameId];
+
+        if (claimed) {
+          card.classList.remove("is-running", "is-ready");
+          if (statsBox) statsBox.style.display = "none";
+          btn.className = "play-timer-btn done";
+          btn.dataset.action = "done";
+          btn.textContent = "✓ Completed Today";
+          return;
+        }
+
+        if (t && t.startedAt) {
+          const playedSec = Math.min(playSec, Math.floor((now - t.startedAt) / 1000));
+          const leftSec = Math.max(0, playSec - playedSec);
+          const pct = Math.min(100, Math.round((playedSec / playSec) * 100));
+          if (statsBox) statsBox.style.display = "block";
+          if (playedTxt) playedTxt.textContent = `Played: ${playedSec}s / ${playSec}s`;
+          if (leftTxt) leftTxt.textContent = leftSec > 0 ? `${leftSec}s left` : "Done!";
+          if (barFill) barFill.style.width = `${pct}%`;
+
+          if (leftSec <= 0) {
+            card.classList.remove("is-running");
+            card.classList.add("is-ready");
+            btn.className = "play-timer-btn ready";
+            btn.dataset.action = "claim";
+            btn.textContent = `✨ Claim +${coins} ST Coins`;
+          } else {
+            card.classList.add("is-running");
+            card.classList.remove("is-ready");
+            btn.className = "play-timer-btn running";
+            btn.dataset.action = "resume";
+            btn.textContent = `🎮 Playing • ${formatMMSS(leftSec)} left`;
+          }
+        }
+      });
     }
 
     function renderWebsiteGamesRow() {
@@ -2880,9 +2953,9 @@
           [`dailyGameCoins/${today}`]: newTodayTotal
         });
         if (newTodayTotal >= DAILY_GAME_COIN_LIMIT) {
-          showToast(`+${creditAmt} ST Coins! Today's 200 ST Coins game limit is now reached!`);
+          showToast(`+${creditAmt} ST Coins! Today's game limit is now reached. Come back tomorrow for more game coins!`);
         } else {
-          showToast(`+${creditAmt} ST Coins earned for ${title}! Next game unlocked (${newTodayTotal}/${DAILY_GAME_COIN_LIMIT} today).`);
+          showToast(`+${creditAmt} ST Coins earned for ${title}! Next game unlocked!`);
         }
         return;
       }
@@ -2945,12 +3018,11 @@
       window.open("https://stgames.online/feedback/", "_blank", "noopener");
     });
 
-    // Live 1-second timer tick for Play-Timer cards & Feedback verification
+    // Live 1-second smooth in-place timer tick (updates only text & bar, zero image blinking!)
     setInterval(() => {
       const timers = readActiveTimers();
       if (Object.keys(timers).length > 0) {
-        renderPlayEarnGames();
-        renderFeedbackTaskCard();
+        updatePlayTimersInPlace();
       }
     }, 1000);
     document.addEventListener("visibilitychange", () => {
