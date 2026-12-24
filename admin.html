@@ -302,6 +302,27 @@
     </div>
   </div>
 
+
+  <!-- ST REWARDS ADJUST COINS MODAL -->
+  <div id="rwCoinModal" class="fixed inset-0 z-[100000] hidden bg-slate-950/85 flex items-center justify-center p-4">
+    <div class="feature-hub max-w-sm w-full p-5 rounded-2xl border border-teal-500/50 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="brand-font text-base font-bold theme-heading"><i class="fa-solid fa-coins text-amber-400 mr-1"></i> Adjust User Coins</h3>
+        <button type="button" onclick="closeRwCoinModal()" class="chip-btn !py-1 !px-2">✕</button>
+      </div>
+      <p id="rwCoinModalUser" class="text-xs theme-subtext mb-3 font-semibold"></p>
+      <input type="hidden" id="rwCoinModalUid">
+      <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Coin Change (+ to add, - to deduct)</label>
+      <input id="rwCoinDeltaInput" type="number" class="neon-input code-font mb-3" placeholder="e.g., 50 or -25">
+      <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Reason (Shown in User History)</label>
+      <input id="rwCoinReasonInput" type="text" class="neon-input mb-4" value="Admin Adjustment" placeholder="e.g., Contest Winner Bonus">
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closeRwCoinModal()" class="chip-btn">Cancel</button>
+        <button type="button" onclick="submitRwCoinAdjustment()" class="neon-action !py-2 !px-4"><i class="fa-solid fa-check"></i> Apply Coins</button>
+      </div>
+    </div>
+  </div>
+
   <!-- FIREBASE ADMIN PASSWORD GATE (PRESERVED — ZERO HARDCODED PASSWORDS) -->
   <div id="passwordModal" class="fixed inset-0 z-[99999] bg-slate-950/95 flex items-center justify-center p-4">
     <div class="feature-hub max-w-sm w-full p-6 rounded-3xl text-center shadow-2xl border border-[#32ffdc]/50">
@@ -404,6 +425,10 @@
     <nav class="feature-hub rounded-2xl p-2 mb-5 flex flex-wrap items-center gap-2" aria-label="Admin sections">
       <button type="button" id="navBtn_studio" onclick="switchAdminMainTab('studio')" class="main-nav-tab active-main-tab">
         <i class="fa-solid fa-gamepad"></i> Games &amp; Studio
+      </button>
+      <button type="button" id="navBtn_rewards" onclick="switchAdminMainTab('rewards')" class="main-nav-tab">
+        <i class="fa-solid fa-gift text-amber-400"></i> ST Rewards
+        <span id="navRewardsPendingBadge" class="hidden px-1.5 py-0.5 rounded-full text-[9px] font-black bg-rose-500 text-white">0</span>
       </button>
       <button type="button" id="navBtn_upload" onclick="switchAdminMainTab('upload')" class="main-nav-tab">
         <i class="fa-solid fa-cloud-arrow-up text-cyan-400"></i> Upload Files &amp; ZIP
@@ -731,6 +756,148 @@
     </div>
 
     <!-- =====================================================================
+         TAB 1A: ST REWARDS MANAGER (reward/ — friendsgame-872f5/earn_app)
+    ====================================================================== -->
+    <div id="tabPanel_rewards" class="hidden">
+      <section class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-teal-500/25">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="brand-font text-base sm:text-lg font-bold theme-heading flex items-center gap-2">
+                <i class="fa-solid fa-gift text-amber-400"></i> ST Rewards Control Center (<span class="code-font">reward/</span>)
+              </h2>
+              <span id="rwLiveBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-500/15 theme-label border border-teal-500/30">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span> Connecting...
+              </span>
+            </div>
+            <p class="text-[11px] theme-subtext mt-0.5 font-medium">
+              Live management for <code class="code-font">friendsgame-872f5/earn_app</code> — CPX Research App ID, ₹10+ withdrawal approvals, device referral locks &amp; user wallets.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <a href="./reward/" target="_blank" rel="noopener" class="chip-btn">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Open reward/
+            </a>
+            <button type="button" onclick="openUploaderForRewardFolder()" class="chip-btn">
+              <i class="fa-solid fa-cloud-arrow-up text-cyan-400"></i> Upload to reward/
+            </button>
+            <button type="button" onclick="loadStRewardsAdmin(true)" class="chip-btn">
+              <i class="fa-solid fa-rotate"></i> Refresh
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 LIVE ST REWARDS KPI CARDS -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <div class="kpi-card">
+            <div class="text-[10px] font-extrabold uppercase theme-label">Reward Users</div>
+            <div id="rwUsersCount" class="text-2xl font-black theme-text code-font mt-1">0</div>
+            <div class="text-[10px] theme-subtext mt-1">Verified Google/Email</div>
+          </div>
+          <div class="kpi-card">
+            <div class="text-[10px] font-extrabold uppercase theme-label">ST Coins in Wallets</div>
+            <div id="rwTotalCoins" class="text-2xl font-black theme-text code-font mt-1">0</div>
+            <div class="text-[10px] theme-subtext mt-1">1,000 ST Coins = ₹10</div>
+          </div>
+          <div class="kpi-card">
+            <div class="text-[10px] font-extrabold uppercase theme-label">Pending Payouts</div>
+            <div id="rwPendingCount" class="text-2xl font-black text-amber-400 code-font mt-1">0</div>
+            <div class="text-[10px] theme-subtext mt-1">Awaiting Redeem Code</div>
+          </div>
+          <div class="kpi-card">
+            <div class="text-[10px] font-extrabold uppercase theme-label">Money Sent by You</div>
+            <div id="rwTotalPaidRupees" class="text-2xl font-black text-emerald-400 code-font mt-1">₹0</div>
+            <div class="text-[10px] theme-subtext mt-1">Device Locks: <strong id="rwClaimedDevicesCount">0</strong></div>
+          </div>
+        </div>
+
+        <!-- CPX RESEARCH APP ID CONFIG -->
+        <div class="sub-panel rounded-2xl p-4 mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h3 class="brand-font text-sm font-bold theme-heading">
+                <i class="fa-solid fa-sliders text-[#32ffdc] mr-1"></i> CPX Research Survey Wall Config
+              </h3>
+              <p class="text-[11px] theme-subtext">Saved to <code class="code-font">earn_app/cpx_config/appId</code> — automatically activates live surveys inside <code class="code-font">reward/index.html</code>.</p>
+            </div>
+            <span id="rwCpxStatus" class="text-[11px] font-bold theme-label">Not Set</span>
+          </div>
+          <div class="grid sm:grid-cols-[1fr_auto] gap-2.5 items-center mt-2">
+            <input id="rwCpxAppIdInput" class="neon-input code-font" placeholder="Enter CPX Research App ID (e.g., 24501)">
+            <button type="button" onclick="saveStRewardsCpxId()" class="neon-action">
+              <i class="fa-solid fa-floppy-disk"></i> Save CPX App ID
+            </button>
+          </div>
+        </div>
+
+        <!-- DIRECT SEND MONEY BY ADMIN CARD -->
+        <div class="sub-panel rounded-2xl p-4 mb-5 border-2 border-emerald-500/35">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="brand-font text-sm sm:text-base font-bold theme-heading">
+                <i class="fa-solid fa-indian-rupee-sign text-emerald-400 mr-1"></i> Send Money Directly to Any User (Admin Payout)
+              </h3>
+              <p class="text-[11px] theme-subtext">Open PhonePe / GPay / Paytm pre-filled with the user's UPI ID &amp; ₹ amount, then record the UTR so the user sees <strong>PAID</strong> in their History.</p>
+            </div>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-2.5">
+            <select id="rwDirectUserSelect" class="neon-input">
+              <option value="">Select ST Rewards User...</option>
+            </select>
+            <input id="rwDirectUpiInput" class="neon-input code-font" placeholder="User UPI ID or Paytm No.">
+            <input id="rwDirectAmountInput" type="number" min="1" class="neon-input code-font" placeholder="Amount in ₹ (e.g., 10)">
+            <input id="rwDirectUtrInput" class="neon-input code-font" placeholder="UTR / Redeem Code Proof">
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="launchDirectUpiApp()" class="neon-action !bg-gradient-to-r !from-amber-600 !to-orange-600 !py-2 !px-3.5">
+              <i class="fa-solid fa-paper-plane"></i> Open UPI App to Pay ₹
+            </button>
+            <button type="button" onclick="recordDirectAdminPayout()" class="neon-action !bg-gradient-to-r !from-emerald-600 !to-teal-600 !py-2 !px-3.5">
+              <i class="fa-solid fa-circle-check"></i> Record Money Sent &amp; Notify User
+            </button>
+          </div>
+        </div>
+
+        <!-- WITHDRAWAL REQUESTS MANAGER -->
+        <div class="sub-panel rounded-2xl p-4 mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="brand-font text-sm sm:text-base font-bold theme-heading">
+                <i class="fa-solid fa-wallet text-amber-400 mr-1"></i> Withdrawal Requests (₹10 – ₹500)
+              </h3>
+              <p class="text-[11px] theme-subtext">Paste a Google Play Redeem Code or UPI/Paytm UTR to approve, or reject to refund coins back to the user.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="rwFilter_pending" onclick="setRwWithdrawalFilter('pending')" class="chip-btn active-tab !py-1 !px-2.5 !text-[10px]">Pending</button>
+              <button type="button" id="rwFilter_approved" onclick="setRwWithdrawalFilter('approved')" class="chip-btn !py-1 !px-2.5 !text-[10px]">Approved</button>
+              <button type="button" id="rwFilter_rejected" onclick="setRwWithdrawalFilter('rejected')" class="chip-btn !py-1 !px-2.5 !text-[10px]">Rejected</button>
+              <button type="button" id="rwFilter_all" onclick="setRwWithdrawalFilter('all')" class="chip-btn !py-1 !px-2.5 !text-[10px]">All</button>
+            </div>
+          </div>
+          <div id="rwWithdrawalsList" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+            <div class="text-xs theme-subtext text-center py-5">Loading withdrawal requests from Firebase...</div>
+          </div>
+        </div>
+
+        <!-- ST REWARDS USERS & WALLET MANAGER -->
+        <div class="sub-panel rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="brand-font text-sm sm:text-base font-bold theme-heading">
+                <i class="fa-solid fa-users text-[#32ffdc] mr-1"></i> Registered ST Rewards Users
+              </h3>
+              <p class="text-[11px] theme-subtext">Inspect balances, referral codes, device fingerprints, and manually add/deduct coins.</p>
+            </div>
+            <input id="rwUserSearch" class="neon-input !w-full sm:!w-64 !py-1.5" placeholder="🔎 Search name, email, code..." oninput="renderStRewardsUsers()">
+          </div>
+          <div id="rwUsersList" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+            <div class="text-xs theme-subtext text-center py-5">Loading ST Rewards users from Firebase...</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
          TAB 1B: UNIVERSAL GITHUB FILE, FOLDER & ZIP UPLOADER (ANY REPO / FOLDER)
     ====================================================================== -->
     <div id="tabPanel_upload" class="hidden">
@@ -799,6 +966,7 @@
         <div class="flex flex-wrap items-center gap-1.5 mb-2">
           <span class="text-[10px] font-extrabold uppercase theme-subtext mr-1">Quick Folder:</span>
           <button type="button" onclick="setUploadTargetFolder('')" class="chip-btn !py-1 !px-2.5 !text-[10px]">/ (Root)</button>
+          <button type="button" onclick="setUploadTargetFolder('reward')" class="chip-btn !py-1 !px-2.5 !text-[10px]"><i class="fa-solid fa-gift text-amber-400"></i> reward/</button>
           <button type="button" onclick="setUploadTargetFolder('game')" class="chip-btn !py-1 !px-2.5 !text-[10px]">game/</button>
           <button type="button" onclick="setUploadTargetFolder('logo')" class="chip-btn !py-1 !px-2.5 !text-[10px]">logo/</button>
           <button type="button" onclick="setUploadTargetFolder('assets')" class="chip-btn !py-1 !px-2.5 !text-[10px]">assets/</button>
@@ -1612,7 +1780,7 @@ Testing and new ideas</textarea>
        TOP NAVIGATION TAB SWITCHER (4 CLEAN SECTIONS)
     ========================================================== */
     let currentMainTab = 'studio';
-    const ADMIN_TABS = ['studio', 'upload', 'about', 'settings', 'tracking'];
+    const ADMIN_TABS = ['studio', 'rewards', 'upload', 'about', 'settings', 'tracking'];
 
     function switchAdminMainTab(tabName) {
       if (!ADMIN_TABS.includes(tabName)) tabName = 'studio';
@@ -1622,7 +1790,9 @@ Testing and new ideas</textarea>
         document.getElementById('navBtn_' + t)?.classList.toggle('active-main-tab', t === tabName);
       });
 
-      if (tabName === 'upload') {
+      if (tabName === 'rewards') {
+        loadStRewardsAdmin(false);
+      } else if (tabName === 'upload') {
         syncUploaderCredsFromStudio(false);
       } else if (tabName === 'tracking') {
         setTimeout(() => {
@@ -2436,6 +2606,9 @@ Testing and new ideas</textarea>
               firebaseConnected = true;
               applyFirebaseSnapshot(snapshot.val() || {});
             }, () => fetchFirebaseRestSnapshot());
+            firebaseDb.ref('earn_app').on('value', (snapshot) => {
+              applyStRewardsSnapshot(snapshot.val() || {});
+            }, () => loadStRewardsAdmin(false));
           }
         }
       } catch (_) { fetchFirebaseRestSnapshot(); }
@@ -3680,6 +3853,356 @@ Testing and new ideas</textarea>
       if (pathEl) pathEl.value = indexPath;
       document.getElementById('addGameForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       showToast('Pre-filled Add Game Publisher! Add a logo and click Publish.', 'info');
+    }
+
+    /* ==========================================================
+       ST REWARDS ADMIN MANAGER (friendsgame-872f5 -> earn_app/)
+    ========================================================== */
+    let rwData = { users: {}, withdrawals: {}, claimed_devices: {}, cpx_config: {} };
+    let rwCurrentFilter = 'pending';
+
+    function openUploaderForRewardFolder() {
+      switchAdminMainTab('upload');
+      setUploadTargetFolder('reward');
+      showToast('Target folder set to reward/ — select your ST Rewards files or ZIP!', 'info');
+    }
+
+    function applyStRewardsSnapshot(data) {
+      rwData = {
+        users: (data && data.users && typeof data.users === 'object') ? data.users : {},
+        withdrawals: (data && data.withdrawals && typeof data.withdrawals === 'object') ? data.withdrawals : {},
+        claimed_devices: (data && data.claimed_devices && typeof data.claimed_devices === 'object') ? data.claimed_devices : {},
+        cpx_config: (data && data.cpx_config && typeof data.cpx_config === 'object') ? data.cpx_config : {}
+      };
+
+      const badge = document.getElementById('rwLiveBadge');
+      if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span> Live (${new Date().toLocaleTimeString()})`;
+
+      const cpxId = rwData.cpx_config.appId ? String(rwData.cpx_config.appId) : '';
+      const cpxInput = document.getElementById('rwCpxAppIdInput');
+      const cpxStatus = document.getElementById('rwCpxStatus');
+      if (cpxInput && document.activeElement !== cpxInput) cpxInput.value = cpxId;
+      if (cpxStatus) cpxStatus.textContent = cpxId ? `Active ID: ${cpxId}` : 'Not Configured Yet';
+
+      renderStRewardsKPIs();
+      renderStRewardsWithdrawals();
+      renderStRewardsUsers();
+    }
+
+    async function loadStRewardsAdmin(manual = false) {
+      try {
+        if (firebaseDb) {
+          const snap = await firebaseDb.ref('earn_app').once('value');
+          applyStRewardsSnapshot(snap.val() || {});
+        } else {
+          const res = await fetch(`${FB_DB_URL}/earn_app.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok) applyStRewardsSnapshot((await res.json()) || {});
+        }
+        if (manual) showToast('ST Rewards data refreshed!', 'success');
+      } catch (err) {
+        if (manual) showToast('ST Rewards sync error: ' + err.message, 'error');
+      }
+    }
+
+    function renderStRewardsKPIs() {
+      const userList = Object.values(rwData.users || {});
+      const wdList = Object.values(rwData.withdrawals || {});
+      const totalCoins = userList.reduce((sum, u) => sum + Number(u && u.coins || 0), 0);
+      const pendingCount = wdList.filter(w => w && w.status === 'pending').length;
+      const devCount = Object.keys(rwData.claimed_devices || {}).length;
+
+      const totalPaidRs = wdList
+        .filter(w => w && w.status === 'approved')
+        .reduce((sum, w) => sum + (Number(w.amountNum) || Math.round(Number(w.coins || 0) / 100)), 0);
+
+      document.getElementById('rwUsersCount').textContent = userList.length.toLocaleString();
+      document.getElementById('rwTotalCoins').textContent = totalCoins.toLocaleString('en-IN');
+      document.getElementById('rwPendingCount').textContent = pendingCount.toLocaleString();
+      document.getElementById('rwClaimedDevicesCount').textContent = devCount.toLocaleString();
+      const paidEl = document.getElementById('rwTotalPaidRupees');
+      if (paidEl) paidEl.textContent = '₹' + totalPaidRs.toLocaleString('en-IN');
+
+      // Populate Direct Send Money user dropdown
+      const sel = document.getElementById('rwDirectUserSelect');
+      if (sel) {
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">Select ST Rewards User...</option>' +
+          Object.entries(rwData.users || {}).map(([uid, u]) =>
+            `<option value="${escapeGameText(uid)}">${escapeGameText(u.name || u.email || uid)} (${Number(u.coins || 0)} ST Coins)</option>`
+          ).join('');
+        if (prev) sel.value = prev;
+      }
+
+      const navBadge = document.getElementById('navRewardsPendingBadge');
+      if (navBadge) {
+        navBadge.textContent = String(pendingCount);
+        navBadge.classList.toggle('hidden', pendingCount === 0);
+      }
+    }
+
+    function setRwWithdrawalFilter(filter) {
+      rwCurrentFilter = filter;
+      ['pending', 'approved', 'rejected', 'all'].forEach(f => {
+        document.getElementById('rwFilter_' + f)?.classList.toggle('active-tab', f === filter);
+      });
+      renderStRewardsWithdrawals();
+    }
+
+    function renderStRewardsWithdrawals() {
+      const listEl = document.getElementById('rwWithdrawalsList');
+      if (!listEl) return;
+      const entries = Object.entries(rwData.withdrawals || {})
+        .filter(([, w]) => w && (rwCurrentFilter === 'all' || w.status === rwCurrentFilter))
+        .sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0));
+
+      if (!entries.length) {
+        listEl.innerHTML = `<div class="text-xs theme-subtext text-center py-6">No ${escapeGameText(rwCurrentFilter)} withdrawal requests found.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = entries.map(([reqId, r]) => {
+        const st = r.status || 'pending';
+        const badgeCls = st === 'approved'
+          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+          : st === 'rejected'
+            ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+            : 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+        const rupeeAmt = Number(r.amountNum) || Math.max(10, Math.round(Number(r.coins || 0) / 100));
+        const destStr = String(r.destination || '').trim();
+        const isUpiDest = destStr.includes('@') || /^\+?\d{10,12}$/.test(destStr) || r.brand === 'paytm';
+        const upiHref = buildAdminUpiLink(destStr, rupeeAmt, r.userName || 'ST Player');
+        return `
+          <div class="p-3.5 rounded-xl border border-teal-500/30 bg-slate-900/45 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-black text-sm code-font">₹${rupeeAmt}</span>
+                <span class="font-extrabold text-sm theme-text">${escapeGameText(r.label || 'Reward')}</span>
+                <span class="text-xs font-bold text-amber-400 code-font">(${Number(r.coins || 0).toLocaleString('en-IN')} ST Coins)</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${badgeCls}">${escapeGameText(st === 'approved' ? 'PAID BY ADMIN' : st)}</span>
+            </div>
+            <div class="text-[11px] theme-subtext flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span><strong>Pay To:</strong> <span class="theme-text font-extrabold code-font">${escapeGameText(destStr || '-')}</span>
+                <button type="button" onclick="copyAdminText('${escapeGameText(destStr)}')" class="ml-1 text-teal-400 hover:underline font-bold">Copy</button>
+              </span>
+              <span><strong>User:</strong> ${escapeGameText(r.userName || r.uid || '-')}</span>
+              <span><strong>Date:</strong> ${escapeGameText(r.date || '-')}</span>
+            </div>
+            ${st === 'pending' ? `
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                ${isUpiDest ? `
+                  <a href="${escapeGameText(upiHref)}" class="neon-action !py-1.5 !px-3 !text-[11px] !bg-gradient-to-r !from-amber-600 !to-orange-600">
+                    <i class="fa-solid fa-indian-rupee-sign"></i> Pay ₹${rupeeAmt} via UPI App
+                  </a>
+                ` : ''}
+                <select id="rwPayMethod_${escapeGameText(reqId)}" class="neon-input !w-auto !py-1.5 !text-[11px]">
+                  <option value="UPI (PhonePe / GPay / Paytm)">UPI / PhonePe / GPay</option>
+                  <option value="Paytm Cash">Paytm Cash</option>
+                  <option value="Google Play Redeem Code">Google Play Code</option>
+                </select>
+                <input id="rwCodeInput_${escapeGameText(reqId)}" class="neon-input !py-1.5 flex-1 min-w-[170px] code-font" placeholder="Paste UPI UTR or Redeem Code">
+                <button type="button" onclick="approveStRewardWithdrawal('${escapeGameText(reqId)}')" class="neon-action !py-1.5 !px-3 !text-[11px] !bg-gradient-to-r !from-emerald-600 !to-teal-600">
+                  <i class="fa-solid fa-circle-check"></i> Mark Paid &amp; Send
+                </button>
+                <button type="button" onclick="rejectStRewardWithdrawal('${escapeGameText(reqId)}')" class="chip-btn !py-1.5 !px-3 !text-[11px] !text-rose-400 !border-rose-500/35">
+                  <i class="fa-solid fa-xmark"></i> Reject &amp; Refund
+                </button>
+              </div>
+            ` : st === 'approved' ? `
+              <div class="text-xs font-extrabold text-emerald-400 code-font">✅ Paid (${escapeGameText(r.payMethod || 'Admin')}) • Proof / Code: ${escapeGameText(r.code || 'Approved')}</div>
+            ` : `
+              <div class="text-xs font-bold text-rose-400">Rejected — ${Number(r.coins || 0).toLocaleString('en-IN')} ST Coins refunded to user.</div>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveStRewardsCpxId() {
+      const val = (document.getElementById('rwCpxAppIdInput')?.value || '').trim();
+      try {
+        if (!firebaseDb) throw new Error('Firebase database not ready.');
+        await firebaseDb.ref('earn_app/cpx_config/appId').set(val);
+        showToast(val ? `CPX App ID (${val}) saved to ST Rewards!` : 'CPX App ID cleared.', 'success');
+      } catch (err) {
+        showToast('Could not save CPX App ID: ' + err.message, 'error');
+      }
+    }
+
+    function buildAdminUpiLink(dest, amountNum, payeeName) {
+      const clean = String(dest || '').trim();
+      const pa = clean.includes('@') ? clean : (clean.replace(/\D/g, '').slice(-10) + '@paytm');
+      const amt = Math.max(1, Number(amountNum) || 10);
+      return `upi://pay?pa=${encodeURIComponent(pa)}&pn=${encodeURIComponent(payeeName || 'ST Games User')}&am=${encodeURIComponent(amt)}&cu=INR&tn=${encodeURIComponent('ST Games Rewards Payout')}`;
+    }
+
+    function copyAdminText(text) {
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied: ' + text, 'info')).catch(() => {});
+      }
+    }
+
+    function launchDirectUpiApp() {
+      const upi = (document.getElementById('rwDirectUpiInput')?.value || '').trim();
+      const amt = Number(document.getElementById('rwDirectAmountInput')?.value || 0);
+      if (!upi || amt <= 0) { showToast('Enter user UPI ID / Paytm number and ₹ amount first!', 'warn'); return; }
+      window.location.href = buildAdminUpiLink(upi, amt, 'ST Games Player');
+    }
+
+    async function recordDirectAdminPayout() {
+      const uid = document.getElementById('rwDirectUserSelect')?.value || '';
+      const upi = (document.getElementById('rwDirectUpiInput')?.value || '').trim();
+      const amt = Math.max(1, Math.trunc(Number(document.getElementById('rwDirectAmountInput')?.value || 0)));
+      const utr = (document.getElementById('rwDirectUtrInput')?.value || '').trim() || ('PAID-BY-ADMIN-' + Date.now().toString(36).toUpperCase());
+      if (!uid || !upi || !amt) { showToast('Select user, enter UPI ID, and enter ₹ amount.', 'warn'); return; }
+      try {
+        if (!firebaseDb) throw new Error('Firebase not connected.');
+        const u = (rwData.users && rwData.users[uid]) || {};
+        const dateStr = new Date().toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
+        const payload = {
+          label: `₹${amt} Direct Admin Payout`,
+          brand: 'paytm',
+          amount: `₹${amt}`,
+          amountNum: amt,
+          coins: amt * 100,
+          destination: upi,
+          userName: u.name || u.email || uid,
+          code: utr,
+          payMethod: 'Direct Admin UPI',
+          status: 'approved',
+          date: dateStr,
+          ts: Date.now(),
+          paidAt: Date.now()
+        };
+        const txRef = await firebaseDb.ref(`earn_app/transactions/${uid}`).push(payload);
+        await firebaseDb.ref('earn_app/withdrawals').push({ ...payload, uid, txKey: txRef.key });
+        document.getElementById('rwDirectUpiInput').value = '';
+        document.getElementById('rwDirectAmountInput').value = '';
+        document.getElementById('rwDirectUtrInput').value = '';
+        showToast(`Recorded ₹${amt} payout & notified user!`, 'success');
+      } catch (err) {
+        showToast('Could not record payout: ' + err.message, 'error');
+      }
+    }
+
+    async function approveStRewardWithdrawal(reqId) {
+      const r = rwData.withdrawals && rwData.withdrawals[reqId];
+      if (!r) return;
+      const codeInput = document.getElementById('rwCodeInput_' + reqId);
+      const methodSel = document.getElementById('rwPayMethod_' + reqId);
+      const payMethod = methodSel ? methodSel.value : 'UPI / Admin';
+      const code = (codeInput ? codeInput.value.trim() : '') || ('PAID-UTR-' + reqId.slice(-5).toUpperCase());
+      try {
+        if (!firebaseDb) throw new Error('Firebase not connected.');
+        await firebaseDb.ref(`earn_app/withdrawals/${reqId}`).update({ status: 'approved', code, payMethod, paidBy: 'ST Games Admin', paidAt: Date.now() });
+        if (r.uid && r.txKey) {
+          await firebaseDb.ref(`earn_app/transactions/${r.uid}/${r.txKey}`).update({ status: 'approved', code, payMethod });
+        }
+        showToast(`Marked ${r.label} as PAID & sent UTR/Code to user!`, 'success');
+      } catch (err) {
+        showToast('Approve failed: ' + err.message, 'error');
+      }
+    }
+
+    async function rejectStRewardWithdrawal(reqId) {
+      const r = rwData.withdrawals && rwData.withdrawals[reqId];
+      if (!r) return;
+      const ok = await askConfirm('Reject & Refund Coins', `Reject ${r.label} and refund ${r.coins} Coins back to the user?`);
+      if (!ok) return;
+      try {
+        if (!firebaseDb) throw new Error('Firebase not connected.');
+        await firebaseDb.ref(`earn_app/withdrawals/${reqId}`).update({ status: 'rejected', rejectedAt: Date.now() });
+        if (r.uid && r.txKey) {
+          await firebaseDb.ref(`earn_app/transactions/${r.uid}/${r.txKey}`).update({ status: 'rejected', code: 'REFUNDED' });
+        }
+        if (r.uid && Number(r.coins) > 0) {
+          await firebaseDb.ref(`earn_app/users/${r.uid}/coins`).transaction(cur => Number(cur || 0) + Number(r.coins));
+          await firebaseDb.ref(`earn_app/token_history/${r.uid}`).push({
+            title: `Refund: ${r.label}`,
+            coins: Number(r.coins),
+            date: new Date().toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }),
+            ts: Date.now()
+          });
+        }
+        showToast('Withdrawal rejected & coins refunded!', 'info');
+      } catch (err) {
+        showToast('Reject failed: ' + err.message, 'error');
+      }
+    }
+
+    function renderStRewardsUsers() {
+      const listEl = document.getElementById('rwUsersList');
+      if (!listEl) return;
+      const q = (document.getElementById('rwUserSearch')?.value || '').trim().toLowerCase();
+      const entries = Object.entries(rwData.users || {})
+        .filter(([uid, u]) => {
+          if (!u) return false;
+          if (!q) return true;
+          return [uid, u.name, u.email, u.referralCode, u.referredBy, u.deviceFp].some(v => String(v || '').toLowerCase().includes(q));
+        })
+        .sort((a, b) => Number(b[1].coins || 0) - Number(a[1].coins || 0));
+
+      if (!entries.length) {
+        listEl.innerHTML = '<div class="text-xs theme-subtext text-center py-5">No matching ST Rewards users yet.</div>';
+        return;
+      }
+
+      listEl.innerHTML = entries.map(([uid, u]) => `
+        <div class="p-3 rounded-xl border border-teal-500/20 bg-slate-900/35 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-extrabold text-sm theme-text truncate">${escapeGameText(u.name || 'ST Player')}</span>
+              <span class="text-xs font-black text-amber-400 code-font">${Number(u.coins || 0).toLocaleString('en-IN')} ST Coins</span>
+            </div>
+            <div class="text-[11px] theme-subtext truncate">${escapeGameText(u.email || '')}</div>
+            <div class="text-[10px] theme-label code-font mt-0.5">
+              Code: ${escapeGameText(u.referralCode || '-')} · RefBy: ${escapeGameText(u.referredBy || 'NONE')} · Dev: ${escapeGameText(u.deviceFp || '-')}
+            </div>
+          </div>
+          <button type="button" onclick="openRwCoinModal('${escapeGameText(uid)}')" class="chip-btn shrink-0">
+            <i class="fa-solid fa-coins text-amber-400"></i> ± Coins
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function openRwCoinModal(uid) {
+      const u = rwData.users && rwData.users[uid];
+      if (!u) return;
+      document.getElementById('rwCoinModalUid').value = uid;
+      document.getElementById('rwCoinModalUser').textContent = `${u.name || u.email || uid} — Current Balance: ${Number(u.coins || 0).toLocaleString('en-IN')} Coins`;
+      document.getElementById('rwCoinDeltaInput').value = '';
+      document.getElementById('rwCoinReasonInput').value = 'Admin Adjustment';
+      document.getElementById('rwCoinModal').classList.remove('hidden');
+    }
+
+    function closeRwCoinModal() {
+      document.getElementById('rwCoinModal').classList.add('hidden');
+    }
+
+    async function submitRwCoinAdjustment() {
+      const uid = document.getElementById('rwCoinModalUid').value;
+      const delta = Math.trunc(Number(document.getElementById('rwCoinDeltaInput').value));
+      const reason = (document.getElementById('rwCoinReasonInput').value || 'Admin Adjustment').trim();
+      if (!uid || !Number.isFinite(delta) || delta === 0) {
+        showToast('Enter a non-zero coin amount (+ or -).', 'warn');
+        return;
+      }
+      try {
+        if (!firebaseDb) throw new Error('Firebase not connected.');
+        await firebaseDb.ref(`earn_app/users/${uid}/coins`).transaction(cur => Math.max(0, Number(cur || 0) + delta));
+        await firebaseDb.ref(`earn_app/token_history/${uid}`).push({
+          title: reason,
+          coins: delta,
+          date: new Date().toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }),
+          ts: Date.now()
+        });
+        closeRwCoinModal();
+        showToast(`Adjusted balance by ${delta > 0 ? '+' : ''}${delta} Coins!`, 'success');
+      } catch (err) {
+        showToast('Adjustment failed: ' + err.message, 'error');
+      }
     }
 
     /* ==========================================================
