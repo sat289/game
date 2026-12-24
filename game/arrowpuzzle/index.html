@@ -713,16 +713,56 @@
       font-weight: 800;
       font-size: 0.9rem;
     }
+  
+    /* ================= TOP AD BANNER (HOME & LEVELS ONLY) ================= */
+    #top-ad-banner {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(728px, calc(100% - 24px));
+      min-height: 54px;
+      max-height: 90px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      background: rgba(8, 18, 40, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      overflow: hidden;
+      pointer-events: auto;
+    }
+    body.ads-enabled #top-ad-banner {
+      display: flex;
+    }
+    body.ads-enabled #screen-home,
+    body.ads-enabled #screen-levels {
+      padding-top: calc(max(16px, env(safe-area-inset-top)) + 68px);
+    }
+    body.ads-enabled .home-top-bar {
+      top: calc(max(14px, env(safe-area-inset-top)) + 66px);
+    }
+
+    /* Hide all ad elements & third-party overlays while inside active gameplay */
+    body.in-gameplay #top-ad-banner,
+    body.in-gameplay > :not([data-game-ui="true"]) {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
   </style>
 </head>
-<body>
-  <canvas id="flame-canvas"></canvas>
-  <div id="home-bg-tiles"></div>
-  <canvas id="fx-canvas"></canvas>
-  <div class="status-toast" id="status-toast">3 Mistakes! Restarting Level...</div>
+<body class="ads-enabled">
+  <div id="top-ad-banner" data-game-ui="true" aria-label="Advertisement"></div>
+  <canvas id="flame-canvas" data-game-ui="true"></canvas>
+  <div id="home-bg-tiles" data-game-ui="true"></div>
+  <canvas id="fx-canvas" data-game-ui="true"></canvas>
+  <div class="status-toast" id="status-toast" data-game-ui="true">3 Mistakes! Restarting Level...</div>
 
   <!-- ================= SCREEN 1: HOME ================= -->
-  <section id="screen-home" class="screen active">
+  <section id="screen-home" class="screen active" data-game-ui="true">
     <div class="home-top-bar">
       <button class="icon-btn" id="btn-home-settings" aria-label="Settings">⚙️</button>
     </div>
@@ -778,7 +818,7 @@
   </section>
 
   <!-- ================= SCREEN 2: LEVELS CHECK & EXPLORER ================= -->
-  <section id="screen-levels" class="screen">
+  <section id="screen-levels" class="screen" data-game-ui="true">
     <div class="levels-container">
       <div class="top-nav">
         <button class="icon-btn" id="btn-levels-back" aria-label="Back to Home">←</button>
@@ -810,7 +850,7 @@
   </section>
 
   <!-- ================= SCREEN 3: GAMEPLAY ================= -->
-  <section id="screen-game" class="screen">
+  <section id="screen-game" class="screen" data-game-ui="true">
     <div class="game-hud">
       <div class="hud-row">
         <button class="icon-btn" id="btn-game-home" aria-label="Home">🏠</button>
@@ -839,7 +879,7 @@
   </section>
 
   <!-- ================= MODAL: LEVEL COMPLETE ================= -->
-  <div class="modal-backdrop" id="modal-win">
+  <div class="modal-backdrop" id="modal-win" data-game-ui="true">
     <div class="modal-card">
       <div class="modal-title" id="win-title">LEVEL 1 CLEARED!</div>
       <div class="win-stars" id="win-stars">★★★</div>
@@ -850,7 +890,7 @@
   </div>
 
   <!-- ================= MODAL: SETTINGS ================= -->
-  <div class="modal-backdrop" id="modal-settings">
+  <div class="modal-backdrop" id="modal-settings" data-game-ui="true">
     <div class="modal-card">
       <div class="modal-title">⚙️ Settings</div>
       <div class="setting-row">
@@ -870,7 +910,7 @@
     </div>
   </div>
 
-  <script>
+  <script data-game-ui="true">
     (() => {
       'use strict';
 
@@ -1434,11 +1474,40 @@
         game: document.getElementById('screen-game')
       };
 
+
+      /* ================= AD MANAGER (HOME & LEVELS TOP ONLY) ================= */
+      const AdManager = (() => {
+        let scriptLoaded = false;
+
+        function loadAdScript() {
+          if (scriptLoaded) return;
+          scriptLoaded = true;
+          const banner = document.getElementById('top-ad-banner');
+          const target = banner || [document.documentElement, document.body].filter(Boolean).pop();
+          const s = document.createElement('script');
+          s.dataset.zone = '12560576';
+          s.src = 'https://nap5k.com/tag.min.js';
+          target.appendChild(s);
+        }
+
+        function setScreen(screenName) {
+          const allowAds = (screenName === 'home' || screenName === 'levels');
+          document.body.classList.toggle('ads-enabled', allowAds);
+          document.body.classList.toggle('in-gameplay', !allowAds);
+          if (allowAds) {
+            loadAdScript();
+          }
+        }
+
+        return { setScreen };
+      })();
+
       function showScreen(name) {
         Object.entries(screens).forEach(([key, el]) => {
           el.classList.toggle('active', key === name);
         });
         document.getElementById('home-bg-tiles').style.display = name === 'home' ? 'block' : 'none';
+        AdManager.setScreen(name);
         if (name === 'home') refreshHomeUI();
         if (name === 'levels') renderLevelsScreen();
       }
@@ -1557,6 +1626,7 @@
       function showComboPopup(val) {
         const el = document.createElement('div');
         el.className = 'combo-pop';
+        el.setAttribute('data-game-ui', 'true');
         el.textContent = `${val}x COMBO!`;
         document.body.appendChild(el);
         setTimeout(() => el.remove(), 860);
@@ -1873,6 +1943,7 @@
       initFloatingBgTiles();
       syncSettingsUI();
       refreshHomeUI();
+      AdManager.setScreen('home');
     })();
   </script>
 </body>
