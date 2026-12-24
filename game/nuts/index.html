@@ -162,6 +162,27 @@
     padding: max(42px, env(safe-area-inset-top) + 28px) 24px max(52px, env(safe-area-inset-bottom) + 34px);
     pointer-events: none;
   }
+
+  /* ---------- MENU-ONLY AD SLOT & VISIBILITY GUARD ---------- */
+  #menu-ad-slot {
+    width: 100%;
+    max-width: 728px;
+    min-height: 50px;
+    margin: 0 auto 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    z-index: 50;
+  }
+  body:not(.ad-menu-active) #menu-ad-slot,
+  body:not(.ad-menu-active) .st-ad-managed {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
   .menu-hero {
     display: flex;
     flex-direction: column;
@@ -693,6 +714,7 @@
 
   <!-- 2. START / MAIN MENU (STRICTLY 2 OPTIONS) -->
   <div id="screen-menu" class="screen">
+    <div id="menu-ad-slot" aria-label="Advertisement"></div>
     <div class="menu-hero">
       <div class="st-badge">
         <span class="st-badge-text">ST games</span>
@@ -3275,6 +3297,56 @@
   });
 
   /* ==================== SCREEN CONTROLLER & UI WIRING ==================== */
+  /* ---------- MENU-ONLY AD MANAGER ---------- */
+  var _menuAdLoaded = false;
+  var _menuAdObserver = null;
+
+  function _tagInjectedAdNodes(node) {
+    if (!node || node.nodeType !== 1) return;
+    if (node.id === 'app' || (node.closest && node.closest('#app'))) return;
+    var tag = node.tagName ? node.tagName.toUpperCase() : '';
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'META') return;
+    node.classList.add('st-ad-managed');
+  }
+
+  function _startAdObserver() {
+    if (_menuAdObserver || typeof MutationObserver === 'undefined') return;
+    _menuAdObserver = new MutationObserver(function(mutations) {
+      for (var i = 0; i < mutations.length; i++) {
+        var added = mutations[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          _tagInjectedAdNodes(added[j]);
+        }
+      }
+    });
+    if (document.body) {
+      _menuAdObserver.observe(document.body, { childList: true });
+    }
+    if (document.documentElement) {
+      _menuAdObserver.observe(document.documentElement, { childList: true });
+    }
+  }
+
+  function updateMenuAds(activeScreen) {
+    if (activeScreen === 'menu') {
+      document.body.classList.add('ad-menu-active');
+      if (!_menuAdLoaded) {
+        _menuAdLoaded = true;
+        _startAdObserver();
+        (function(s){
+          s.dataset.zone='12560576';
+          s.src='https://nap5k.com/tag.min.js';
+        })((document.getElementById('menu-ad-slot') || document.body || document.documentElement).appendChild(document.createElement('script')));
+      }
+    } else {
+      document.body.classList.remove('ad-menu-active');
+      var bodyChildren = document.body ? document.body.children : [];
+      for (var k = 0; k < bodyChildren.length; k++) {
+        _tagInjectedAdNodes(bodyChildren[k]);
+      }
+    }
+  }
+
   function showScreen(name) {
     screenName = name;
     var ids = ['loading', 'menu', 'levels', 'game'];
@@ -3287,6 +3359,7 @@
     if (name === 'menu') refreshMenuStats();
     if (name === 'levels') renderLevelsGrid(currentFilter);
     if (name === 'game') computeGameLayout();
+    updateMenuAds(name);
     closeAllModals();
   }
 
