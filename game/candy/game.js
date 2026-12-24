@@ -214,7 +214,7 @@
     // 3B. HILLTOPADS VAST VIDEO MANAGER (Google IMA SDK)
     // Rewards are granted only after the IMA SDK reports COMPLETE.
     // =========================================================
-    const VAST_TAG_URL = "https://enchantingboss.com/dmmdFTzud.G/NzvzZkGhUQ/Keamz9xu/Z/UvlZkPP-TOci2XMKjEcf0TMFDcU_tMNLzAYDyONZz/Qbw/OVQl";
+    const VAST_TAG_URL = "https://enchantingboss.com/demGFlz.dgGBN/v_Z/G/UF/fe/mA9dukZKUrlmk/PRTzcf2kMHjBc_0NM/DDUFtJNAzlYxyeNQzIQ/w_OnQr";
 
     class VastAdManager {
       constructor() {
@@ -334,6 +334,7 @@
 
       fail(message) {
         if (!this.active) return;
+        console.error('[STGames VAST] Ad failed:', message);
         this.rewardGranted = false;
         this.fallbackEl.style.display = 'block';
         this.fallbackEl.textContent = `${message} No reward was granted.`;
