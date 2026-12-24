@@ -1832,14 +1832,15 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 10px;
+    padding: 4px 10px;
     border-radius: 999px;
     background: rgba(50, 255, 220, 0.2);
     border: 1px solid rgba(50, 255, 220, 0.65);
     color: #32ffdc;
-    font-size: 10px;
-    font-weight: 900;
-    letter-spacing: 0.6px;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
     text-transform: uppercase;
     margin-bottom: 6px;
   }
@@ -1926,12 +1927,7 @@
     box-shadow: 0 0 32px rgba(50, 255, 220, 0.75);
   }
 
-  /* Lag-Free Scroll & Rendering Boost */
-  .game-card {
-    content-visibility: auto;
-    contain-intrinsic-size: 145px;
-    contain: layout style paint;
-  }
+  /* Lag-Free Scroll & Rendering Boost (safe with aspect-ratio: 1/1 cards) */
   .bg-orb { display: none !important; }
 </style>
 
@@ -3001,7 +2997,11 @@
         const res = await fetch('notice.txt', { cache: 'default' });
         if (res.ok) {
           const txt = (await res.text()).trim();
-          if (txt) setNoticeMessage(txt);
+          if (txt) {
+            setNoticeMessage(txt);
+            safeStorageSet('st_cached_notice', txt);
+            safeStorageSet('st_cached_notice_ts', String(Date.now()));
+          }
         }
       } catch (_) {}
     }
