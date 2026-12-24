@@ -24,7 +24,7 @@ importScripts(
 ============================== */
 
 const GAME_CACHE = "stgames-apk-cache-v4";
-const SW_CACHE = "stgames-root-shell-v2";
+const SW_CACHE = "stgames-root-shell-v3";
 const ASSET_CACHE = "stgames-fast-assets-v1";
 
 const APP_SHELL = [
