@@ -635,10 +635,179 @@
     return Boolean(s);
   }
 
+  async function completeNewGoogleRegistration(params) {
+    const user = params && params.user;
+    const username = String((params && params.username) || "").trim();
+    const password = String((params && params.password) || "");
+    const rawRefCode = String((params && params.rawRefCode) || "").trim().toUpperCase();
+
+    if (!user || !fbAuthMod || !fbDbMod || !db) {
+      throw new Error("Firebase is not connected yet. Please try again.");
+    }
+    if (!username || username.length < 2) {
+      throw new Error("Please enter your name / username (at least 2 characters).");
+    }
+    if (!password || password.length < 6) {
+      throw new Error("Please enter a password (at least 6 characters).");
+    }
+
+    // Link Email & Password credential to the Google account so user can login with either Google or Email+Password
+    if (user.email && fbAuthMod.EmailAuthProvider && fbAuthMod.linkWithCredential) {
+      try {
+        const cred = fbAuthMod.EmailAuthProvider.credential(user.email, password);
+        await fbAuthMod.linkWithCredential(user, cred);
+      } catch (linkErr) {
+        const code = linkErr && linkErr.code ? String(linkErr.code) : "";
+        if (code !== "auth/provider-already-linked" && code !== "auth/credential-already-in-use") {
+          if (code === "auth/weak-password") {
+            throw new Error("Password is too weak. Use at least 6 characters.");
+          }
+          if (code === "auth/requires-recent-login") {
+            throw new Error("Session expired. Please click Google Sign-Up again.");
+          }
+        }
+      }
+    }
+
+    // Update Firebase Auth profile displayName
+    if (fbAuthMod.updateProfile) {
+      try { await fbAuthMod.updateProfile(user, { displayName: username }); } catch (e) {}
+    }
+
+    const userRef = fbDbMod.ref(db, "earn_app/users/" + user.uid);
+    const existingSnap = await fbDbMod.get(userRef);
+    const genCode = "STG" + user.uid.slice(0, 5).toUpperCase();
+    const nowTs = Date.now();
+    const dateStr = new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" });
+
+    if (!existingSnap.exists()) {
+      let refResult = { applied: false, reason: "" };
+      if (rawRefCode) {
+        refResult = await validateAndApplySignupReferralFirebase(user.uid, username, genCode, rawRefCode);
+      }
+      const startCoins = refResult.applied ? 50 : 25;
+      const finalReferredBy = refResult.applied ? refResult.code : "NONE";
+
+      await fbDbMod.set(userRef, {
+        name: username,
+        email: user.email || "",
+        coins: startCoins,
+        referralCode: genCode,
+        referredBy: finalReferredBy,
+        deviceFp: DEVICE_FP,
+        lastGiftAt: 0,
+        createdAt: nowTs
+      });
+      await fbDbMod.set(fbDbMod.ref(db, "earn_app/referral_codes/" + genCode), {
+        uid: user.uid,
+        deviceFp: DEVICE_FP
+      });
+      await fbDbMod.push(fbDbMod.ref(db, "earn_app/token_history/" + user.uid), {
+        title: "Welcome Bonus",
+        coins: 25,
+        date: dateStr,
+        ts: nowTs
+      });
+      if (refResult.applied) {
+        await fbDbMod.push(fbDbMod.ref(db, "earn_app/token_history/" + user.uid), {
+          title: "Sign-Up Referral (" + refResult.code + ")",
+          coins: 25,
+          date: dateStr,
+          ts: nowTs + 1
+        });
+        try { sessionStorage.setItem("st_flash_toast", "Welcome " + username + "! +50 Coins (25 Welcome + 25 Referral)!"); } catch (e) {}
+      } else if (refResult.reason) {
+        try { sessionStorage.setItem("st_flash_toast", refResult.reason); } catch (e) {}
+      } else {
+        try { sessionStorage.setItem("st_flash_toast", "Welcome " + username + "! +25 Welcome ST Coins added!"); } catch (e) {}
+      }
+    }
+
+    try {
+      sessionStorage.removeItem("st_pending_signup_mode");
+      sessionStorage.removeItem("st_pending_signup_ref");
+    } catch (e) {}
+
+    saveSession({ uid: user.uid, name: username, email: user.email || "" });
+    location.replace("./index.html");
+  }
+
+  async function claimPromoCode(rawCode) {
+    const code = String(rawCode || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    if (!code || code.length < 3) {
+      return { ok: false, message: "Please enter a valid promo code." };
+    }
+    if (!state.firebaseOnline || !state.uid || !fbDbMod || !db) {
+      return { ok: false, message: "Connecting to Firebase... please wait a second and try again." };
+    }
+
+    try {
+      const promoRef = fbDbMod.ref(db, "earn_app/promo_codes/" + code);
+      const promoSnap = await fbDbMod.get(promoRef);
+      if (!promoSnap.exists()) {
+        return { ok: false, message: "Invalid promo code. Check the spelling and try again." };
+      }
+
+      const promo = promoSnap.val() || {};
+      const now = Date.now();
+
+      if (promo.active === false) {
+        return { ok: false, message: "This promo code is currently paused by Admin." };
+      }
+      if (promo.startsAt && now < Number(promo.startsAt)) {
+        const startText = new Date(Number(promo.startsAt)).toLocaleString("en-IN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        return { ok: false, message: "This promo code unlocks on " + startText + "!" };
+      }
+      if (promo.expiresAt && now > Number(promo.expiresAt)) {
+        return { ok: false, message: "This promo code has expired!" };
+      }
+
+      const maxUses = Number(promo.maxUses || 0);
+      const claimedCount = Number(promo.claimedCount || 0);
+      if (maxUses > 0 && claimedCount >= maxUses) {
+        return { ok: false, message: "Promo code limit reached! All claims have been used." };
+      }
+
+      const userClaimRef = fbDbMod.ref(db, "earn_app/promo_claims/" + code + "/" + state.uid);
+      const claimSnap = await fbDbMod.get(userClaimRef);
+      if (claimSnap.exists()) {
+        return { ok: false, message: "You already claimed promo code " + code + "!" };
+      }
+
+      const rewardCoins = Math.max(1, Number(promo.coins || 0));
+
+      // Record claim first (protected by !data.exists() rule)
+      await fbDbMod.set(userClaimRef, {
+        uid: state.uid,
+        name: (state.user && (state.user.displayName || state.user.email)) || "ST Player",
+        coins: rewardCoins,
+        ts: now
+      });
+
+      // Safely increment claimedCount
+      try {
+        if (fbDbMod.runTransaction) {
+          await fbDbMod.runTransaction(fbDbMod.ref(db, "earn_app/promo_codes/" + code + "/claimedCount"), function (cur) {
+            return Number(cur || 0) + 1;
+          });
+        } else {
+          await fbDbMod.update(promoRef, { claimedCount: claimedCount + 1 });
+        }
+      } catch (e) {}
+
+      await creditCoins(rewardCoins, "Promo Code: " + code);
+      return { ok: true, coins: rewardCoins, code: code, message: "+" + rewardCoins + " ST Coins claimed from " + code + "!" };
+    } catch (err) {
+      return { ok: false, message: "Could not verify promo code right now. Please try again." };
+    }
+  }
+
   async function initFirebase(opts) {
     const options = opts || {};
     const requireAuth = options.requireAuth !== false;
     const redirectIfLoggedIn = Boolean(options.redirectIfLoggedIn);
+    const holdNewGoogleSignup = Boolean(options.holdNewGoogleSignup);
+    const onNeedGoogleProfile = typeof options.onNeedGoogleProfile === "function" ? options.onNeedGoogleProfile : null;
     const loadHistory = Boolean(options.loadHistory);
     const onUserUpdate = typeof options.onUserUpdate === "function" ? options.onUserUpdate : null;
     const onHistoryUpdate = typeof options.onHistoryUpdate === "function" ? options.onHistoryUpdate : null;
@@ -693,7 +862,6 @@
             try { await authMod.signOut(auth); } catch (e) {}
             showToast("Guest or unsupported accounts are not allowed.");
           }
-          // Keep offline preview session only if explicitly local_ on non-hosted preview
           const saved = getSavedSession();
           if (saved && String(saved.uid).startsWith("local_") && location.protocol === "file:") {
             return;
@@ -708,43 +876,61 @@
           return;
         }
 
+        const userRef = dbMod.ref(db, "earn_app/users/" + user.uid);
+        let existingSnap = null;
+        try { existingSnap = await dbMod.get(userRef); } catch (e) {}
+
+        const providers = (user.providerData || []).map(function (p) { return p.providerId; });
+        const isGoogleOnlyNewUser = (!existingSnap || !existingSnap.exists()) && providers.includes("google.com") && !providers.includes("password");
+
+        // On register.html: hold brand-new Google users so they can enter required Username, Password & optional Referral Code with auto-filled Gmail
+        if (holdNewGoogleSignup && isGoogleOnlyNewUser && onNeedGoogleProfile) {
+          state.uid = user.uid;
+          state.user = user;
+          state.firebaseOnline = true;
+          onNeedGoogleProfile(user);
+          return;
+        }
+
+        // If a brand-new Google user somehow lands on a protected page without finishing setup, send to register.html
+        if (requireAuth && isGoogleOnlyNewUser) {
+          clearSession();
+          location.replace("./register.html");
+          return;
+        }
+
         state.uid = user.uid;
         state.user = user;
         state.isRealLogin = true;
         state.firebaseOnline = true;
         saveSession({ uid: user.uid, name: user.displayName || "", email: user.email || "" });
 
-        // Handle brand-new user creation + Sign-Up Only Referral Code
         let pendingMode = false;
         let pendingRef = "";
+        let pendingName = "";
         try {
           pendingMode = sessionStorage.getItem("st_pending_signup_mode") === "1";
           pendingRef = (sessionStorage.getItem("st_pending_signup_ref") || "").trim().toUpperCase();
+          pendingName = (sessionStorage.getItem("st_pending_signup_name") || "").trim();
         } catch (e) {}
 
-        const userRef = dbMod.ref(db, "earn_app/users/" + user.uid);
         try {
-          const snap = await dbMod.get(userRef);
-          if (!snap.exists()) {
+          if (!existingSnap || !existingSnap.exists()) {
             const genCode = "STG" + user.uid.slice(0, 5).toUpperCase();
             const nowTs = Date.now();
             const dateStr = new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" });
+            const finalName = pendingName || user.displayName || user.email || "ST Player";
 
             let refResult = { applied: false, reason: "" };
             if (pendingMode && pendingRef) {
-              refResult = await validateAndApplySignupReferralFirebase(
-                user.uid,
-                user.displayName || user.email || "ST Player",
-                genCode,
-                pendingRef
-              );
+              refResult = await validateAndApplySignupReferralFirebase(user.uid, finalName, genCode, pendingRef);
             }
 
             const startCoins = refResult.applied ? 50 : 25;
             const finalReferredBy = refResult.applied ? refResult.code : "NONE";
 
             await dbMod.set(userRef, {
-              name: user.displayName || user.email || "ST Player",
+              name: finalName,
               email: user.email || "",
               coins: startCoins,
               referralCode: genCode,
@@ -782,6 +968,7 @@
         try {
           sessionStorage.removeItem("st_pending_signup_mode");
           sessionStorage.removeItem("st_pending_signup_ref");
+          sessionStorage.removeItem("st_pending_signup_name");
         } catch (e) {}
 
         if (redirectIfLoggedIn) {
@@ -940,6 +1127,8 @@
     wireSharedChrome: wireSharedChrome,
     hydrateSavedSession: hydrateSavedSession,
     initFirebase: initFirebase,
+    completeNewGoogleRegistration: completeNewGoogleRegistration,
+    claimPromoCode: claimPromoCode,
     openOfflineEmailSession: openOfflineEmailSession
   };
 })(window);

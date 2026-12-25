@@ -846,6 +846,74 @@
           </div>
         </div>
 
+                <!-- SCHEDULED & LIMITED-TIME PROMO CODES MANAGER -->
+        <div class="sub-panel rounded-2xl p-4 mb-5 border-2 border-cyan-500/35">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="brand-font text-sm sm:text-base font-bold theme-heading">
+                <i class="fa-solid fa-ticket text-cyan-400 mr-1"></i> Scheduled &amp; Limited-Time Promo Codes
+              </h3>
+              <p class="text-[11px] theme-subtext">
+                Create or update ST Drop promo codes in <code class="code-font">earn_app/promo_codes</code> with optional future schedule start, auto-expiry timer, and max claim limit.
+              </p>
+            </div>
+            <span id="rwPromoActiveCount" class="chip-btn !py-1 !px-2.5 !text-[10px]">0 Codes</span>
+          </div>
+
+          <div class="grid sm:grid-cols-3 gap-2.5 mb-2.5">
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Promo Code *</label>
+              <input id="rwPromoCodeInput" class="neon-input code-font uppercase" placeholder="e.g. STG50FREE" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Reward ST Coins *</label>
+              <input id="rwPromoCoinsInput" type="number" min="1" class="neon-input code-font" placeholder="e.g. 25" value="25" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Max Claims (0 = Unlimited)</label>
+              <input id="rwPromoMaxInput" type="number" min="0" class="neon-input code-font" placeholder="e.g. 50" value="50" />
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-2.5 mb-2.5">
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Schedule Start Time (Optional — Blank = Live Now)</label>
+              <input id="rwPromoStartInput" type="datetime-local" class="neon-input code-font" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Expires At (Limited-Time Cutoff)</label>
+              <input id="rwPromoExpireInput" type="datetime-local" class="neon-input code-font" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 mb-3">
+            <span class="text-[10px] font-extrabold uppercase theme-subtext mr-1">Quick Duration:</span>
+            <button type="button" onclick="applyPromoQuickDuration(15)" class="chip-btn !py-1 !px-2 !text-[10px]">+15 Min</button>
+            <button type="button" onclick="applyPromoQuickDuration(60)" class="chip-btn !py-1 !px-2 !text-[10px]">+1 Hour</button>
+            <button type="button" onclick="applyPromoQuickDuration(360)" class="chip-btn !py-1 !px-2 !text-[10px]">+6 Hours</button>
+            <button type="button" onclick="applyPromoQuickDuration(1440)" class="chip-btn !py-1 !px-2 !text-[10px]">+24 Hours</button>
+            <button type="button" onclick="applyPromoQuickDuration(4320)" class="chip-btn !py-1 !px-2 !text-[10px]">+3 Days</button>
+            <button type="button" onclick="document.getElementById('rwPromoExpireInput').value=''" class="chip-btn !py-1 !px-2 !text-[10px]">No Expiry</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <label class="inline-flex items-center gap-2 text-xs font-bold theme-heading cursor-pointer">
+              <input id="rwPromoActiveToggle" type="checkbox" checked class="w-4 h-4 accent-teal-400" />
+              Active (users can claim during scheduled window)
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="resetPromoForm()" class="chip-btn !py-2 !px-3">Clear</button>
+              <button type="button" onclick="saveStPromoCode()" class="neon-action !bg-gradient-to-r !from-cyan-600 !to-teal-600 !py-2 !px-4">
+                <i class="fa-solid fa-floppy-disk"></i> Save / Update Promo Code
+              </button>
+            </div>
+          </div>
+
+          <div id="rwPromoCodesList" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+            <div class="text-xs theme-subtext text-center py-4">No promo codes created yet.</div>
+          </div>
+        </div>
+
         <!-- DIRECT SEND MONEY BY ADMIN CARD -->
         <div class="sub-panel rounded-2xl p-4 mb-5 border-2 border-emerald-500/35">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -3960,7 +4028,7 @@ Testing and new ideas</textarea>
     /* ==========================================================
        ST REWARDS ADMIN MANAGER (friendsgame-872f5 -> earn_app/)
     ========================================================== */
-    let rwData = { users: {}, withdrawals: {}, claimed_devices: {}, cpx_config: {} };
+    let rwData = { users: {}, withdrawals: {}, claimed_devices: {}, cpx_config: {}, promo_codes: {} };
     let rwCurrentFilter = 'pending';
 
     function openUploaderForRewardFolder() {
@@ -3974,7 +4042,8 @@ Testing and new ideas</textarea>
         users: (data && data.users && typeof data.users === 'object') ? data.users : {},
         withdrawals: (data && data.withdrawals && typeof data.withdrawals === 'object') ? data.withdrawals : {},
         claimed_devices: (data && data.claimed_devices && typeof data.claimed_devices === 'object') ? data.claimed_devices : {},
-        cpx_config: (data && data.cpx_config && typeof data.cpx_config === 'object') ? data.cpx_config : {}
+        cpx_config: (data && data.cpx_config && typeof data.cpx_config === 'object') ? data.cpx_config : {},
+        promo_codes: (data && data.promo_codes && typeof data.promo_codes === 'object') ? data.promo_codes : {}
       };
 
       const badge = document.getElementById('rwLiveBadge');
@@ -3989,6 +4058,7 @@ Testing and new ideas</textarea>
       renderStRewardsKPIs();
       renderStRewardsWithdrawals();
       renderStRewardsUsers();
+      renderStPromoCodes();
     }
 
     async function loadStRewardsAdmin(manual = false) {
@@ -4275,6 +4345,161 @@ Testing and new ideas</textarea>
           </button>
         </div>
       `).join('');
+    }
+
+
+    /* ==========================================================
+       SCHEDULED & LIMITED-TIME PROMO CODES MANAGER
+    ========================================================== */
+    function toLocalDatetimeInputValue(ts) {
+      if (!ts) return '';
+      const d = new Date(Number(ts));
+      if (isNaN(d.getTime())) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function applyPromoQuickDuration(minutes) {
+      const startVal = document.getElementById('rwPromoStartInput').value;
+      const baseTs = startVal ? new Date(startVal).getTime() : Date.now();
+      const targetTs = (isNaN(baseTs) ? Date.now() : baseTs) + minutes * 60 * 1000;
+      document.getElementById('rwPromoExpireInput').value = toLocalDatetimeInputValue(targetTs);
+      showToast(`Expiry set to +${minutes >= 60 ? (minutes / 60) + ' hr' : minutes + ' min'} from ${startVal ? 'start time' : 'now'}.`, 'info');
+    }
+
+    function resetPromoForm() {
+      document.getElementById('rwPromoCodeInput').value = '';
+      document.getElementById('rwPromoCoinsInput').value = '25';
+      document.getElementById('rwPromoMaxInput').value = '50';
+      document.getElementById('rwPromoStartInput').value = '';
+      document.getElementById('rwPromoExpireInput').value = '';
+      document.getElementById('rwPromoActiveToggle').checked = true;
+    }
+
+    function getPromoStatusInfo(p) {
+      const now = Date.now();
+      const maxUses = Number(p.maxUses || 0);
+      const claimed = Number(p.claimedCount || 0);
+      if (p.active === false) return { label: 'PAUSED', cls: 'bg-slate-500/20 text-slate-300 border-slate-500/40' };
+      if (p.startsAt && now < Number(p.startsAt)) return { label: 'SCHEDULED', cls: 'bg-sky-500/20 text-sky-300 border-sky-500/40' };
+      if (p.expiresAt && now > Number(p.expiresAt)) return { label: 'EXPIRED', cls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' };
+      if (maxUses > 0 && claimed >= maxUses) return { label: 'LIMIT REACHED', cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' };
+      return { label: 'LIVE', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' };
+    }
+
+    function renderStPromoCodes() {
+      const listEl = document.getElementById('rwPromoCodesList');
+      const countEl = document.getElementById('rwPromoActiveCount');
+      if (!listEl) return;
+      const entries = Object.entries(rwData.promo_codes || {}).sort((a, b) => Number(b[1]?.updatedAt || b[1]?.createdAt || 0) - Number(a[1]?.updatedAt || a[1]?.createdAt || 0));
+      if (countEl) countEl.textContent = `${entries.length} Code${entries.length === 1 ? '' : 's'}`;
+      if (!entries.length) {
+        listEl.innerHTML = '<div class="text-xs theme-subtext text-center py-4">No promo codes created yet. Add one above!</div>';
+        return;
+      }
+      listEl.innerHTML = entries.map(([code, p]) => {
+        const st = getPromoStatusInfo(p || {});
+        const maxUses = Number(p.maxUses || 0);
+        const claimed = Number(p.claimedCount || 0);
+        const startStr = p.startsAt ? new Date(Number(p.startsAt)).toLocaleString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Immediate';
+        const expStr = p.expiresAt ? new Date(Number(p.expiresAt)).toLocaleString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'No Expiry';
+        return `
+          <div class="p-3 rounded-xl border border-teal-500/25 bg-slate-900/35 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="code-font font-black text-sm text-[#32ffdc]">${escapeGameText(code)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${st.cls}">${st.label}</span>
+                <span class="text-xs font-extrabold text-amber-400">+${Number(p.coins || 0)} ST Coins</span>
+              </div>
+              <div class="text-[11px] theme-subtext mt-1">
+                Claims: <strong>${claimed}${maxUses > 0 ? ' / ' + maxUses : ' / ∞'}</strong> • Start: <strong>${startStr}</strong> • End: <strong>${expStr}</strong>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="copyAdminText('${escapeGameText(code)}')" class="chip-btn !py-1 !px-2 !text-[10px]">Copy</button>
+              <button type="button" onclick="editStPromoCode('${escapeGameText(code)}')" class="chip-btn !py-1 !px-2 !text-[10px] text-cyan-300">Edit</button>
+              <button type="button" onclick="toggleStPromoActive('${escapeGameText(code)}')" class="chip-btn !py-1 !px-2 !text-[10px] text-amber-300">${p.active === false ? 'Resume' : 'Pause'}</button>
+              <button type="button" onclick="deleteStPromoCode('${escapeGameText(code)}')" class="chip-btn !py-1 !px-2 !text-[10px] text-rose-400">Delete</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function editStPromoCode(code) {
+      const p = rwData.promo_codes && rwData.promo_codes[code];
+      if (!p) return;
+      document.getElementById('rwPromoCodeInput').value = code;
+      document.getElementById('rwPromoCoinsInput').value = String(p.coins || 25);
+      document.getElementById('rwPromoMaxInput').value = String(p.maxUses || 0);
+      document.getElementById('rwPromoStartInput').value = toLocalDatetimeInputValue(p.startsAt);
+      document.getElementById('rwPromoExpireInput').value = toLocalDatetimeInputValue(p.expiresAt);
+      document.getElementById('rwPromoActiveToggle').checked = p.active !== false;
+      document.getElementById('rwPromoCodeInput').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast(`Loaded ${code} for editing.`, 'info');
+    }
+
+    async function saveStPromoCode() {
+      if (!firebaseDb) { showToast('Connect Google Admin first.', 'error'); return; }
+      const rawCode = document.getElementById('rwPromoCodeInput').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      const coins = Number(document.getElementById('rwPromoCoinsInput').value || 0);
+      const maxUses = Math.max(0, Number(document.getElementById('rwPromoMaxInput').value || 0));
+      const startVal = document.getElementById('rwPromoStartInput').value;
+      const expireVal = document.getElementById('rwPromoExpireInput').value;
+      const active = Boolean(document.getElementById('rwPromoActiveToggle').checked);
+
+      if (!rawCode || rawCode.length < 3) { showToast('Enter a promo code (3+ letters/numbers).', 'error'); return; }
+      if (!coins || coins < 1) { showToast('Enter valid reward ST Coins (1+).', 'error'); return; }
+
+      const startsAt = startVal ? new Date(startVal).getTime() : 0;
+      const expiresAt = expireVal ? new Date(expireVal).getTime() : 0;
+      if (startsAt && expiresAt && expiresAt <= startsAt) {
+        showToast('Expiry time must be after the Schedule Start time!', 'error');
+        return;
+      }
+
+      const existing = (rwData.promo_codes && rwData.promo_codes[rawCode]) || {};
+      const payload = {
+        code: rawCode,
+        coins: coins,
+        maxUses: maxUses,
+        claimedCount: Number(existing.claimedCount || 0),
+        startsAt: startsAt,
+        expiresAt: expiresAt,
+        active: active,
+        createdAt: existing.createdAt || Date.now(),
+        updatedAt: Date.now()
+      };
+
+      try {
+        await firebaseDb.ref(`earn_app/promo_codes/${rawCode}`).set(payload);
+        showToast(`Promo code ${rawCode} saved!`, 'success');
+        resetPromoForm();
+      } catch (err) {
+        showToast('Save failed: ' + (err && err.message || 'Check Firebase rules & admin login.'), 'error');
+      }
+    }
+
+    async function toggleStPromoActive(code) {
+      if (!firebaseDb || !rwData.promo_codes || !rwData.promo_codes[code]) return;
+      const next = rwData.promo_codes[code].active === false;
+      try {
+        await firebaseDb.ref(`earn_app/promo_codes/${code}`).update({ active: next, updatedAt: Date.now() });
+        showToast(`${code} is now ${next ? 'ACTIVE' : 'PAUSED'}.`, 'success');
+      } catch (err) {
+        showToast('Update failed: ' + err.message, 'error');
+      }
+    }
+
+    async function deleteStPromoCode(code) {
+      if (!firebaseDb) return;
+      const ok = await askConfirm('Delete Promo Code', `Delete promo code "${code}" permanently?`);
+      if (!ok) return;
+      try {
+        await firebaseDb.ref(`earn_app/promo_codes/${code}`).remove();
+        showToast(`Promo code ${code} deleted.`, 'success');
+      } catch (err) {
+        showToast('Delete failed: ' + err.message, 'error');
+      }
     }
 
     function openRwCoinModal(uid) {

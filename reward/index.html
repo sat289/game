@@ -77,6 +77,22 @@
         </div>
       </div>
 
+            <!-- ST DROP PROMO CODE CLAIM CARD -->
+      <div class="st-surface" style="padding:14px;border-radius:18px;margin:14px 0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <div>
+            <div class="brand-font" style="font-size:0.96rem;font-weight:700;">🎟️ Claim Promo Code</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);font-weight:600;">Enter limited-time ST Drop codes to get instant bonus ST Coins</div>
+          </div>
+          <span class="sec-chip">Limited Time</span>
+        </div>
+        <form id="promoClaimForm" style="display:flex;gap:8px;align-items:center;">
+          <input id="promoCodeInput" class="st-input" type="text" placeholder="Enter code e.g. STG50FREE" style="flex:1;text-transform:uppercase;font-weight:800;letter-spacing:0.6px;" required />
+          <button id="promoClaimBtn" type="submit" class="st-btn-primary" style="white-space:nowrap;padding:10px 16px;">Claim</button>
+        </form>
+        <div id="promoClaimMsg" style="font-size:0.74rem;font-weight:700;margin-top:7px;display:none;"></div>
+      </div>
+
       <!-- CPX RESEARCH SURVEYS -->
       <div class="sec-head">
         <h2 class="brand-font sec-title">Top Surveys For You</h2>
@@ -727,6 +743,31 @@
       updateGiftCooldownUI();
       loadWebsiteGamesCatalog();
       setInterval(updateGiftCooldownUI, 1000);
+
+      document.getElementById("promoClaimForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        R.playSfx("tap");
+        const input = document.getElementById("promoCodeInput");
+        const btn = document.getElementById("promoClaimBtn");
+        const msgEl = document.getElementById("promoClaimMsg");
+        const code = (input.value || "").trim().toUpperCase();
+        if (!code) return;
+        btn.disabled = true;
+        btn.textContent = "Checking...";
+        msgEl.style.display = "none";
+        const res = await R.claimPromoCode(code);
+        btn.disabled = false;
+        btn.textContent = "Claim";
+        msgEl.style.display = "block";
+        msgEl.style.color = res.ok ? "#0d9488" : "#f43f5e";
+        msgEl.textContent = res.message;
+        R.showToast(res.message);
+        if (res.ok) {
+          input.value = "";
+          R.playSfx("coin");
+          R.fireConfetti(65);
+        }
+      });
 
       document.getElementById("giftHeroCard").addEventListener("click", openGiftModal);
       document.getElementById("unboxImg").addEventListener("click", handleGiftBoxTap);
