@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Payout ₹10+ — ST Rewards</title>
+  <meta name="theme-color" content="#0d9488" />
+  <link rel="icon" type="image/png" href="./coin.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://friendsgame-872f5-default-rtdb.firebaseio.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="prefetch" href="./index.html" />
+  <link rel="prefetch" href="./history.html" />
+  <link rel="prefetch" href="./refferal.html" />
+</head>
+<body>
+  <div class="bg-grid-sheen" aria-hidden="true"></div>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div id="appMainShell" class="app-shell page-fade">
+    <header class="st-surface topbar">
+      <div class="brand-left">
+        <a href="./index.html" class="st-logo-badge" style="text-decoration:none;"><img src="./coin.png" alt="ST" /></a>
+        <div style="min-width:0;">
+          <div id="pageTitle" class="brand-font brand-title">PAYOUT ₹10+</div>
+          <div class="brand-sub">Skill | Strategy | Earn</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="themeToggleBtn" class="icon-btn" title="Switch Light / Dark Theme">🌓</button>
+        <button id="sfxToggleBtn" class="icon-btn" title="Toggle SFX">🔊</button>
+        <button id="rulesOpenBtn" class="icon-btn" title="Rules & Odds">🛡️</button>
+        <button id="adminOpenBtn" class="icon-btn" title="Admin & CPX Setup">⚙</button>
+        <button id="coinPillBtn" class="coin-pill" title="Go to Payout">
+          <img class="coin-img" src="./coin.png" alt="Coin" />
+          <span id="headerCoins">25</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="view active">
+      <div class="sync-bar">
+        <div><span class="sync-dot" id="syncDot"></span><span id="syncText">Connecting to Firebase...</span></div>
+        <button id="accountOpenBtn" class="pill-cta">Account</button>
+      </div>
+
+      <div class="st-surface payout-banner">
+        <div>
+          <div class="brand-font" style="font-size:0.98rem;font-weight:700;">Minimum Payout ₹10</div>
+          <div style="font-size:0.74rem;color:var(--text-muted);font-weight:600;">1,000 ST Coins = ₹10 • Sent directly by ST Games Admin</div>
+        </div>
+        <div class="sec-chip">₹10 – ₹500</div>
+      </div>
+
+      <div id="payoutGrid" class="payout-grid"></div>
+    </section>
+  </div>
+
+  <nav id="mainBottomNav" class="st-bottom-nav" aria-label="Main navigation">
+    <a class="nav-item" href="./index.html"><span style="font-size:1.15rem;">🏠</span><span>Home</span></a>
+    <a class="nav-item" href="./refferal.html"><span style="font-size:1.15rem;">🎁</span><span>Refer</span></a>
+    <a class="nav-item active" href="./payment.html"><span style="font-size:1.15rem;">💳</span><span>Payout</span></a>
+    <a class="nav-item" href="./history.html"><span style="font-size:1.15rem;">📜</span><span>History</span></a>
+  </nav>
+
+  <!-- ==================== MODAL: INSUFFICIENT COINS ==================== -->
+  <div id="insufficientModal" class="modal-backdrop">
+    <div class="modal-card">
+      <button class="modal-close" data-close="insufficientModal">✕</button>
+      <h3 class="brand-font" style="text-align:center;font-size:1.18rem;">More ST Coins Needed!</h3>
+      <p id="needRewardTitle" style="text-align:center;font-size:0.82rem;color:var(--text-muted);margin-top:4px;font-weight:600;">To claim ₹10 Redeem Code</p>
+
+      <div class="need-coins-box">
+        <div style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.6px;color:#32ffdc;font-weight:800;">Remaining ST Coins to Collect</div>
+        <div id="needRemainingBig" class="need-big">975 Coins</div>
+        <div class="mini-progress-track" style="background:rgba(255,255,255,0.16);height:9px;margin:10px 0 4px;">
+          <div id="needProgressFill" class="mini-progress-fill" style="width:5%;"></div>
+        </div>
+        <div id="needPercentText" style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">2.5% completed</div>
+        <div class="need-stats">
+          <div class="need-stat-pill">
+            <div style="color:#94a3b8;font-size:0.68rem;">Your Balance</div>
+            <div id="needYourCoins" style="font-weight:900;font-size:0.95rem;color:#fff;">25 Coins</div>
+          </div>
+          <div class="need-stat-pill">
+            <div style="color:#94a3b8;font-size:0.68rem;">Required</div>
+            <div id="needTargetCoins" style="font-weight:900;font-size:0.95rem;color:#32ffdc;">1,000 Coins</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <a href="./index.html" class="primary-full-btn" style="font-size:0.8rem;text-decoration:none;text-align:center;">Earn ST Coins</a>
+        <a href="./refferal.html" class="st-btn-primary" style="font-size:0.8rem;text-decoration:none;text-align:center;">Invite Friends</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: WITHDRAW CONFIRM ==================== -->
+  <div id="withdrawModal" class="modal-backdrop">
+    <div class="modal-card">
+      <button class="modal-close" data-close="withdrawModal">✕</button>
+      <h3 id="wdTitle" class="brand-font" style="margin-bottom:6px;">Withdraw Reward</h3>
+      <p id="wdSub" style="font-size:0.8rem;color:var(--text-muted);margin-bottom:12px;"></p>
+      <form id="wdForm">
+        <input id="wdDestInput" class="st-input" style="margin-bottom:10px;" type="text" placeholder="Enter Email or UPI / Paytm ID" required />
+        <button type="submit" class="primary-full-btn">Confirm Withdraw</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RULES & FAIR PLAY ==================== -->
+  <div id="rulesModal" class="modal-backdrop">
+    <div class="modal-card">
+      <button class="modal-close" data-close="rulesModal">✕</button>
+      <h3 class="brand-font" style="margin-bottom:10px;">🛡️ ST Rewards Rules &amp; Fair Play</h3>
+      <div class="rule-item"><strong>1. Login Required &amp; Sign-Up Only Referrals</strong>You must sign in with a Google or Email account (guest accounts are disabled). Referral codes are accepted ONLY during brand-new account creation on a fresh device and cannot be applied after signing in.</div>
+      <div class="rule-item"><strong>2. Mystery Gift Box Logic</strong>1 box every 6 hours: Common +5 (55%), Rare +10 (30%), Epic +25 (12%), Jackpot +50 (3%).</div>
+      <div class="rule-item"><strong>3. Payouts From ₹10 (1,000 ST Coins)</strong>Withdrawals start at ₹10 (1,000 ST Coins) and go up to ₹500. All redemptions are manually reviewed within 24–72 hours.</div>
+      <div class="rule-item"><strong>4. CPX Survey &amp; Anti-VPN Policy</strong>VPNs, proxies, emulators, or fake survey answers result in automatic coin reversal or suspension.</div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ACCOUNT / LOGIN ==================== -->
+  <div id="accountModal" class="modal-backdrop">
+    <div class="modal-card">
+      <button class="modal-close" data-close="accountModal">✕</button>
+      <h3 class="brand-font" style="margin-bottom:6px;">ST Games Account</h3>
+      <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;">Your ST Coins are synced live with Firebase.</p>
+      <div id="accLoggedIn">
+        <div class="rule-item" style="margin-bottom:12px;">
+          <strong>Verified User Account</strong>
+          <div id="accName">-</div>
+          <div id="accEmail" style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">-</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);word-break:break-all;margin-top:3px;">UID: <span id="accUid">-</span></div>
+        </div>
+        <button id="signOutBtn" class="withdraw-btn" style="background:#f43f5e;color:#fff;border:none;">Sign Out &amp; Lock App</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADMIN & CPX SETUP ==================== -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal-card">
+      <button class="modal-close" data-close="adminModal">✕</button>
+      <h3 class="brand-font" style="margin-bottom:4px;">Admin &amp; CPX Setup</h3>
+      <p style="font-size:0.76rem;color:var(--text-muted);margin-bottom:12px;">Connected to <code>friendsgame-872f5</code> Realtime Database</p>
+      <div class="rule-item" style="margin-bottom:12px;">
+        <strong>CPX Research App ID</strong>
+        <input id="adminCpxId" class="st-input" style="margin:6px 0 8px;" type="text" placeholder="Enter your CPX App ID (e.g. 38532)" />
+        <button id="saveCpxBtn" class="primary-full-btn">Save CPX App ID</button>
+      </div>
+      <div style="font-size:0.84rem;font-weight:800;margin-bottom:8px;">Pending Withdrawals</div>
+      <div id="adminReqList" style="font-size:0.78rem;color:var(--text-muted);">Loading requests...</div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="./core.js"></script>
+  <script>
+    (function () {
+      const R = window.STReward;
+      const state = R.state;
+
+      function renderPayouts() {
+        document.getElementById("payoutGrid").innerHTML = R.PAYOUTS.map(p => {
+          const pct = Math.min(100, Math.round((state.coins / p.coins) * 100));
+          const canClaim = state.coins >= p.coins;
+          return `
+            <div class="st-surface payout-card">
+              <div class="payout-top">
+                <div>${p.brand === "gplay" ? R.GPLAY_SVG : R.PAYTM_BADGE}</div>
+                <div class="payout-cost"><img class="coin-img sm" src="./coin.png" alt="" /><span>${p.coins.toLocaleString("en-IN")}</span></div>
+              </div>
+              <div class="payout-amount">${p.amount}</div>
+              <div class="payout-sub">${p.label}</div>
+              <div class="mini-progress-track"><div class="mini-progress-fill" style="width:${pct}%;"></div></div>
+              <button class="withdraw-btn ${canClaim ? "" : "locked"}" data-payout-id="${p.id}">
+                ${canClaim ? "Withdraw Now" : `Need ${(p.coins - state.coins).toLocaleString("en-IN")} ST Coins`}
+              </button>
+            </div>`;
+        }).join("");
+      }
+
+      function showInsufficientCoinsModal(item) {
+        const remaining = Math.max(0, item.coins - state.coins);
+        const pct = Math.min(100, (state.coins / item.coins) * 100);
+        document.getElementById("needRewardTitle").textContent = `Collect more ST Coins to claim ${item.label} (${item.amount})`;
+        document.getElementById("needRemainingBig").textContent = `${remaining.toLocaleString("en-IN")} More ST Coins`;
+        document.getElementById("needYourCoins").textContent = `${state.coins.toLocaleString("en-IN")} ST Coins`;
+        document.getElementById("needTargetCoins").textContent = `${item.coins.toLocaleString("en-IN")} ST Coins`;
+        document.getElementById("needProgressFill").style.width = `${Math.max(3, pct).toFixed(1)}%`;
+        document.getElementById("needPercentText").textContent = `${pct.toFixed(1)}% of ${item.amount} goal reached`;
+        R.openModal("insufficientModal");
+      }
+
+      R.hydrateSavedSession();
+      R.wireSharedChrome();
+      renderPayouts();
+
+      document.getElementById("payoutGrid").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-payout-id]");
+        if (!btn) return;
+        R.playSfx("tap");
+        const item = R.PAYOUTS.find(p => p.id === btn.dataset.payoutId);
+        if (!item) return;
+
+        if (state.coins < item.coins) {
+          showInsufficientCoinsModal(item);
+          return;
+        }
+        if (!state.isRealLogin) {
+          R.showToast("Please Sign In with Google or Email to withdraw.");
+          location.href = "./login.html";
+          return;
+        }
+        state.selectedPayout = item;
+        document.getElementById("wdTitle").textContent = `Withdraw ${item.label}`;
+        document.getElementById("wdSub").textContent = `${item.coins.toLocaleString("en-IN")} ST Coins will be sent by ST Games Admin as ${item.amount}.`;
+        document.getElementById("wdDestInput").placeholder = item.brand === "paytm" ? "Enter Paytm Number or UPI ID" : "Enter Email for Redeem Code";
+        R.openModal("withdrawModal");
+      });
+
+      document.getElementById("wdForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const item = state.selectedPayout;
+        const dest = document.getElementById("wdDestInput").value.trim();
+        if (!item || !dest || state.coins < item.coins) return;
+
+        const dateStr = new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" });
+        state.coins -= item.coins;
+        const txObj = {
+          label: item.label,
+          brand: item.brand,
+          amount: item.amount,
+          amountNum: item.amountNum || 10,
+          coins: item.coins,
+          destination: dest,
+          userName: (state.user && (state.user.displayName || state.user.email)) || "ST Player",
+          code: "",
+          status: "pending",
+          date: dateStr
+        };
+        state.transactions.unshift(txObj);
+        state.tokenHistory.unshift({ title: `Withdraw: ${item.label}`, coins: -item.coins, date: dateStr });
+        R.updateSharedHeader();
+        renderPayouts();
+        R.saveLocalState();
+
+        const fb = R.getFirebase();
+        if (state.firebaseOnline && state.uid && fb.fbDbMod && fb.db) {
+          try {
+            await fb.fbDbMod.update(fb.fbDbMod.ref(fb.db, `earn_app/users/${state.uid}`), { coins: state.coins });
+            const txRef = await fb.fbDbMod.push(fb.fbDbMod.ref(fb.db, `earn_app/transactions/${state.uid}`), { ...txObj, ts: Date.now() });
+            await fb.fbDbMod.push(fb.fbDbMod.ref(fb.db, "earn_app/withdrawals"), { ...txObj, uid: state.uid, txKey: txRef.key, ts: Date.now() });
+            await fb.fbDbMod.push(fb.fbDbMod.ref(fb.db, `earn_app/token_history/${state.uid}`), { title: `Withdraw: ${item.label}`, coins: -item.coins, date: dateStr, ts: Date.now() });
+          } catch (err) {}
+        }
+
+        R.playSfx("success");
+        R.fireConfetti(60);
+        document.getElementById("wdForm").reset();
+        R.closeModal("withdrawModal");
+        try { sessionStorage.setItem("st_flash_toast", "Payout requested! ST Games Admin will send your money & UTR soon."); } catch (e2) {}
+        setTimeout(() => { location.href = "./history.html?tab=tx"; }, 650);
+      });
+
+      R.initFirebase({
+        requireAuth: true,
+        onUserUpdate: () => renderPayouts()
+      });
+    })();
+  </script>
+</body>
+</html>

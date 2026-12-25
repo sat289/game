@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>History — ST Rewards</title>
+  <meta name="theme-color" content="#0d9488" />
+  <link rel="icon" type="image/png" href="./coin.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://friendsgame-872f5-default-rtdb.firebaseio.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="prefetch" href="./index.html" />
+  <link rel="prefetch" href="./payment.html" />
+  <link rel="prefetch" href="./refferal.html" />
+</head>
+<body>
+  <div class="bg-grid-sheen" aria-hidden="true"></div>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div id="appMainShell" class="app-shell page-fade">
+    <header class="st-surface topbar">
+      <div class="brand-left">
+        <a href="./index.html" class="st-logo-badge" style="text-decoration:none;"><img src="./coin.png" alt="ST" /></a>
+        <div style="min-width:0;">
+          <div id="pageTitle" class="brand-font brand-title">HISTORY</div>
+          <div class="brand-sub">Skill | Strategy | Earn</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="themeToggleBtn" class="icon-btn" title="Switch Light / Dark Theme">🌓</button>
+        <button id="sfxToggleBtn" class="icon-btn" title="Toggle SFX">🔊</button>
+        <button id="rulesOpenBtn" class="icon-btn" title="Rules & Odds">🛡️</button>
+        <button id="adminOpenBtn" class="icon-btn" title="Admin & CPX Setup">⚙</button>
+        <button id="coinPillBtn" class="coin-pill" title="Go to Payout">
+          <img class="coin-img" src="./coin.png" alt="Coin" />
+          <span id="headerCoins">25</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="view active">
+      <div class="sync-bar">
+        <div><span class="sync-dot" id="syncDot"></span><span id="syncText">Connecting to Firebase...</span></div>
+        <button id="accountOpenBtn" class="pill-cta">Account</button>
+      </div>
+
+      <div class="seg-tabs">
+        <button class="seg-btn active" data-htab="tokens">Token History</button>
+        <button class="seg-btn" data-htab="refers">Refer History</button>
+        <button class="seg-btn" data-htab="tx">Transactions</button>
+      </div>
+      <div id="historyList" class="hist-list"></div>
+    </section>
+  </div>
+
+  <nav id="mainBottomNav" class="st-bottom-nav" aria-label="Main navigation">
+    <a class="nav-item" href="./index.html"><span style="font-size:1.15rem;">🏠</span><span>Home</span></a>
+    <a class="nav-item" href="./refferal.html"><span style="font-size:1.15rem;">🎁</span><span>Refer</span></a>
+    <a class="nav-item" href="./payment.html"><span style="font-size:1.15rem;">💳</span><span>Payout</span></a>
+    <a class="nav-item active" href="./history.html"><span style="font-size:1.15rem;">📜</span><span>History</span></a>
+  </nav>
+
+  <!-- ==================== MODAL: CONGRATULATIONS / REDEEM CODE ==================== -->
+  <div id="congratsModal" class="modal-backdrop">
+    <div class="modal-card">
+      <button class="modal-close" data-close="congratsModal">✕</button>
+      <h2 class="brand-font" style="text-align:center;font-size:1.3rem;margin-bottom:10px;">Congratulations!</h2>
+      <img class="banner-img" src="./congrats_hero.png" alt="Celebration Trophy" />
+      <div class="congrats-code-card">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="3,2 14,12 3,22" fill="#22c55e" />
+          <polygon points="3,2 18,9 14,12" fill="#38bdf8" />
+          <polygon points="3,22 18,15 14,12" fill="#ef4444" />
+          <polygon points="18,9 22,12 18,15 14,12" fill="#fbbf24" />
+        </svg>
+        <span id="congratsCodeText">PENDING-APPROVAL</span>
+      </div>
+      <div class="congrats-btns">
+        <button id="copyCodeBtn" class="st-btn-primary">Copy Code</button>
+        <button id="useCodeBtn" class="st-btn-primary">Use Code</button>
+      </div>
+      <div class="rate-box">
+        <div style="font-size:0.8rem;font-weight:700;">Please Rate ST Rewards 😊</div>
+        <div id="rateStars" class="rate-stars">
+          <button class="rate-star" data-star="1">★</button>
+          <button class="rate-star" data-star="2">★</button>
+          <button class="rate-star" data-star="3">★</button>
+          <button class="rate-star" data-star="4">★</button>
+          <button class="rate-star" data-star="5">★</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RULES & FAIR PLAY ==================== -->
+  <div id="rulesModal" class="modal-backdrop">
+    <div class="modal-card">
+      <button class="modal-close" data-close="rulesModal">✕</button>
+      <h3 class="brand-font" style="margin-bottom:10px;">🛡️ ST Rewards Rules &amp; Fair Play</h3>
+      <div class="rule-item"><strong>1. Login Required &amp; Sign-Up Only Referrals</strong>You must sign in with a Google or Email account (guest accounts are disabled). Referral codes are accepted ONLY during brand-new account creation on a fresh device and cannot be applied after signing in.</div>
+      <div class="rule-item"><strong>2. Mystery Gift Box Logic</strong>1 box every 6 hours: Common +5 (55%), Rare +10 (30%), Epic +25 (12%), Jackpot +50 (3%).</div>
+      <div class="rule-item"><strong>3. Payouts From ₹10 (1,000 ST Coins)</strong>Withdrawals start at ₹10 (1,000 ST Coins) and go up to ₹500. All redemptions are manually reviewed within 24–72 hours.</div>
+      <div class="rule-item"><strong>4. CPX Survey &amp; Anti-VPN Policy</strong>VPNs, proxies, emulators, or fake survey answers result in automatic coin reversal or suspension.</div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ACCOUNT / LOGIN ==================== -->
+  <div id="accountModal" class="modal-backdrop">
+    <div class="modal-card">
+      <button class="modal-close" data-close="accountModal">✕</button>
+      <h3 class="brand-font" style="margin-bottom:6px;">ST Games Account</h3>
+      <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;">Your ST Coins are synced live with Firebase.</p>
+      <div id="accLoggedIn">
+        <div class="rule-item" style="margin-bottom:12px;">
+          <strong>Verified User Account</strong>
+          <div id="accName">-</div>
+          <div id="accEmail" style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">-</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);word-break:break-all;margin-top:3px;">UID: <span id="accUid">-</span></div>
+        </div>
+        <button id="signOutBtn" class="withdraw-btn" style="background:#f43f5e;color:#fff;border:none;">Sign Out &amp; Lock App</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADMIN & CPX SETUP ==================== -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal-card">
+      <button class="modal-close" data-close="adminModal">✕</button>
+      <h3 class="brand-font" style="margin-bottom:4px;">Admin &amp; CPX Setup</h3>
+      <p style="font-size:0.76rem;color:var(--text-muted);margin-bottom:12px;">Connected to <code>friendsgame-872f5</code> Realtime Database</p>
+      <div class="rule-item" style="margin-bottom:12px;">
+        <strong>CPX Research App ID</strong>
+        <input id="adminCpxId" class="st-input" style="margin:6px 0 8px;" type="text" placeholder="Enter your CPX App ID (e.g. 38532)" />
+        <button id="saveCpxBtn" class="primary-full-btn">Save CPX App ID</button>
+      </div>
+      <div style="font-size:0.84rem;font-weight:800;margin-bottom:8px;">Pending Withdrawals</div>
+      <div id="adminReqList" style="font-size:0.78rem;color:var(--text-muted);">Loading requests...</div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="./core.js"></script>
+  <script>
+    (function () {
+      const R = window.STReward;
+      const state = R.state;
+      let activeHistTab = "tokens";
+
+      try {
+        const t = new URLSearchParams(window.location.search).get("tab");
+        if (t === "refers" || t === "tx" || t === "tokens") activeHistTab = t;
+      } catch (e) {}
+
+      function syncTabButtons() {
+        document.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.htab === activeHistTab));
+      }
+
+      function renderHistory() {
+        const list = document.getElementById("historyList");
+        if (!list) return;
+        if (activeHistTab === "tokens") {
+          if (!state.tokenHistory.length) {
+            list.innerHTML = '<div class="st-surface empty-box">No token activity yet. Open your ST Mystery Gift Box on Home!</div>';
+            return;
+          }
+          list.innerHTML = state.tokenHistory.map(item => `
+            <div class="st-surface hist-card">
+              <div class="hist-left">
+                <img class="coin-img" src="./coin.png" alt="" />
+                <div><div class="hist-title">${R.esc(item.title)}</div><div class="hist-date">${R.esc(item.date)}</div></div>
+              </div>
+              <div style="font-weight:900;color:${item.coins >= 0 ? "#0d9488" : "#f43f5e"};">
+                ${item.coins >= 0 ? "+" : ""}${item.coins}
+              </div>
+            </div>`).join("");
+        } else if (activeHistTab === "refers") {
+          if (!state.referHistory.length) {
+            list.innerHTML = '<div class="st-surface empty-box">No referrals yet. Invite new friends on a different device!</div>';
+            return;
+          }
+          list.innerHTML = state.referHistory.map(item => `
+            <div class="st-surface hist-card">
+              <div class="hist-left">
+                <span style="font-size:1.25rem;">🎁</span>
+                <div><div class="hist-title">${R.esc(item.friendName)}</div><div class="hist-date">${R.esc(item.date)}</div></div>
+              </div>
+              <div style="font-weight:900;color:#0d9488;">+${item.coins}</div>
+            </div>`).join("");
+        } else {
+          if (!state.transactions.length) {
+            list.innerHTML = '<div class="st-surface empty-box">No payouts yet. Collect 1,000 ST Coins to withdraw ₹10!</div>';
+            return;
+          }
+          list.innerHTML = state.transactions.map((tx, idx) => {
+            const isApproved = tx.status === "approved" && tx.code;
+            return `
+              <div class="st-surface hist-card">
+                <div class="hist-left">
+                  <div>${tx.brand === "paytm" ? R.PAYTM_BADGE : R.GPLAY_SVG}</div>
+                  <div>
+                    <div class="hist-title">${R.esc(tx.label)}</div>
+                    <span class="code-chip ${isApproved ? "" : "pending"}">${R.esc(isApproved ? tx.code : "WAITING FOR ADMIN PAY")}</span>
+                  </div>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                  <div class="hist-date">${R.esc(tx.date)}</div>
+                  <button class="view-code-btn" data-tx-idx="${idx}">View Code</button>
+                </div>
+              </div>`;
+          }).join("");
+        }
+      }
+
+      R.hydrateSavedSession();
+      R.wireSharedChrome();
+      syncTabButtons();
+      renderHistory();
+
+      document.querySelectorAll(".seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          R.playSfx("tap");
+          activeHistTab = btn.dataset.htab;
+          syncTabButtons();
+          renderHistory();
+        });
+      });
+
+      document.getElementById("historyList").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-tx-idx]");
+        if (!btn) return;
+        const tx = state.transactions[Number(btn.dataset.txIdx)];
+        if (!tx) return;
+        R.playSfx("success");
+        state.activeCongratsCode = tx.code || "WAITING-ADMIN-PAYMENT";
+        document.getElementById("congratsCodeText").textContent = state.activeCongratsCode;
+        R.openModal("congratsModal");
+      });
+
+      document.getElementById("copyCodeBtn").addEventListener("click", () => R.copyText(state.activeCongratsCode, "Redeem code copied!"));
+      document.getElementById("useCodeBtn").addEventListener("click", () => {
+        R.playSfx("tap");
+        if (state.activeCongratsCode && !state.activeCongratsCode.includes("PENDING") && !state.activeCongratsCode.includes("WAITING")) {
+          window.open(`https://play.google.com/redeem?code=${encodeURIComponent(state.activeCongratsCode)}`, "_blank");
+        } else {
+          R.showToast("Your UTR / Redeem Code appears here once ST Games Admin sends your money.");
+        }
+      });
+
+      document.getElementById("rateStars").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-star]");
+        if (!btn) return;
+        R.playSfx("coin");
+        const val = Number(btn.dataset.star);
+        document.querySelectorAll(".rate-star").forEach(s => s.classList.toggle("lit", Number(s.dataset.star) <= val));
+        R.showToast(`Thanks for rating ${val}★!`);
+      });
+
+      R.initFirebase({
+        requireAuth: true,
+        loadHistory: true,
+        onHistoryUpdate: () => renderHistory()
+      });
+    })();
+  </script>
+</body>
+</html>

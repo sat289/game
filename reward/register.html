@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Create Account — ST Rewards</title>
+  <meta name="theme-color" content="#0d9488" />
+  <link rel="icon" type="image/png" href="./coin.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://friendsgame-872f5-default-rtdb.firebaseio.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="prefetch" href="./login.html" />
+  <link rel="prefetch" href="./index.html" />
+</head>
+<body>
+  <div class="bg-grid-sheen" aria-hidden="true"></div>
+  <canvas id="confettiCanvas"></canvas>
+
+  <main class="auth-page-wrap page-fade">
+    <div class="st-surface auth-gate-card">
+      <div class="auth-gate-top">
+        <div class="brand-left">
+          <div class="st-logo-badge"><img src="./coin.png" alt="ST" /></div>
+          <div>
+            <div class="brand-font brand-title">ST REWARDS</div>
+            <div class="brand-sub">Create New Account</div>
+          </div>
+        </div>
+        <button id="gateThemeToggleBtn" class="icon-btn" title="Switch Light / Dark Theme">🌓</button>
+      </div>
+
+      <p style="font-size:0.8rem;color:var(--text-muted);font-weight:600;margin-bottom:14px;line-height:1.45;">
+        Create your <strong>ST Rewards</strong> account with Google or Email to claim your <strong>+25 Welcome ST Coins</strong> (and +25 extra with a friend's referral code).
+      </p>
+
+      <div class="auth-tabs">
+        <a href="./login.html" class="auth-tab-btn">Sign In</a>
+        <a href="./register.html" class="auth-tab-btn active">Create Account</a>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label for="gateSignupRefInput" style="display:block;font-size:0.74rem;font-weight:800;margin-bottom:5px;color:var(--text-main);">
+          🎁 Referral Code (Optional — New Users Only)
+        </label>
+        <input id="gateSignupRefInput" class="st-input" type="text" placeholder="Enter friend's code e.g. STG1234" />
+      </div>
+
+      <button id="gateGoogleSignupBtn" class="google-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.7 2.87c2.16-2 3.72-4.94 3.72-8.69z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.7-2.87c-.98.66-2.23 1.06-3.58 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/></svg>
+        <span>Create Account with Google</span>
+      </button>
+
+      <div class="auth-divider">OR REGISTER WITH EMAIL</div>
+
+      <form id="gateSignupForm">
+        <input id="gateSignupName" class="st-input" style="margin-bottom:8px;" type="text" placeholder="Your Name" autocomplete="name" required />
+        <input id="gateSignupEmail" class="st-input" style="margin-bottom:8px;" type="email" placeholder="Email address" autocomplete="email" required />
+        <input id="gateSignupPass" class="st-input" style="margin-bottom:10px;" type="password" placeholder="Create Password (6+ chars)" autocomplete="new-password" minlength="6" required />
+        <button type="submit" class="primary-full-btn">Create Account &amp; Open App</button>
+      </form>
+
+      <div class="auth-notice">
+        🛡️ <strong>Strict Anti-Fraud:</strong> Referral bonus (+25 Coins) applies only on a brand-new account and a device that has never claimed a referral before.
+      </div>
+
+      <div class="auth-switch-row">
+        Already have an account? <a href="./login.html">Sign In →</a>
+      </div>
+
+      <div id="gateStatusMsg" style="text-align:center;font-size:0.72rem;font-weight:700;color:var(--text-muted);margin-top:12px;">
+        Connecting to Firebase Auth...
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="./core.js"></script>
+  <script>
+    (function () {
+      const R = window.STReward;
+      R.loadLocalState();
+      R.applyTheme();
+      R.wireSharedChrome();
+
+      if (R.getSavedSession()) {
+        location.replace("./index.html");
+        return;
+      }
+
+      // Auto-fill ?ref=CODE if present
+      try {
+        const urlRef = new URLSearchParams(window.location.search).get("ref");
+        if (urlRef && urlRef.trim().length >= 4) {
+          document.getElementById("gateSignupRefInput").value = urlRef.trim().toUpperCase();
+        }
+      } catch (e) {}
+
+      document.getElementById("gateGoogleSignupBtn").addEventListener("click", async () => {
+        R.playSfx("tap");
+        const refCode = document.getElementById("gateSignupRefInput").value.trim().toUpperCase();
+        try {
+          sessionStorage.setItem("st_pending_signup_mode", "1");
+          sessionStorage.setItem("st_pending_signup_ref", refCode);
+        } catch (e) {}
+        const fb = R.getFirebase();
+        try {
+          if (!fb.fbAuthMod || !fb.auth) throw new Error("offline");
+          await fb.fbAuthMod.signInWithPopup(fb.auth, new fb.fbAuthMod.GoogleAuthProvider());
+        } catch (err) {
+          try {
+            sessionStorage.removeItem("st_pending_signup_mode");
+            sessionStorage.removeItem("st_pending_signup_ref");
+          } catch (e2) {}
+          R.showToast("Host on stgames.online for Google Sign-Up, or use Email Registration below.");
+        }
+      });
+
+      document.getElementById("gateSignupForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        R.playSfx("tap");
+        const name = document.getElementById("gateSignupName").value.trim();
+        const email = document.getElementById("gateSignupEmail").value.trim();
+        const pass = document.getElementById("gateSignupPass").value;
+        const refCode = document.getElementById("gateSignupRefInput").value.trim().toUpperCase();
+        try {
+          sessionStorage.setItem("st_pending_signup_mode", "1");
+          sessionStorage.setItem("st_pending_signup_ref", refCode);
+        } catch (e2) {}
+
+        const fb = R.getFirebase();
+        if (fb.fbAuthMod && fb.auth) {
+          try {
+            const cred = await fb.fbAuthMod.createUserWithEmailAndPassword(fb.auth, email, pass);
+            if (cred.user && name && fb.fbAuthMod.updateProfile) {
+              try { await fb.fbAuthMod.updateProfile(cred.user, { displayName: name }); } catch (e3) {}
+            }
+          } catch (err) {
+            try {
+              sessionStorage.removeItem("st_pending_signup_mode");
+              sessionStorage.removeItem("st_pending_signup_ref");
+            } catch (e4) {}
+            R.showToast(err && err.code === "auth/email-already-in-use" ? "Email already registered! Switch to Sign In." : "Could not create account. Check email & password.");
+          }
+        } else {
+          R.openOfflineEmailSession(email, name, true, refCode);
+        }
+      });
+
+      R.initFirebase({ requireAuth: false, redirectIfLoggedIn: true });
+    })();
+  </script>
+</body>
+</html>
