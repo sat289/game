@@ -24,7 +24,7 @@ importScripts(
 ============================== */
 
 const GAME_CACHE = "stgames-apk-cache-v4";
-const SW_CACHE = "stgames-root-shell-v3";
+const SW_CACHE = "stgames-root-shell-v4";
 const ASSET_CACHE = "stgames-fast-assets-v1";
 
 const APP_SHELL = [
@@ -81,9 +81,33 @@ self.addEventListener("fetch", event => {
     // Only handle requests from this website.
     if (url.origin !== self.location.origin) return;
 
-    // Never cache admin.html so admin studio always loads latest code.
-    if (url.pathname === "/admin.html") {
-        event.respondWith(fetch(request));
+    // Bypass Service Worker completely for Admin Studio, Cloudflare postback routes, and sw.js itself.
+    // Returning without event.respondWith() prevents ERR_FAILED and always loads fresh from network.
+    if (
+        url.pathname === "/admin.html" ||
+        url.pathname === "/sw.js" ||
+        url.pathname.startsWith("/bitcotasks-postback") ||
+        url.pathname.startsWith("/cpx-postback")
+    ) {
+        return;
+    }
+
+    // Network-first for ST Rewards Hub HTML so updates (BitcoTasks / CPX / timers) appear immediately.
+    if (url.pathname === "/reward" || url.pathname === "/reward/" || url.pathname === "/reward/index.html") {
+        event.respondWith((async () => {
+            const shellCache = await caches.open(SW_CACHE);
+            try {
+                const netResp = await fetch(request);
+                if (netResp && netResp.status === 200) {
+                    shellCache.put("/reward/index.html", netResp.clone());
+                }
+                return netResp;
+            } catch (err) {
+                const cached = await shellCache.match("/reward/index.html")
+                    || await shellCache.match(request, { ignoreSearch: true });
+                return cached || new Response("You are offline.", { status: 503 });
+            }
+        })());
         return;
     }
 
@@ -104,7 +128,6 @@ self.addEventListener("fetch", event => {
     }
 
     // Cache-first for all static assets (game logos, reward banners, ST Coins, MP3/MP4, CSS, JS, fonts)
-    // Loads ONCE and stays instant with zero repeat network loading.
     if (/\.(png|jpe?g|webp|svg|gif|ico|mp3|wav|mp4|css|js|woff2?)$/i.test(url.pathname)) {
         event.respondWith((async () => {
             const gameCache = await caches.open(GAME_CACHE);
