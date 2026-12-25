@@ -1618,6 +1618,21 @@
       </div>
       <div id="surveyGrid" class="survey-grid"></div>
 
+      <!-- BitcoTasks Live Offerwall (PTC, Tasks, Games & Surveys) -->
+      <div id="bitcoTasksBanner" class="feedback-task-card" style="margin-top:14px;border-color:rgba(245,158,11,0.45);background:linear-gradient(135deg,rgba(245,158,11,0.14),rgba(14,165,233,0.10));">
+        <div class="offer-badge" style="width:52px;height:52px;min-width:52px;border-radius:14px;background:linear-gradient(135deg,#f59e0b,#ea580c);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        </div>
+        <div class="feedback-task-body">
+          <span class="feedback-task-badge" style="background:rgba(245,158,11,0.18);color:#fbbf24;border-color:rgba(245,158,11,0.35);">⚡ Partner Offerwall • Instant Credit</span>
+          <div class="feedback-task-title">BitcoTasks Games &amp; Tasks Wall</div>
+          <div class="feedback-task-sub">Complete quick PTC visits, mini-tasks, games &amp; offers to earn unlimited ST Coins!</div>
+        </div>
+        <div class="feedback-task-actions">
+          <button type="button" class="feedback-task-btn" id="openBitcoTasksBtn" style="background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;">Open Wall</button>
+        </div>
+      </div>
+
       <div class="sec-head">
         <h2 class="brand-font sec-title">Quick Tasks &amp; Bonuses</h2>
         <span class="sec-chip">ST Coins • Fair &amp; Low</span>
@@ -2165,7 +2180,7 @@
         svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="#fde047"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>'
       },
       {
-        id: "mega", name: "Partner Wall", coins: 75, bg: "linear-gradient(135deg,#2563eb,#7c3aed)", type: "cpx",
+        id: "mega", name: "BitcoTasks Wall", coins: 100, bg: "linear-gradient(135deg,#f59e0b,#ea580c)", type: "bitcotasks",
         svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="#fde047"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1L12 2z"/></svg>'
       },
       {
@@ -3037,6 +3052,23 @@
       openModal("cpxModal");
     }
 
+    const BITCOTASKS_API_KEY = "uf729ewcfz15k3j6g57rr316wg86uy";
+
+    function openBitcoTasksWall() {
+      playSfx("tap");
+      const uid = state.uid || ("guest_" + (state.referralCode || "user"));
+      const url = `https://bitcotasks.com/offerwall/${encodeURIComponent(BITCOTASKS_API_KEY)}/${encodeURIComponent(uid)}`;
+      document.getElementById("cpxModalTitle").textContent = "BitcoTasks — Games & Tasks Wall";
+      const bodyEl = document.getElementById("cpxModalBody");
+      bodyEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <span style="font-size:0.74rem;color:var(--text-muted);">Coins credit automatically after completing tasks.</span>
+          <a href="${url}" target="_blank" rel="noopener noreferrer" class="st-btn-primary" style="padding:6px 12px;font-size:0.74rem;text-decoration:none;white-space:nowrap;">Open Fullscreen ↗</a>
+        </div>
+        <iframe class="cpx-iframe" style="height:520px;" src="${url}" title="BitcoTasks Offerwall" allow="clipboard-write"></iframe>`;
+      openModal("cpxModal");
+    }
+
     async function openAdminPanel() {
       playSfx("tap");
       document.getElementById("adminCpxId").value = state.cpxAppId || "";
@@ -3098,6 +3130,9 @@
 
     document.querySelectorAll("[data-close]").forEach(btn => btn.addEventListener("click", () => { playSfx("tap"); closeModal(btn.dataset.close); }));
     document.querySelectorAll(".modal-backdrop").forEach(bd => bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("open"); }));
+
+    const btBtn = document.getElementById("openBitcoTasksBtn");
+    if (btBtn) btBtn.addEventListener("click", () => openBitcoTasksWall());
 
     document.getElementById("surveyGrid").addEventListener("click", (e) => {
       const card = e.target.closest("[data-survey-id]");
@@ -3303,6 +3338,8 @@
         playSfx("coin"); fireConfetti(35);
         await creditCoins(o.coins, "Daily Check-In Bonus", { lastDailyClaim: today });
         showToast(`+${o.coins} ST Coins added!`);
+      } else if (o.type === "bitcotasks") {
+        openBitcoTasksWall();
       } else if (o.type === "portal") {
         playSfx("tap");
         window.scrollTo({ top: 0, behavior: "smooth" });
