@@ -1,505 +1,2410 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Snake Pro</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Canvas Confetti -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Inter:wght@500;700;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
-  <!-- Custom Styles -->
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#1d68b8" />
+<title>SERPENT SCOPE 3D — HD Arena</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #14549c;
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: #fff; touch-action: none;
+  }
+
+  /* Strict Ad Visibility Control:
+     Ads are ONLY allowed when body has .ad-start-visible (Start Screen).
+     Everywhere else (.ad-force-hidden: loading, store, gameplay, pause, gameover),
+     both the banner slot and any externally injected ad elements are completely hidden. */
+  body.ad-force-hidden #startAdBanner,
+  body.ad-force-hidden [data-external-ad="1"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    overflow: hidden !important;
+    position: fixed !important;
+    left: -99999px !important;
+    top: -99999px !important;
+    z-index: -1 !important;
+  }
+
+  /* Free Fire-style Auto-Landscape Shell */
+  #appShell {
+    position: fixed;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #2a82dc 0%, #175aa8 60%, #0e3b73 100%);
+    z-index: 10;
+  }
+  #glCanvas, #fxCanvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  #glCanvas { z-index: 1; }
+  #fxCanvas { z-index: 2; pointer-events: none; }
+
+  /* Screens */
+  .screen {
+    position: absolute; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  .screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  /* ========== LOADING SCREEN ========== */
+  #loadingScreen {
+    z-index: 50;
+    background: radial-gradient(ellipse at 50% 42%, rgba(28, 118, 224, 0.35) 0%, rgba(10, 40, 88, 0.78) 72%, rgba(6, 22, 54, 0.92) 100%);
+    justify-content: space-between;
+    padding: clamp(14px, 3.2vh, 30px) 24px clamp(18px, 4vh, 34px);
+    pointer-events: auto;
+  }
+  .load-top { text-align: center; pointer-events: none; }
+  .load-title-svg { width: min(440px, 78%); height: auto; filter: drop-shadow(0 6px 20px rgba(0, 220, 255, 0.45)); }
+  .load-bottom {
+    width: min(460px, 82%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .load-pct-row {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    font-size: clamp(11px, 1.8vh, 14px); font-weight: 800; letter-spacing: 0.5px;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.7);
+  }
+  #loadCaption { color: #c7f2ff; }
+  #loadPercent { color: #ffe156; font-size: clamp(13px, 2.2vh, 17px); }
+  .load-bar-track {
+    width: 100%; height: clamp(16px, 2.8vh, 22px);
+    border-radius: 999px;
+    background: rgba(6, 22, 50, 0.82);
+    border: 2px solid rgba(102, 232, 255, 0.65);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), inset 0 2px 6px rgba(0, 0, 0, 0.6);
+    overflow: hidden; position: relative;
+  }
+  #loadBarFill {
+    width: 0%; height: 100%; border-radius: 999px;
+    background: repeating-linear-gradient(
+      -45deg,
+      #00f2fe 0px, #00f2fe 12px,
+      #22e58a 12px, #22e58a 24px,
+      #ffe14d 24px, #ffe14d 36px
+    );
+    background-size: 52px 52px;
+    animation: candySlide 0.8s linear infinite;
+    box-shadow: 0 0 18px rgba(0, 242, 254, 0.85);
+    transition: width 0.08s linear;
+  }
+  @keyframes candySlide { from { background-position: 0 0; } to { background-position: 52px 0; } }
+
+  /* ========== START SCREEN ========== */
+  #startScreen {
+    z-index: 30;
+    justify-content: space-between;
+    padding: clamp(8px, 2vh, 16px) clamp(12px, 2.5vw, 24px) clamp(12px, 2.8vh, 22px);
+    background: radial-gradient(circle at 50% 48%, rgba(25, 115, 218, 0.14) 0%, rgba(8, 36, 78, 0.45) 100%);
+  }
+  .start-topbar {
+    width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .corner-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 999px;
+    background: rgba(10, 34, 72, 0.78);
+    border: 1.5px solid rgba(110, 225, 255, 0.5);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    font-weight: 800; font-size: clamp(11px, 1.8vh, 14px);
+    backdrop-filter: blur(6px);
+  }
+  .pill-coins { border-color: #ffd54f; color: #ffe97d; }
+  .pill-best { border-color: #69f0ae; color: #b9f6ca; }
+  .coin-plus-btn {
+    width: 22px; height: 22px; border-radius: 50%; border: none; cursor: pointer;
+    background: linear-gradient(180deg, #52ff8b, #00c853);
+    color: #063015; font-weight: 900; font-size: 16px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid rgba(130,230,255,0.6);
+    background: rgba(10, 34, 72, 0.8); color: #fff; font-size: 16px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+  .icon-btn:active { transform: scale(0.92); }
+
+  .start-center {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(6px, 1.5vh, 12px); width: 100%; max-width: 620px;
+  }
+  .start-logo-svg {
+    width: min(410px, 72%); height: auto;
+    filter: drop-shadow(0 6px 18px rgba(0, 215, 255, 0.55));
+  }
+
+  /* High-contrast Player Name Pill */
+  .player-name-pill {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 14px; border-radius: 999px;
+    background: linear-gradient(135deg, rgba(16, 48, 102, 0.92), rgba(24, 72, 146, 0.92));
+    border: 2px solid #ffd54f;
+    box-shadow: 0 0 18px rgba(255, 213, 79, 0.4), inset 0 1px 4px rgba(255,255,255,0.25);
+  }
+  .player-name-pill label {
+    font-size: 11px; font-weight: 900; color: #ffeb3b; letter-spacing: 0.8px; text-transform: uppercase;
+  }
+  .player-name-input {
+    width: 145px; background: transparent; border: none; outline: none;
+    color: #ffffff; font-weight: 900; font-size: 15px; letter-spacing: 0.4px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+    user-select: text; -webkit-user-select: text;
+  }
+  .player-name-input::placeholder { color: rgba(255,255,255,0.65); }
+
+  /* Start-Screen-Only Compact Ad Banner Slot (strictly above PLAY INFINITE & STORE) */
+  #startAdBanner {
+    width: min(468px, 90%);
+    min-height: 54px;
+    max-height: 76px;
+    border-radius: 12px;
+    background: rgba(8, 28, 64, 0.72);
+    border: 1.5px solid rgba(110, 225, 255, 0.42);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden; position: relative; padding: 3px 8px;
+  }
+  .ad-badge-label {
+    position: absolute; top: 2px; right: 6px;
+    font-size: 8px; font-weight: 800; letter-spacing: 0.6px;
+    color: rgba(180, 235, 255, 0.65); text-transform: uppercase; pointer-events: none;
+  }
+  #startAdSlot {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+
+  /* 2 Main Arcade Buttons */
+  .start-actions {
+    display: flex; align-items: center; justify-content: center;
+    gap: clamp(12px, 3vw, 22px); width: 100%;
+  }
+  .arcade-btn {
+    flex: 0 1 220px; min-width: 152px;
+    padding: clamp(11px, 2.2vh, 16px) 20px;
+    border-radius: 18px; border: 2.5px solid rgba(255,255,255,0.85);
+    font-size: clamp(14px, 2.5vh, 19px); font-weight: 900; letter-spacing: 0.8px;
+    color: #fff; cursor: pointer; text-transform: uppercase;
+    text-shadow: 0 2px 5px rgba(0,0,0,0.55);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .arcade-btn:active { transform: translateY(3px) scale(0.97); }
+  .btn-play {
+    background: linear-gradient(180deg, #3df596 0%, #00c853 55%, #00963f 100%);
+    box-shadow: 0 6px 0 #006b2d, 0 10px 24px rgba(0, 230, 118, 0.5);
+  }
+  .btn-store {
+    background: linear-gradient(180deg, #ffe047 0%, #ffa000 55%, #e65100 100%);
+    box-shadow: 0 6px 0 #9c3800, 0 10px 24px rgba(255, 167, 38, 0.5);
+  }
+  .start-foot-hint {
+    font-size: 11px; font-weight: 700; color: rgba(215, 242, 255, 0.88);
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6); letter-spacing: 0.3px;
+  }
+
+  /* ========== HUD (GAMEPLAY) ========== */
+  #hudScreen {
+    z-index: 20; pointer-events: none;
+    justify-content: flex-start; align-items: stretch;
+  }
+  .hud-top {
+    position: absolute; top: 8px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+    pointer-events: none;
+  }
+  .hud-lb {
+    width: clamp(138px, 20vw, 178px);
+    background: rgba(8, 28, 62, 0.72);
+    border: 1.5px solid rgba(110, 225, 255, 0.42);
+    border-radius: 12px; padding: 6px 8px;
+    backdrop-filter: blur(5px);
+  }
+  .hud-lb-title {
+    font-size: 10px; font-weight: 900; color: #ffe066; letter-spacing: 0.7px;
+    margin-bottom: 3px; text-transform: uppercase;
+  }
+  .lb-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 700; line-height: 1.38; color: #e2f5ff;
+  }
+  .lb-row.me { color: #52ff9a; font-weight: 900; }
+
+  .hud-mid {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .mission-pill {
+    background: rgba(8, 30, 68, 0.78);
+    border: 1.5px solid rgba(255, 215, 64, 0.65);
+    border-radius: 999px; padding: 4px 12px;
+    font-size: 11px; font-weight: 800; color: #fff6c2;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+  }
+  .score-pill {
+    background: linear-gradient(135deg, rgba(0, 176, 255, 0.82), rgba(0, 200, 83, 0.82));
+    border: 1.5px solid rgba(255,255,255,0.8);
+    border-radius: 999px; padding: 3px 14px;
+    font-size: 13px; font-weight: 900; color: #fff;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+  }
+
+  .hud-right {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: auto;
+  }
+  .hud-btn-row { display: flex; align-items: center; gap: 5px; }
+  .hud-mini-btn {
+    padding: 5px 9px; border-radius: 999px; border: 1.5px solid rgba(130, 230, 255, 0.6);
+    background: rgba(8, 30, 68, 0.8); color: #e8f8ff; font-size: 10px; font-weight: 900;
+    cursor: pointer; letter-spacing: 0.4px;
+  }
+  .hud-mini-btn.active { border-color: #ffe066; color: #ffe066; }
+  #radarCanvas {
+    width: 82px; height: 82px; border-radius: 50%;
+    border: 2px solid rgba(100, 235, 255, 0.7);
+    background: rgba(6, 24, 54, 0.78);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+  }
+
+  /* Bottom Potions + Boost */
+  .hud-potions {
+    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 6px; pointer-events: auto;
+  }
+  .pot-btn {
+    width: 42px; height: 42px; border-radius: 12px;
+    border: 1.5px solid rgba(140, 230, 255, 0.65);
+    background: rgba(10, 34, 74, 0.82); color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; position: relative; font-size: 16px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+  }
+  .pot-btn.active { border-color: #52ff9a; box-shadow: 0 0 12px rgba(82, 255, 154, 0.7); }
+  .pot-cnt {
+    position: absolute; bottom: 1px; right: 4px;
+    font-size: 9px; font-weight: 900; color: #ffe066;
+  }
+
+  #boostBtn {
+    position: absolute; right: 18px; bottom: 16px;
+    width: 66px; height: 66px; border-radius: 50%;
+    border: 3px solid #ffe066;
+    background: radial-gradient(circle at 35% 30%, #ff9800, #e65100);
+    color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.6px;
+    box-shadow: 0 6px 18px rgba(255, 111, 0, 0.55);
+    cursor: pointer; pointer-events: auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    touch-action: none;
+  }
+  #boostBtn.boosting {
+    transform: scale(0.92);
+    border-color: #52ff9a;
+    background: radial-gradient(circle at 35% 30%, #00e676, #00963f);
+    box-shadow: 0 0 22px rgba(0, 230, 118, 0.85);
+  }
+
+  /* Compact 56px Thumb-Sized Floating Joystick */
+  #floatJoy {
+    position: absolute; width: 56px; height: 56px; border-radius: 50%;
+    border: 2px solid rgba(110, 240, 255, 0.85);
+    background: radial-gradient(circle, rgba(0, 229, 255, 0.24), rgba(8, 36, 78, 0.52));
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.45);
+    transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 25;
+    display: none;
+  }
+  #floatJoyRing {
+    position: absolute; inset: -6px; border-radius: 50%;
+    border: 2px solid transparent; border-right-color: #ffe066;
+    pointer-events: none;
+  }
+  #floatJoyKnob {
+    position: absolute; left: 50%; top: 50%;
+    width: 24px; height: 24px; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 35% 30%, #ffffff, #00e5ff 65%, #0077c2);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+  }
+
+  /* ========== STORE / WORKSHOP SCREEN ========== */
+  #storeScreen {
+    z-index: 35;
+    background: linear-gradient(125deg, rgba(10, 36, 78, 0.62) 0%, rgba(8, 24, 56, 0.92) 55%);
+    flex-direction: row; align-items: stretch; justify-content: space-between;
+    padding: 10px 14px; gap: 12px;
+  }
+  .store-left {
+    flex: 0 0 40%; display: flex; flex-direction: column; justify-content: space-between;
+    pointer-events: none;
+  }
+  .store-left-top { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+  .store-back-btn {
+    padding: 7px 14px; border-radius: 12px; border: 2px solid #80e5ff;
+    background: rgba(10, 38, 84, 0.88); color: #fff; font-weight: 900; font-size: 13px; cursor: pointer;
+  }
+  .store-preview-hint {
+    align-self: center; padding: 4px 12px; border-radius: 999px;
+    background: rgba(8, 28, 62, 0.72); border: 1px solid rgba(130, 230, 255, 0.45);
+    font-size: 11px; font-weight: 700; color: #c7f2ff;
+  }
+  .store-right {
+    flex: 1; display: flex; flex-direction: column; gap: 8px;
+    background: rgba(8, 26, 58, 0.86);
+    border: 2px solid rgba(100, 225, 255, 0.45);
+    border-radius: 18px; padding: 10px;
+    overflow: hidden; backdrop-filter: blur(8px);
+  }
+  .store-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .store-tab {
+    flex: 1; min-width: 78px; padding: 7px 8px; border-radius: 10px;
+    border: 1.5px solid rgba(110, 220, 255, 0.35);
+    background: rgba(16, 48, 98, 0.75); color: #ccefff;
+    font-size: 11px; font-weight: 800; cursor: pointer; text-align: center;
+  }
+  .store-tab.active {
+    background: linear-gradient(180deg, #ffe047, #ff9800);
+    color: #211200; border-color: #fff6c2;
+  }
+  .store-grid {
+    flex: 1; overflow-y: auto; display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px; padding-right: 4px; align-content: start;
+  }
+  .store-grid::-webkit-scrollbar { width: 6px; }
+  .store-grid::-webkit-scrollbar-thumb { background: rgba(100, 220, 255, 0.45); border-radius: 99px; }
+
+  .skin-card {
+    background: rgba(16, 46, 94, 0.82);
+    border: 2px solid rgba(120, 220, 255, 0.4);
+    border-radius: 14px; padding: 8px 6px;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    cursor: pointer; transition: transform 0.12s ease;
+  }
+  .skin-card:active { transform: scale(0.96); }
+  .skin-card.equipped { border-color: #52ff9a; box-shadow: 0 0 12px rgba(82, 255, 154, 0.45); }
+  .skin-card.rarity-rare { border-color: #40c4ff; }
+  .skin-card.rarity-epic { border-color: #ce93d8; }
+  .skin-card.rarity-legend { border-color: #ffd54f; }
+  .skin-swatch {
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.85);
+    box-shadow: inset -4px -4px 10px rgba(0,0,0,0.35), 0 3px 10px rgba(0,0,0,0.35);
+  }
+  .skin-name { font-size: 11px; font-weight: 800; text-align: center; color: #fff; line-height: 1.15; }
+  .skin-btn {
+    width: 100%; padding: 4px 6px; border-radius: 8px; border: none;
+    font-size: 10px; font-weight: 900; cursor: pointer;
+    background: linear-gradient(180deg, #ffe047, #ff9800); color: #261200;
+  }
+  .skin-btn.owned { background: linear-gradient(180deg, #40c4ff, #0288d1); color: #fff; }
+  .skin-btn.equipped { background: linear-gradient(180deg, #52ff9a, #00c853); color: #053314; }
+
+  /* ========== MODALS (PAUSE / GAMEOVER / VAULT) ========== */
+  .modal-card {
+    width: min(360px, 86%);
+    background: linear-gradient(160deg, rgba(16, 52, 108, 0.96), rgba(8, 26, 58, 0.97));
+    border: 2.5px solid #69e2ff;
+    border-radius: 22px; padding: 20px 18px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.65);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    text-align: center;
+  }
+  .modal-title { font-size: 24px; font-weight: 900; color: #ffe066; letter-spacing: 0.8px; }
+  .modal-stats {
+    width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .stat-box {
+    background: rgba(8, 28, 62, 0.78); border: 1px solid rgba(110, 220, 255, 0.35);
+    border-radius: 12px; padding: 8px;
+  }
+  .stat-lbl { font-size: 10px; font-weight: 800; color: #9be4ff; text-transform: uppercase; }
+  .stat-val { font-size: 18px; font-weight: 900; color: #fff; margin-top: 2px; }
+  .modal-btns { display: flex; gap: 10px; width: 100%; justify-content: center; flex-wrap: wrap; }
+  .modal-btn {
+    flex: 1; min-width: 110px; padding: 10px 14px; border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.8); font-weight: 900; font-size: 13px;
+    color: #fff; cursor: pointer; text-transform: uppercase;
+  }
+  .modal-btn.green { background: linear-gradient(180deg, #3df596, #00b84c); }
+  .modal-btn.gold { background: linear-gradient(180deg, #ffe047, #f57c00); color: #241000; }
+  .modal-btn.blue { background: linear-gradient(180deg, #40c4ff, #0277bd); }
+
+  #toastMsg {
+    position: absolute; top: 56px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    padding: 7px 16px; border-radius: 999px;
+    background: rgba(8, 30, 68, 0.92); border: 2px solid #ffe066;
+    color: #fff6c2; font-weight: 900; font-size: 12px;
+    opacity: 0; pointer-events: none; z-index: 60;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  #toastMsg.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
 </head>
-<body class="bg-[#050811] text-white min-h-screen flex items-center justify-center p-2.5 select-none overflow-x-hidden">
+<body class="ad-force-hidden">
 
-  <!-- Background Song (Links to your creazy/song.mp3) -->
-  <audio id="bgMusic" loop preload="auto">
-    <source src="../../creazy/song.mp3" type="audio/mpeg" />
-    <source src="../creazy/song.mp3" type="audio/mpeg" />
-    <source src="song.mp3" type="audio/mpeg" />
-  </audio>
+<div id="appShell">
+  <canvas id="glCanvas"></canvas>
+  <canvas id="fxCanvas"></canvas>
 
-  <!-- ==================== 2D ANIMATED BACKGROUND EFFECTS ==================== -->
-  <div class="bg-2d-wrapper fixed inset-0 pointer-events-none z-0 overflow-hidden">
-    <!-- Floating Aurora Glow Orbs -->
-    <div class="aurora-orb orb-green"></div>
-    <div class="aurora-orb orb-cyan"></div>
-    <div class="aurora-orb orb-pink"></div>
-    <!-- Subtle Animated Dot Matrix Overlay -->
-    <div class="bg-dot-pattern"></div>
-    <!-- Interactive 2D Fireflies & Pulse Ripples Canvas -->
-    <canvas id="bgParticlesCanvas" class="absolute inset-0 w-full h-full"></canvas>
+  <!-- 1. LOADING SCREEN (0% -> 100%) -->
+  <div id="loadingScreen" class="screen">
+    <div class="load-top">
+      <svg class="load-title-svg" viewBox="0 0 540 96" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="loadGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00f2fe"/>
+            <stop offset="50%" stop-color="#ffe14d"/>
+            <stop offset="100%" stop-color="#ff6b6b"/>
+          </linearGradient>
+        </defs>
+        <text x="270" y="64" text-anchor="middle" font-family="Segoe UI,Arial Black,sans-serif" font-weight="900" font-size="48" fill="url(#loadGrad)" stroke="#07224a" stroke-width="5" paint-order="stroke">SERPENT SCOPE 3D</text>
+      </svg>
+    </div>
+    <div class="load-bottom">
+      <div class="load-pct-row">
+        <span id="loadCaption">Initializing 3D Dragon-Viper Engine...</span>
+        <span id="loadPercent">0%</span>
+      </div>
+      <div class="load-bar-track"><div id="loadBarFill"></div></div>
+    </div>
   </div>
 
-  <!-- Floating Emoji Container (Online Reactions) -->
-  <div id="emojiFloatContainer" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+  <!-- 2. START SCREEN (Ads ONLY run here, strictly above PLAY INFINITE & STORE) -->
+  <div id="startScreen" class="screen hidden">
+    <div class="start-topbar">
+      <div class="corner-pills">
+        <div class="pill pill-coins">
+          <span>🪙</span><span id="startCoins">500</span>
+          <button class="coin-plus-btn" id="openVaultBtn" title="Free Coins">+</button>
+        </div>
+        <div class="pill pill-best"><span>🏆</span><span id="startBest">0</span></div>
+      </div>
+      <button class="icon-btn" id="startSoundBtn" title="Toggle Sound">🔊</button>
+    </div>
 
-  <!-- ==================== FLAT 2D GAME CARD ==================== -->
-  <div class="game-card relative bg-[#101624]/90 border border-white/15 rounded-3xl p-4 max-w-[450px] w-full backdrop-blur-xl z-10">
+    <div class="start-center">
+      <svg class="start-logo-svg" viewBox="0 0 560 98" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="startLogoGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00f5ff"/>
+            <stop offset="48%" stop-color="#ffe14d"/>
+            <stop offset="100%" stop-color="#ff5e7e"/>
+          </linearGradient>
+          <linearGradient id="startSubGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#69f0ae"/>
+            <stop offset="100%" stop-color="#40c4ff"/>
+          </linearGradient>
+        </defs>
+        <text x="280" y="56" text-anchor="middle" font-family="Segoe UI,Arial Black,sans-serif" font-weight="900" font-size="48" fill="url(#startLogoGrad)" stroke="#082452" stroke-width="6" paint-order="stroke">SERPENT SCOPE 3D</text>
+        <text x="280" y="84" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="900" font-size="16" letter-spacing="4" fill="url(#startSubGrad)" stroke="#061d40" stroke-width="3" paint-order="stroke">ULTRA SMOOTH 360° ARENA</text>
+      </svg>
 
-    <!-- Top Navigation & Storage Status Bar -->
-    <div class="flex justify-between items-center gap-1.5 mb-2.5">
-      <a href="../../index.html" class="bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 py-1 rounded-full text-[11px] font-bold text-white/80 flex items-center gap-1 transition active:scale-95">
-        🏠 Home
-      </a>
-
-      <!-- Live Cloud / Guest Storage Badge -->
-      <div id="storageStatusBadge" class="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/30 text-amber-300 px-2.5 py-1 rounded-full text-[10px] font-extrabold tracking-wide">
-        <span id="storageIcon">👤</span>
-        <span id="storageText">Guest Storage</span>
+      <div class="player-name-pill">
+        <label for="playerNameInput">PLAYER</label>
+        <input id="playerNameInput" class="player-name-input" type="text" maxlength="14" value="ViperKing" placeholder="Enter Name" />
       </div>
 
-      <div class="flex items-center gap-1">
-        <button id="btnOpenLeaderboard" class="bg-[#ffd700]/15 hover:bg-[#ffd700]/25 border border-[#ffd700]/40 text-[#ffd700] px-2 py-1 rounded-full text-[10px] font-black transition active:scale-90" title="Global Top 10 Leaderboard">
-          🏆 Top 10
-        </button>
-        <button id="musicToggleBtn" class="bg-white/5 hover:bg-white/10 border border-white/10 px-2 py-1 rounded-full text-[10px] font-bold transition active:scale-90" title="Toggle Music">
-          🎵 OFF
-        </button>
-        <button id="soundToggleBtn" class="bg-white/5 hover:bg-white/10 border border-white/10 p-1 rounded-full text-xs transition active:scale-90" title="Toggle SFX">
-          🔊
-        </button>
+      <!-- Compact Start-Screen-Only Ad Slot (strictly above Play & Store) -->
+      <div id="startAdBanner" aria-label="Sponsored">
+        <span class="ad-badge-label">AD</span>
+        <div id="startAdSlot"></div>
+      </div>
+
+      <div class="start-actions">
+        <button class="arcade-btn btn-play" id="playInfiniteBtn">▶ PLAY INFINITE</button>
+        <button class="arcade-btn btn-store" id="openStoreBtn">🛒 STORE</button>
       </div>
     </div>
 
-    <!-- High Score, Viper Rank Badge & Snake Skin Bar -->
-    <div class="flex justify-between items-center bg-black/45 border border-white/10 rounded-2xl px-3 py-2 mb-3 gap-1.5">
-      <div class="flex items-center gap-1.5">
-        <span class="text-sm">🏆</span>
-        <div>
-          <div class="text-[8px] text-white/50 font-bold uppercase leading-none">BEST SCORE</div>
-          <div class="flex items-baseline gap-1">
-            <span id="score" class="text-sm font-black text-[#ffd700]">0</span>
-            <span class="text-[8px] text-white/50 font-bold">PTS</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Dynamic Viper Rank Badge -->
-      <div id="rankBadge" class="text-[10px] font-black bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full whitespace-nowrap">
-        🥉 Garden Worm
-      </div>
-
-      <div id="streakBadge" class="hidden text-[10px] font-black bg-orange-500/20 text-orange-400 border border-orange-500/40 px-2 py-0.5 rounded-full whitespace-nowrap">
-        🔥 0
-      </div>
-
-      <!-- Snake Skin Selector -->
-      <div class="flex items-center">
-        <select id="skinSelector" class="bg-[#1b2438] border border-white/15 rounded-lg px-2 py-1 text-[10px] font-bold text-[#2ecc71] outline-none cursor-pointer">
-          <option value="viper">🐍 Cyber Green (Default)</option>
-          <option value="lava">🔥 Lava Wyrm (50 Pts)</option>
-          <option value="plasma">⚡ Plasma Volt (120 Pts)</option>
-          <option value="dragon">👑 Gold Dragon (250 Pts)</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- Game Title -->
-    <div class="text-center mb-2.5">
-      <h1 class="font-['Orbitron'] text-xl font-black tracking-wider bg-gradient-to-r from-[#2ecc71] via-white to-[#00f0ff] bg-clip-text text-transparent">
-        SNAKE NEON PRO
-      </h1>
-      <p id="subHeaderText" class="text-[10px] text-white/50 font-semibold tracking-widest uppercase">
-        Select Battle Mode
-      </p>
-    </div>
-
-    <!-- Arena Map Switcher (4 Tabs including Custom Map Builder) -->
-    <div id="mapSelectorBar" class="flex flex-col gap-2 mb-3">
-      <div class="grid grid-cols-4 gap-1 bg-black/40 p-1 rounded-2xl border border-white/10">
-        <button data-map="classic" class="map-btn py-1.5 rounded-xl text-[10px] font-black transition bg-[#2ecc71] text-slate-950 shadow">
-          🟢 Classic
-        </button>
-        <button data-map="portal" class="map-btn py-1.5 rounded-xl text-[10px] font-black transition text-white/60 hover:text-white">
-          🌀 Portal
-        </button>
-        <button data-map="maze" class="map-btn py-1.5 rounded-xl text-[10px] font-black transition text-white/60 hover:text-white">
-          🧱 Maze
-        </button>
-        <button data-map="custom" class="map-btn py-1.5 rounded-xl text-[10px] font-black transition text-white/60 hover:text-white">
-          ✍️ Custom
-        </button>
-      </div>
-
-      <!-- Custom Map Obstacle Builder -->
-      <div id="customMapBox" class="hidden bg-white/5 border border-[#2ecc71]/40 rounded-2xl p-2.5 text-center">
-        <div class="flex justify-between items-center text-[10px] font-bold text-[#2ecc71] mb-1.5 px-1">
-          <span>✍️ TAP CELLS TO PLACE WALL BLOCKS</span>
-          <button id="btnClearCustomMap" class="text-xs text-red-400 hover:underline">Clear</button>
-        </div>
-        <div id="customMapGrid" class="grid grid-cols-10 gap-1 mx-auto max-w-[220px] bg-black/50 p-1.5 rounded-xl border border-white/10"></div>
-      </div>
-
-      <!-- Hardcore "Deadly Walls & Poison Skulls" Toggle Bar -->
-      <div class="flex items-center justify-between bg-white/5 border border-white/10 rounded-xl px-3 py-1.5">
-        <div class="flex items-center gap-2">
-          <span class="text-sm">☠️</span>
-          <div>
-            <div class="text-[10px] font-black text-red-400 uppercase tracking-wide">Hardcore Poison & Wall Mode</div>
-            <div class="text-[9px] text-white/50">Walls kill + Poison Skulls spawn on board!</div>
-          </div>
-        </div>
-        <button id="hardcoreToggleBtn" class="bg-white/10 border border-white/20 text-white/60 px-3 py-1 rounded-lg text-[10px] font-black uppercase transition">
-          OFF
-        </button>
-      </div>
-    </div>
-
-    <!-- ==================== 1. MAIN MENU SCREEN ==================== -->
-    <div id="mainMenuScreen" class="flex flex-col gap-2.5">
-      <button id="btnGoOnline" class="group relative overflow-hidden bg-gradient-to-r from-[#00f0ff]/20 to-[#0072ff]/20 hover:from-[#00f0ff]/30 hover:to-[#0072ff]/30 border border-[#00f0ff]/50 p-3.5 rounded-2xl flex items-center justify-between transition-all active:scale-95">
-        <div class="flex items-center gap-3">
-          <span class="text-2xl bg-[#00f0ff]/20 p-2 rounded-xl border border-[#00f0ff]/40">🌍</span>
-          <div class="text-left">
-            <div class="text-sm font-black text-[#00f0ff] tracking-wide">PLAY ONLINE</div>
-            <div class="text-[11px] text-white/60">Live Room Code + PvP Fog & Shockwave</div>
-          </div>
-        </div>
-        <span class="text-[#00f0ff] font-black text-lg group-hover:translate-x-1 transition">→</span>
-      </button>
-
-      <button id="btnGoBot" class="group relative overflow-hidden bg-gradient-to-r from-[#2ecc71]/20 to-[#00b894]/20 hover:from-[#2ecc71]/30 hover:to-[#00b894]/30 border border-[#2ecc71]/50 p-3.5 rounded-2xl flex items-center justify-between transition-all active:scale-95">
-        <div class="flex items-center gap-3">
-          <span class="text-2xl bg-[#2ecc71]/20 p-2 rounded-xl border border-[#2ecc71]/40">🤖</span>
-          <div class="text-left">
-            <div class="text-sm font-black text-[#2ecc71] tracking-wide">BATTLE AI SNAKE</div>
-            <div class="text-[11px] text-white/60">Fight Rival Bot Snake + Power-Ups</div>
-          </div>
-        </div>
-        <span class="text-[#2ecc71] font-black text-lg group-hover:translate-x-1 transition">→</span>
-      </button>
-
-      <button id="btnGoOffline" class="group relative overflow-hidden bg-gradient-to-r from-[#ffd700]/20 to-[#ff793f]/20 hover:from-[#ffd700]/30 hover:to-[#ff793f]/30 border border-[#ffd700]/50 p-3.5 rounded-2xl flex items-center justify-between transition-all active:scale-95">
-        <div class="flex items-center gap-3">
-          <span class="text-2xl bg-[#ffd700]/20 p-2 rounded-xl border border-[#ffd700]/40">👥</span>
-          <div class="text-left">
-            <div class="text-sm font-black text-[#ffd700] tracking-wide">SOLO / FRIEND TARGET</div>
-            <div class="text-[11px] text-white/60">Classic Arcade High-Score Run</div>
-          </div>
-        </div>
-        <span class="text-[#ffd700] font-black text-lg group-hover:translate-x-1 transition">→</span>
-      </button>
-    </div>
-
-    <!-- ==================== 2. ONLINE LOBBY SCREEN ==================== -->
-    <div id="onlineLobbyScreen" class="hidden flex-col gap-3.5">
-      <div class="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
-        <div class="text-xs font-bold text-white/70 mb-2">HOST A NEW SNAKE BATTLE</div>
-        <button id="btnCreateRoom" class="w-full py-2.5 bg-gradient-to-r from-[#2ecc71] to-[#00f0ff] text-slate-950 font-black rounded-xl text-xs tracking-wider uppercase shadow-[0_0_20px_rgba(46,204,113,0.4)] active:scale-95 transition">
-          ⚡ Generate Room Code
-        </button>
-
-        <div id="createdRoomBox" class="hidden mt-3 pt-3 border-t border-white/10">
-          <div class="text-[11px] text-white/60 mb-1">Share this code with your friend:</div>
-          <div class="flex items-center justify-center gap-2">
-            <span id="generatedCodeText" class="font-['Orbitron'] text-xl font-black tracking-widest text-[#ffd700] bg-black/40 px-4 py-1.5 rounded-xl border border-[#ffd700]/40">
-              ------
-            </span>
-            <button id="btnCopyCode" class="bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-2 rounded-xl text-xs font-bold active:scale-95 transition">
-              📋 Copy
-            </button>
-          </div>
-          <div class="text-[11px] text-[#2ecc71] font-semibold mt-2 animate-pulse">
-            ⏳ Waiting for friend to join...
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 text-white/30 text-[10px] font-bold uppercase">
-        <div class="flex-1 h-px bg-white/10"></div>
-        <span>OR JOIN FRIEND</span>
-        <div class="flex-1 h-px bg-white/10"></div>
-      </div>
-
-      <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
-        <div class="text-xs font-bold text-white/70 mb-2 text-center">ENTER ROOM CODE</div>
-        <div class="flex gap-2">
-          <input
-            id="joinCodeInput"
-            type="text"
-            maxlength="6"
-            placeholder="EX: A7K9P2"
-            class="flex-1 bg-black/50 border border-white/20 focus:border-[#2ecc71] rounded-xl px-3 py-2 text-center font-['Orbitron'] text-sm font-bold uppercase tracking-widest outline-none"
-          />
-          <button id="btnJoinRoom" class="bg-[#2ecc71] hover:bg-[#2ecc71]/90 text-slate-950 font-black px-4 py-2 rounded-xl text-xs uppercase tracking-wider active:scale-95 transition shadow-[0_0_15px_rgba(46,204,113,0.4)]">
-            JOIN
-          </button>
-        </div>
-        <p id="lobbyErrorMsg" class="text-[11px] text-red-400 text-center mt-2 hidden"></p>
-      </div>
-
-      <button id="btnBackFromLobby" class="text-xs text-white/60 hover:text-white font-bold py-1 text-center">
-        ← Back to Main Menu
-      </button>
-    </div>
-
-    <!-- ==================== 3. BOT DIFFICULTY SCREEN ==================== -->
-    <div id="botMenuScreen" class="hidden flex-col gap-2.5">
-      <button data-diff="easy" class="bot-diff-btn bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 p-3.5 rounded-2xl flex items-center justify-between active:scale-95 transition">
-        <div class="flex items-center gap-3">
-          <span class="text-xl">🌱</span>
-          <div class="text-left">
-            <div class="text-xs font-black text-emerald-400 uppercase">Rookie Bot Snake</div>
-            <div class="text-[11px] text-white/60">Calm speed, easy to outmaneuver</div>
-          </div>
-        </div>
-        <span class="text-emerald-400 font-bold">Battle →</span>
-      </button>
-
-      <button data-diff="medium" class="bot-diff-btn bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 p-3.5 rounded-2xl flex items-center justify-between active:scale-95 transition">
-        <div class="flex items-center gap-3">
-          <span class="text-xl">⚡</span>
-          <div class="text-left">
-            <div class="text-xs font-black text-amber-400 uppercase">Hunter Viper AI</div>
-            <div class="text-[11px] text-white/60">Actively races you for every apple</div>
-          </div>
-        </div>
-        <span class="text-amber-400 font-bold">Battle →</span>
-      </button>
-
-      <button data-diff="impossible" class="bot-diff-btn bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 p-3.5 rounded-2xl flex items-center justify-between active:scale-95 transition">
-        <div class="flex items-center gap-3">
-          <span class="text-xl">😈</span>
-          <div class="text-left">
-            <div class="text-xs font-black text-red-400 uppercase">Cyber Python AI (Boss)</div>
-            <div class="text-[11px] text-white/60">Aggressive apple-seeking & fast reflexes</div>
-          </div>
-        </div>
-        <span class="text-red-400 font-bold">Battle →</span>
-      </button>
-
-      <button id="btnBackFromBot" class="text-xs text-white/60 hover:text-white font-bold py-1 text-center mt-1">
-        ← Back to Main Menu
-      </button>
-    </div>
-
-    <!-- ==================== 4. GLOBAL LEADERBOARD SCREEN ==================== -->
-    <div id="leaderboardScreen" class="hidden flex-col gap-3">
-      <div class="bg-black/40 border border-white/10 rounded-2xl p-3">
-        <div class="flex justify-between items-center mb-2">
-          <span class="text-xs font-black text-[#ffd700] tracking-wider uppercase">🌍 Top 10 Snake Champions</span>
-          <span class="text-[10px] text-white/50">Firebase Live</span>
-        </div>
-        <div id="leaderboardList" class="flex flex-col gap-1.5 max-h-[250px] overflow-y-auto pr-1">
-          <div class="text-xs text-white/50 text-center py-6">Loading top vipers...</div>
-        </div>
-      </div>
-
-      <button id="btnBackFromLeaderboard" class="text-xs text-white/60 hover:text-white font-bold py-1 text-center">
-        ← Back to Main Menu
-      </button>
-    </div>
-
-    <!-- ==================== 5. ACTIVE GAME SCREEN ==================== -->
-    <div id="gameScreen" class="hidden flex-col items-center">
-      <!-- Top Mode Bar -->
-      <div class="flex justify-between items-center w-full mb-1.5 text-xs">
-        <button id="btnLeaveGame" class="bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white/70">
-          ← Menu
-        </button>
-        <div class="flex items-center gap-1.5">
-          <span id="hardcoreActiveTag" class="hidden bg-red-500/20 border border-red-500/40 text-red-300 px-2 py-0.5 rounded-full text-[9px] font-black uppercase">
-            ☠️ Hardcore
-          </span>
-          <div id="activeModeBadge" class="bg-[#2ecc71]/15 border border-[#2ecc71]/30 text-[#2ecc71] px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider">
-            VS BOT
-          </div>
-        </div>
-      </div>
-
-      <!-- Live Scoreboard Banner -->
-      <div class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 mb-1.5 flex justify-between items-center">
-        <div class="flex items-center gap-1.5">
-          <div id="lightRed" class="w-2.5 h-2.5 rounded-full bg-red-500/30 border border-red-500/50"></div>
-          <div id="lightYellow" class="w-2.5 h-2.5 rounded-full bg-amber-400/30 border border-amber-400/50"></div>
-          <div id="lightGreen" class="w-2.5 h-2.5 rounded-full bg-emerald-400/30 border border-emerald-400/50"></div>
-          <span id="gameStatusText" class="text-[11px] font-black text-[#2ecc71] ml-1">READY...</span>
-        </div>
-
-        <div class="flex items-center gap-3 text-[11px] font-bold">
-          <span>YOU: <b id="liveScore" class="text-[#2ecc71]">0</b></span>
-          <span id="rivalScoreWrap">RIVAL: <b id="rivalScore" class="text-[#ff007f]">0</b></span>
-        </div>
-      </div>
-
-      <!-- 🔥 Combo Frenzy Meter Bar -->
-      <div class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1 mb-2">
-        <div class="flex justify-between items-center text-[9px] font-black mb-1">
-          <span id="frenzyStatusLabel" class="text-white/60 uppercase tracking-wider">🔥 Frenzy Combo Meter (0/5)</span>
-          <span id="frenzyMultiplierBadge" class="text-white/40">1x Points</span>
-        </div>
-        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
-          <div id="frenzyBarFill" class="h-full bg-gradient-to-r from-[#2ecc71] via-[#ffd700] to-[#ff007f] transition-all duration-150" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <!-- Flat 2D Snake Canvas Arena -->
-      <div id="arenaWrapper" class="arena-2d relative rounded-2xl overflow-hidden border border-white/15 bg-[#09131f] mb-2">
-        <!-- Sabotage / Hazard Banner -->
-        <div id="hazardBanner" class="hidden absolute inset-x-0 top-0 bg-red-600/90 text-white text-[10px] font-black text-center py-1 uppercase tracking-widest z-30">
-          ⚠️ HAZARD ALERT!
-        </div>
-
-        <!-- Fog Overlay for Online Sabotage -->
-        <div id="fogOverlay" class="hidden absolute inset-0 bg-slate-900/85 backdrop-blur-md z-20 pointer-events-none flex items-center justify-center">
-          <span class="text-xs font-black text-cyan-300 tracking-widest uppercase animate-pulse">🌫️ Thick Fog Sabotage!</span>
-        </div>
-
-        <canvas id="snakeCanvas" width="320" height="320" class="block touch-none"></canvas>
-
-        <!-- Game Over Overlay -->
-        <div id="gameOverOverlay" class="hidden absolute inset-0 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 z-40 text-center">
-          <span id="gameOverTitle" class="text-xl font-['Orbitron'] font-black text-[#ff3838] mb-1">SNAKE CRASHED!</span>
-          <p class="text-xs text-white/80 mb-3">
-            Final Score: <b id="finalScore" class="text-[#ffd700]">0</b> • Apples: <b id="finalApples" class="text-[#2ecc71]">0</b>
-          </p>
-          <button id="btnPlayAgain" class="bg-gradient-to-r from-[#2ecc71] to-[#00f0ff] text-slate-950 font-black px-5 py-2 rounded-xl text-xs flex items-center gap-1.5 active:scale-95 shadow-lg">
-            🔄 PLAY AGAIN
-          </button>
-        </div>
-      </div>
-
-      <!-- Power-Up & Online Sabotage Bar -->
-      <div id="powerUpBar" class="grid grid-cols-3 gap-1.5 w-full mb-2">
-        <button id="btnPowerMagnet" class="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 py-1.5 px-2 rounded-xl text-[10px] font-extrabold flex items-center justify-center gap-1 active:scale-95 transition">
-          🧲 Magnet <span class="text-[8px] bg-black/40 px-1 py-0.5 rounded">1x</span>
-        </button>
-        <button id="btnPowerFog" class="bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 py-1.5 px-2 rounded-xl text-[10px] font-extrabold flex items-center justify-center gap-1 active:scale-95 transition">
-          🌫️ <span id="fogBtnLabel">Freeze / Fog</span> <span class="text-[8px] bg-black/40 px-1 py-0.5 rounded">1x</span>
-        </button>
-        <button id="btnPowerShock" class="bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 py-1.5 px-2 rounded-xl text-[10px] font-extrabold flex items-center justify-center gap-1 active:scale-95 transition">
-          💥 <span id="shockBtnLabel">Trim / Shock</span> <span class="text-[8px] bg-black/40 px-1 py-0.5 rounded">1x</span>
-        </button>
-      </div>
-
-      <!-- Mobile D-Pad Controls -->
-      <div class="grid grid-cols-3 gap-1.5 w-36 mb-1">
-        <div></div>
-        <button data-dir="UP" class="dpad-btn bg-white/10 active:bg-[#2ecc71] active:text-black border border-white/15 rounded-xl py-2 font-black text-sm">▲</button>
-        <div></div>
-        <button data-dir="LEFT" class="dpad-btn bg-white/10 active:bg-[#2ecc71] active:text-black border border-white/15 rounded-xl py-2 font-black text-sm">◀</button>
-        <button data-dir="DOWN" class="dpad-btn bg-white/10 active:bg-[#2ecc71] active:text-black border border-white/15 rounded-xl py-2 font-black text-sm">▼</button>
-        <button data-dir="RIGHT" class="dpad-btn bg-white/10 active:bg-[#2ecc71] active:text-black border border-white/15 rounded-xl py-2 font-black text-sm">▶</button>
-      </div>
-
-      <!-- Online Emoji Bar -->
-      <div id="emojiBar" class="hidden flex-row justify-center gap-2 mt-1 w-full bg-white/5 border border-white/10 py-1 px-3 rounded-xl">
-        <button data-emoji="🔥" class="emoji-btn hover:scale-125 transition text-base">🔥</button>
-        <button data-emoji="😂" class="emoji-btn hover:scale-125 transition text-base">😂</button>
-        <button data-emoji="😎" class="emoji-btn hover:scale-125 transition text-base">😎</button>
-        <button data-emoji="💀" class="emoji-btn hover:scale-125 transition text-base">💀</button>
-        <button data-emoji="⚡" class="emoji-btn hover:scale-125 transition text-base">⚡</button>
-        <button data-emoji="🤝" class="emoji-btn hover:scale-125 transition text-base">🤝</button>
-      </div>
-    </div>
-
+    <div class="start-foot-hint">Touch anywhere for smooth 360° thumb joystick • Eat vegetables to grow & zoom out</div>
   </div>
 
-  <!-- ==================== 2D BACKGROUND FIREFLIES & PULSE RING ENGINE ==================== -->
-  <script>
-    (function init2dBackground() {
-      const cvs = document.getElementById("bgParticlesCanvas");
-      if (!cvs) return;
-      const ctx = cvs.getContext("2d");
+  <!-- 3. GAMEPLAY HUD -->
+  <div id="hudScreen" class="screen hidden">
+    <div class="hud-top">
+      <div class="hud-lb">
+        <div class="hud-lb-title">🏆 Leaderboard</div>
+        <div id="lbRows"></div>
+      </div>
 
-      let w = (cvs.width = window.innerWidth);
-      let h = (cvs.height = window.innerHeight);
+      <div class="hud-mid">
+        <div class="score-pill">LENGTH: <span id="hudScore">0</span> &nbsp;|&nbsp; 🪙 <span id="hudCoins">0</span></div>
+        <div class="mission-pill" id="missionText">Mission: Eat 15 Veggies (0/15)</div>
+      </div>
 
-      window.addEventListener("resize", () => {
-        w = cvs.width = window.innerWidth;
-        h = cvs.height = window.innerHeight;
-      });
+      <div class="hud-right">
+        <div class="hud-btn-row">
+          <button class="hud-mini-btn active" id="ctrlModeBtn">AUTO</button>
+          <button class="hud-mini-btn" id="scopeBtn">SCOPE</button>
+          <button class="hud-mini-btn" id="hudSoundBtn">🔊</button>
+          <button class="hud-mini-btn" id="pauseBtn">⏸</button>
+        </div>
+        <canvas id="radarCanvas" width="164" height="164"></canvas>
+      </div>
+    </div>
 
-      const colors = ["#2ecc71", "#00f0ff", "#ffd700", "#ff007f"];
+    <div class="hud-potions" id="hudPotions">
+      <button class="pot-btn" data-pot="magnet" title="Magnet (1)">🧲<span class="pot-cnt" id="potCnt_magnet">2</span></button>
+      <button class="pot-btn" data-pot="x5" title="5x Score (2)">✨<span class="pot-cnt" id="potCnt_x5">2</span></button>
+      <button class="pot-btn" data-pot="radar" title="Radar (3)">📡<span class="pot-cnt" id="potCnt_radar">2</span></button>
+      <button class="pot-btn" data-pot="speed" title="Turbo (4)">⚡<span class="pot-cnt" id="potCnt_speed">2</span></button>
+      <button class="pot-btn" data-pot="mobility" title="Agility (5)">🌀<span class="pot-cnt" id="potCnt_mobility">2</span></button>
+      <button class="pot-btn" data-pot="zoom" title="Scope Zoom (6)">🔭<span class="pot-cnt" id="potCnt_zoom">2</span></button>
+    </div>
 
-      // Floating 2D Fireflies
-      const fireflies = Array.from({ length: 45 }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.6,
-        vy: -Math.random() * 0.8 - 0.2,
-        r: Math.random() * 2.5 + 1,
-        alpha: Math.random() * 0.6 + 0.2,
-        pulseSpeed: Math.random() * 0.03 + 0.01,
-        phase: Math.random() * Math.PI * 2,
-        color: colors[Math.floor(Math.random() * colors.length)]
-      }));
+    <button id="boostBtn">⚡<br/>BOOST</button>
 
-      // Expanding 2D Energy Rings (Triggered when eating apples or clicking power-ups)
-      const ripples = [];
+    <div id="floatJoy">
+      <div id="floatJoyRing"></div>
+      <div id="floatJoyKnob"></div>
+    </div>
+  </div>
 
-      window.triggerBgPulse = function(color = "#2ecc71") {
-        ripples.push({
-          x: w / 2,
-          y: h / 2,
-          r: 80,
-          maxR: Math.max(w, h) * 0.65,
-          alpha: 0.45,
-          color
-        });
+  <!-- 4. WORKSHOP / STORE SCREEN -->
+  <div id="storeScreen" class="screen hidden">
+    <div class="store-left">
+      <div class="store-left-top">
+        <button class="store-back-btn" id="storeBackBtn">⬅ BACK</button>
+        <div class="pill pill-coins">
+          <span>🪙</span><span id="storeCoins">500</span>
+          <button class="coin-plus-btn" id="storeVaultBtn">+</button>
+        </div>
+      </div>
+      <div class="store-preview-hint">👆 Drag left side to rotate 360°</div>
+    </div>
+    <div class="store-right">
+      <div class="store-tabs" id="storeTabs">
+        <button class="store-tab active" data-tab="skins">Worms Shop</button>
+        <button class="store-tab" data-tab="myworms">My Worms</button>
+        <button class="store-tab" data-tab="upgrades">Upgrades</button>
+        <button class="store-tab" data-tab="decor">Arena Decor</button>
+      </div>
+      <div class="store-grid" id="storeGrid"></div>
+    </div>
+  </div>
+
+  <!-- 5. PAUSE MODAL -->
+  <div id="pauseScreen" class="screen hidden" style="z-index:40;background:rgba(6,20,48,0.65);">
+    <div class="modal-card">
+      <div class="modal-title">PAUSED</div>
+      <div class="modal-btns">
+        <button class="modal-btn green" id="resumeBtn">▶ RESUME</button>
+        <button class="modal-btn blue" id="pauseMenuBtn">🏠 MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. GAME OVER MODAL -->
+  <div id="gameOverScreen" class="screen hidden" style="z-index:42;background:rgba(6,20,48,0.72);">
+    <div class="modal-card">
+      <div class="modal-title">GAME OVER</div>
+      <div class="modal-stats">
+        <div class="stat-box"><div class="stat-lbl">Score</div><div class="stat-val" id="goScore">0</div></div>
+        <div class="stat-box"><div class="stat-lbl">Best</div><div class="stat-val" id="goBest">0</div></div>
+        <div class="stat-box"><div class="stat-lbl">Coins Earned</div><div class="stat-val" id="goCoins">+0</div></div>
+        <div class="stat-box"><div class="stat-lbl">Rank</div><div class="stat-val" id="goRank">#1</div></div>
+      </div>
+      <div class="modal-btns">
+        <button class="modal-btn green" id="retryBtn">🔄 PLAY AGAIN</button>
+        <button class="modal-btn gold" id="goStoreBtn">🛒 STORE</button>
+        <button class="modal-btn blue" id="goMenuBtn">🏠 MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. GOLDEN VAULT (FREE COINS MODAL) -->
+  <div id="vaultScreen" class="screen hidden" style="z-index:45;background:rgba(6,20,48,0.72);">
+    <div class="modal-card">
+      <div class="modal-title">🪙 GOLDEN VAULT</div>
+      <div style="font-size:12px;color:#c7f2ff;font-weight:700;">Claim free bonus coin packs anytime to unlock skins & potions!</div>
+      <div class="modal-btns">
+        <button class="modal-btn gold" data-pack="500">+500 🪙</button>
+        <button class="modal-btn gold" data-pack="1500">+1,500 🪙</button>
+        <button class="modal-btn green" data-pack="5000">+5,000 🪙</button>
+      </div>
+      <button class="modal-btn blue" id="closeVaultBtn" style="flex:0 0 auto;min-width:140px;">CLOSE</button>
+    </div>
+  </div>
+
+  <div id="toastMsg"></div>
+</div>
+
+<!-- Multi-CDN Three.js r128 Loader -->
+<script>
+(function loadThreeWithFallback() {
+  const urls = [
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+    'https://unpkg.com/three@0.128.0/build/three.min.js'
+  ];
+  let idx = 0;
+  function tryNext() {
+    if (window.THREE) { window.__threeReady = true; if (window.__bootSerpentScope) window.__bootSerpentScope(); return; }
+    if (idx >= urls.length) {
+      document.getElementById('loadCaption').textContent = 'Offline mode: Unable to fetch 3D library.';
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = urls[idx++];
+    s.async = false;
+    s.onload = () => { window.__threeReady = true; if (window.__bootSerpentScope) window.__bootSerpentScope(); };
+    s.onerror = tryNext;
+    document.head.appendChild(s);
+  }
+  tryNext();
+})();
+</script>
+
+<script>
+/* =========================================================================
+   STRICT START-SCREEN-ONLY AD CONTROLLER (nap5k.com zone 12564711)
+   - Never runs on Loading Screen, Store, Gameplay, Pause, or Game Over.
+   - Injects script ONLY when Start Screen is first shown.
+   - Tracks & hides any externally injected ad elements whenever leaving Start.
+   ========================================================================= */
+const AdController = (() => {
+  let scriptInjected = false;
+  let currentlyAllowed = false;
+  const appShell = document.getElementById('appShell');
+  const startAdSlot = document.getElementById('startAdSlot');
+
+  function isExternalAdNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+    if (node === appShell || appShell.contains(node)) return false;
+    if (node.tagName === 'SCRIPT' || node.tagName === 'STYLE' || node.tagName === 'LINK' || node.tagName === 'META') return false;
+    return true;
+  }
+
+  function tagAndSyncExternalAds() {
+    const roots = [document.body, document.documentElement];
+    roots.forEach(root => {
+      if (!root) return;
+      for (const child of Array.from(root.children)) {
+        if (isExternalAdNode(child)) {
+          child.setAttribute('data-external-ad', '1');
+        }
+      }
+    });
+  }
+
+  const observer = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (isExternalAdNode(node)) {
+          node.setAttribute('data-external-ad', '1');
+        }
+      }
+    }
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: false });
+  observer.observe(document.body, { childList: true, subtree: false });
+
+  function injectOnce() {
+    if (scriptInjected) return;
+    scriptInjected = true;
+    try {
+      (function(s){
+        s.dataset.zone = '12564711';
+        s.src = 'https://nap5k.com/tag.min.js';
+      })((startAdSlot || [document.documentElement, document.body].filter(Boolean).pop()).appendChild(document.createElement('script')));
+    } catch (e) {}
+  }
+
+  function setStartVisible(visible) {
+    currentlyAllowed = !!visible;
+    if (visible) {
+      document.body.classList.remove('ad-force-hidden');
+      document.body.classList.add('ad-start-visible');
+      injectOnce();
+      tagAndSyncExternalAds();
+    } else {
+      document.body.classList.remove('ad-start-visible');
+      document.body.classList.add('ad-force-hidden');
+      tagAndSyncExternalAds();
+    }
+  }
+
+  return { setStartVisible };
+})();
+</script>
+
+<script>
+window.__bootSerpentScope = function bootSerpentScope() {
+  if (window.__booted) return;
+  if (!window.THREE) return;
+  window.__booted = true;
+
+  /* =========================================================================
+     1. AUTO-LANDSCAPE SHELL & COORDINATE MAPPING (Free Fire Style)
+     ========================================================================= */
+  const appShell = document.getElementById('appShell');
+  const glCanvas = document.getElementById('glCanvas');
+  const fxCanvas = document.getElementById('fxCanvas');
+  const fxCtx = fxCanvas.getContext('2d');
+  const radarCanvas = document.getElementById('radarCanvas');
+  const radarCtx = radarCanvas.getContext('2d');
+
+  let appW = window.innerWidth, appH = window.innerHeight, isRotatedPortrait = false;
+  let fsTried = false;
+
+  function tryLockLandscape() {
+    if (fsTried) return;
+    fsTried = true;
+    try {
+      const el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    } catch (e) {}
+  }
+  window.addEventListener('pointerdown', tryLockLandscape, { once: true, passive: true });
+
+  function updateShellLayout() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    if (vh > vw) {
+      isRotatedPortrait = true;
+      appW = vh; appH = vw;
+      appShell.style.width = appW + 'px';
+      appShell.style.height = appH + 'px';
+      appShell.style.transform = 'translate(-50%, -50%) rotate(90deg)';
+    } else {
+      isRotatedPortrait = false;
+      appW = vw; appH = vh;
+      appShell.style.width = appW + 'px';
+      appShell.style.height = appH + 'px';
+      appShell.style.transform = 'translate(-50%, -50%)';
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(appW, appH, false);
+    camera.aspect = appW / Math.max(1, appH);
+    camera.updateProjectionMatrix();
+    fxCanvas.width = Math.round(appW * dpr);
+    fxCanvas.height = Math.round(appH * dpr);
+    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function screenToApp(clientX, clientY) {
+    if (!isRotatedPortrait) return { x: clientX, y: clientY };
+    // Shell is rotated 90deg clockwise: appX = clientY, appY = window.innerWidth - clientX
+    return { x: clientY, y: window.innerWidth - clientX };
+  }
+
+  /* =========================================================================
+     2. PERSISTENT SAVE DATA (24 Skins, 6 Potions, Cosmetics, 10 Decor Themes)
+     ========================================================================= */
+  const SKINS = [
+    { id:'mony', name:'Mony', c1:'#00e5ff', c2:'#00c853', c3:'#ffe066', rarity:'common', price:0 },
+    { id:'snow_leopard', name:'Snow Leopard', c1:'#f5f9ff', c2:'#90a4ae', c3:'#37474f', rarity:'rare', price:200 },
+    { id:'doctor_worm', name:'Doctor Worm', c1:'#ffffff', c2:'#29b6f6', c3:'#ff5252', rarity:'rare', price:250 },
+    { id:'sun_dragon', name:'Sun Dragon', c1:'#ffea00', c2:'#ff6d00', c3:'#ff1744', rarity:'legend', price:800 },
+    { id:'dwarf', name:'Dwarf', c1:'#ffab40', c2:'#8d6e63', c3:'#ffd54f', rarity:'common', price:150 },
+    { id:'sand_lord', name:'Sand Lord', c1:'#ffe082', c2:'#d8a048', c3:'#6d4c41', rarity:'rare', price:300 },
+    { id:'cyber_girl', name:'Cyber Girl', c1:'#ff4081', c2:'#00e5ff', c3:'#7c4dff', rarity:'epic', price:500 },
+    { id:'midnight_pumpkin', name:'Midnight Pumpkin', c1:'#ff6d00', c2:'#2e1065', c3:'#76ff03', rarity:'epic', price:550 },
+    { id:'water_dragon', name:'Water Dragon', c1:'#00b0ff', c2:'#00e5ff', c3:'#e0f7fa', rarity:'legend', price:850 },
+    { id:'werewolf', name:'Werewolf', c1:'#78909c', c2:'#37474f', c3:'#ff5252', rarity:'epic', price:450 },
+    { id:'croco', name:'Croco', c1:'#43a047', c2:'#1b5e20', c3:'#c6ff00', rarity:'rare', price:260 },
+    { id:'green_goblin', name:'Green Goblin', c1:'#76ff03', c2:'#6a1b9a', c3:'#ffea00', rarity:'epic', price:480 },
+    { id:'corgi', name:'Corgi', c1:'#ffb74d', c2:'#fff8e1', c3:'#5d4037', rarity:'rare', price:280 },
+    { id:'smilodon', name:'Smilodon', c1:'#ffca28', c2:'#e65100', c3:'#fff3e0', rarity:'epic', price:520 },
+    { id:'octopus', name:'Octopus', c1:'#ab47bc', c2:'#ec407a', c3:'#80deea', rarity:'rare', price:320 },
+    { id:'knight', name:'Knight', c1:'#cfd8dc', c2:'#546e7a', c3:'#ffd54f', rarity:'epic', price:600 },
+    { id:'zebra', name:'Zebra', c1:'#ffffff', c2:'#212121', c3:'#00e5ff', rarity:'common', price:180 },
+    { id:'banshee', name:'Banshee', c1:'#80d8ff', c2:'#7c4dff', c3:'#e040fb', rarity:'legend', price:900 },
+    { id:'eagle', name:'Eagle', c1:'#8d6e63', c2:'#ffffff', c3:'#ffd600', rarity:'rare', price:310 },
+    { id:'pineapple', name:'Pineapple', c1:'#ffd600', c2:'#ff8f00', c3:'#00e676', rarity:'common', price:160 },
+    { id:'lemon', name:'Lemon', c1:'#ffff00', c2:'#c6ff00', c3:'#ffffff', rarity:'common', price:140 },
+    { id:'panther', name:'Panther', c1:'#37474f', c2:'#651fff', c3:'#00e5ff', rarity:'epic', price:560 },
+    { id:'rhino', name:'Rhino', c1:'#90a4ae', c2:'#607d8b', c3:'#eceff1', rarity:'rare', price:290 },
+    { id:'watermelon', name:'Watermelon', c1:'#ff1744', c2:'#00c853', c3:'#1b5e20', rarity:'common', price:190 }
+  ];
+
+  const ARENA_THEMES = [
+    { id:'royal', name:'Royal Blue', bg:'#1d68b8', floor1:'#2176d2', floor2:'#1b64b5', dot:'#4fb3ff', price:0 },
+    { id:'meadow', name:'Meadow Grass', bg:'#2d9c54', floor1:'#34b360', floor2:'#28944d', dot:'#7dff9b', price:150 },
+    { id:'amethyst', name:'Amethyst Dots', bg:'#5b2fa0', floor1:'#6d3bbd', floor2:'#562b99', dot:'#b388ff', price:200 },
+    { id:'sandstone', name:'Warm Sandstone', bg:'#c48a3a', floor1:'#d99b43', floor2:'#ba8030', dot:'#ffe082', price:200 },
+    { id:'frost', name:'Frost Snow', bg:'#3a98c9', floor1:'#5eb9e6', floor2:'#43a3d4', dot:'#e1f5fe', price:250 },
+    { id:'terracotta', name:'Terracotta', bg:'#b85332', floor1:'#cc613d', floor2:'#a84a2a', dot:'#ffab91', price:250 },
+    { id:'midnight', name:'Midnight Slate', bg:'#1f3a60', floor1:'#264878', floor2:'#1d385e', dot:'#64b5f6', price:250 },
+    { id:'crimson', name:'Crimson Swirl', bg:'#a82442', floor1:'#c42d50', floor2:'#9c1f3c', dot:'#ff80ab', price:300 },
+    { id:'neon', name:'Neon Brick', bg:'#174f6b', floor1:'#1e668a', floor2:'#154c69', dot:'#00f2fe', price:350 },
+    { id:'desert', name:'Spooky Desert', bg:'#6b3e82', floor1:'#824b9e', floor2:'#66387d', dot:'#ffab40', price:350 }
+  ];
+
+  const POTION_META = [
+    { id:'magnet', name:'Magnet', icon:'🧲', price:100, dur:12 },
+    { id:'x5', name:'5x Score', icon:'✨', price:140, dur:12 },
+    { id:'radar', name:'Radar', icon:'📡', price:100, dur:15 },
+    { id:'speed', name:'Turbo', icon:'⚡', price:120, dur:10 },
+    { id:'mobility', name:'Agility', icon:'🌀', price:110, dur:12 },
+    { id:'zoom', name:'Scope Zoom', icon:'🔭', price:120, dur:14 }
+  ];
+
+  const DEFAULT_SAVE = {
+    name: 'ViperKing',
+    coins: 500,
+    best: 0,
+    sound: true,
+    skin: 'mony',
+    ownedSkins: ['mony'],
+    theme: 'royal',
+    ownedThemes: ['royal'],
+    potions: { magnet:2, x5:2, radar:2, speed:2, mobility:2, zoom:2 }
+  };
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem('serpent_scope_3d_v3');
+      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SAVE));
+      const p = JSON.parse(raw);
+      return {
+        ...DEFAULT_SAVE, ...p,
+        ownedSkins: Array.isArray(p.ownedSkins) && p.ownedSkins.length ? p.ownedSkins : ['mony'],
+        ownedThemes: Array.isArray(p.ownedThemes) && p.ownedThemes.length ? p.ownedThemes : ['royal'],
+        potions: { ...DEFAULT_SAVE.potions, ...(p.potions || {}) }
       };
+    } catch (e) {
+      return JSON.parse(JSON.stringify(DEFAULT_SAVE));
+    }
+  }
+  const SAVE = loadSave();
+  function persistSave() {
+    try { localStorage.setItem('serpent_scope_3d_v3', JSON.stringify(SAVE)); } catch (e) {}
+  }
 
-      function animateBg2D() {
-        ctx.clearRect(0, 0, w, h);
+  /* =========================================================================
+     3. WEB AUDIO SYNTHESIZER (Safe & Lightweight)
+     ========================================================================= */
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!SAVE.sound) return null;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function playBeep(freq, dur, type='sine', vol=0.08, endFreq=null) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, ctx.currentTime);
+      if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + dur);
+      g.gain.setValueAtTime(vol, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }
 
-        // Draw Fireflies
-        fireflies.forEach((p) => {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.phase += p.pulseSpeed;
+  /* =========================================================================
+     4. THREE.JS SCENE, LIGHTING & ARENA SETUP (Bright Daylight-Arcade)
+     ========================================================================= */
+  const ARENA_RADIUS = 2800;
+  const MAX_SNAKES = 10;
+  const TARGET_FOODS = 260;
 
-          if (p.y < -10) p.y = h + 10;
-          if (p.x < -10) p.x = w + 10;
-          if (p.x > w + 10) p.x = -10;
+  const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x1d68b8, 1);
+  renderer.shadowMap.enabled = false;
 
-          const curAlpha = p.alpha * (0.6 + 0.4 * Math.sin(p.phase));
-          ctx.save();
-          ctx.globalAlpha = curAlpha;
-          ctx.shadowColor = p.color;
-          ctx.shadowBlur = 10;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        });
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1d68b8);
+  scene.fog = new THREE.Fog(0x1d68b8, 1300, 3400);
 
-        // Draw Expanding Energy Ripples
-        for (let i = ripples.length - 1; i >= 0; i--) {
-          const rp = ripples[i];
-          rp.r += 6;
-          rp.alpha *= 0.96;
+  const camera = new THREE.PerspectiveCamera(50, 16 / 9, 1, 6000);
+  camera.position.set(0, 220, 190);
+  camera.lookAt(0, 0, 0);
 
-          if (rp.alpha <= 0.02 || rp.r >= rp.maxR) {
-            ripples.splice(i, 1);
-          } else {
-            ctx.save();
-            ctx.strokeStyle = rp.color;
-            ctx.globalAlpha = rp.alpha;
-            ctx.lineWidth = 2.5;
-            ctx.shadowColor = rp.color;
-            ctx.shadowBlur = 15;
-            ctx.beginPath();
-            ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
+  const ambLight = new THREE.AmbientLight(0xffffff, 0.72);
+  scene.add(ambLight);
+  const hemiLight = new THREE.HemisphereLight(0xd8f3ff, 0x1b5e9c, 0.92);
+  scene.add(hemiLight);
+  const dirLight = new THREE.DirectionalLight(0xfffbe6, 0.95);
+  dirLight.position.set(350, 750, 320);
+  scene.add(dirLight);
+  const rimLight = new THREE.DirectionalLight(0x40e0ff, 0.45);
+  rimLight.position.set(-400, 300, -350);
+  scene.add(rimLight);
+
+  updateShellLayout();
+  window.addEventListener('resize', updateShellLayout);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(updateShellLayout).observe(document.body);
+  }
+
+  // Floor texture generator for all 10 Arena Decor themes
+  function createFloorTexture(theme) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = theme.floor1;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = theme.floor2;
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillRect(128, 128, 128, 128);
+    ctx.strokeStyle = 'rgba(255,255,255,0.11)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, 254, 254);
+    ctx.fillStyle = theme.dot;
+    ctx.globalAlpha = 0.25;
+    for (let y = 32; y < 256; y += 64) {
+      for (let x = 32; x < 256; x += 64) {
+        ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(38, 38);
+    return tex;
+  }
+
+  const floorGeo = new THREE.CircleGeometry(ARENA_RADIUS + 40, 96);
+  const floorMat = new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0.08 });
+  const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+  floorMesh.rotation.x = -Math.PI / 2;
+  floorMesh.position.y = 0;
+  scene.add(floorMesh);
+
+  function applyArenaTheme(themeId) {
+    const t = ARENA_THEMES.find(x => x.id === themeId) || ARENA_THEMES[0];
+    if (floorMat.map) floorMat.map.dispose();
+    floorMat.map = createFloorTexture(t);
+    floorMat.needsUpdate = true;
+    scene.background = new THREE.Color(t.bg);
+    scene.fog.color.set(t.bg);
+    renderer.setClearColor(t.bg, 1);
+  }
+  applyArenaTheme(SAVE.theme);
+
+  // Glowing Grand Circular Boundary Ring & Energy Wall
+  const borderRing = new THREE.Mesh(
+    new THREE.TorusGeometry(ARENA_RADIUS, 14, 16, 120),
+    new THREE.MeshBasicMaterial({ color: 0x00f5ff })
+  );
+  borderRing.rotation.x = Math.PI / 2;
+  borderRing.position.y = 8;
+  scene.add(borderRing);
+
+  const outerWall = new THREE.Mesh(
+    new THREE.CylinderGeometry(ARENA_RADIUS + 10, ARENA_RADIUS + 10, 120, 96, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xff3d71, transparent: true, opacity: 0.26, side: THREE.DoubleSide })
+  );
+  outerWall.position.y = 60;
+  scene.add(outerWall);
+
+  // Center Sanctuary Ring
+  const centerRing = new THREE.Mesh(
+    new THREE.RingGeometry(240, 262, 64),
+    new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+  );
+  centerRing.rotation.x = -Math.PI / 2;
+  centerRing.position.y = 0.6;
+  scene.add(centerRing);
+
+  /* =========================================================================
+     5. PROCEDURAL DIAMOND-SCALE SKIN TEXTURES & SHARED GEOMETRIES
+     ========================================================================= */
+  const skinTexCache = {};
+  function getSkinTexture(skin) {
+    if (skinTexCache[skin.id]) return skinTexCache[skin.id];
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 256, 256);
+    grad.addColorStop(0, skin.c1);
+    grad.addColorStop(0.5, skin.c2);
+    grad.addColorStop(1, skin.c1);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Diamond dragon-scale pattern
+    ctx.strokeStyle = skin.c3;
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.45;
+    for (let y = -32; y < 288; y += 32) {
+      for (let x = -32; x < 288; x += 32) {
+        const ox = ((y / 32) % 2 === 0) ? 0 : 16;
+        ctx.beginPath();
+        ctx.moveTo(x + ox, y - 14);
+        ctx.lineTo(x + ox + 14, y);
+        ctx.lineTo(x + ox, y + 14);
+        ctx.lineTo(x + ox - 14, y);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    skinTexCache[skin.id] = tex;
+    return tex;
+  }
+
+  // Shared Geometries (100% Three.js r128 compatible)
+  const segGeo = new THREE.SphereGeometry(1, 18, 14);
+  const eyeWhiteGeo = new THREE.SphereGeometry(0.32, 12, 10);
+  const pupilGeo = new THREE.SphereGeometry(0.18, 10, 8);
+  const hornGeo = new THREE.ConeGeometry(0.18, 0.72, 8);
+  const crestGeo = new THREE.ConeGeometry(0.24, 0.56, 6);
+  const tongueGeo = new THREE.BoxGeometry(0.1, 0.05, 0.65);
+  const shieldGeo = new THREE.SphereGeometry(1.5, 16, 12);
+  const coinGeo = new THREE.CylinderGeometry(9.5, 9.5, 2.8, 16);
+  const rimGeo = new THREE.RingGeometry(11.5, 14.5, 20);
+  const rimMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.62, side: THREE.DoubleSide });
+
+  const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0b1220 });
+  const hornMat = new THREE.MeshStandardMaterial({ color: 0xffe066, roughness: 0.28, metalness: 0.55 });
+  const tongueMat = new THREE.MeshBasicMaterial({ color: 0xff1744 });
+  const coinMat = new THREE.MeshStandardMaterial({ color: 0xffd740, emissive: 0x7a4f00, roughness: 0.25, metalness: 0.75 });
+
+  // 3D Aim Chevron ahead of player snake
+  const aimChevronGroup = new THREE.Group();
+  const aimMesh = new THREE.Mesh(
+    new THREE.ConeGeometry(7.5, 18, 4),
+    new THREE.MeshBasicMaterial({ color: 0x00f5ff, transparent: true, opacity: 0.85 })
+  );
+  aimMesh.rotation.x = Math.PI / 2;
+  aimChevronGroup.add(aimMesh);
+  aimChevronGroup.visible = false;
+  scene.add(aimChevronGroup);
+
+  /* =========================================================================
+     6. GLOSSY 3D VEGETABLES & FRUITS (6 Distinct Models)
+     ========================================================================= */
+  const VEGGIE_TYPES = ['carrot', 'broccoli', 'apple', 'tomato', 'corn', 'orange'];
+  const vegMatCache = {
+    carrot: new THREE.MeshStandardMaterial({ color: 0xff7014, emissive: 0x5c2200, roughness: 0.3 }),
+    leaf: new THREE.MeshStandardMaterial({ color: 0x00e676, emissive: 0x004d25, roughness: 0.35 }),
+    broc: new THREE.MeshStandardMaterial({ color: 0x2ecc71, emissive: 0x0b5329, roughness: 0.4 }),
+    stem: new THREE.MeshStandardMaterial({ color: 0x8bc34a, roughness: 0.5 }),
+    apple: new THREE.MeshStandardMaterial({ color: 0xff2a4b, emissive: 0x5c0011, roughness: 0.22 }),
+    tomato: new THREE.MeshStandardMaterial({ color: 0xff3d2e, emissive: 0x5e0f08, roughness: 0.22 }),
+    corn: new THREE.MeshStandardMaterial({ color: 0xffea00, emissive: 0x6b5d00, roughness: 0.28 }),
+    orange: new THREE.MeshStandardMaterial({ color: 0xffa000, emissive: 0x613800, roughness: 0.25 }),
+    orangePulp: new THREE.MeshStandardMaterial({ color: 0xffe082, roughness: 0.3 })
+  };
+
+  function buildVegetableMesh(type, scaleMult = 1) {
+    const g = new THREE.Group();
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.y = 0.8;
+    g.add(rim);
+
+    const body = new THREE.Group();
+    body.position.y = 11;
+
+    if (type === 'carrot') {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(6.5, 19, 10), vegMatCache.carrot);
+      cone.rotation.z = Math.PI * 0.72;
+      body.add(cone);
+      const top = new THREE.Mesh(new THREE.ConeGeometry(4.2, 8, 7), vegMatCache.leaf);
+      top.position.set(7.5, 5.5, 0);
+      top.rotation.z = -Math.PI * 0.28;
+      body.add(top);
+    } else if (type === 'broccoli') {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 4.5, 10, 8), vegMatCache.stem);
+      st.position.y = -3.5;
+      body.add(st);
+      const offsets = [[0,3.5,0],[4.5,2,2],[-4.5,2,2],[0,2,-4.5]];
+      offsets.forEach(([ox,oy,oz]) => {
+        const fl = new THREE.Mesh(new THREE.DodecahedronGeometry(4.8, 0), vegMatCache.broc);
+        fl.position.set(ox, oy, oz);
+        body.add(fl);
+      });
+    } else if (type === 'apple') {
+      const ap = new THREE.Mesh(new THREE.SphereGeometry(9.2, 14, 12), vegMatCache.apple);
+      ap.scale.set(1, 0.92, 1);
+      body.add(ap);
+      const lf = new THREE.Mesh(new THREE.ConeGeometry(3.2, 7.5, 6), vegMatCache.leaf);
+      lf.position.set(3.2, 9.2, 0);
+      lf.rotation.z = -0.6;
+      body.add(lf);
+    } else if (type === 'tomato') {
+      const tm = new THREE.Mesh(new THREE.SphereGeometry(9.5, 14, 12), vegMatCache.tomato);
+      tm.scale.set(1.08, 0.82, 1.08);
+      body.add(tm);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(4.5, 3.2, 5), vegMatCache.leaf);
+      cap.position.y = 7.8;
+      body.add(cap);
+    } else if (type === 'corn') {
+      const cob = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 5.5, 17, 10), vegMatCache.corn);
+      cob.rotation.z = 0.45;
+      body.add(cob);
+      const husk = new THREE.Mesh(new THREE.ConeGeometry(6.2, 11, 7), vegMatCache.leaf);
+      husk.position.set(2.5, -5.5, 0);
+      husk.rotation.z = 0.45;
+      body.add(husk);
+    } else {
+      const slice = new THREE.Mesh(coinGeo, vegMatCache.orange);
+      slice.rotation.x = Math.PI / 2;
+      body.add(slice);
+      const pulp = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.2, 3.1, 14), vegMatCache.orangePulp);
+      pulp.rotation.x = Math.PI / 2;
+      body.add(pulp);
+    }
+
+    g.add(body);
+    g.scale.setScalar(scaleMult);
+    g.userData.body = body;
+    return g;
+  }
+
+  /* =========================================================================
+     7. POOLED 3D PARTICLES (Zero Memory Leaks)
+     ========================================================================= */
+  const PARTICLE_POOL_SIZE = 140;
+  const partGeo = new THREE.SphereGeometry(3.2, 6, 6);
+  const particles = [];
+  for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
+    const m = new THREE.Mesh(partGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1 }));
+    m.visible = false;
+    scene.add(m);
+    particles.push({ mesh: m, active: false, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.4 });
+  }
+  function spawnBurst(x, y, z, colorHex, count = 6) {
+    let spawned = 0;
+    for (let i = 0; i < PARTICLE_POOL_SIZE && spawned < count; i++) {
+      const p = particles[i];
+      if (!p.active) {
+        p.active = true;
+        p.mesh.visible = true;
+        p.mesh.position.set(x, y, z);
+        p.mesh.scale.setScalar(1);
+        p.mesh.material.color.set(colorHex);
+        p.mesh.material.opacity = 1;
+        const a = Math.random() * Math.PI * 2;
+        const sp = 45 + Math.random() * 95;
+        p.vx = Math.cos(a) * sp;
+        p.vy = 35 + Math.random() * 75;
+        p.vz = Math.sin(a) * sp;
+        p.life = 0.35 + Math.random() * 0.25;
+        p.maxLife = p.life;
+        spawned++;
+      }
+    }
+  }
+  function updateParticles(dt) {
+    for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
+      const p = particles[i];
+      if (!p.active) continue;
+      p.life -= dt;
+      if (p.life <= 0) { p.active = false; p.mesh.visible = false; continue; }
+      p.vy -= 180 * dt;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y = Math.max(2, p.mesh.position.y + p.vy * dt);
+      p.mesh.position.z += p.vz * dt;
+      const t = p.life / p.maxLife;
+      p.mesh.scale.setScalar(0.35 + t * 0.85);
+      p.mesh.material.opacity = t;
+    }
+  }
+
+  /* =========================================================================
+     8. UNIFIED ULTRA-SMOOTH 10-SNAKE ENGINE (Zero Kink, Silky 360° Turning)
+     ========================================================================= */
+  const SNAKE_CONFIG = {
+    startRadius: 9.0,
+    maxRadius: 28.0,
+    startLength: 52,
+    maxSegs: 110,
+    baseSpeed: 168,
+    boostSpeed: 292,
+    pathStep: 1.8
+  };
+
+  const AI_NAMES = ['ViperX','CobraKai','NeonFang','Emerald','Solaris','Titan','Hydra','Draco','Zephyr','Apex','Nova','Blaze'];
+  const snakes = [];
+  let foods = [];
+  let coins = [];
+  let popups = [];
+
+  function shortestAngleDiff(from, to) {
+    let d = (to - from + Math.PI) % (Math.PI * 2);
+    if (d < 0) d += Math.PI * 2;
+    return d - Math.PI;
+  }
+
+  function createSnake(isPlayer, name, skinObj, x, z) {
+    const group = new THREE.Group();
+    const tex = getSkinTexture(skinObj);
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex, roughness: 0.24, metalness: 0.14,
+      emissive: new THREE.Color(skinObj.c2), emissiveIntensity: 0.14
+    });
+
+    // Sculpted Dragon-Viper Head
+    const head = new THREE.Group();
+    const cranium = new THREE.Mesh(segGeo, mat);
+    cranium.scale.set(1.12, 0.88, 1.32);
+    head.add(cranium);
+
+    // Swept horns
+    const hL = new THREE.Mesh(hornGeo, hornMat);
+    hL.position.set(-0.55, 0.55, -0.55); hL.rotation.set(-0.85, 0, 0.35);
+    const hR = new THREE.Mesh(hornGeo, hornMat);
+    hR.position.set(0.55, 0.55, -0.55); hR.rotation.set(-0.85, 0, -0.35);
+    head.add(hL, hR);
+
+    // Glossy eyes
+    const eL = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat); eL.position.set(-0.54, 0.38, 0.62);
+    const pL = new THREE.Mesh(pupilGeo, pupilMat); pL.position.set(-0.58, 0.42, 0.85);
+    const eR = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat); eR.position.set(0.54, 0.38, 0.62);
+    const pR = new THREE.Mesh(pupilGeo, pupilMat); pR.position.set(0.58, 0.42, 0.85);
+    head.add(eL, pL, eR, pR);
+
+    // Animated ruby tongue
+    const tongue = new THREE.Mesh(tongueGeo, tongueMat);
+    tongue.position.set(0, -0.1, 1.32);
+    head.add(tongue);
+
+    // Spawn shield bubble
+    const shield = new THREE.Mesh(
+      shieldGeo,
+      new THREE.MeshBasicMaterial({ color: 0x00f5ff, transparent: true, opacity: 0.26, wireframe: true })
+    );
+    head.add(shield);
+    group.add(head);
+
+    // Pre-pooled body segments (monotonic Y-stagger, zero Z-fighting)
+    const segs = [];
+    for (let i = 0; i < SNAKE_CONFIG.maxSegs; i++) {
+      const m = new THREE.Mesh(segGeo, mat);
+      if (i % 4 === 0 && i < SNAKE_CONFIG.maxSegs - 4) {
+        const crest = new THREE.Mesh(crestGeo, hornMat);
+        crest.position.set(0, 0.92, 0);
+        m.add(crest);
+      }
+      m.visible = false;
+      group.add(m);
+      segs.push(m);
+    }
+    scene.add(group);
+
+    const startAng = Math.random() * Math.PI * 2;
+    const path = [];
+    for (let i = 0; i < 45; i++) {
+      path.push({
+        x: x - Math.cos(startAng) * i * SNAKE_CONFIG.pathStep,
+        z: z - Math.sin(startAng) * i * SNAKE_CONFIG.pathStep
+      });
+    }
+
+    return {
+      isPlayer, name, skin: skinObj, group, head, tongue, shield, segs, mat,
+      x, z, angle: startAng, targetAngle: startAng, angVel: 0,
+      currentSpeed: SNAKE_CONFIG.baseSpeed,
+      score: 0,
+      visualRadius: SNAKE_CONFIG.startRadius,
+      visualLength: SNAKE_CONFIG.startLength,
+      activeCount: 10,
+      boosting: false,
+      alive: true,
+      shieldTimer: 3.5,
+      path,
+      aiTimer: 0,
+      aiTargetX: x, aiTargetZ: z,
+      potions: { magnet: 0, x5: 0, radar: 0, speed: 0, mobility: 0, zoom: 0 }
+    };
+  }
+
+  function destroySnakeMesh(s) {
+    scene.remove(s.group);
+    s.mat.dispose();
+  }
+
+  function respawnAISnake(s) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 450 + Math.random() * (ARENA_RADIUS - 750);
+    s.x = Math.cos(a) * r;
+    s.z = Math.sin(a) * r;
+    s.angle = Math.random() * Math.PI * 2;
+    s.targetAngle = s.angle;
+    s.angVel = 0;
+    s.score = 0;
+    s.visualRadius = SNAKE_CONFIG.startRadius;
+    s.visualLength = SNAKE_CONFIG.startLength;
+    s.boosting = false;
+    s.alive = true;
+    s.shieldTimer = 3.5;
+    s.path = [];
+    for (let i = 0; i < 45; i++) {
+      s.path.push({ x: s.x - Math.cos(s.angle) * i * SNAKE_CONFIG.pathStep, z: s.z - Math.sin(s.angle) * i * SNAKE_CONFIG.pathStep });
+    }
+    s.group.visible = true;
+  }
+
+  function aiSteer(s, dt) {
+    s.aiTimer -= dt;
+    const distFromCenter = Math.hypot(s.x, s.z);
+
+    // 1. Smooth boundary steering well before edge
+    if (distFromCenter > ARENA_RADIUS - 280) {
+      const toCenter = Math.atan2(-s.z, -s.x);
+      s.targetAngle = toCenter;
+      s.boosting = false;
+      return;
+    }
+
+    // 2. Smooth look-ahead avoidance against rival bodies (natural weaving, not jerky)
+    let avoidX = 0, avoidZ = 0, danger = false;
+    const lookDist = 115 + s.visualRadius * 2.5;
+    const fx = Math.cos(s.angle), fz = Math.sin(s.angle);
+
+    for (let i = 0; i < snakes.length; i++) {
+      const o = snakes[i];
+      if (o === s || !o.alive) continue;
+      // Check head & sampled body segments
+      const checkStep = Math.max(1, Math.floor(o.activeCount / 10));
+      for (let k = 0; k < o.activeCount; k += checkStep) {
+        const seg = o.segs[k];
+        if (!seg.visible) continue;
+        const dx = seg.position.x - s.x;
+        const dz = seg.position.z - s.z;
+        const d = Math.hypot(dx, dz);
+        if (d < lookDist && d > 1) {
+          const dot = (dx * fx + dz * fz) / d;
+          if (dot > 0.25) {
+            const w = (lookDist - d) / lookDist;
+            avoidX -= (dx / d) * w;
+            avoidZ -= (dz / d) * w;
+            danger = true;
           }
         }
+      }
+    }
 
-        requestAnimationFrame(animateBg2D);
+    if (danger && (avoidX * avoidX + avoidZ * avoidZ > 0.01)) {
+      const desired = Math.atan2(avoidZ, avoidX);
+      const diff = shortestAngleDiff(s.targetAngle, desired);
+      s.targetAngle += diff * Math.min(1, dt * 7.5);
+      s.boosting = false;
+      return;
+    }
+
+    // 3. Seek nearest delicious vegetable
+    if (s.aiTimer <= 0) {
+      s.aiTimer = 0.45 + Math.random() * 0.55;
+      let bestF = null, bestD = 420;
+      for (let i = 0; i < foods.length; i += 2) {
+        const f = foods[i];
+        const d = Math.hypot(f.x - s.x, f.z - s.z);
+        if (d < bestD) { bestD = d; bestF = f; }
+      }
+      if (bestF) {
+        s.aiTargetX = bestF.x; s.aiTargetZ = bestF.z;
+      } else {
+        const ang = s.angle + (Math.random() - 0.5) * 1.4;
+        s.aiTargetX = s.x + Math.cos(ang) * 320;
+        s.aiTargetZ = s.z + Math.sin(ang) * 320;
+      }
+      s.boosting = Math.random() < 0.1 && s.score > 25;
+    }
+
+    const desired = Math.atan2(s.aiTargetZ - s.z, s.aiTargetX - s.x);
+    const diff = shortestAngleDiff(s.targetAngle, desired);
+    s.targetAngle += diff * Math.min(1, dt * 5.2);
+  }
+
+  function updateSnake(s, dt, nowSec) {
+    if (!s.alive) return;
+
+    if (s.shieldTimer > 0) {
+      s.shieldTimer = Math.max(0, s.shieldTimer - dt);
+      s.shield.visible = true;
+      s.shield.rotation.y += dt * 2.2;
+    } else {
+      s.shield.visible = false;
+    }
+
+    // Decrement active potions
+    for (const k in s.potions) {
+      if (s.potions[k] > 0) s.potions[k] = Math.max(0, s.potions[k] - dt);
+    }
+
+    // Smooth exponential growth from score
+    const targetRadius = Math.min(SNAKE_CONFIG.maxRadius, SNAKE_CONFIG.startRadius + Math.sqrt(s.score) * 0.62);
+    const targetLength = Math.min(SNAKE_CONFIG.maxSegs * 16, SNAKE_CONFIG.startLength + s.score * 2.65);
+    const growLerp = 1 - Math.exp(-5.5 * dt);
+    s.visualRadius += (targetRadius - s.visualRadius) * growLerp;
+    s.visualLength += (targetLength - s.visualLength) * growLerp;
+
+    // Ultra-smooth 360° exponential turning (snappy on sharp dodges, silky on arcs)
+    const diff = shortestAngleDiff(s.angle, s.targetAngle);
+    const agilityMult = s.potions.mobility > 0 ? 1.45 : 1.0;
+    const panicBoost = 1 + (Math.abs(diff) / Math.PI) * 1.35;
+    const turnK = 12.0 * agilityMult * panicBoost;
+    const stepAng = diff * (1 - Math.exp(-turnK * dt));
+    s.angVel = stepAng / Math.max(0.001, dt);
+    s.angle += stepAng;
+
+    // Smooth speed easing
+    const canBoost = s.boosting && (s.score > 5 || s.potions.speed > 0);
+    const speedMult = s.potions.speed > 0 ? 1.32 : 1.0;
+    const desiredSpeed = (canBoost ? SNAKE_CONFIG.boostSpeed : SNAKE_CONFIG.baseSpeed) * speedMult;
+    s.currentSpeed += (desiredSpeed - s.currentSpeed) * (1 - Math.exp(-10 * dt));
+
+    // Advance head
+    s.x += Math.cos(s.angle) * s.currentSpeed * dt;
+    s.z += Math.sin(s.angle) * s.currentSpeed * dt;
+
+    // Soft circular arena containment
+    const distC = Math.hypot(s.x, s.z);
+    const maxR = ARENA_RADIUS - s.visualRadius - 12;
+    if (distC > maxR) {
+      const nx = s.x / distC, nz = s.z / distC;
+      s.x = nx * maxR;
+      s.z = nz * maxR;
+      if (s.isPlayer && s.shieldTimer <= 0) {
+        // Gentle bounce along tangent instead of harsh wall death
+        const tangentAng = Math.atan2(-nx, nz);
+        s.angle = tangentAng;
+        s.targetAngle = tangentAng;
+      }
+    }
+
+    // Record high-resolution spine polyline
+    const headPt = s.path[0];
+    const moveDist = Math.hypot(s.x - headPt.x, s.z - headPt.z);
+    if (moveDist >= SNAKE_CONFIG.pathStep) {
+      const steps = Math.min(8, Math.floor(moveDist / SNAKE_CONFIG.pathStep));
+      for (let st = 1; st <= steps; st++) {
+        const f = st / steps;
+        s.path.unshift({
+          x: headPt.x + (s.x - headPt.x) * f,
+          z: headPt.z + (s.z - headPt.z) * f
+        });
+      }
+    } else {
+      headPt.x = s.x; headPt.z = s.z;
+    }
+
+    const maxPathPts = Math.ceil((s.visualLength + 180) / SNAKE_CONFIG.pathStep);
+    if (s.path.length > maxPathPts) s.path.length = maxPathPts;
+
+    // Place head with zero-kink tangent + subtle banking roll
+    s.head.position.set(s.x, s.visualRadius + 1.5, s.z);
+    s.head.scale.setScalar(s.visualRadius * 1.08);
+    s.head.rotation.y = Math.atan2(Math.cos(s.angle), Math.sin(s.angle));
+    s.head.rotation.z = Math.max(-0.34, Math.min(0.34, -s.angVel * 0.045));
+    s.tongue.scale.z = 0.7 + Math.sin(nowSec * 14 + s.x * 0.02) * 0.35;
+
+    // Exact arc-length segment placement along spine
+    const spacing = s.visualRadius * 0.64;
+    const count = Math.min(SNAKE_CONFIG.maxSegs, Math.max(8, Math.floor(s.visualLength / spacing)));
+    s.activeCount = count;
+
+    let pathIdx = 0;
+    let accum = 0;
+    for (let i = 0; i < SNAKE_CONFIG.maxSegs; i++) {
+      const seg = s.segs[i];
+      if (i >= count) { seg.visible = false; continue; }
+      const targetDist = (i + 1) * spacing;
+      while (pathIdx < s.path.length - 2) {
+        const a = s.path[pathIdx], b = s.path[pathIdx + 1];
+        const segLen = Math.hypot(b.x - a.x, b.z - a.z);
+        if (accum + segLen >= targetDist) {
+          const t = segLen > 0.0001 ? (targetDist - accum) / segLen : 0;
+          const sx = a.x + (b.x - a.x) * t;
+          const sz = a.z + (b.z - a.z) * t;
+          const taper = i > count - 6 ? Math.max(0.45, (count - i) / 6) : 1.0;
+          const r = s.visualRadius * taper;
+          seg.position.set(sx, r + 1.2 - i * 0.012, sz);
+          seg.scale.setScalar(r);
+          seg.rotation.y = Math.atan2(a.x - b.x, a.z - b.z);
+          seg.visible = true;
+          break;
+        }
+        accum += segLen;
+        pathIdx++;
+      }
+    }
+  }
+
+  /* =========================================================================
+     9. ARENA ENTITIES, MISSIONS, COLLISIONS & LOOT
+     ========================================================================= */
+  let playerSnake = null;
+  let sessionCoins = 0;
+  let mission = { goal: 15, cur: 0, reward: 60 };
+
+  function spawnFood(x, z, value = 2, scaleMult = 1.0) {
+    const type = VEGGIE_TYPES[Math.floor(Math.random() * VEGGIE_TYPES.length)];
+    const mesh = buildVegetableMesh(type, scaleMult);
+    mesh.position.set(x, 0, z);
+    scene.add(mesh);
+    foods.push({ x, z, r: 12.2 * scaleMult, value, mesh, phase: Math.random() * Math.PI * 2, type });
+  }
+
+  function spawnRandomFood() {
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random()) * (ARENA_RADIUS - 120);
+    spawnFood(Math.cos(a) * r, Math.sin(a) * r, 2, 1.0);
+  }
+
+  function spawnCoin(x, z) {
+    const m = new THREE.Mesh(coinGeo, coinMat);
+    m.rotation.x = Math.PI / 2;
+    m.position.set(x, 12, z);
+    scene.add(m);
+    coins.push({ x, z, mesh: m, phase: Math.random() * Math.PI * 2 });
+  }
+
+  function addPopup(wx, wy, wz, text, color = '#ffe066') {
+    popups.push({ wx, wy, wz, text, color, life: 0.9, maxLife: 0.9 });
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toastMsg');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function clearArena() {
+    snakes.forEach(destroySnakeMesh);
+    snakes.length = 0;
+    foods.forEach(f => scene.remove(f.mesh));
+    foods.length = 0;
+    coins.forEach(c => scene.remove(c.mesh));
+    coins.length = 0;
+    popups.length = 0;
+    playerSnake = null;
+  }
+
+  function initArena(includePlayer) {
+    clearArena();
+    sessionCoins = 0;
+    mission = { goal: 15, cur: 0, reward: 60 };
+    updateMissionUI();
+
+    const pSkin = SKINS.find(s => s.id === SAVE.skin) || SKINS[0];
+    if (includePlayer) {
+      playerSnake = createSnake(true, SAVE.name || 'ViperKing', pSkin, 0, 0);
+      snakes.push(playerSnake);
+    }
+
+    while (snakes.length < MAX_SNAKES) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 420 + Math.random() * (ARENA_RADIUS - 700);
+      const sk = SKINS[Math.floor(Math.random() * SKINS.length)];
+      const nm = AI_NAMES[snakes.length % AI_NAMES.length];
+      snakes.push(createSnake(false, nm, sk, Math.cos(a) * r, Math.sin(a) * r));
+    }
+
+    // 24-vegetable starter cluster near player spawn for immediate growth
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2 + Math.random() * 0.2;
+      const r = 55 + Math.random() * 195;
+      spawnFood(Math.cos(a) * r, Math.sin(a) * r, 2, 1.05);
+    }
+    while (foods.length < TARGET_FOODS) spawnRandomFood();
+    for (let i = 0; i < 28; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * (ARENA_RADIUS - 180);
+      spawnCoin(Math.cos(a) * r, Math.sin(a) * r);
+    }
+  }
+
+  function updateMissionUI() {
+    document.getElementById('missionText').textContent = `Mission: Eat ${mission.goal} Veggies (${mission.cur}/${mission.goal})`;
+  }
+
+  function killSnake(s, killer) {
+    if (!s.alive) return;
+    s.alive = false;
+    spawnBurst(s.x, s.visualRadius + 4, s.z, s.skin.c1, 14);
+    // Drop juicy loot trail
+    for (let i = 0; i < s.activeCount; i += 2) {
+      const seg = s.segs[i];
+      if (seg.visible) spawnFood(seg.position.x, seg.position.z, 4, 1.25);
+    }
+    if (s.isPlayer) {
+      playBeep(180, 0.35, 'sawtooth', 0.12, 65);
+      onPlayerGameOver();
+    } else {
+      if (killer && killer.isPlayer) {
+        playBeep(660, 0.18, 'triangle', 0.1, 980);
+        addPopup(s.x, 28, s.z, 'ELIMINATED! +25 🪙', '#52ff9a');
+        sessionCoins += 25;
+        SAVE.coins += 25;
+        persistSave();
+      }
+      setTimeout(() => { if (gameState === 'play' || gameState === 'start') respawnAISnake(s); }, 1800);
+    }
+  }
+
+  /* =========================================================================
+     10. INPUT ENGINE (56px Dynamic-Follow Floating Joystick + Cursor + Keys + Gamepad)
+     ========================================================================= */
+  const floatJoy = document.getElementById('floatJoy');
+  const floatJoyRing = document.getElementById('floatJoyRing');
+  const floatJoyKnob = document.getElementById('floatJoyKnob');
+
+  let ctrlMode = 'AUTO'; // AUTO | JOY | CURSOR
+  let joyActive = false, joyPointerId = null;
+  let joyOriginX = 0, joyOriginY = 0, joyAngle = 0;
+  let mouseSteerActive = false, mouseAppX = appW / 2, mouseAppY = appH / 2, mouseBoosting = false;
+  let btnBoosting = false, boostPointerId = null;
+  const keys = {};
+
+  function clearAllInputs() {
+    joyActive = false; joyPointerId = null;
+    floatJoy.style.display = 'none';
+    mouseSteerActive = false; mouseBoosting = false;
+    btnBoosting = false; boostPointerId = null;
+    document.getElementById('boostBtn').classList.remove('boosting');
+    for (const k in keys) keys[k] = false;
+  }
+
+  window.addEventListener('blur', clearAllInputs);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllInputs(); });
+
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    keys[e.code] = true;
+    if (gameState === 'play') {
+      if (e.code === 'Escape' || e.code === 'KeyP') setScreen('pause');
+      const potMap = { Digit1:'magnet', Digit2:'x5', Digit3:'radar', Digit4:'speed', Digit5:'mobility', Digit6:'zoom' };
+      if (potMap[e.code]) usePotion(potMap[e.code]);
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  // Multi-touch pointer steering & dynamic-follow 56px floating joystick
+  glCanvas.addEventListener('pointerdown', (e) => {
+    if (gameState === 'store') {
+      startStoreDrag(e);
+      return;
+    }
+    if (gameState !== 'play') return;
+    const pt = screenToApp(e.clientX, e.clientY);
+    if (e.pointerType === 'mouse' && ctrlMode === 'CURSOR') {
+      mouseSteerActive = true; mouseAppX = pt.x; mouseAppY = pt.y;
+      if (e.button === 0) mouseBoosting = true;
+      return;
+    }
+    if (!joyActive) {
+      joyActive = true;
+      joyPointerId = e.pointerId;
+      joyOriginX = pt.x; joyOriginY = pt.y;
+      floatJoy.style.left = pt.x + 'px';
+      floatJoy.style.top = pt.y + 'px';
+      floatJoyKnob.style.transform = 'translate(-50%, -50%)';
+      floatJoy.style.display = 'block';
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (gameState === 'store' && storeDragging) {
+      moveStoreDrag(e);
+      return;
+    }
+    if (gameState !== 'play') return;
+    const pt = screenToApp(e.clientX, e.clientY);
+
+    if (joyActive && e.pointerId === joyPointerId) {
+      let dx = pt.x - joyOriginX;
+      let dy = pt.y - joyOriginY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 1.5) {
+        joyAngle = Math.atan2(dy, dx);
+        const maxR = 26;
+        // Dynamic-follow base so instant 180° flicks feel effortless
+        if (dist > 28) {
+          const excess = dist - 28;
+          joyOriginX += (dx / dist) * excess;
+          joyOriginY += (dy / dist) * excess;
+          floatJoy.style.left = joyOriginX + 'px';
+          floatJoy.style.top = joyOriginY + 'px';
+          dx = pt.x - joyOriginX; dy = pt.y - joyOriginY;
+        }
+        const clampD = Math.min(maxR, Math.hypot(dx, dy));
+        const kx = Math.cos(joyAngle) * clampD;
+        const ky = Math.sin(joyAngle) * clampD;
+        floatJoyKnob.style.transform = `translate(calc(-50% + ${kx}px), calc(-50% + ${ky}px))`;
+        floatJoyRing.style.transform = `rotate(${joyAngle}rad)`;
+      }
+      return;
+    }
+
+    if (e.pointerType === 'mouse' && (ctrlMode === 'CURSOR' || ctrlMode === 'AUTO')) {
+      mouseSteerActive = true;
+      mouseAppX = pt.x; mouseAppY = pt.y;
+    }
+  });
+
+  function onPointerRelease(e) {
+    if (storeDragging) endStoreDrag();
+    if (joyActive && e.pointerId === joyPointerId) {
+      joyActive = false; joyPointerId = null;
+      floatJoy.style.display = 'none';
+    }
+    if (e.pointerId === boostPointerId) {
+      btnBoosting = false; boostPointerId = null;
+      document.getElementById('boostBtn').classList.remove('boosting');
+    }
+    if (e.pointerType === 'mouse') mouseBoosting = false;
+  }
+  window.addEventListener('pointerup', onPointerRelease);
+  window.addEventListener('pointercancel', onPointerRelease);
+
+  const boostBtn = document.getElementById('boostBtn');
+  boostBtn.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    btnBoosting = true; boostPointerId = e.pointerId;
+    boostBtn.classList.add('boosting');
+  });
+
+  function pollPlayerInput() {
+    if (!playerSnake || !playerSnake.alive) return;
+
+    // 1. Floating thumb joystick has highest priority
+    if (joyActive) {
+      playerSnake.targetAngle = joyAngle;
+    } else {
+      // 2. Keyboard WASD / Arrows
+      let kx = 0, kz = 0;
+      if (keys.KeyW || keys.ArrowUp) kz -= 1;
+      if (keys.KeyS || keys.ArrowDown) kz += 1;
+      if (keys.KeyA || keys.ArrowLeft) kx -= 1;
+      if (keys.KeyD || keys.ArrowRight) kx += 1;
+      if (kx !== 0 || kz !== 0) {
+        playerSnake.targetAngle = Math.atan2(kz, kx);
+      } else if (mouseSteerActive && ctrlMode !== 'JOY') {
+        const dx = mouseAppX - appW / 2;
+        const dy = mouseAppY - appH / 2;
+        if (Math.hypot(dx, dy) > 10) playerSnake.targetAngle = Math.atan2(dy, dx);
+      }
+    }
+
+    // 3. Gamepad support
+    let gpBoost = false;
+    try {
+      const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = gps[0];
+      if (gp) {
+        if (Math.hypot(gp.axes[0], gp.axes[1]) > 0.22) {
+          playerSnake.targetAngle = Math.atan2(gp.axes[1], gp.axes[0]);
+        }
+        gpBoost = !!(gp.buttons[0]?.pressed || gp.buttons[5]?.pressed || gp.buttons[7]?.pressed);
+      }
+    } catch (e) {}
+
+    playerSnake.boosting = !!(btnBoosting || mouseBoosting || keys.Space || keys.ShiftLeft || keys.ShiftRight || gpBoost);
+  }
+
+  /* =========================================================================
+     11. STORE 360° TURNTABLE & WORKSHOP UI
+     ========================================================================= */
+  const storePreviewGroup = new THREE.Group();
+  storePreviewGroup.visible = false;
+  scene.add(storePreviewGroup);
+  let storePreviewSnake = null;
+  let storeYaw = 0.5, storeYawVel = 0, storeDragging = false, storeLastX = 0;
+
+  function buildStorePreview(skinObj) {
+    while (storePreviewGroup.children.length) storePreviewGroup.remove(storePreviewGroup.children[0]);
+    const ped = new THREE.Mesh(
+      new THREE.CylinderGeometry(58, 66, 12, 32),
+      new THREE.MeshStandardMaterial({ color: 0x103870, roughness: 0.35, metalness: 0.45 })
+    );
+    ped.position.y = -6;
+    storePreviewGroup.add(ped);
+
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(60, 2.5, 10, 48),
+      new THREE.MeshBasicMaterial({ color: 0x00f5ff })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 1;
+    storePreviewGroup.add(ring);
+
+    const tex = getSkinTexture(skinObj);
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.22, metalness: 0.15 });
+    const coil = new THREE.Group();
+    for (let i = 0; i < 24; i++) {
+      const t = i / 23;
+      const a = t * Math.PI * 2.2;
+      const r = 34 - t * 6;
+      const seg = new THREE.Mesh(segGeo, mat);
+      const rad = 11.5 * (1 - t * 0.32);
+      seg.scale.setScalar(rad);
+      seg.position.set(Math.cos(a) * r, 12 + t * 22, Math.sin(a) * r);
+      coil.add(seg);
+    }
+    // Head on top of coil
+    const head = new THREE.Group();
+    const cr = new THREE.Mesh(segGeo, mat); cr.scale.set(1.15, 0.9, 1.35); head.add(cr);
+    const eL = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat); eL.position.set(-0.55, 0.38, 0.62);
+    const pL = new THREE.Mesh(pupilGeo, pupilMat); pL.position.set(-0.58, 0.42, 0.85);
+    const eR = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat); eR.position.set(0.55, 0.38, 0.62);
+    const pR = new THREE.Mesh(pupilGeo, pupilMat); pR.position.set(0.58, 0.42, 0.85);
+    head.add(eL, pL, eR, pR);
+    head.scale.setScalar(13);
+    head.position.set(34, 15, 0);
+    head.rotation.y = Math.PI * 0.5;
+    coil.add(head);
+    storePreviewGroup.add(coil);
+    storePreviewSnake = coil;
+  }
+
+  function startStoreDrag(e) {
+    const pt = screenToApp(e.clientX, e.clientY);
+    if (pt.x < appW * 0.45) {
+      storeDragging = true; storeLastX = pt.x; storeYawVel = 0;
+    }
+  }
+  function moveStoreDrag(e) {
+    const pt = screenToApp(e.clientX, e.clientY);
+    const dx = pt.x - storeLastX;
+    storeLastX = pt.x;
+    storeYaw += dx * 0.014;
+    storeYawVel = dx * 0.014;
+  }
+  function endStoreDrag() { storeDragging = false; }
+
+  let activeStoreTab = 'skins';
+  function renderStoreGrid() {
+    const grid = document.getElementById('storeGrid');
+    grid.innerHTML = '';
+    document.getElementById('storeCoins').textContent = SAVE.coins;
+
+    if (activeStoreTab === 'skins' || activeStoreTab === 'myworms') {
+      const list = activeStoreTab === 'myworms' ? SKINS.filter(s => SAVE.ownedSkins.includes(s.id)) : SKINS;
+      list.forEach(sk => {
+        const owned = SAVE.ownedSkins.includes(sk.id);
+        const eq = SAVE.skin === sk.id;
+        const card = document.createElement('div');
+        card.className = `skin-card rarity-${sk.rarity} ${eq ? 'equipped' : ''}`;
+        card.innerHTML = `
+          <div class="skin-swatch" style="background:linear-gradient(135deg,${sk.c1},${sk.c2},${sk.c3});"></div>
+          <div class="skin-name">${sk.name}</div>
+          <button class="skin-btn ${eq ? 'equipped' : (owned ? 'owned' : '')}">
+            ${eq ? 'EQUIPPED' : (owned ? 'USE' : '🪙 ' + sk.price)}
+          </button>
+        `;
+        card.onclick = () => {
+          buildStorePreview(sk);
+          if (owned) {
+            SAVE.skin = sk.id; persistSave();
+            playBeep(620, 0.1, 'triangle', 0.08, 860);
+            renderStoreGrid();
+          } else if (SAVE.coins >= sk.price) {
+            SAVE.coins -= sk.price;
+            SAVE.ownedSkins.push(sk.id);
+            SAVE.skin = sk.id; persistSave();
+            playBeep(520, 0.16, 'triangle', 0.1, 980);
+            showToast(`Unlocked ${sk.name}!`);
+            syncCoinLabels(); renderStoreGrid();
+          } else {
+            showToast('Tap + for Free Bonus Coins!');
+          }
+        };
+        grid.appendChild(card);
+      });
+    } else if (activeStoreTab === 'upgrades') {
+      POTION_META.forEach(p => {
+        const cnt = SAVE.potions[p.id] || 0;
+        const card = document.createElement('div');
+        card.className = 'skin-card';
+        card.innerHTML = `
+          <div style="font-size:28px;">${p.icon}</div>
+          <div class="skin-name">${p.name} (x${cnt})</div>
+          <button class="skin-btn">BUY 🪙 ${p.price}</button>
+        `;
+        card.onclick = () => {
+          if (SAVE.coins >= p.price) {
+            SAVE.coins -= p.price;
+            SAVE.potions[p.id] = cnt + 1;
+            persistSave(); syncCoinLabels(); updatePotionButtons();
+            playBeep(700, 0.12, 'sine', 0.08, 960);
+            renderStoreGrid();
+          } else {
+            showToast('Tap + for Free Bonus Coins!');
+          }
+        };
+        grid.appendChild(card);
+      });
+    } else if (activeStoreTab === 'decor') {
+      ARENA_THEMES.forEach(t => {
+        const owned = SAVE.ownedThemes.includes(t.id);
+        const eq = SAVE.theme === t.id;
+        const card = document.createElement('div');
+        card.className = `skin-card ${eq ? 'equipped' : ''}`;
+        card.innerHTML = `
+          <div class="skin-swatch" style="background:radial-gradient(circle,${t.dot},${t.floor1},${t.floor2});"></div>
+          <div class="skin-name">${t.name}</div>
+          <button class="skin-btn ${eq ? 'equipped' : (owned ? 'owned' : '')}">
+            ${eq ? 'ACTIVE' : (owned ? 'USE' : '🪙 ' + t.price)}
+          </button>
+        `;
+        card.onclick = () => {
+          if (owned) {
+            SAVE.theme = t.id; persistSave();
+            applyArenaTheme(t.id);
+            playBeep(580, 0.1, 'triangle', 0.08, 820);
+            renderStoreGrid();
+          } else if (SAVE.coins >= t.price) {
+            SAVE.coins -= t.price;
+            SAVE.ownedThemes.push(t.id);
+            SAVE.theme = t.id; persistSave();
+            applyArenaTheme(t.id);
+            syncCoinLabels(); renderStoreGrid();
+            showToast(`Theme ${t.name} active!`);
+          } else {
+            showToast('Tap + for Free Bonus Coins!');
+          }
+        };
+        grid.appendChild(card);
+      });
+    }
+  }
+
+  /* =========================================================================
+     12. HUD, POTIONS, RADAR & SCREEN FLOW (WITH AD CONTROLLER SYNC)
+     ========================================================================= */
+  let gameState = 'loading';
+  let manualScopeOut = false;
+
+  const screens = {
+    loading: document.getElementById('loadingScreen'),
+    start: document.getElementById('startScreen'),
+    play: document.getElementById('hudScreen'),
+    store: document.getElementById('storeScreen'),
+    pause: document.getElementById('pauseScreen'),
+    gameover: document.getElementById('gameOverScreen'),
+    vault: document.getElementById('vaultScreen')
+  };
+
+  function syncCoinLabels() {
+    document.getElementById('startCoins').textContent = SAVE.coins;
+    document.getElementById('storeCoins').textContent = SAVE.coins;
+    document.getElementById('hudCoins').textContent = SAVE.coins;
+    document.getElementById('startBest').textContent = SAVE.best;
+  }
+
+  function updatePotionButtons() {
+    POTION_META.forEach(p => {
+      const cntEl = document.getElementById('potCnt_' + p.id);
+      if (cntEl) cntEl.textContent = SAVE.potions[p.id] || 0;
+      const btn = document.querySelector(`.pot-btn[data-pot="${p.id}"]`);
+      if (btn) btn.classList.toggle('active', !!(playerSnake && playerSnake.potions[p.id] > 0));
+    });
+  }
+
+  function usePotion(id) {
+    if (!playerSnake || !playerSnake.alive) return;
+    if ((SAVE.potions[id] || 0) <= 0) { showToast('Out of potions! Buy in Store.'); return; }
+    const meta = POTION_META.find(p => p.id === id);
+    if (!meta) return;
+    SAVE.potions[id]--;
+    playerSnake.potions[id] = meta.dur;
+    persistSave();
+    updatePotionButtons();
+    playBeep(520, 0.18, 'sine', 0.1, 1040);
+    showToast(`${meta.icon} ${meta.name} Activated (${meta.dur}s)!`);
+  }
+
+  function setScreen(next) {
+    clearAllInputs();
+    gameState = next;
+    Object.entries(screens).forEach(([k, el]) => {
+      if (k === 'play' && (next === 'pause' || next === 'gameover')) {
+        el.classList.remove('hidden');
+      } else {
+        el.classList.toggle('hidden', k !== next);
+      }
+    });
+
+    // Strict Ad Visibility: ONLY visible on 'start' screen!
+    AdController.setStartVisible(next === 'start');
+
+    aimChevronGroup.visible = (next === 'play');
+    storePreviewGroup.visible = (next === 'store');
+
+    if (next === 'store') {
+      const sk = SKINS.find(s => s.id === SAVE.skin) || SKINS[0];
+      buildStorePreview(sk);
+      renderStoreGrid();
+    } else if (next === 'start') {
+      syncCoinLabels();
+      if (snakes.length === 0) initArena(false);
+    }
+  }
+
+  function onPlayerGameOver() {
+    const sc = Math.floor(playerSnake ? playerSnake.score : 0);
+    if (sc > SAVE.best) { SAVE.best = sc; persistSave(); }
+    const sorted = [...snakes].sort((a, b) => b.score - a.score);
+    const rank = Math.max(1, sorted.indexOf(playerSnake) + 1);
+    document.getElementById('goScore').textContent = sc;
+    document.getElementById('goBest').textContent = SAVE.best;
+    document.getElementById('goCoins').textContent = '+' + sessionCoins;
+    document.getElementById('goRank').textContent = '#' + rank;
+    setScreen('gameover');
+  }
+
+  // UI Event Wiring
+  const nameInput = document.getElementById('playerNameInput');
+  nameInput.value = SAVE.name || 'ViperKing';
+  nameInput.addEventListener('input', () => {
+    SAVE.name = nameInput.value.trim() || 'ViperKing';
+    persistSave();
+  });
+
+  function toggleSound() {
+    SAVE.sound = !SAVE.sound; persistSave();
+    const icon = SAVE.sound ? '🔊' : '🔇';
+    document.getElementById('startSoundBtn').textContent = icon;
+    document.getElementById('hudSoundBtn').textContent = icon;
+  }
+  document.getElementById('startSoundBtn').onclick = toggleSound;
+  document.getElementById('hudSoundBtn').onclick = toggleSound;
+  document.getElementById('startSoundBtn').textContent = SAVE.sound ? '🔊' : '🔇';
+  document.getElementById('hudSoundBtn').textContent = SAVE.sound ? '🔊' : '🔇';
+
+  document.getElementById('playInfiniteBtn').onclick = () => {
+    ensureAudio(); playBeep(520, 0.14, 'triangle', 0.1, 880);
+    initArena(true);
+    updatePotionButtons();
+    setScreen('play');
+  };
+  document.getElementById('openStoreBtn').onclick = () => { playBeep(480, 0.1, 'sine', 0.08, 660); setScreen('store'); };
+  document.getElementById('storeBackBtn').onclick = () => { playBeep(440, 0.08, 'sine', 0.07, 340); setScreen('start'); };
+  document.getElementById('pauseBtn').onclick = () => setScreen('pause');
+  document.getElementById('resumeBtn').onclick = () => setScreen('play');
+  document.getElementById('pauseMenuBtn').onclick = () => { initArena(false); setScreen('start'); };
+  document.getElementById('retryBtn').onclick = () => { initArena(true); updatePotionButtons(); setScreen('play'); };
+  document.getElementById('goStoreBtn').onclick = () => { initArena(false); setScreen('store'); };
+  document.getElementById('goMenuBtn').onclick = () => { initArena(false); setScreen('start'); };
+
+  let vaultReturnScreen = 'start';
+  document.getElementById('openVaultBtn').onclick = () => { vaultReturnScreen = 'start'; setScreen('vault'); };
+  document.getElementById('storeVaultBtn').onclick = () => { vaultReturnScreen = 'store'; setScreen('vault'); };
+  document.getElementById('closeVaultBtn').onclick = () => setScreen(vaultReturnScreen);
+  document.querySelectorAll('#vaultScreen [data-pack]').forEach(btn => {
+    btn.onclick = () => {
+      const amt = parseInt(btn.dataset.pack, 10) || 500;
+      SAVE.coins += amt; persistSave(); syncCoinLabels();
+      playBeep(640, 0.16, 'triangle', 0.1, 1100);
+      showToast(`+${amt} Bonus Coins Added!`);
+    };
+  });
+
+  document.querySelectorAll('#storeTabs .store-tab').forEach(btn => {
+    btn.onclick = () => {
+      activeStoreTab = btn.dataset.tab;
+      document.querySelectorAll('#storeTabs .store-tab').forEach(b => b.classList.toggle('active', b === btn));
+      renderStoreGrid();
+    };
+  });
+
+  document.querySelectorAll('#hudPotions .pot-btn').forEach(btn => {
+    btn.addEventListener('pointerdown', (e) => { e.stopPropagation(); usePotion(btn.dataset.pot); });
+  });
+
+  document.getElementById('ctrlModeBtn').onclick = (e) => {
+    const order = ['AUTO', 'JOY', 'CURSOR'];
+    ctrlMode = order[(order.indexOf(ctrlMode) + 1) % order.length];
+    e.target.textContent = ctrlMode;
+    showToast(`Control Mode: ${ctrlMode}`);
+  };
+  document.getElementById('scopeBtn').onclick = (e) => {
+    manualScopeOut = !manualScopeOut;
+    e.target.classList.toggle('active', manualScopeOut);
+  };
+
+  /* =========================================================================
+     13. HUD & RADAR RENDERING
+     ========================================================================= */
+  let hudTick = 0;
+  function updateHUD(nowSec) {
+    if (!playerSnake) return;
+    document.getElementById('hudScore').textContent = Math.floor(playerSnake.score);
+    document.getElementById('hudCoins').textContent = SAVE.coins;
+
+    // Leaderboard (top 5)
+    const sorted = [...snakes].sort((a, b) => b.score - a.score);
+    const lbEl = document.getElementById('lbRows');
+    let html = '';
+    for (let i = 0; i < Math.min(5, sorted.length); i++) {
+      const s = sorted[i];
+      html += `<div class="lb-row ${s.isPlayer ? 'me' : ''}"><span>${i + 1}. ${s.name.slice(0,10)}</span><span>${Math.floor(s.score)}</span></div>`;
+    }
+    lbEl.innerHTML = html;
+
+    // Circular Rotating-Sweep Radar
+    const rw = radarCanvas.width, rh = radarCanvas.height;
+    const cx = rw / 2, cy = rh / 2, rad = rw * 0.45;
+    radarCtx.clearRect(0, 0, rw, rh);
+    radarCtx.fillStyle = 'rgba(6, 26, 58, 0.85)';
+    radarCtx.beginPath(); radarCtx.arc(cx, cy, rad, 0, Math.PI * 2); radarCtx.fill();
+
+    // Sweep line
+    const sweepAng = (nowSec * 2.2) % (Math.PI * 2);
+    radarCtx.strokeStyle = 'rgba(0, 245, 255, 0.45)';
+    radarCtx.lineWidth = 2;
+    radarCtx.beginPath(); radarCtx.moveTo(cx, cy);
+    radarCtx.lineTo(cx + Math.cos(sweepAng) * rad, cy + Math.sin(sweepAng) * rad);
+    radarCtx.stroke();
+
+    // Plot snakes
+    for (let i = 0; i < snakes.length; i++) {
+      const s = snakes[i];
+      if (!s.alive) continue;
+      const rx = cx + (s.x / ARENA_RADIUS) * rad;
+      const ry = cy + (s.z / ARENA_RADIUS) * rad;
+      radarCtx.fillStyle = s.isPlayer ? '#52ff9a' : '#ff5252';
+      radarCtx.beginPath(); radarCtx.arc(rx, ry, s.isPlayer ? 4.5 : 3, 0, Math.PI * 2); radarCtx.fill();
+    }
+  }
+
+  const projVec = new THREE.Vector3();
+  function renderFX(dt) {
+    fxCtx.clearRect(0, 0, appW, appH);
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.life -= dt;
+      if (p.life <= 0) { popups.splice(i, 1); continue; }
+      p.wy += 32 * dt;
+      projVec.set(p.wx, p.wy, p.wz).project(camera);
+      if (projVec.z > 1) continue;
+      const sx = (projVec.x * 0.5 + 0.5) * appW;
+      const sy = (-projVec.y * 0.5 + 0.5) * appH;
+      fxCtx.save();
+      fxCtx.globalAlpha = Math.min(1, p.life / p.maxLife);
+      fxCtx.font = '900 15px Segoe UI, sans-serif';
+      fxCtx.textAlign = 'center';
+      fxCtx.lineWidth = 3;
+      fxCtx.strokeStyle = '#061a38';
+      fxCtx.strokeText(p.text, sx, sy);
+      fxCtx.fillStyle = p.color;
+      fxCtx.fillText(p.text, sx, sy);
+      fxCtx.restore();
+    }
+  }
+
+  /* =========================================================================
+     14. BULLETPROOF 0% -> 100% ANIMATED LOADING BOOT + MAIN 60FPS LOOP
+     ========================================================================= */
+  initArena(false);
+
+  const loadBarFill = document.getElementById('loadBarFill');
+  const loadPercent = document.getElementById('loadPercent');
+  const loadCaption = document.getElementById('loadCaption');
+  const loadStages = [
+    [0, 'Initializing 3D Dragon-Viper Engine...'],
+    [25, 'Sculpting 24 Skins & 3D Vegetables...'],
+    [55, 'Calibrating Silky 360° Physics...'],
+    [82, 'Preparing Grand Scope Arena...'],
+    [98, 'Ready to Slither!']
+  ];
+  let loadProgress = 0;
+
+  let camX = 0, camY = 210, camZ = 190;
+  let lookX = 0, lookZ = 0;
+  let lastTs = performance.now();
+
+  function tick(ts) {
+    requestAnimationFrame(tick);
+    const dt = Math.min(0.033, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    const nowSec = ts * 0.001;
+
+    // 1. Loading Progress (Guaranteed ~2.0s smooth 0% -> 100%)
+    if (gameState === 'loading') {
+      loadProgress = Math.min(100, loadProgress + dt * 52);
+      const pct = Math.floor(loadProgress);
+      loadBarFill.style.width = pct + '%';
+      loadPercent.textContent = pct + '%';
+      for (let i = loadStages.length - 1; i >= 0; i--) {
+        if (pct >= loadStages[i][0]) { loadCaption.textContent = loadStages[i][1]; break; }
+      }
+      if (loadProgress >= 100) {
+        setScreen('start');
+      }
+    }
+
+    // 2. Active World Simulation
+    if (gameState === 'play' || gameState === 'start' || gameState === 'loading') {
+      if (gameState === 'play') pollPlayerInput();
+
+      for (let i = 0; i < snakes.length; i++) {
+        const s = snakes[i];
+        if (!s.alive) continue;
+        if (!s.isPlayer) aiSteer(s, dt);
+        updateSnake(s, dt, nowSec);
       }
 
-      animateBg2D();
-    })();
-  </script>
+      // Food bobbing & eating
+      for (let i = foods.length - 1; i >= 0; i--) {
+        const f = foods[i];
+        f.mesh.userData.body.position.y = 11 + Math.sin(nowSec * 3.5 + f.phase) * 2.4;
+        f.mesh.userData.body.rotation.y += dt * 1.4;
 
-  <!-- 1. Firebase Cloud + Guest Storage Sync Module -->
-  <script type="module" src="firebase.js"></script>
-  <!-- 2. Main Snake Pro Game Engine -->
-  <script type="module" src="game.js"></script>
+        let eatenBy = null;
+        for (let j = 0; j < snakes.length; j++) {
+          const s = snakes[j];
+          if (!s.alive) continue;
+          const magBonus = s.potions.magnet > 0 ? 115 : 0;
+          const eatR = s.visualRadius + f.r + 14;
+          const dx = s.x - f.x, dz = s.z - f.z;
+          const d = Math.hypot(dx, dz);
+          if (magBonus > 0 && d < eatR + magBonus && d > 1) {
+            f.x += (dx / d) * 320 * dt;
+            f.z += (dz / d) * 320 * dt;
+            f.mesh.position.set(f.x, 0, f.z);
+          }
+          if (d < eatR) { eatenBy = s; break; }
+        }
+        if (eatenBy) {
+          const mult = eatenBy.potions.x5 > 0 ? 5 : 1;
+          const gain = f.value * mult;
+          eatenBy.score += gain;
+          if (eatenBy.isPlayer) {
+            playBeep(560 + Math.random() * 140, 0.06, 'sine', 0.05, 780);
+            spawnBurst(f.x, 12, f.z, 0xffe066, 4);
+            addPopup(f.x, 22, f.z, `+${gain}`, mult > 1 ? '#52ff9a' : '#ffe066');
+            mission.cur++;
+            if (mission.cur >= mission.goal) {
+              SAVE.coins += mission.reward; sessionCoins += mission.reward;
+              persistSave(); syncCoinLabels();
+              showToast(`Mission Complete! +${mission.reward} 🪙`);
+              mission.goal = Math.round(mission.goal * 1.5);
+              mission.cur = 0; mission.reward += 40;
+            }
+            updateMissionUI();
+          }
+          scene.remove(f.mesh);
+          foods.splice(i, 1);
+        }
+      }
+      while (foods.length < TARGET_FOODS) spawnRandomFood();
+
+      // Coins collection
+      for (let i = coins.length - 1; i >= 0; i--) {
+        const c = coins[i];
+        c.mesh.rotation.z += dt * 2.6;
+        if (playerSnake && playerSnake.alive) {
+          const d = Math.hypot(playerSnake.x - c.x, playerSnake.z - c.z);
+          if (d < playerSnake.visualRadius + 24) {
+            SAVE.coins += 10; sessionCoins += 10; persistSave();
+            playBeep(880, 0.1, 'triangle', 0.08, 1320);
+            addPopup(c.x, 22, c.z, '+10 🪙', '#ffd740');
+            scene.remove(c.mesh);
+            coins.splice(i, 1);
+            const a = Math.random() * Math.PI * 2;
+            const r = Math.sqrt(Math.random()) * (ARENA_RADIUS - 200);
+            spawnCoin(Math.cos(a) * r, Math.sin(a) * r);
+          }
+        }
+      }
+
+      // Snake-vs-Snake body collision
+      if (gameState === 'play') {
+        for (let i = 0; i < snakes.length; i++) {
+          const a = snakes[i];
+          if (!a.alive || a.shieldTimer > 0) continue;
+          for (let j = 0; j < snakes.length; j++) {
+            const b = snakes[j];
+            if (a === b || !b.alive) continue;
+            for (let k = 1; k < b.activeCount; k++) {
+              const seg = b.segs[k];
+              if (!seg.visible) continue;
+              const hitD = a.visualRadius * 0.72 + b.visualRadius * 0.72;
+              if (Math.hypot(a.x - seg.position.x, a.z - seg.position.z) < hitD) {
+                killSnake(a, b);
+                break;
+              }
+            }
+            if (!a.alive) break;
+          }
+        }
+      }
+    }
+
+    updateParticles(dt);
+
+    // 3. Camera Tracking (Progressive Dynamic Scope Zoom)
+    if (gameState === 'store') {
+      if (!storeDragging) {
+        storeYaw += storeYawVel + dt * 0.45;
+        storeYawVel *= Math.pow(0.9, dt * 60);
+      }
+      if (storePreviewSnake) storePreviewSnake.rotation.y = storeYaw;
+      storePreviewGroup.position.set(0, 600, 0);
+      camera.position.set(42, 658, 135);
+      camera.lookAt(22, 616, 0);
+    } else if (gameState === 'play' && playerSnake && playerSnake.alive) {
+      // Progressive dynamic zoom: starts close-up (185) and smoothly zooms out as snake grows
+      const growthZoom = (playerSnake.visualRadius - SNAKE_CONFIG.startRadius) * 14 + (playerSnake.visualLength - SNAKE_CONFIG.startLength) * 0.24;
+      const scopeBoost = (manualScopeOut || playerSnake.potions.zoom > 0) ? 145 : 0;
+      const targetH = Math.min(640, 185 + growthZoom + scopeBoost);
+      const targetBack = targetH * 0.72;
+
+      const aheadX = playerSnake.x + Math.cos(playerSnake.angle) * 32;
+      const aheadZ = playerSnake.z + Math.sin(playerSnake.angle) * 32;
+      const camLerp = 1 - Math.exp(-7.5 * dt);
+      lookX += (aheadX - lookX) * camLerp;
+      lookZ += (aheadZ - lookZ) * camLerp;
+      camX += (lookX - camX) * camLerp;
+      camY += (targetH - camY) * (1 - Math.exp(-4.5 * dt));
+      camZ += (lookZ + targetBack - camZ) * camLerp;
+
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(lookX, 8, lookZ);
+
+      // Update 3D directional Aim Chevron
+      const chevDist = playerSnake.visualRadius * 2.4 + 20;
+      aimChevronGroup.position.set(
+        playerSnake.x + Math.cos(playerSnake.angle) * chevDist,
+        playerSnake.visualRadius + 5,
+        playerSnake.z + Math.sin(playerSnake.angle) * chevDist
+      );
+      aimChevronGroup.rotation.y = Math.atan2(Math.cos(playerSnake.angle), Math.sin(playerSnake.angle));
+
+      hudTick += dt;
+      if (hudTick > 0.12) { hudTick = 0; updateHUD(nowSec); updatePotionButtons(); }
+    } else {
+      // Scenic live orbital camera over arena for Loading & Start Screen
+      const orbitA = nowSec * 0.22;
+      camera.position.set(Math.cos(orbitA) * 340, 260, Math.sin(orbitA) * 340);
+      camera.lookAt(0, 10, 0);
+    }
+
+    renderer.render(scene, camera);
+    renderFX(dt);
+  }
+
+  requestAnimationFrame(tick);
+};
+
+if (window.__threeReady) window.__bootSerpentScope();
+</script>
 </body>
 </html>
