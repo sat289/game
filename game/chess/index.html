@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>CHESS MASTER PRO — 25 Levels 3D | ST GAMES</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #080b12;
+    --bg2: #101624;
+    --card: #151d2e;
+    --border: rgba(255,255,255,0.1);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --gold: #f5b942;
+    --gold2: #ffe18d;
+    --gold-glow: rgba(245,185,66,0.38);
+    --green: #2dd4bf;
+    --red: #ff4d6d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+  }
+  body {
+    background:
+      radial-gradient(900px 520px at 50% -10%, rgba(245,185,66,0.18), transparent 65%),
+      radial-gradient(700px 500px at 50% 110%, rgba(56,189,248,0.12), transparent 65%),
+      #080b12;
+  }
+
+  /* ==================== PREMIUM 0% TO 100% LOADING SCREEN ==================== */
+  #loading-screen {
+    position: fixed; inset: 0; z-index: 2000;
+    background:
+      radial-gradient(circle at 50% 28%, rgba(245,185,66,0.22) 0%, transparent 52%),
+      radial-gradient(circle at 50% 42%, #1a243b 0%, #060910 78%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; overflow: hidden;
+    transition: opacity 0.55s ease, visibility 0.55s ease;
+  }
+  #loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .load-bg-pieces {
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden; opacity: 0.08;
+  }
+  .load-bg-pieces span {
+    position: absolute; font-size: 64px; color: var(--gold2);
+    animation: driftPiece 7s ease-in-out infinite;
+  }
+  .load-bg-pieces span:nth-child(1) { top: 10%; left: 12%; animation-delay: 0s; }
+  .load-bg-pieces span:nth-child(2) { top: 18%; right: 14%; animation-delay: 1.2s; font-size: 54px; }
+  .load-bg-pieces span:nth-child(3) { bottom: 16%; left: 16%; animation-delay: 2.1s; font-size: 58px; }
+  .load-bg-pieces span:nth-child(4) { bottom: 12%; right: 12%; animation-delay: 0.7s; font-size: 70px; }
+  @keyframes driftPiece {
+    0%,100% { transform: translateY(0) rotate(-6deg); }
+    50% { transform: translateY(-16px) rotate(6deg); }
+  }
+  .load-emblem-wrap {
+    position: relative; width: 126px; height: 126px;
+    display: flex; align-items: center; justify-content: center; margin-bottom: 4px;
+  }
+  .load-ring-outer {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 2px solid transparent; border-top-color: var(--gold); border-right-color: var(--gold2);
+    animation: spinRing 2.6s linear infinite; pointer-events: none;
+  }
+  .load-ring-inner {
+    position: absolute; inset: 9px; border-radius: 50%;
+    border: 2px dashed rgba(245,185,66,0.45);
+    animation: spinRingRev 4.5s linear infinite; pointer-events: none;
+  }
+  @keyframes spinRing { to { transform: rotate(360deg); } }
+  @keyframes spinRingRev { to { transform: rotate(-360deg); } }
+  .load-emblem {
+    width: 88px; height: 88px; border-radius: 26px;
+    background: linear-gradient(145deg, #ffe18d, #f5b942 45%, #a8650a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 50px; color: #090c12;
+    box-shadow: 0 0 52px rgba(245,185,66,0.6), inset 0 2px 6px rgba(255,255,255,0.65);
+    animation: floatCrown 1.9s ease-in-out infinite;
+  }
+  @keyframes floatCrown { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-5px) scale(1.05); } }
+  .load-studio-pill {
+    padding: 5px 15px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    letter-spacing: 3px; color: var(--gold2);
+    background: rgba(245,185,66,0.14); border: 1px solid rgba(245,185,66,0.38);
+  }
+  .load-title {
+    font-size: clamp(26px, 6vw, 38px); font-weight: 900; letter-spacing: 2.5px; text-align: center;
+    background: linear-gradient(180deg, #ffffff 10%, #ffe299 65%, #d9911d 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 6px 18px rgba(245,185,66,0.28));
+  }
+  .load-brand { font-size: 11.5px; letter-spacing: 4px; font-weight: 800; color: var(--muted); }
+  .load-meter-card {
+    width: min(340px, 86vw); margin-top: 8px; padding: 14px 16px; border-radius: 18px;
+    background: rgba(15,21,34,0.78); border: 1px solid rgba(245,185,66,0.24);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .load-meter-top {
+    display: flex; align-items: baseline; justify-content: space-between;
+  }
+  .load-sub { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .load-pct { font-size: 24px; font-weight: 900; color: var(--gold2); font-variant-numeric: tabular-nums; }
+  .load-bar-bg {
+    width: 100%; height: 11px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); overflow: hidden; border: 1px solid rgba(255,255,255,0.12);
+    position: relative;
+  }
+  .load-bar-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #b8740e, #f5b942, #fff1b8);
+    box-shadow: 0 0 18px var(--gold-glow);
+    transition: width 0.08s linear; position: relative; overflow: hidden;
+  }
+  .load-bar-fill::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
+    animation: shimmerBar 1.2s linear infinite;
+  }
+  @keyframes shimmerBar { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  .load-tip { font-size: 11.5px; color: rgba(248,250,252,0.65); text-align: center; margin-top: 4px; }
+
+  /* ==================== HOME AD BANNER SLOT (HIDDEN IN GAME & LEVELS) ==================== */
+  #home-ad-slot {
+    width: min(440px, 94vw); min-height: 54px;
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
+    border-radius: 14px; background: rgba(16,22,36,0.85);
+    border: 1px solid rgba(245,185,66,0.22);
+    padding: 6px 10px; margin-bottom: 4px;
+    position: relative; z-index: 25; overflow: hidden;
+    transition: opacity 0.2s ease;
+  }
+  #home-ad-slot.ad-hidden {
+    display: none !important; visibility: hidden !important; pointer-events: none !important;
+  }
+  .ad-slot-label {
+    font-size: 9px; letter-spacing: 1.8px; text-transform: uppercase;
+    color: rgba(148,163,184,0.65); margin-bottom: 2px; pointer-events: none;
+  }
+
+  /* ==================== SCREENS ==================== */
+  .screen {
+    position: fixed; inset: 0; display: none; flex-direction: column;
+    align-items: center; justify-content: center; z-index: 10;
+  }
+  .screen.active { display: flex; }
+
+  /* ==================== CLEAN HOME LOBBY ==================== */
+  #screen-home {
+    padding: 20px; text-align: center; gap: 18px;
+  }
+  .home-card {
+    width: min(440px, 94vw);
+    background: linear-gradient(160deg, rgba(25,34,54,0.94), rgba(13,18,30,0.96));
+    border: 1px solid rgba(245,185,66,0.3);
+    border-radius: 28px; padding: 28px 24px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.6), 0 0 40px rgba(245,185,66,0.12);
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    position: relative; z-index: 20;
+  }
+  .st-tag {
+    padding: 5px 14px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    letter-spacing: 2.5px; color: var(--gold); background: rgba(245,185,66,0.14);
+    border: 1px solid rgba(245,185,66,0.3);
+  }
+  .home-logo {
+    width: 82px; height: 82px; border-radius: 24px;
+    background: linear-gradient(135deg, #f5b942, #c47d10);
+    color: #090c12; font-size: 46px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 30px var(--gold-glow);
+  }
+  .home-title { font-size: clamp(24px, 5vw, 30px); font-weight: 900; letter-spacing: 1px; line-height: 1.1; }
+  .present-level-box {
+    width: 100%; background: rgba(0,0,0,0.32); border: 1px solid var(--border);
+    border-radius: 18px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .pl-top { display: flex; align-items: center; justify-content: space-between; }
+  .pl-label { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
+  .pl-tier { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(45,212,191,0.16); color: var(--green); }
+  .pl-num { font-size: 28px; font-weight: 900; color: var(--gold2); text-align: left; }
+  .pl-desc { font-size: 12.5px; color: var(--muted); text-align: left; }
+  .pl-progress-bg { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 4px; }
+  .pl-progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold2)); transition: width 0.3s ease; }
+
+  .btn-play-main {
+    width: 100%; padding: 16px 20px; border: none; border-radius: 16px;
+    background: linear-gradient(135deg, #f5b942, #ffd97d);
+    color: #090c12; font-size: 19px; font-weight: 900; letter-spacing: 1px;
+    cursor: pointer; box-shadow: 0 10px 28px var(--gold-glow);
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+    position: relative; z-index: 30;
+  }
+  .btn-play-main:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(245,185,66,0.55); }
+  .btn-play-main:active { transform: translateY(0); }
+
+  .home-sub-row {
+    width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .btn-ghost {
+    padding: 11px 12px; border-radius: 13px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05); color: var(--text);
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+    position: relative; z-index: 30;
+  }
+  .btn-ghost:hover { border-color: var(--gold); background: rgba(245,185,66,0.1); }
+
+  /* ==================== GAME ARENA (EDGE-TO-EDGE FULL BOX) ==================== */
+  #screen-game {
+    justify-content: center; align-items: center; padding: 6px 8px; gap: 6px;
+  }
+  .game-top {
+    width: min(96vw, calc(100vh - 104px)); display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    z-index: 30; flex-shrink: 0;
+  }
+  .hud-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 11px; border-radius: 10px; background: var(--card);
+    border: 1px solid var(--border); font-size: 12.5px; font-weight: 800;
+  }
+  .hud-btn {
+    padding: 7px 11px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: border-color 0.15s ease; z-index: 30;
+  }
+  .hud-btn:hover { border-color: var(--gold); }
+
+  .board-wrap {
+    position: relative;
+    width: min(96vw, calc(100vh - 104px));
+    height: min(96vw, calc(100vh - 104px));
+    aspect-ratio: 1 / 1;
+    flex-shrink: 0;
+    border-radius: 16px; overflow: hidden;
+    border: 3px solid rgba(245,185,66,0.65);
+    background: #1a1008;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.7), inset 0 0 0 1px rgba(255,225,141,0.25);
+    touch-action: none;
+  }
+  #three-canvas-host { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .turn-toast {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    z-index: 25; pointer-events: none;
+    padding: 5px 14px; border-radius: 999px;
+    background: rgba(8,11,18,0.82); border: 1px solid rgba(245,185,66,0.55);
+    color: var(--gold2); font-size: 11.5px; font-weight: 800; letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+  .turn-toast.check { border-color: var(--red); color: #ff7a92; background: rgba(45,8,18,0.92); }
+
+  .game-bottom {
+    width: min(96vw, calc(100vh - 104px)); display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; flex-wrap: wrap; z-index: 30; flex-shrink: 0;
+  }
+  .ctrl-group { display: flex; gap: 7px; flex-wrap: wrap; }
+  .captured-bar { font-size: 14px; color: var(--muted); min-height: 20px; letter-spacing: -1px; }
+
+  /* ==================== MODALS (LEVELS, PROMO, WIN/LOSE) ==================== */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.74);
+    backdrop-filter: blur(7px); display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal-card {
+    width: min(460px, 95vw); max-height: 86vh; overflow-y: auto;
+    background: var(--card); border: 1px solid rgba(245,185,66,0.35);
+    border-radius: 22px; padding: 22px; text-align: center;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .modal-card h3 { font-size: 21px; font-weight: 900; margin-bottom: 6px; }
+  .modal-card p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+
+  .levels-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0 16px;
+  }
+  .lvl-tile {
+    aspect-ratio: 1 / 1; border-radius: 13px; border: 1px solid var(--border);
+    background: var(--bg2); color: var(--text); font-size: 15px; font-weight: 900;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .lvl-tile:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); }
+  .lvl-tile.current { background: linear-gradient(135deg, #f5b942, #ffd97d); color: #090c12; border-color: transparent; }
+  .lvl-tile.done { border-color: rgba(45,212,191,0.55); color: var(--green); }
+  .lvl-tile:disabled { opacity: 0.35; cursor: not-allowed; }
+  .lvl-tile span.sub { font-size: 9px; font-weight: 700; opacity: 0.85; }
+
+  .promo-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+  .promo-btn {
+    padding: 14px 6px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--bg2); color: var(--text); font-size: 36px; cursor: pointer;
+  }
+  .promo-btn:hover { border-color: var(--gold); background: rgba(245,185,66,0.16); }
+
+  .modal-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .btn-gold {
+    padding: 12px 20px; border: none; border-radius: 13px;
+    background: linear-gradient(135deg, #f5b942, #ffd97d); color: #090c12;
+    font-size: 14px; font-weight: 900; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== PREMIUM 0% TO 100% LOADING PAGE ==================== -->
+<div id="loading-screen">
+  <div class="load-bg-pieces"><span>♔</span><span>♕</span><span>♘</span><span>♖</span></div>
+  <div class="load-studio-pill">ST GAMES PRESENTS</div>
+  <div class="load-emblem-wrap">
+    <div class="load-ring-outer"></div>
+    <div class="load-ring-inner"></div>
+    <div class="load-emblem">♔</div>
+  </div>
+  <div class="load-title">CHESS MASTER PRO</div>
+  <div class="load-brand">ROYAL 3D • 25 LEVELS EDITION</div>
+  <div class="load-meter-card">
+    <div class="load-meter-top">
+      <div class="load-sub" id="load-sub">Initializing 3D Engine...</div>
+      <div class="load-pct" id="load-pct">0%</div>
+    </div>
+    <div class="load-bar-bg"><div class="load-bar-fill" id="load-bar-fill"></div></div>
+  </div>
+  <div class="load-tip" id="load-tip">Tip: Tap any White piece to highlight all legal moves on the 3D board.</div>
+</div>
+
+<!-- ==================== CLEAN HOME SCREEN (AD TOP + PRESENT LEVEL + PLAY) ==================== -->
+<section id="screen-home" class="screen active">
+  <!-- Ad Banner Slot: Visible ONLY on Home screen above Present Level & Play; hidden in Game & Levels -->
+  <div id="home-ad-slot" class="ad-hidden" data-ad-zone="12574529">
+    <div class="ad-slot-label">Sponsored</div>
+    <div id="home-ad-mount" style="width:100%;display:flex;justify-content:center;align-items:center;"></div>
+  </div>
+
+  <div class="home-card">
+    <div class="st-tag">ST GAMES • 3D CHESS</div>
+    <div class="home-logo">♔</div>
+    <div class="home-title">CHESS MASTER PRO</div>
+
+    <div class="present-level-box">
+      <div class="pl-top">
+        <span class="pl-label">Present Level</span>
+        <span class="pl-tier" id="home-tier-badge">Beginner</span>
+      </div>
+      <div class="pl-num" id="home-level-num">Level 1 / 25</div>
+      <div class="pl-desc" id="home-level-desc">Simple Warmup — Easy to win!</div>
+      <div class="pl-progress-bg"><div class="pl-progress-fill" id="home-progress-fill" style="width:4%;"></div></div>
+    </div>
+
+    <button class="btn-play-main" id="btn-play-present">▶ PLAY LEVEL 1</button>
+
+    <div class="home-sub-row">
+      <button class="btn-ghost" id="btn-open-levels">🏆 25 Levels</button>
+      <button class="btn-ghost" id="btn-home-sound">🔊 Sound: ON</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3D CHESS GAME ARENA ==================== -->
+<section id="screen-game" class="screen">
+  <div class="game-top">
+    <div class="ctrl-group">
+      <button class="hud-btn" id="btn-back-home">← Home</button>
+      <div class="hud-pill">
+        <span style="color:var(--gold);" id="hud-level-label">Level 1</span>
+        <span style="color:var(--muted);font-size:11.5px;" id="hud-tier-label">Beginner</span>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <button class="hud-btn" id="btn-cam">🎥 Angle</button>
+      <button class="hud-btn" id="btn-sound-game">🔊</button>
+    </div>
+  </div>
+
+  <div class="board-wrap" id="board-wrap">
+    <div class="turn-toast" id="turn-toast">Your Turn (White)</div>
+    <div id="three-canvas-host"></div>
+  </div>
+
+  <div class="game-bottom">
+    <div class="captured-bar" id="captured-bar">Captured: —</div>
+    <div class="ctrl-group">
+      <button class="hud-btn" id="btn-undo">↩ Undo</button>
+      <button class="hud-btn" id="btn-hint">💡 Hint</button>
+      <button class="hud-btn" id="btn-restart">🔄 Restart</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 25 LEVELS SELECTOR MODAL ==================== -->
+<div class="modal-bg" id="modal-levels">
+  <div class="modal-card">
+    <h3>🏆 Select Level (1 – 25)</h3>
+    <p>Difficulty increases step by step from Level 1 to Grandmaster Level 25.</p>
+    <div class="levels-grid" id="levels-grid"></div>
+    <button class="btn-ghost" id="btn-close-levels" style="width:100%;">Close</button>
+  </div>
+</div>
+
+<!-- ==================== PAWN PROMOTION MODAL ==================== -->
+<div class="modal-bg" id="modal-promo">
+  <div class="modal-card">
+    <h3>Promote Pawn</h3>
+    <p>Choose your 3D piece:</p>
+    <div class="promo-row" id="promo-row">
+      <button class="promo-btn" data-p="q">♕</button>
+      <button class="promo-btn" data-p="r">♖</button>
+      <button class="promo-btn" data-p="b">♗</button>
+      <button class="promo-btn" data-p="n">♘</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== LEVEL RESULT MODAL ==================== -->
+<div class="modal-bg" id="modal-result">
+  <div class="modal-card">
+    <div id="res-icon" style="font-size:56px;margin-bottom:6px;">🏆</div>
+    <h3 id="res-title">Level 1 Completed!</h3>
+    <p id="res-sub">Checkmate! Ready for the next challenge?</p>
+    <div class="modal-actions">
+      <button class="btn-gold" id="btn-next-level">Next Level →</button>
+      <button class="btn-ghost" id="btn-retry-level">🔄 Replay</button>
+      <button class="btn-ghost" id="btn-result-home">🏠 Home</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. 25 PROGRESSIVE LEVELS (Step-by-Step Growing Hardness)
+     Level 1: Very simple & quick to win
+     Level 2-25: Gradually adds pieces, smarter AI depth, less randomness
+  ========================================================= */
+  const LEVELS = [
+    { lvl: 1,  tier: 'Novice I',        desc: 'Full 32 Pieces — Super Easy to Beat!',      depth: 1, rand: 0.95, forgive: 0.92, fen: 'standard' },
+    { lvl: 2,  tier: 'Novice II',       desc: 'Full 32 Pieces — Very Easy Opponent',       depth: 1, rand: 0.88, forgive: 0.78, fen: 'standard' },
+    { lvl: 3,  tier: 'Novice III',      desc: 'Full 32 Pieces — Easy Warmup',              depth: 1, rand: 0.80, forgive: 0.62, fen: 'standard' },
+    { lvl: 4,  tier: 'Beginner I',      desc: 'Full 32 Pieces — Light Resistance',         depth: 1, rand: 0.72, forgive: 0.45, fen: 'standard' },
+    { lvl: 5,  tier: 'Beginner II',     desc: 'Full 32 Pieces — Forgiving Play',           depth: 1, rand: 0.64, forgive: 0.25, fen: 'standard' },
+    { lvl: 6,  tier: 'Beginner III',    desc: 'Casual Opponent',                           depth: 1, rand: 0.54, forgive: 0.10, fen: 'standard' },
+    { lvl: 7,  tier: 'Amateur I',       desc: 'Watches basic captures',                    depth: 1, rand: 0.44, forgive: 0.00, fen: 'standard' },
+    { lvl: 8,  tier: 'Amateur II',      desc: 'Defends pieces better',                     depth: 1, rand: 0.34, forgive: 0.00, fen: 'standard' },
+    { lvl: 9,  tier: 'Amateur III',     desc: 'Rarely blunders free pieces',               depth: 1, rand: 0.22, forgive: 0.00, fen: 'standard' },
+    { lvl: 10, tier: 'Club I',          desc: 'Solid 1-ply tactical play',                 depth: 1, rand: 0.10, forgive: 0.00, fen: 'standard' },
+    { lvl: 11, tier: 'Club II',         desc: 'Starts planning 2 moves ahead',             depth: 2, rand: 0.45, forgive: 0.00, fen: 'standard' },
+    { lvl: 12, tier: 'Club III',        desc: 'Better center control',                     depth: 2, rand: 0.36, forgive: 0.00, fen: 'standard' },
+    { lvl: 13, tier: 'Intermediate I',  desc: 'Punishes hanging pieces',                   depth: 2, rand: 0.28, forgive: 0.00, fen: 'standard' },
+    { lvl: 14, tier: 'Intermediate II', desc: 'Active Knights & Bishops',                  depth: 2, rand: 0.22, forgive: 0.00, fen: 'standard' },
+    { lvl: 15, tier: 'Intermediate III',desc: 'Sharp tactical counterplay',                depth: 2, rand: 0.16, forgive: 0.00, fen: 'standard' },
+    { lvl: 16, tier: 'Advanced I',      desc: 'Strong 2-ply positional play',              depth: 2, rand: 0.10, forgive: 0.00, fen: 'standard' },
+    { lvl: 17, tier: 'Advanced II',     desc: 'Disciplined defense & forks',               depth: 2, rand: 0.05, forgive: 0.00, fen: 'standard' },
+    { lvl: 18, tier: 'Advanced III',    desc: 'Pure 2-ply tactical engine',                depth: 2, rand: 0.00, forgive: 0.00, fen: 'standard' },
+    { lvl: 19, tier: 'Expert I',        desc: 'Calculates 3 moves deep',                   depth: 3, rand: 0.24, forgive: 0.00, fen: 'standard' },
+    { lvl: 20, tier: 'Expert II',       desc: 'Relentless king pressure',                  depth: 3, rand: 0.18, forgive: 0.00, fen: 'standard' },
+    { lvl: 21, tier: 'Master I',        desc: 'Strong endgame & tactics',                  depth: 3, rand: 0.12, forgive: 0.00, fen: 'standard' },
+    { lvl: 22, tier: 'Master II',       desc: 'High-precision combinations',               depth: 3, rand: 0.08, forgive: 0.00, fen: 'standard' },
+    { lvl: 23, tier: 'Master III',      desc: 'Near-zero mistakes',                        depth: 3, rand: 0.04, forgive: 0.00, fen: 'standard' },
+    { lvl: 24, tier: 'Grandmaster',     desc: 'Full 3-ply Grandmaster strength',           depth: 3, rand: 0.01, forgive: 0.00, fen: 'standard' },
+    { lvl: 25, tier: 'FINAL BOSS 👑',   desc: 'Ultimate Grandmaster Challenge',            depth: 3, rand: 0.00, forgive: 0.00, fen: 'standard', boss: true }
+  ];
+  const STANDARD_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+  /* =========================================================
+     2. WEB AUDIO SOUND EFFECTS
+  ========================================================= */
+  const SFX = {
+    ctx: null,
+    on: true,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    },
+    tone(f, d, type='triangle', vol=0.13, slide=null) {
+      if (!this.on) return;
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(t); o.stop(t + d);
+    },
+    play(k) {
+      if (!this.on) return;
+      if (k === 'select') this.tone(480, 0.045, 'triangle', 0.08, 620);
+      else if (k === 'move') this.tone(220, 0.09, 'triangle', 0.15, 130);
+      else if (k === 'capture') { this.tone(170, 0.12, 'sawtooth', 0.14, 70); setTimeout(() => this.tone(310, 0.07, 'square', 0.08, 140), 40); }
+      else if (k === 'check') { this.tone(660, 0.13, 'sawtooth', 0.14); setTimeout(() => this.tone(880, 0.16, 'sawtooth', 0.12), 100); }
+      else if (k === 'win') { [523, 659, 784, 1046].forEach((f,i) => setTimeout(() => this.tone(f, 0.22, 'triangle', 0.14), i*95)); }
+      else if (k === 'lose') { [392, 349, 311, 261].forEach((f,i) => setTimeout(() => this.tone(f, 0.22, 'sine', 0.13), i*110)); }
+    }
+  };
+
+  /* =========================================================
+     3. COMPLETE OFFICIAL CHESS RULES ENGINE
+  ========================================================= */
+  const FILES = ['a','b','c','d','e','f','g','h'];
+  const UNICODE = { wp:'♙', wn:'♘', wb:'♗', wr:'♖', wq:'♕', wk:'♔', bp:'♟', bn:'♞', bb:'♝', br:'♜', bq:'♛', bk:'♚' };
+  const PVAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+  const PST = {
+    p: [[0,0,0,0,0,0,0,0],[50,50,50,50,50,50,50,50],[10,10,20,30,30,20,10,10],[5,5,10,25,25,10,5,5],[0,0,0,22,22,0,0,0],[5,-5,-10,0,0,-10,-5,5],[5,10,10,-20,-20,10,10,5],[0,0,0,0,0,0,0,0]],
+    n: [[-50,-40,-30,-30,-30,-30,-40,-50],[-40,-20,0,0,0,0,-20,-40],[-30,0,10,15,15,10,0,-30],[-30,5,15,20,20,15,5,-30],[-30,0,15,20,20,15,0,-30],[-30,5,10,15,15,10,5,-30],[-40,-20,0,5,5,0,-20,-40],[-50,-40,-30,-30,-30,-30,-40,-50]],
+    b: [[-20,-10,-10,-10,-10,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,10,10,5,0,-10],[-10,5,5,10,10,5,5,-10],[-10,0,10,10,10,10,0,-10],[-10,10,10,10,10,10,10,-10],[-10,5,0,0,0,0,5,-10],[-20,-10,-10,-10,-10,-10,-10,-20]],
+    r: [[0,0,0,0,0,0,0,0],[5,10,10,10,10,10,10,5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[0,0,0,5,5,0,0,0]],
+    q: [[-20,-10,-10,-5,-5,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,5,5,5,0,-10],[-5,0,5,5,5,5,0,-5],[0,0,5,5,5,5,0,-5],[-10,5,5,5,5,5,0,-10],[-10,0,5,0,0,0,0,-10],[-20,-10,-10,-5,-5,-10,-10,-20]],
+    k: [[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-20,-30,-30,-40,-40,-30,-30,-20],[-10,-20,-20,-20,-20,-20,-20,-10],[20,20,0,0,0,0,20,20],[20,30,10,0,0,10,30,20]]
+  };
+
+  class ChessEngine {
+    constructor() { this.loadFEN(STANDARD_FEN); }
+    loadFEN(fen) {
+      const parts = fen.trim().split(/\s+/);
+      this.board = Array.from({ length: 8 }, () => Array(8).fill(null));
+      const rows = parts[0].split('/');
+      for (let r = 0; r < 8; r++) {
+        let c = 0;
+        for (const ch of rows[r]) {
+          if (ch >= '1' && ch <= '8') c += parseInt(ch, 10);
+          else { this.board[r][c] = { c: ch === ch.toUpperCase() ? 'w' : 'b', t: ch.toLowerCase() }; c++; }
+        }
+      }
+      this.turn = parts[1] || 'w';
+      const cast = parts[2] || '-';
+      this.castling = { wk: cast.includes('K'), wq: cast.includes('Q'), bk: cast.includes('k'), bq: cast.includes('q') };
+      this.ep = (parts[3] && parts[3] !== '-') ? { r: 8 - parseInt(parts[3][1], 10), c: FILES.indexOf(parts[3][0]) } : null;
+      this.halfmove = parseInt(parts[4] || '0', 10);
+      this.history = [];
+      this.posCounts = {};
+      this.recordPos();
+    }
+    inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+    posKey() {
+      let s = '';
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) { const p = this.board[r][c]; s += p ? p.c + p.t : '..'; }
+      return s + this.turn;
+    }
+    recordPos() { const k = this.posKey(); this.posCounts[k] = (this.posCounts[k] || 0) + 1; }
+    findKing(color) {
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+        const p = this.board[r][c];
+        if (p && p.c === color && p.t === 'k') return { r, c };
+      }
+      return null;
+    }
+    isAttacked(r, c, by) {
+      const pr = by === 'w' ? r + 1 : r - 1;
+      for (const dc of [-1, 1]) {
+        if (this.inBounds(pr, c+dc)) { const p = this.board[pr][c+dc]; if (p && p.c === by && p.t === 'p') return true; }
+      }
+      for (const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+        if (this.inBounds(r+dr, c+dc)) { const p = this.board[r+dr][c+dc]; if (p && p.c === by && p.t === 'n') return true; }
+      }
+      for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++) {
+        if (!dr && !dc) continue;
+        if (this.inBounds(r+dr, c+dc)) { const p = this.board[r+dr][c+dc]; if (p && p.c === by && p.t === 'k') return true; }
+      }
+      for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        let nr=r+dr, nc=c+dc;
+        while (this.inBounds(nr,nc)) {
+          const p = this.board[nr][nc];
+          if (p) { if (p.c === by && (p.t === 'r' || p.t === 'q')) return true; break; }
+          nr+=dr; nc+=dc;
+        }
+      }
+      for (const [dr,dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+        let nr=r+dr, nc=c+dc;
+        while (this.inBounds(nr,nc)) {
+          const p = this.board[nr][nc];
+          if (p) { if (p.c === by && (p.t === 'b' || p.t === 'q')) return true; break; }
+          nr+=dr; nc+=dc;
+        }
+      }
+      return false;
+    }
+    inCheck(color = this.turn) {
+      const k = this.findKing(color);
+      return k ? this.isAttacked(k.r, k.c, color === 'w' ? 'b' : 'w') : false;
+    }
+    pseudoFrom(r, c) {
+      const p = this.board[r][c];
+      if (!p) return [];
+      const mv = [], opp = p.c === 'w' ? 'b' : 'w';
+      if (p.t === 'p') {
+        const dir = p.c === 'w' ? -1 : 1, startR = p.c === 'w' ? 6 : 1, promoR = p.c === 'w' ? 0 : 7;
+        const nr = r + dir;
+        if (this.inBounds(nr, c) && !this.board[nr][c]) {
+          if (nr === promoR) ['q','r','b','n'].forEach(pr => mv.push({fr:r,fc:c,tr:nr,tc:c,promo:pr}));
+          else {
+            mv.push({fr:r,fc:c,tr:nr,tc:c});
+            if (r === startR && !this.board[r+dir*2][c]) mv.push({fr:r,fc:c,tr:r+dir*2,tc:c,doublePawn:true});
+          }
+        }
+        for (const dc of [-1, 1]) {
+          const nc = c + dc;
+          if (!this.inBounds(nr, nc)) continue;
+          const t = this.board[nr][nc];
+          if (t && t.c === opp) {
+            if (nr === promoR) ['q','r','b','n'].forEach(pr => mv.push({fr:r,fc:c,tr:nr,tc:nc,capture:true,promo:pr}));
+            else mv.push({fr:r,fc:c,tr:nr,tc:nc,capture:true});
+          } else if (this.ep && this.ep.r === nr && this.ep.c === nc) {
+            mv.push({fr:r,fc:c,tr:nr,tc:nc,capture:true,enPassant:true});
+          }
+        }
+      } else if (p.t === 'n') {
+        for (const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+          const nr=r+dr, nc=c+dc;
+          if (!this.inBounds(nr,nc)) continue;
+          const t = this.board[nr][nc];
+          if (!t || t.c === opp) mv.push({fr:r,fc:c,tr:nr,tc:nc,capture:!!t});
+        }
+      } else if (p.t === 'b' || p.t === 'r' || p.t === 'q') {
+        const dirs = [];
+        if (p.t !== 'b') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        if (p.t !== 'r') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        for (const [dr,dc] of dirs) {
+          let nr=r+dr, nc=c+dc;
+          while (this.inBounds(nr,nc)) {
+            const t = this.board[nr][nc];
+            if (!t) mv.push({fr:r,fc:c,tr:nr,tc:nc});
+            else { if (t.c === opp) mv.push({fr:r,fc:c,tr:nr,tc:nc,capture:true}); break; }
+            nr+=dr; nc+=dc;
+          }
+        }
+      } else if (p.t === 'k') {
+        for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++) {
+          if (!dr && !dc) continue;
+          const nr=r+dr, nc=c+dc;
+          if (!this.inBounds(nr,nc)) continue;
+          const t = this.board[nr][nc];
+          if (!t || t.c === opp) mv.push({fr:r,fc:c,tr:nr,tc:nc,capture:!!t});
+        }
+        const hr = p.c === 'w' ? 7 : 0;
+        if (r === hr && c === 4 && !this.isAttacked(hr, 4, opp)) {
+          if ((p.c==='w' ? this.castling.wk : this.castling.bk) && !this.board[hr][5] && !this.board[hr][6] && !this.isAttacked(hr,5,opp) && !this.isAttacked(hr,6,opp)) {
+            mv.push({fr:hr,fc:4,tr:hr,tc:6,castle:'k'});
+          }
+          if ((p.c==='w' ? this.castling.wq : this.castling.bq) && !this.board[hr][3] && !this.board[hr][2] && !this.board[hr][1] && !this.isAttacked(hr,3,opp) && !this.isAttacked(hr,2,opp)) {
+            mv.push({fr:hr,fc:4,tr:hr,tc:2,castle:'q'});
+          }
+        }
+      }
+      return mv;
+    }
+    applyInternal(m) {
+      const piece = this.board[m.fr][m.fc];
+      const cap = m.enPassant ? this.board[m.fr][m.tc] : this.board[m.tr][m.tc];
+      const snap = {
+        m, piece: { ...piece }, captured: cap ? { ...cap } : null,
+        castling: { ...this.castling }, ep: this.ep ? { ...this.ep } : null,
+        halfmove: this.halfmove, turn: this.turn
+      };
+      this.board[m.fr][m.fc] = null;
+      if (m.enPassant) this.board[m.fr][m.tc] = null;
+      this.board[m.tr][m.tc] = m.promo ? { c: piece.c, t: m.promo } : piece;
+      if (m.castle === 'k') { this.board[m.fr][5] = this.board[m.fr][7]; this.board[m.fr][7] = null; }
+      if (m.castle === 'q') { this.board[m.fr][3] = this.board[m.fr][0]; this.board[m.fr][0] = null; }
+
+      if (piece.t === 'k') {
+        if (piece.c === 'w') { this.castling.wk = false; this.castling.wq = false; }
+        else { this.castling.bk = false; this.castling.bq = false; }
+      }
+      if ((m.fr===7&&m.fc===0)||(m.tr===7&&m.tc===0)) this.castling.wq = false;
+      if ((m.fr===7&&m.fc===7)||(m.tr===7&&m.tc===7)) this.castling.wk = false;
+      if ((m.fr===0&&m.fc===0)||(m.tr===0&&m.tc===0)) this.castling.bq = false;
+      if ((m.fr===0&&m.fc===7)||(m.tr===0&&m.tc===7)) this.castling.bk = false;
+
+      this.ep = m.doublePawn ? { r: (m.fr + m.tr) / 2, c: m.fc } : null;
+      this.halfmove = (piece.t === 'p' || cap) ? 0 : this.halfmove + 1;
+      this.turn = this.turn === 'w' ? 'b' : 'w';
+      return snap;
+    }
+    undoInternal(s) {
+      const m = s.m;
+      this.turn = s.turn; this.castling = s.castling; this.ep = s.ep; this.halfmove = s.halfmove;
+      this.board[m.fr][m.fc] = s.piece;
+      if (m.enPassant) { this.board[m.tr][m.tc] = null; this.board[m.fr][m.tc] = s.captured; }
+      else this.board[m.tr][m.tc] = s.captured;
+      if (m.castle === 'k') { this.board[m.fr][7] = this.board[m.fr][5]; this.board[m.fr][5] = null; }
+      if (m.castle === 'q') { this.board[m.fr][0] = this.board[m.fr][3]; this.board[m.fr][3] = null; }
+    }
+    legalMoves(color = this.turn) {
+      const out = [];
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+        const p = this.board[r][c];
+        if (p && p.c === color) {
+          for (const m of this.pseudoFrom(r, c)) {
+            const s = this.applyInternal(m);
+            const ok = !this.inCheck(color);
+            this.undoInternal(s);
+            if (ok) out.push(m);
+          }
+        }
+      }
+      return out;
+    }
+    legalFrom(r, c) {
+      const p = this.board[r][c];
+      if (!p || p.c !== this.turn) return [];
+      return this.pseudoFrom(r, c).filter(m => {
+        const s = this.applyInternal(m);
+        const ok = !this.inCheck(p.c);
+        this.undoInternal(s);
+        return ok;
+      });
+    }
+    makeMove(m) {
+      const s = this.applyInternal(m);
+      this.recordPos();
+      this.history.push(s);
+      return s;
+    }
+    undo() {
+      if (!this.history.length) return null;
+      const k = this.posKey();
+      if (this.posCounts[k]) this.posCounts[k]--;
+      const s = this.history.pop();
+      this.undoInternal(s);
+      return s;
+    }
+    insufficient() {
+      const ps = [];
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) { const p = this.board[r][c]; if (p && p.t !== 'k') ps.push(p); }
+      if (ps.length === 0) return true;
+      if (ps.length === 1 && (ps[0].t === 'b' || ps[0].t === 'n')) return true;
+      return false;
+    }
+    status() {
+      const lm = this.legalMoves(this.turn);
+      const chk = this.inCheck(this.turn);
+      if (lm.length === 0) return chk ? { over: true, state: 'checkmate', winner: this.turn === 'w' ? 'b' : 'w' } : { over: true, state: 'stalemate', winner: 'draw' };
+      if (this.halfmove >= 100 || this.insufficient() || (this.posCounts[this.posKey()] || 0) >= 3) return { over: true, state: 'draw', winner: 'draw' };
+      return { over: false, state: chk ? 'check' : 'playing', winner: null };
+    }
+    evaluate() {
+      let sc = 0;
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+        const p = this.board[r][c];
+        if (!p) continue;
+        const v = PVAL[p.t] + PST[p.t][p.c === 'w' ? r : 7 - r][c];
+        sc += p.c === 'w' ? v : -v;
+      }
+      return sc;
+    }
+  }
+
+  /* =========================================================
+     4. LEVEL-SCALED AI ENGINE
+  ========================================================= */
+  const AI = {
+    order(moves) {
+      return moves.sort((a, b) => ((b.capture ? 10 : 0) + (b.promo ? 8 : 0)) - ((a.capture ? 10 : 0) + (a.promo ? 8 : 0)));
+    },
+    minimax(eng, d, a, b, maxing) {
+      const st = eng.status();
+      if (st.over) return st.state === 'checkmate' ? (st.winner === 'w' ? 99999 + d : -99999 - d) : 0;
+      if (d === 0) return eng.evaluate();
+      const moves = this.order(eng.legalMoves(eng.turn));
+      if (maxing) {
+        let best = -Infinity;
+        for (const m of moves) {
+          const s = eng.applyInternal(m);
+          const v = this.minimax(eng, d - 1, a, b, false);
+          eng.undoInternal(s);
+          if (v > best) best = v;
+          if (v > a) a = v;
+          if (b <= a) break;
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (const m of moves) {
+          const s = eng.applyInternal(m);
+          const v = this.minimax(eng, d - 1, a, b, true);
+          eng.undoInternal(s);
+          if (v < best) best = v;
+          if (v < b) b = v;
+          if (b <= a) break;
+        }
+        return best;
+      }
+    },
+    pickMove(eng, cfg) {
+      const moves = this.order(eng.legalMoves(eng.turn));
+      if (!moves.length) return null;
+      // Forgiving beginner AI (Levels 1-6): prefers weak/non-capturing moves so player wins easily
+      if (cfg.forgive && Math.random() < cfg.forgive) {
+        const scored = moves.map(m => {
+          const snap = eng.applyInternal(m);
+          const v = eng.evaluate(); // higher is better for White (the player)
+          eng.undoInternal(snap);
+          return { m, v };
+        }).sort((a, b) => b.v - a.v); // worst moves for Black first
+        const topWeak = scored.slice(0, Math.min(4, scored.length));
+        return topWeak[Math.floor(Math.random() * topWeak.length)].m;
+      }
+      if (Math.random() < cfg.rand) {
+        return moves[Math.floor(Math.random() * moves.length)];
+      }
+      const maxing = eng.turn === 'w';
+      let bestM = moves[0], bestV = maxing ? -Infinity : Infinity;
+      for (const m of moves) {
+        const s = eng.applyInternal(m);
+        const v = this.minimax(eng, cfg.depth - 1, -Infinity, Infinity, !maxing);
+        eng.undoInternal(s);
+        if ((maxing && v > bestV) || (!maxing && v < bestV)) { bestV = v; bestM = m; }
+      }
+      return bestM;
+    }
+  };
+
+  /* =========================================================
+     5. LUXURY 3D STAUNTON CHESS BOARD & LATHE-SCULPTED PIECES
+  ========================================================= */
+  const Stage3D = {
+    scene: null, camera: null, renderer: null,
+    raycaster: null, mouse: null,
+    boardGroup: null, piecesGroup: null, fxGroup: null,
+    squareMeshes: [], pieceMap: new Map(), activeAnims: [],
+    camIndex: 0, ready: false,
+
+    init() {
+      const host = document.getElementById('three-canvas-host');
+      if (!host || typeof THREE === 'undefined') return;
+      if (this.ready) { this.resize(); return; }
+
+      this.scene = new THREE.Scene();
+      this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      host.innerHTML = '';
+      host.appendChild(this.renderer.domElement);
+
+      // Luxury 3-Point Studio Lighting
+      this.scene.add(new THREE.HemisphereLight(0xfff6e5, 0x1a2236, 0.85));
+      const keyLight = new THREE.DirectionalLight(0xfff2d6, 1.15);
+      keyLight.position.set(7, 15, 9);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.camera.near = 2;
+      keyLight.shadow.camera.far = 35;
+      keyLight.shadow.camera.left = -7;
+      keyLight.shadow.camera.right = 7;
+      keyLight.shadow.camera.top = 7;
+      keyLight.shadow.camera.bottom = -7;
+      this.scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.45);
+      rimLight.position.set(-8, 8, -8);
+      this.scene.add(rimLight);
+
+      this.boardGroup = new THREE.Group();
+      this.piecesGroup = new THREE.Group();
+      this.fxGroup = new THREE.Group();
+      this.scene.add(this.boardGroup, this.piecesGroup, this.fxGroup);
+
+      this.raycaster = new THREE.Raycaster();
+      this.mouse = new THREE.Vector2();
+
+      this.buildBoard();
+      this.setCamera();
+      this.resize();
+
+      this.renderer.domElement.addEventListener('pointerdown', (e) => this.onTap(e));
+      window.addEventListener('resize', () => this.resize());
+      this.ready = true;
+      this.loop();
+    },
+
+    buildBoard() {
+      // Rich Mahogany Pedestal Frame
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(9.2, 0.56, 9.2),
+        new THREE.MeshStandardMaterial({ color: 0x2a180c, roughness: 0.35, metalness: 0.25 })
+      );
+      base.position.y = -0.32;
+      base.receiveShadow = true;
+      this.boardGroup.add(base);
+
+      // Polished Gold Inlay Border
+      const goldTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(8.46, 0.1, 8.46),
+        new THREE.MeshStandardMaterial({ color: 0xf5b942, roughness: 0.22, metalness: 0.82 })
+      );
+      goldTrim.position.y = -0.02;
+      this.boardGroup.add(goldTrim);
+
+      // 64 Beveled Marble & Walnut Squares
+      const sqGeo = new THREE.BoxGeometry(0.985, 0.14, 0.985);
+      const lightMat = new THREE.MeshStandardMaterial({ color: 0xf3e5c8, roughness: 0.32, metalness: 0.08 });
+      const darkMat  = new THREE.MeshStandardMaterial({ color: 0x6b3e1e, roughness: 0.36, metalness: 0.12 });
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = new THREE.Mesh(sqGeo, (r + c) % 2 === 0 ? lightMat : darkMat);
+          sq.position.set(c - 3.5, 0, r - 3.5);
+          sq.receiveShadow = true;
+          sq.userData = { r, c };
+          this.boardGroup.add(sq);
+          this.squareMeshes.push(sq);
+        }
+      }
+    },
+
+    lathe(pts, mat, segs = 28) {
+      const vecs = pts.map(([x, y]) => new THREE.Vector2(x, y));
+      const m = new THREE.Mesh(new THREE.LatheGeometry(vecs, segs), mat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    },
+
+    buildPiece(type, color) {
+      const g = new THREE.Group();
+      const isW = color === 'w';
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: isW ? 0xfbf5e6 : 0x1b202b,
+        roughness: isW ? 0.22 : 0.26,
+        metalness: isW ? 0.12 : 0.38
+      });
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xf5b942, roughness: 0.22, metalness: 0.85
+      });
+
+      // Gold luxury collar ring at pedestal base
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.025, 10, 28), goldMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.14;
+      g.add(ring);
+
+      if (type === 'p') {
+        g.add(this.lathe([
+          [0,0],[0.34,0],[0.35,0.08],[0.30,0.14],[0.26,0.20],[0.19,0.26],
+          [0.14,0.48],[0.19,0.56],[0.12,0.61],[0.19,0.72],[0.16,0.84],[0.08,0.90],[0,0.92]
+        ], bodyMat));
+      } else if (type === 'r') {
+        g.add(this.lathe([
+          [0,0],[0.36,0],[0.37,0.09],[0.31,0.15],[0.26,0.24],
+          [0.21,0.68],[0.28,0.76],[0.28,0.94],[0.21,0.94],[0.21,0.84],[0,0.84]
+        ], bodyMat));
+        // 6 Rook Battlements
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.09), bodyMat);
+          b.position.set(Math.cos(a) * 0.23, 0.99, Math.sin(a) * 0.23);
+          b.rotation.y = -a;
+          b.castShadow = true;
+          g.add(b);
+        }
+      } else if (type === 'b') {
+        g.add(this.lathe([
+          [0,0],[0.36,0],[0.37,0.09],[0.30,0.16],[0.24,0.24],
+          [0.15,0.66],[0.22,0.74],[0.15,0.80],[0.22,0.96],[0.14,1.14],[0.04,1.22],[0.07,1.27],[0,1.32]
+        ], bodyMat));
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.02, 8, 22), goldMat);
+        collar.rotation.x = Math.PI / 2;
+        collar.position.y = 0.74;
+        g.add(collar);
+      } else if (type === 'n') {
+        // Turned Pedestal + Sculpted Horse Head & Mane
+        g.add(this.lathe([[0,0],[0.36,0],[0.37,0.09],[0.30,0.16],[0.25,0.26],[0.20,0.40],[0,0.40]], bodyMat));
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.21, 0.48, 16), bodyMat);
+        neck.position.set(0, 0.60, isW ? 0.04 : -0.04);
+        neck.rotation.x = isW ? -0.22 : 0.22;
+        neck.castShadow = true;
+        g.add(neck);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.42), bodyMat);
+        head.position.set(0, 0.88, isW ? -0.08 : 0.08);
+        head.rotation.x = isW ? 0.34 : -0.34;
+        head.castShadow = true;
+        g.add(head);
+        const crest = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.14), goldMat);
+        crest.position.set(0, 0.82, isW ? 0.12 : -0.12);
+        crest.rotation.x = isW ? -0.22 : 0.22;
+        g.add(crest);
+        for (const sx of [-0.07, 0.07]) {
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 8), bodyMat);
+          ear.position.set(sx, 1.08, isW ? 0.04 : -0.04);
+          g.add(ear);
+        }
+      } else if (type === 'q') {
+        g.add(this.lathe([
+          [0,0],[0.38,0],[0.39,0.10],[0.32,0.18],[0.26,0.28],
+          [0.16,0.82],[0.24,0.92],[0.17,1.00],[0.28,1.22],[0.18,1.24],[0,1.20]
+        ], bodyMat));
+        // Coronet Jewels + Top Orb
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const j = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 10), goldMat);
+          j.position.set(Math.cos(a) * 0.25, 1.25, Math.sin(a) * 0.25);
+          g.add(j);
+        }
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), goldMat);
+        orb.position.y = 1.34;
+        g.add(orb);
+      } else if (type === 'k') {
+        g.add(this.lathe([
+          [0,0],[0.39,0],[0.40,0.10],[0.33,0.18],[0.27,0.30],
+          [0.17,0.88],[0.25,0.98],[0.18,1.06],[0.27,1.30],[0.16,1.36],[0,1.34]
+        ], bodyMat));
+        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.30, 0.075), goldMat);
+        crossV.position.y = 1.50; crossV.castShadow = true; g.add(crossV);
+        const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.075, 0.075), goldMat);
+        crossH.position.y = 1.54; crossH.castShadow = true; g.add(crossH);
+      }
+      g.scale.set(0.88, 0.88, 0.88);
+      return g;
+    },
+
+    sync(eng, selected, legalMoves, lastMove, hintMove, animateFrom = null) {
+      if (!this.ready) return;
+      while (this.piecesGroup.children.length) this.piecesGroup.remove(this.piecesGroup.children[0]);
+      while (this.fxGroup.children.length) this.fxGroup.remove(this.fxGroup.children[0]);
+      this.activeAnims = [];
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = eng.board[r][c];
+          if (!p) continue;
+          const mesh = this.buildPiece(p.t, p.c);
+          const tx = c - 3.5, tz = r - 3.5;
+          const lift = (selected && selected.r === r && selected.c === c) ? 0.28 : 0.07;
+
+          if (animateFrom && animateFrom.tr === r && animateFrom.tc === c) {
+            mesh.position.set(animateFrom.fc - 3.5, 0.07, animateFrom.fr - 3.5);
+            this.activeAnims.push({
+              mesh, sx: animateFrom.fc - 3.5, sz: animateFrom.fr - 3.5,
+              tx, tz, t: 0, arc: p.t === 'n' ? 0.95 : 0.35
+            });
+          } else {
+            mesh.position.set(tx, lift, tz);
+          }
+          this.piecesGroup.add(mesh);
+        }
+      }
+
+      const addTileFX = (r, c, color, isRing = false) => {
+        const geo = isRing ? new THREE.RingGeometry(0.28, 0.42, 28) : new THREE.PlaneGeometry(0.94, 0.94);
+        const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: isRing ? 0.92 : 0.46, side: THREE.DoubleSide });
+        const m = new THREE.Mesh(geo, mat);
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(c - 3.5, 0.082, r - 3.5);
+        this.fxGroup.add(m);
+      };
+
+      if (lastMove) { addTileFX(lastMove.fr, lastMove.fc, 0xf5b942); addTileFX(lastMove.tr, lastMove.tc, 0xf5b942); }
+      if (selected) addTileFX(selected.r, selected.c, 0x38bdf8);
+      if (hintMove) { addTileFX(hintMove.fr, hintMove.fc, 0x2dd4bf, true); addTileFX(hintMove.tr, hintMove.tc, 0x2dd4bf, true); }
+      for (const lm of legalMoves) addTileFX(lm.tr, lm.tc, lm.capture ? 0xff4d6d : 0x2dd4bf, true);
+      if (eng.inCheck(eng.turn)) {
+        const k = eng.findKing(eng.turn);
+        if (k) addTileFX(k.r, k.c, 0xff2a55);
+      }
+    },
+
+    setCamera() {
+      if (!this.camera) return;
+      const host = document.getElementById('three-canvas-host');
+      const w = (host && host.clientWidth) || 400;
+      const h = (host && host.clientHeight) || 400;
+      const aspect = Math.max(0.35, w / h);
+      const vFovRad = (this.camera.fov * Math.PI) / 180;
+      const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
+      const minFov = Math.min(vFovRad, hFovRad);
+      // Tight edge-to-edge framing: fills ~96% of the square box with zero wasted empty space
+      const halfSpan = 4.68;
+      const baseDist = halfSpan / Math.tan(minFov / 2);
+
+      if (this.camIndex === 0) {
+        // Full-Box Elevated 3D View (fills entire box cleanly, all 32 pieces clearly visible)
+        const d = baseDist * 1.08;
+        this.camera.position.set(0, d * 0.86, d * 0.51);
+      } else if (this.camIndex === 1) {
+        // Full-Box Overhead 3D View (100% edge-to-edge coverage)
+        const d = baseDist * 1.02;
+        this.camera.position.set(0, d * 0.99, d * 0.12);
+      } else {
+        // Angled Cinematic 3D View
+        const d = baseDist * 1.15;
+        this.camera.position.set(d * 0.36, d * 0.78, d * 0.52);
+      }
+      this.camera.lookAt(0, 0.12, 0.08);
+    },
+
+    resize() {
+      const host = document.getElementById('three-canvas-host');
+      if (!host || !this.renderer || !this.camera) return;
+      const w = host.clientWidth || 400;
+      const h = host.clientHeight || 400;
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(w, h);
+      this.setCamera();
+    },
+
+    onTap(e) {
+      if (!this.renderer) return;
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      this.raycaster.setFromCamera(this.mouse, this.camera);
+      const hits = this.raycaster.intersectObjects(this.squareMeshes, false);
+      if (hits.length) {
+        const { r, c } = hits[0].object.userData;
+        Game.onSquareClick(r, c);
+      }
+    },
+
+    loop() {
+      requestAnimationFrame(() => this.loop());
+      if (this.activeAnims.length) {
+        for (let i = this.activeAnims.length - 1; i >= 0; i--) {
+          const a = this.activeAnims[i];
+          a.t = Math.min(1, a.t + 0.085);
+          const ease = 1 - Math.pow(1 - a.t, 3);
+          a.mesh.position.x = a.sx + (a.tx - a.sx) * ease;
+          a.mesh.position.z = a.sz + (a.tz - a.sz) * ease;
+          a.mesh.position.y = 0.07 + Math.sin(a.t * Math.PI) * a.arc;
+          if (a.t >= 1) this.activeAnims.splice(i, 1);
+        }
+      }
+      if (this.renderer && this.scene && this.camera) {
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+  };
+
+  /* =========================================================
+     6. GAME CONTROLLER (25-LEVEL PROGRESSION)
+  ========================================================= */
+  const Game = {
+    engine: new ChessEngine(),
+    unlockedLevel: 1,
+    currentLevel: 1,
+    selected: null,
+    legalMoves: [],
+    lastMove: null,
+    hintMove: null,
+    pendingPromo: null,
+    over: false,
+    aiBusy: false,
+
+    loadProgress() {
+      try {
+        const saved = parseInt(localStorage.getItem('cmp_25lvl_unlocked'), 10);
+        if (saved >= 1 && saved <= 25) {
+          this.unlockedLevel = saved;
+          this.currentLevel = saved;
+        }
+      } catch (e) {}
+    },
+    saveProgress() {
+      try { localStorage.setItem('cmp_25lvl_unlocked', String(this.unlockedLevel)); } catch (e) {}
+    },
+
+    updateHomeUI() {
+      const cfg = LEVELS[this.currentLevel - 1];
+      document.getElementById('home-tier-badge').textContent = cfg.tier;
+      document.getElementById('home-level-num').textContent = `Level ${cfg.lvl} / 25`;
+      document.getElementById('home-level-desc').textContent = cfg.desc;
+      document.getElementById('home-progress-fill').style.width = `${(this.unlockedLevel / 25) * 100}%`;
+      document.getElementById('btn-play-present').textContent = `▶ PLAY LEVEL ${cfg.lvl}`;
+      document.getElementById('btn-home-sound').textContent = SFX.on ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+      document.getElementById('btn-sound-game').textContent = SFX.on ? '🔊' : '🔇';
+    },
+
+    adInjected: false,
+    setHomeAdVisible(show) {
+      const slot = document.getElementById('home-ad-slot');
+      if (!slot) return;
+      if (show) {
+        slot.classList.remove('ad-hidden');
+        if (!this.adInjected) {
+          this.adInjected = true;
+          try {
+            const mount = document.getElementById('home-ad-mount') || slot;
+            (function(sc) {
+              sc.dataset.zone = '12574529';
+              sc.src = 'https://nap5k.com/tag.min.js';
+              sc.async = true;
+            })(mount.appendChild(document.createElement('script')));
+          } catch (e) {}
+        }
+        // Restore any external zone elements if hidden earlier
+        document.querySelectorAll('[data-zone="12574529"], iframe[src*="nap5k"]').forEach(el => {
+          if (el.tagName !== 'SCRIPT') el.style.display = '';
+        });
+      } else {
+        slot.classList.add('ad-hidden');
+        // Hide any ad elements when entering Game or Levels
+        document.querySelectorAll('[data-zone="12574529"], iframe[src*="nap5k"]').forEach(el => {
+          if (el.tagName !== 'SCRIPT') el.style.display = 'none';
+        });
+      }
+    },
+
+    showScreen(name) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + name).classList.add('active');
+      if (name === 'game') {
+        this.setHomeAdVisible(false);
+        Stage3D.init();
+        Stage3D.resize();
+      } else {
+        this.updateHomeUI();
+        const levelsOpen = document.getElementById('modal-levels').classList.contains('show');
+        this.setHomeAdVisible(!levelsOpen);
+      }
+    },
+
+    startLevel(lvlNum) {
+      this.currentLevel = Math.max(1, Math.min(25, lvlNum));
+      const cfg = LEVELS[this.currentLevel - 1];
+      this.engine.loadFEN(cfg.fen === 'standard' ? STANDARD_FEN : cfg.fen);
+      this.selected = null;
+      this.legalMoves = [];
+      this.lastMove = null;
+      this.hintMove = null;
+      this.pendingPromo = null;
+      this.over = false;
+      this.aiBusy = false;
+
+      document.getElementById('hud-level-label').textContent = `Level ${cfg.lvl} / 25`;
+      document.getElementById('hud-tier-label').textContent = cfg.tier;
+      document.getElementById('modal-levels').classList.remove('show');
+      document.getElementById('modal-result').classList.remove('show');
+
+      this.showScreen('game');
+      this.updateHUD();
+      Stage3D.sync(this.engine, null, [], null, null);
+    },
+
+    updateHUD() {
+      const toast = document.getElementById('turn-toast');
+      const st = this.engine.status();
+      if (st.over) {
+        toast.textContent = st.state === 'checkmate' ? 'CHECKMATE!' : 'DRAW';
+        toast.className = 'turn-toast check';
+      } else if (st.state === 'check') {
+        toast.textContent = this.engine.turn === 'w' ? 'CHECK! Protect Your King' : 'CHECK! AI Thinking...';
+        toast.className = 'turn-toast check';
+      } else {
+        toast.textContent = this.engine.turn === 'w' ? 'Your Turn (White)' : `Level ${this.currentLevel} AI Thinking...`;
+        toast.className = 'turn-toast';
+      }
+
+      const caps = [];
+      for (const h of this.engine.history) {
+        if (h.captured) caps.push(UNICODE[h.captured.c + h.captured.t]);
+      }
+      document.getElementById('captured-bar').textContent = caps.length ? 'Captured: ' + caps.join(' ') : 'Captured: —';
+    },
+
+    onSquareClick(r, c) {
+      if (this.over || this.aiBusy || this.engine.turn !== 'w') return;
+
+      const mv = this.legalMoves.find(m => m.tr === r && m.tc === c);
+      if (mv) {
+        const promos = this.legalMoves.filter(m => m.tr === r && m.tc === c && m.promo);
+        if (promos.length) {
+          this.pendingPromo = promos;
+          document.getElementById('modal-promo').classList.add('show');
+          return;
+        }
+        this.commitMove(mv);
+        return;
+      }
+
+      const p = this.engine.board[r][c];
+      if (p && p.c === 'w') {
+        this.selected = { r, c };
+        this.legalMoves = this.engine.legalFrom(r, c);
+        SFX.play('select');
+      } else {
+        this.selected = null;
+        this.legalMoves = [];
+      }
+      Stage3D.sync(this.engine, this.selected, this.legalMoves, this.lastMove, this.hintMove);
+    },
+
+    commitMove(m) {
+      this.engine.makeMove(m);
+      this.lastMove = m;
+      this.selected = null;
+      this.legalMoves = [];
+      this.hintMove = null;
+
+      const st = this.engine.status();
+      if (st.state === 'check') SFX.play('check');
+      else if (m.capture) SFX.play('capture');
+      else SFX.play('move');
+
+      this.updateHUD();
+      Stage3D.sync(this.engine, null, [], this.lastMove, null, m);
+
+      if (st.over) {
+        this.handleGameOver(st);
+        return;
+      }
+
+      if (this.engine.turn === 'b') {
+        this.aiBusy = true;
+        const cfg = LEVELS[this.currentLevel - 1];
+        setTimeout(() => {
+          if (this.over) return;
+          const aiMove = AI.pickMove(this.engine, cfg);
+          this.aiBusy = false;
+          if (aiMove) this.commitMove(aiMove);
+        }, 380);
+      }
+    },
+
+    handleGameOver(st) {
+      this.over = true;
+      const won = st.winner === 'w';
+      const draw = st.winner === 'draw';
+      if (won && this.currentLevel === this.unlockedLevel && this.unlockedLevel < 25) {
+        this.unlockedLevel++;
+        this.saveProgress();
+      }
+      SFX.play(won ? 'win' : 'lose');
+
+      document.getElementById('res-icon').textContent = won ? '🏆' : (draw ? '🤝' : '⚔️');
+      document.getElementById('res-title').textContent = won
+        ? (this.currentLevel === 25 ? 'ALL 25 LEVELS CONQUERED!' : `Level ${this.currentLevel} Cleared!`)
+        : (draw ? 'Match Drawn' : `Level ${this.currentLevel} Failed`);
+      document.getElementById('res-sub').textContent = won
+        ? (this.currentLevel < 25 ? `Unlocked Level ${this.currentLevel + 1} (${LEVELS[this.currentLevel].tier})!` : 'You are the true ST GAMES Chess Grandmaster!')
+        : 'Try again and outsmart the opponent!';
+
+      const btnNext = document.getElementById('btn-next-level');
+      btnNext.style.display = (won && this.currentLevel < 25) ? 'inline-block' : 'none';
+      setTimeout(() => document.getElementById('modal-result').classList.add('show'), 450);
+    },
+
+    renderLevelsModal() {
+      const grid = document.getElementById('levels-grid');
+      grid.innerHTML = '';
+      LEVELS.forEach((lv) => {
+        const b = document.createElement('button');
+        const locked = lv.lvl > this.unlockedLevel;
+        const done = lv.lvl < this.unlockedLevel;
+        b.className = 'lvl-tile' + (lv.lvl === this.currentLevel ? ' current' : (done ? ' done' : ''));
+        b.disabled = locked;
+        b.innerHTML = `<span>${locked ? '🔒' : lv.lvl}</span><span class="sub">${done ? '✓' : (lv.lvl === 25 ? 'BOSS' : '')}</span>`;
+        b.addEventListener('click', () => this.startLevel(lv.lvl));
+        grid.appendChild(b);
+      });
+      this.setHomeAdVisible(false);
+      document.getElementById('modal-levels').classList.add('show');
+    },
+
+    bindUI() {
+      document.getElementById('btn-play-present').addEventListener('click', () => {
+        SFX.init();
+        this.startLevel(this.currentLevel);
+      });
+      document.getElementById('btn-open-levels').addEventListener('click', () => this.renderLevelsModal());
+      document.getElementById('btn-close-levels').addEventListener('click', () => {
+        document.getElementById('modal-levels').classList.remove('show');
+        if (document.getElementById('screen-home').classList.contains('active')) this.setHomeAdVisible(true);
+      });
+
+      const toggleSound = () => { SFX.on = !SFX.on; this.updateHomeUI(); };
+      document.getElementById('btn-home-sound').addEventListener('click', toggleSound);
+      document.getElementById('btn-sound-game').addEventListener('click', toggleSound);
+
+      document.getElementById('btn-back-home').addEventListener('click', () => this.showScreen('home'));
+      document.getElementById('btn-cam').addEventListener('click', () => {
+        Stage3D.camIndex = (Stage3D.camIndex + 1) % 3;
+        Stage3D.setCamera();
+      });
+      document.getElementById('btn-undo').addEventListener('click', () => {
+        if (this.aiBusy || !this.engine.history.length) return;
+        this.engine.undo();
+        if (this.engine.turn === 'b') this.engine.undo();
+        this.over = false;
+        this.selected = null;
+        this.legalMoves = [];
+        this.lastMove = this.engine.history.length ? this.engine.history[this.engine.history.length - 1].m : null;
+        this.updateHUD();
+        Stage3D.sync(this.engine, null, [], this.lastMove, null);
+      });
+      document.getElementById('btn-hint').addEventListener('click', () => {
+        if (this.over || this.aiBusy || this.engine.turn !== 'w') return;
+        const best = AI.pickMove(this.engine, { depth: 2, rand: 0 });
+        if (best) {
+          this.hintMove = best;
+          Stage3D.sync(this.engine, this.selected, this.legalMoves, this.lastMove, this.hintMove);
+        }
+      });
+      document.getElementById('btn-restart').addEventListener('click', () => this.startLevel(this.currentLevel));
+
+      document.querySelectorAll('#promo-row .promo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const choice = (this.pendingPromo || []).find(m => m.promo === btn.dataset.p);
+          document.getElementById('modal-promo').classList.remove('show');
+          this.pendingPromo = null;
+          if (choice) this.commitMove(choice);
+        });
+      });
+
+      document.getElementById('btn-next-level').addEventListener('click', () => this.startLevel(this.currentLevel + 1));
+      document.getElementById('btn-retry-level').addEventListener('click', () => this.startLevel(this.currentLevel));
+      document.getElementById('btn-result-home').addEventListener('click', () => {
+        document.getElementById('modal-result').classList.remove('show');
+        this.showScreen('home');
+      });
+    },
+
+    runLoader() {
+      let pct = 0;
+      const pctEl = document.getElementById('load-pct');
+      const fillEl = document.getElementById('load-bar-fill');
+      const subEl = document.getElementById('load-sub');
+      const tipEl = document.getElementById('load-tip');
+      const tips = [
+        'Tip: Tap any White piece to see all legal moves on the 3D board.',
+        'Tip: Use 🎥 Angle anytime for Top View or Classic 3D perspective.',
+        'Tip: Win each level to unlock the next challenge up to Level 25 Boss!'
+      ];
+      const timer = setInterval(() => {
+        pct += Math.floor(2 + Math.random() * 4);
+        if (pct >= 100) pct = 100;
+        pctEl.textContent = pct + '%';
+        fillEl.style.width = pct + '%';
+        if (pct < 25) { subEl.textContent = 'Building 3D Mahogany Board...'; tipEl.textContent = tips[0]; }
+        else if (pct < 55) { subEl.textContent = 'Sculpting 32 Staunton 3D Pieces...'; tipEl.textContent = tips[1]; }
+        else if (pct < 85) { subEl.textContent = 'Calibrating 25 Progressive AI Levels...'; tipEl.textContent = tips[2]; }
+        else if (pct < 100) { subEl.textContent = 'Polishing Gold Lighting & Audio...'; }
+        else {
+          subEl.textContent = 'Welcome to CHESS MASTER PRO!';
+          clearInterval(timer);
+          setTimeout(() => {
+            document.getElementById('loading-screen').classList.add('hidden');
+            this.setHomeAdVisible(true);
+          }, 340);
+        }
+      }, 55);
+    },
+
+    boot() {
+      this.loadProgress();
+      this.bindUI();
+      this.updateHomeUI();
+      this.runLoader();
+    }
+  };
+
+  window.addEventListener('load', () => Game.boot());
+})();
+</script>
+</body>
+</html>
