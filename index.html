@@ -2769,40 +2769,59 @@
     }
 
     async function loadSharedGamesCatalog() {
-      const CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12h — never re-loads after first load!
+      // Show the saved catalog immediately, then always check the shared file.
+      // A long cache TTL made newly-added games invisible on other devices.
       const cached = safeReadJSON('st_cached_catalog', null);
-      const cachedTs = Number(safeStorageGet('st_cached_catalog_ts', '0') || 0);
-      const hasValidCache = Array.isArray(cached) && cached.length > 0;
+      const hasValidCache = Array.isArray(cached);
+      const initialList = hasValidCache && cached.length
+        ? cached
+        : FALLBACK_GAMES_CATALOG;
 
-      // 1. Paint IMMEDIATELY in 0ms from local cache (or instant fallback)
-      const initialList = hasValidCache ? cached : FALLBACK_GAMES_CATALOG;
       GAMES_DATA = normalizeCatalogList(initialList);
       renderGames();
       renderRecentlyPlayed();
       renderBottomGameGuides();
 
-      // 2. If already loaded once within 12h, skip network re-fetch completely!
-      if (hasValidCache && (Date.now() - cachedTs) < CACHE_TTL_MS) {
-        return;
-      }
+      // Avoid overlapping requests (for example, page load + reconnect event).
+      if (window.__stCatalogFetchInProgress) return;
+      window.__stCatalogFetchInProgress = true;
 
-      // 3. First load (or stale >12h): fetch once silently and update ONLY if changed
       try {
-        const res = await fetch('/games.json', { method: 'GET', cache: 'default', headers: { 'Accept': 'application/json' } });
+        const catalogUrl = '/games.json?st_catalog_refresh=' + Date.now();
+        const res = await fetch(catalogUrl, {
+          method: 'GET',
+          cache: 'no-store',
+          headers: {
+            'Accept': 'application/json',
+            'Cache-Control': 'no-cache'
+          }
+        });
+
         if (!res.ok) return;
+
         const sharedGames = await res.json();
-        if (!Array.isArray(sharedGames) || !sharedGames.length) return;
+        if (!Array.isArray(sharedGames)) return;
+
         const nextStr = JSON.stringify(sharedGames);
         const prevStr = hasValidCache ? JSON.stringify(cached) : '';
+
+        // Save even an empty valid array, and refresh the timestamp only after
+        // a successful response from the shared catalog.
         safeStorageSet('st_cached_catalog', nextStr);
         safeStorageSet('st_cached_catalog_ts', String(Date.now()));
-        if (nextStr !== prevStr) {
+
+        if (nextStr !== prevStr || !hasValidCache) {
           GAMES_DATA = normalizeCatalogList(sharedGames);
           renderGames();
           renderRecentlyPlayed();
           renderBottomGameGuides();
         }
-      } catch (_) {}
+      } catch (error) {
+        // Keep the instant cached/fallback catalog visible if the network fails.
+        console.warn('ST Games catalog refresh failed:', error);
+      } finally {
+        window.__stCatalogFetchInProgress = false;
+      }
     }
 
     /* ================= GAME LAUNCH FLOW ================= */
