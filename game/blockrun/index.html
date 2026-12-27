@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Bridge Rush 3D</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #38bdf8; }
+  #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+
+  /* Conditional Ad Visibility */
+  body.hide-ads #menu-ad-slot,
+  body.hide-ads [data-nap-ad="true"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    pointer-events: none; transition: opacity 0.3s ease;
+  }
+  .overlay.active { pointer-events: auto; }
+  .overlay.hidden { opacity: 0; pointer-events: none; display: none; }
+
+  /* LOADING SCREEN */
+  #loading-screen {
+    background: radial-gradient(circle at 50% 35%, rgba(56,189,248,0.18), rgba(14,165,233,0.45));
+    justify-content: flex-end; padding-bottom: 52px;
+  }
+  .loading-card {
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(10px);
+    padding: 18px 28px; border-radius: 24px;
+    box-shadow: 0 14px 40px rgba(0,60,120,0.22);
+    width: min(90vw, 380px); text-align: center;
+    border: 3px solid #fff;
+  }
+  .loading-title { font-size: 26px; font-weight: 900; color: #0284c7; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .loading-status { font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 10px; }
+  .progress-wrap { width: 100%; height: 18px; background: #e2e8f0; border-radius: 99px; overflow: hidden; border: 2px solid #cbd5e1; }
+  .progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #0ea5e9, #22c55e, #facc15); border-radius: 99px; transition: width 0.08s linear; }
+  .progress-pct { margin-top: 8px; font-size: 18px; font-weight: 900; color: #0f172a; }
+
+  /* MENU SCREEN */
+  #menu-screen {
+    justify-content: space-between; padding: 14px 16px 28px;
+    background: linear-gradient(180deg, rgba(14,165,233,0.15) 0%, rgba(255,255,255,0.05) 50%, rgba(14,165,233,0.28) 100%);
+  }
+  #menu-ad-slot {
+    width: 100%; max-width: 728px; min-height: 60px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 6px; z-index: 20;
+    background: rgba(255,255,255,0.25); border-radius: 12px;
+    overflow: hidden;
+  }
+  .menu-header { text-align: center; margin-top: 4px; }
+  .game-logo {
+    font-size: clamp(34px, 7vw, 54px); font-weight: 900; color: #ffffff;
+    text-shadow: 0 4px 0 #0284c7, 0 8px 20px rgba(0,40,90,0.35);
+    letter-spacing: 1px; line-height: 1.05;
+  }
+  .game-logo span { color: #fde047; text-shadow: 0 4px 0 #ca8a04, 0 8px 20px rgba(0,40,90,0.35); }
+  .menu-bottom { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 380px; }
+  .color-picker { display: flex; gap: 10px; background: rgba(255,255,255,0.88); padding: 8px 14px; border-radius: 99px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+  .swatch { width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.25); cursor: pointer; transition: transform 0.15s; }
+  .swatch.selected { transform: scale(1.22); border-color: #0f172a; }
+  .btn-row { display: flex; gap: 12px; width: 100%; }
+  .btn {
+    flex: 1; padding: 15px 18px; border: none; border-radius: 18px;
+    font-size: 20px; font-weight: 900; color: #fff; cursor: pointer;
+    letter-spacing: 0.6px; transition: transform 0.1s, filter 0.15s;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.22), 0 12px 24px rgba(0,0,0,0.2);
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,0.22); }
+  .btn-play { background: linear-gradient(180deg, #22c55e, #16a34a); border: 2px solid #bbf7d0; }
+  .btn-levels { background: linear-gradient(180deg, #f59e0b, #d97706); border: 2px solid #fef08a; }
+  .btn-blue { background: linear-gradient(180deg, #0ea5e9, #0284c7); border: 2px solid #bae6fd; }
+  .btn-small { padding: 8px 14px; font-size: 14px; border-radius: 12px; flex: 0 0 auto; }
+
+  /* LEVELS SCREEN */
+  #levels-screen { background: rgba(14,116,144,0.88); backdrop-filter: blur(8px); padding: 18px; justify-content: flex-start; }
+  .levels-panel {
+    width: min(94vw, 640px); max-height: 92vh; background: #f8fafc;
+    border-radius: 24px; padding: 18px; display: flex; flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35); border: 4px solid #fff;
+  }
+  .levels-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+  .levels-title { font-size: 24px; font-weight: 900; color: #0f172a; }
+  .levels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; overflow-y: auto; padding: 4px; }
+  .lvl-btn {
+    background: linear-gradient(180deg, #38bdf8, #0284c7); color: #fff;
+    border: 2px solid #bae6fd; border-radius: 14px; padding: 10px 6px;
+    font-weight: 900; font-size: 16px; cursor: pointer; text-align: center;
+    box-shadow: 0 4px 0 #0369a1;
+  }
+  .lvl-btn small { display: block; font-size: 10px; font-weight: 700; opacity: 0.92; margin-top: 2px; }
+  .lvl-btn.locked { background: #cbd5e1; color: #64748b; border-color: #e2e8f0; box-shadow: 0 4px 0 #94a3b8; cursor: not-allowed; }
+  .lvl-btn.done { background: linear-gradient(180deg, #22c55e, #15803d); border-color: #bbf7d0; box-shadow: 0 4px 0 #166534; }
+
+  /* HUD */
+  #hud { justify-content: flex-start; padding: 12px 14px; pointer-events: none; }
+  .hud-bar { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .hud-pill {
+    background: rgba(255,255,255,0.92); color: #0f172a; font-weight: 900;
+    padding: 8px 14px; border-radius: 99px; font-size: 14px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18); border: 2px solid #fff;
+  }
+  .hud-btn { pointer-events: auto; cursor: pointer; background: rgba(255,255,255,0.95); }
+  #tutorial-cue {
+    position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.82); color: #fff; font-weight: 800; font-size: 14px;
+    padding: 8px 18px; border-radius: 99px; pointer-events: none; z-index: 12;
+    animation: pulseCue 1.4s ease-in-out infinite;
+  }
+  @keyframes pulseCue { 0%,100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.06); } }
+
+  /* Floating Joystick */
+  #joy-base {
+    position: fixed; width: 108px; height: 108px; border-radius: 50%;
+    background: rgba(255,255,255,0.28); border: 3px solid rgba(255,255,255,0.75);
+    pointer-events: none; display: none; z-index: 11; transform: translate(-50%, -50%);
+  }
+  #joy-knob {
+    position: absolute; width: 46px; height: 46px; border-radius: 50%;
+    background: rgba(255,255,255,0.92); box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+  }
+
+  /* VICTORY / RESULT */
+  #victory-screen { background: rgba(15,23,42,0.55); backdrop-filter: blur(6px); }
+  .victory-card {
+    background: #fff; border-radius: 26px; padding: 26px 28px; width: min(90vw, 360px);
+    text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.35); border: 4px solid #fde047;
+  }
+  .victory-rank { font-size: 38px; font-weight: 900; color: #0284c7; margin-bottom: 6px; }
+  .victory-stars { font-size: 34px; margin: 6px 0 10px; letter-spacing: 6px; }
+  .victory-rewards { font-size: 16px; font-weight: 800; color: #15803d; margin-bottom: 18px; }
+</style>
+</head>
+<body class="hide-ads">
+<canvas id="game-canvas"></canvas>
+
+<!-- 0% to 100% 3D Loading Screen -->
+<div id="loading-screen" class="overlay active">
+  <div class="loading-card">
+    <div class="loading-title">Bridge Rush 3D</div>
+    <div id="loading-status" class="loading-status">Initializing 3D World...</div>
+    <div class="progress-wrap"><div id="progress-bar" class="progress-bar"></div></div>
+    <div id="progress-pct" class="progress-pct">0%</div>
+  </div>
+</div>
+
+<!-- Starting Page (Play & Levels + Conditional Ad Slot) -->
+<div id="menu-screen" class="overlay hidden">
+  <div id="menu-ad-slot"></div>
+  <div class="menu-header">
+    <div class="game-logo">BRIDGE <span>RUSH 3D</span></div>
+  </div>
+  <div class="menu-bottom">
+    <div class="color-picker" id="color-picker"></div>
+    <div class="btn-row">
+      <button id="btn-play" class="btn btn-play">PLAY</button>
+      <button id="btn-levels" class="btn btn-levels">LEVELS</button>
+    </div>
+  </div>
+</div>
+
+<!-- 30-Level Selector -->
+<div id="levels-screen" class="overlay hidden">
+  <div class="levels-panel">
+    <div class="levels-top">
+      <div class="levels-title">SELECT LEVEL (1–30)</div>
+      <div style="display:flex;gap:8px;">
+        <button id="btn-unlock-all" class="btn btn-blue btn-small">Unlock All</button>
+        <button id="btn-levels-back" class="btn btn-levels btn-small">Back</button>
+      </div>
+    </div>
+    <div id="levels-grid" class="levels-grid"></div>
+  </div>
+</div>
+
+<!-- Gameplay HUD -->
+<div id="hud" class="overlay hidden">
+  <div class="hud-bar">
+    <div id="hud-level" class="hud-pill">LV 1 • STAGE 1/2</div>
+    <div id="hud-rank" class="hud-pill">1st / 4</div>
+    <div id="hud-bricks" class="hud-pill">🧱 0</div>
+    <button id="btn-hud-menu" class="hud-pill hud-btn">MENU</button>
+  </div>
+</div>
+<div id="tutorial-cue" style="display:none;">Drag or use WASD / Arrows to collect bricks & cross bridges!</div>
+<div id="joy-base"><div id="joy-knob"></div></div>
+
+<!-- Victory / Finish Screen -->
+<div id="victory-screen" class="overlay hidden">
+  <div class="victory-card">
+    <div id="victory-rank" class="victory-rank">1st PLACE!</div>
+    <div id="victory-stars" class="victory-stars">⭐⭐⭐</div>
+    <div id="victory-rewards" class="victory-rewards">+150 Coins</div>
+    <div class="btn-row">
+      <button id="btn-retry" class="btn btn-levels">RETRY</button>
+      <button id="btn-next" class="btn btn-play">NEXT</button>
+    </div>
+    <div style="margin-top:10px;">
+      <button id="btn-vic-menu" class="btn btn-blue btn-small" style="width:100%;">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ---- Conditional Ad Loader (ONLY on Starting Page after 0-100% loading) ----
+  let adScriptLoaded = false;
+  function tagExternalAds() {
+    document.querySelectorAll('script[src*="nap5k"], iframe[src*="nap5k"], div[id*="nap"], div[class*="nap"], ins, iframe').forEach(el => {
+      if (!el.closest('#game-canvas') && !el.closest('#menu-ad-slot')) {
+        el.setAttribute('data-nap-ad', 'true');
+      }
+    });
+  }
+  const adObserver = new MutationObserver(() => {
+    tagExternalAds();
+  });
+  adObserver.observe(document.documentElement, { childList: true, subtree: true });
+
+  function setAdsVisible(show) {
+    if (show) {
+      document.body.classList.remove('hide-ads');
+      if (!adScriptLoaded) {
+        adScriptLoaded = true;
+        try {
+          (function(s){
+            s.dataset.zone='12574529';
+            s.src='https://nap5k.com/tag.min.js';
+            s.setAttribute('data-nap-ad', 'true');
+          })([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')));
+        } catch (e) {}
+      }
+    } else {
+      document.body.classList.add('hide-ads');
+    }
+  }
+
+  // ---- Dynamic 3-CDN Three.js r128 Loader ----
+  const CDNS = [
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+    'https://unpkg.com/three@0.128.0/build/three.min.js'
+  ];
+  function loadThree(idx, cb) {
+    if (window.THREE) return cb();
+    if (idx >= CDNS.length) return cb(new Error('Three.js failed to load'));
+    const s = document.createElement('script');
+    s.src = CDNS[idx];
+    s.onload = () => cb();
+    s.onerror = () => loadThree(idx + 1, cb);
+    document.head.appendChild(s);
+  }
+
+  function boot() {
+    loadThree(0, (err) => {
+      if (err) {
+        document.getElementById('loading-status').textContent = 'WebGL CDN unavailable. Please check internet.';
+        return;
+      }
+      initGame();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
+  // ---- Core Game ----
+  function initGame() {
+    const BIOMES = [
+      { name: 'Tropical Ocean', sky: 0x5cc9ff, water: 0x0ea5e9, plat: 0xfef3c7, rim: 0xf59e0b, rail: 0x38bdf8 },
+      { name: 'Snow Peak', sky: 0x93d5ff, water: 0x38bdf8, plat: 0xf1f5f9, rim: 0x94a3b8, rail: 0x60a5fa },
+      { name: 'Sunset Lagoon', sky: 0xfdba74, water: 0x0284c7, plat: 0xffedd5, rim: 0xf97316, rail: 0xf43f5e },
+      { name: 'Emerald Jungle', sky: 0x86efac, water: 0x0891b2, plat: 0xecfccb, rim: 0x65a30d, rail: 0x16a34a },
+      { name: 'Sky Kingdom', sky: 0xbae6fd, water: 0x6366f1, plat: 0xfdf4ff, rim: 0xc026d3, rail: 0x3b82f6 }
+    ];
+    const PLAYER_COLORS = [
+      { name: 'Blue', hex: 0x2563eb, css: '#2563eb' },
+      { name: 'Red', hex: 0xef4444, css: '#ef4444' },
+      { name: 'Green', hex: 0x16a34a, css: '#16a34a' },
+      { name: 'Yellow', hex: 0xeab308, css: '#eab308' },
+      { name: 'Purple', hex: 0x9333ea, css: '#9333ea' },
+      { name: 'Orange', hex: 0xf97316, css: '#f97316' }
+    ];
+    const BOT_NAMES = ['Cupid Dust', 'SnappyClimber', 'WackyRusher'];
+
+    let state = 'LOADING'; // LOADING | MENU | LEVELS | PLAYING | VICTORY
+    let currentLevel = 1;
+    let maxUnlocked = 1;
+    let coins = 0;
+    let playerColorIdx = 0;
+    try {
+      maxUnlocked = Math.max(1, parseInt(localStorage.getItem('br3d_unlocked') || '1', 10));
+      coins = parseInt(localStorage.getItem('br3d_coins') || '0', 10);
+    } catch (e) {}
+
+    // Safe Web Audio
+    let audioCtx = null;
+    function beep(freq, dur, type='sine', vol=0.08) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    // Single shared renderer
+    const canvas = document.getElementById('game-canvas');
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    } catch (e) {
+      document.getElementById('loading-status').textContent = 'WebGL not supported on this device.';
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x5cc9ff);
+    scene.fog = new THREE.Fog(0x5cc9ff, 55, 160);
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 250);
+    camera.position.set(0, 12, 16);
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x0ea5e9, 0.95);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(18, 35, 22);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    scene.add(dirLight);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ---- Helper: Articulated Humanoid Avatar ----
+    function createHumanoidAvatar(colorHex, labelText) {
+      const root = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd1a9, roughness: 0.6 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
+
+      // Ground contact shadow
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.55, 16),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.03;
+      root.add(shadow);
+
+      const rig = new THREE.Group();
+      root.add(rig);
+
+      // Torso + collar vest
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.36), bodyMat);
+      torso.position.y = 1.05;
+      torso.castShadow = true;
+      rig.add(torso);
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.12, 0.38), whiteMat);
+      collar.position.y = 1.36;
+      rig.add(collar);
+
+      // Brick carrier backpack
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.52, 0.16), darkMat);
+      pack.position.set(0, 1.06, -0.25);
+      rig.add(pack);
+
+      // Head + hair + visor + shining eyes
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 14), skinMat);
+      head.position.y = 1.72;
+      head.castShadow = true;
+      rig.add(head);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), darkMat);
+      hair.position.y = 1.76;
+      rig.add(hair);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.1, 0.42), bodyMat);
+      visor.position.set(0, 1.84, 0.08);
+      rig.add(visor);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), darkMat);
+      eyeL.position.set(-0.12, 1.72, 0.28);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.12;
+      rig.add(eyeL, eyeR);
+
+      // Limbs
+      function makeLimb(x, y, w, h, mat, shoeColor) {
+        const pivot = new THREE.Group();
+        pivot.position.set(x, y, 0);
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mat);
+        seg.position.y = -h / 2;
+        seg.castShadow = true;
+        pivot.add(seg);
+        if (shoeColor) {
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 0.14, w + 0.16), whiteMat);
+          shoe.position.set(0, -h, 0.06);
+          pivot.add(shoe);
+        }
+        return pivot;
+      }
+      const armL = makeLimb(-0.42, 1.32, 0.18, 0.58, bodyMat, false);
+      const armR = makeLimb(0.42, 1.32, 0.18, 0.58, bodyMat, false);
+      const legL = makeLimb(-0.18, 0.72, 0.22, 0.64, darkMat, true);
+      const legR = makeLimb(0.18, 0.72, 0.22, 0.64, darkMat, true);
+      rig.add(armL, armR, legL, legR);
+
+      // Brick stack group on back
+      const stackGroup = new THREE.Group();
+      stackGroup.position.set(0, 0.85, -0.45);
+      rig.add(stackGroup);
+
+      // Dizzy stars
+      const dizzyGroup = new THREE.Group();
+      dizzyGroup.position.set(0, 2.25, 0);
+      dizzyGroup.visible = false;
+      const starMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      for (let i = 0; i < 3; i++) {
+        const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), starMat);
+        const a = (i / 3) * Math.PI * 2;
+        st.position.set(Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45);
+        dizzyGroup.add(st);
+      }
+      root.add(dizzyGroup);
+
+      // Optional floating nameplate
+      if (labelText) {
+        const lc = document.createElement('canvas');
+        lc.width = 256; lc.height = 64;
+        const ctx = lc.getContext('2d');
+        ctx.fillStyle = 'rgba(15,23,42,0.72)';
+        ctx.fillRect(28, 12, 200, 40);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, 128, 33);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lc), transparent: true }));
+        sp.scale.set(2.4, 0.6, 1);
+        sp.position.y = 2.65;
+        root.add(sp);
+      }
+
+      root.userData = { rig, armL, armR, legL, legR, stackGroup, dizzyGroup, colorHex, phase: Math.random() * 10 };
+      return root;
+    }
+
+    function animateHumanoid(av, speed, dt, kdState, kdTimer) {
+      const u = av.userData;
+      if (kdState === 'FALLING') {
+        u.rig.rotation.x = Math.min(Math.PI / 2, u.rig.rotation.x + dt * 5);
+        u.dizzyGroup.visible = true;
+        return;
+      }
+      if (kdState === 'LYING_STUNNED') {
+        u.rig.rotation.x = Math.PI / 2;
+        u.dizzyGroup.visible = true;
+        u.dizzyGroup.rotation.y += dt * 6;
+        return;
+      }
+      if (kdState === 'GETTING_UP') {
+        u.rig.rotation.x = Math.max(0, u.rig.rotation.x - dt * 3.5);
+        u.dizzyGroup.visible = false;
+        return;
+      }
+      u.rig.rotation.x = 0;
+      u.dizzyGroup.visible = false;
+      if (speed > 0.2) {
+        u.phase += dt * (6 + speed * 0.9);
+        const s = Math.sin(u.phase) * 0.7;
+        u.armL.rotation.x = -s;
+        u.armR.rotation.x = s;
+        u.legL.rotation.x = s;
+        u.legR.rotation.x = -s;
+        u.rig.position.y = Math.abs(Math.sin(u.phase * 2)) * 0.08;
+        u.stackGroup.rotation.z = Math.sin(u.phase) * 0.06;
+      } else {
+        u.armL.rotation.x *= 0.85;
+        u.armR.rotation.x *= 0.85;
+        u.legL.rotation.x *= 0.85;
+        u.legR.rotation.x *= 0.85;
+        u.rig.position.y = 0;
+      }
+    }
+
+    // ---- Showcase Island (Loading & Menu) ----
+    const showcaseGroup = new THREE.Group();
+    scene.add(showcaseGroup);
+    const island = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 6.2, 2.2, 24), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 }));
+    island.position.y = -1.1;
+    island.receiveShadow = true;
+    showcaseGroup.add(island);
+    const waterDisc = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.3 }));
+    waterDisc.rotation.x = -Math.PI / 2;
+    waterDisc.position.y = -1.8;
+    showcaseGroup.add(waterDisc);
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.3, 6), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.25 }));
+    crown.position.set(0, 4.4, 0);
+    showcaseGroup.add(crown);
+
+    const showcaseRunner = createHumanoidAvatar(PLAYER_COLORS[0].hex);
+    showcaseRunner.position.set(0, 0, 0);
+    showcaseGroup.add(showcaseRunner);
+
+    const showcaseBricks = [];
+    for (let i = 0; i < 10; i++) {
+      const bm = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.36), new THREE.MeshStandardMaterial({ color: PLAYER_COLORS[i % PLAYER_COLORS.length].hex }));
+      const a = (i / 10) * Math.PI * 2;
+      bm.position.set(Math.cos(a) * 4.5, 1.2 + Math.sin(i) * 0.4, Math.sin(a) * 4.5);
+      showcaseGroup.add(bm);
+      showcaseBricks.push(bm);
+    }
+
+    // ---- Gameplay World ----
+    const worldGroup = new THREE.Group();
+    worldGroup.visible = false;
+    scene.add(worldGroup);
+
+    let platforms = [];
+    let bridges = [];
+    let bricks = [];
+    let racers = [];
+    let obstacles = [];
+    let finishZ = 0;
+    let levelCfg = null;
+    let raceTime = 0;
+
+    function clearWorld() {
+      while (worldGroup.children.length > 0) {
+        worldGroup.remove(worldGroup.children[0]);
+      }
+      platforms = []; bridges = []; bricks = []; racers = []; obstacles = [];
+    }
+
+    function getLevelConfig(lv) {
+      const stages = lv <= 1 ? 2 : lv <= 3 ? 3 : lv <= 8 ? 3 : lv <= 16 ? 4 : lv <= 24 ? 5 : 6;
+      const steps = Math.min(26, 12 + Math.floor(lv * 0.5));
+      const biome = BIOMES[Math.floor((lv - 1) / 6) % BIOMES.length];
+      const botSpeed = lv <= 3 ? 4.3 + lv * 0.15 : lv <= 10 ? 4.9 + (lv - 3) * 0.18 : 6.1 + (lv - 10) * 0.14;
+      return { lv, stages, steps, biome, botSpeed, immune: lv <= 3 };
+    }
+
+    function buildLevel(lv) {
+      clearWorld();
+      levelCfg = getLevelConfig(lv);
+      const b = levelCfg.biome;
+      scene.background = new THREE.Color(b.sky);
+      scene.fog = new THREE.Fog(b.sky, 55, 170);
+
+      const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: b.water, roughness: 0.35 }));
+      water.rotation.x = -Math.PI / 2;
+      water.position.y = -2.2;
+      worldGroup.add(water);
+
+      const platW = 18, platD = 14, bridgeGap = levelCfg.steps * 0.85;
+      const laneXs = [-5.2, -1.75, 1.75, 5.2];
+      let zCursor = 0;
+
+      for (let s = 0; s < levelCfg.stages; s++) {
+        const platY = s * 2.2;
+        const pGeo = new THREE.BoxGeometry(platW, 1.4, platD);
+        const pMat = new THREE.MeshStandardMaterial({ color: b.plat, roughness: 0.65 });
+        const pMesh = new THREE.Mesh(pGeo, pMat);
+        pMesh.position.set(0, platY - 0.7, zCursor);
+        pMesh.receiveShadow = true;
+        worldGroup.add(pMesh);
+
+        // Rim border
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(platW + 0.5, 0.35, platD + 0.5), new THREE.MeshStandardMaterial({ color: b.rim }));
+        rim.position.set(0, platY - 0.15, zCursor);
+        worldGroup.add(rim);
+
+        platforms.push({ index: s, zMin: zCursor - platD / 2, zMax: zCursor + platD / 2, zCenter: zCursor, xMin: -platW / 2 + 0.6, xMax: platW / 2 - 0.6, y: platY });
+
+        // Spawn 64 bricks (16 per color) in interleaved grid
+        const cols = 8, rows = 8;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const colorOwner = (r * cols + c) % 4;
+            const cHex = colorOwner === 0 ? PLAYER_COLORS[playerColorIdx].hex : PLAYER_COLORS[(playerColorIdx + colorOwner) % PLAYER_COLORS.length].hex;
+            const bx = -platW / 2 + 1.8 + (c / (cols - 1)) * (platW - 3.6) + (Math.random() - 0.5) * 0.25;
+            const bz = zCursor - platD / 2 + 2.0 + (r / (rows - 1)) * (platD - 4.0) + (Math.random() - 0.5) * 0.25;
+            const bm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.28, 0.42), new THREE.MeshStandardMaterial({ color: cHex }));
+            bm.position.set(bx, platY + 0.15, bz);
+            bm.castShadow = true;
+            worldGroup.add(bm);
+            bricks.push({ mesh: bm, stage: s, owner: colorOwner, active: true, respawnTimer: 0, popTimer: 0 });
+          }
+        }
+
+        // Obstacles (Level 4+)
+        if (lv >= 4 && s >= 0) {
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 0.6), new THREE.MeshStandardMaterial({ color: 0xf43f5e }));
+          wall.position.set(0, platY + 0.55, zCursor - 1.5);
+          worldGroup.add(wall);
+          obstacles.push({ type: 'wall', mesh: wall, baseZ: zCursor - 1.5, stage: s, phase: Math.random() * 6, speed: 1.5 + lv * 0.05 });
+        }
+
+        // Build 4 bridges leaving this platform
+        const nextZ = zCursor - platD - bridgeGap;
+        const bStartZ = zCursor - platD / 2;
+        const bEndZ = nextZ + platD / 2;
+        const bNextY = (s + 1) * 2.2;
+        for (let l = 0; l < 4; l++) {
+          const stepsArr = [];
+          for (let k = 0; k < levelCfg.steps; k++) {
+            const t = (k + 0.5) / levelCfg.steps;
+            const sz = bStartZ + (bEndZ - bStartZ) * t;
+            const sy = platY + (bNextY - platY) * t;
+            const sm = new THREE.Mesh(
+              new THREE.BoxGeometry(2.1, 0.26, (bridgeGap / levelCfg.steps) * 0.96),
+              new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 })
+            );
+            sm.position.set(laneXs[l], sy - 0.1, sz);
+            worldGroup.add(sm);
+            stepsArr.push({ mesh: sm, owner: -1, z: sz, y: sy });
+          }
+          bridges.push({ stage: s, lane: l, x: laneXs[l], zStart: bStartZ, zEnd: bEndZ, yStart: platY, yEnd: bNextY, steps: stepsArr });
+        }
+
+        zCursor = nextZ;
+      }
+
+      // Finish Podium
+      const finY = levelCfg.stages * 2.2;
+      const finPlat = new THREE.Mesh(new THREE.BoxGeometry(platW, 1.4, 10), new THREE.MeshStandardMaterial({ color: 0xfef08a }));
+      finPlat.position.set(0, finY - 0.7, zCursor);
+      worldGroup.add(finPlat);
+      // Striped victory arch
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.45, 10, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      arch.position.set(0, finY, zCursor - 1);
+      worldGroup.add(arch);
+      finishZ = zCursor + 4.5;
+
+      // Racers
+      const startXs = [-4.5, -1.5, 1.5, 4.5];
+      for (let i = 0; i < 4; i++) {
+        const isPlayer = i === 0;
+        const cHex = isPlayer ? PLAYER_COLORS[playerColorIdx].hex : PLAYER_COLORS[(playerColorIdx + i) % PLAYER_COLORS.length].hex;
+        const av = createHumanoidAvatar(cHex, isPlayer ? 'Player' : BOT_NAMES[i - 1]);
+        av.position.set(startXs[i], 0, 3.8);
+        worldGroup.add(av);
+        racers.push({
+          id: i, isPlayer, avatar: av, colorHex: cHex,
+          x: startXs[i], y: 0, z: 3.8,
+          stage: 0, bricksCount: 0,
+          kdState: 'ACTIVE', kdTimer: 0, invulnTimer: 0,
+          aiTarget: null, aiLane: i
+        });
+      }
+
+      raceTime = 0;
+      document.getElementById('tutorial-cue').style.display = lv === 1 ? 'block' : 'none';
+    }
+
+    function updateStackVisual(r) {
+      const sg = r.avatar.userData.stackGroup;
+      while (sg.children.length > r.bricksCount && sg.children.length > 0) sg.remove(sg.children[sg.children.length - 1]);
+      while (sg.children.length < Math.min(r.bricksCount, 28)) {
+        const bm = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.2, 0.36), new THREE.MeshStandardMaterial({ color: r.colorHex }));
+        bm.position.y = sg.children.length * 0.22;
+        sg.add(bm);
+      }
+    }
+
+    // ---- Controls ----
+    const keys = {};
+    window.addEventListener('keydown', e => { keys[e.code] = true; });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    let joyActive = false, joyOriginX = 0, joyOriginY = 0, joyX = 0, joyY = 0;
+    const joyBase = document.getElementById('joy-base');
+    const joyKnob = document.getElementById('joy-knob');
+    window.addEventListener('pointerdown', e => {
+      if (state !== 'PLAYING') return;
+      if (e.target.closest('button')) return;
+      joyActive = true;
+      joyOriginX = e.clientX; joyOriginY = e.clientY;
+      joyBase.style.left = joyOriginX + 'px';
+      joyBase.style.top = joyOriginY + 'px';
+      joyBase.style.display = 'block';
+      document.getElementById('tutorial-cue').style.display = 'none';
+    });
+    window.addEventListener('pointermove', e => {
+      if (!joyActive) return;
+      const dx = e.clientX - joyOriginX, dy = e.clientY - joyOriginY;
+      const dist = Math.hypot(dx, dy), maxR = 42;
+      const c = Math.min(dist, maxR);
+      const ang = Math.atan2(dy, dx);
+      joyX = (Math.cos(ang) * c) / maxR;
+      joyY = (Math.sin(ang) * c) / maxR;
+      joyKnob.style.transform = `translate(calc(-50% + ${Math.cos(ang)*c}px), calc(-50% + ${Math.sin(ang)*c}px))`;
+    });
+    window.addEventListener('pointerup', () => {
+      joyActive = false; joyX = 0; joyY = 0;
+      joyBase.style.display = 'none';
+      joyKnob.style.transform = 'translate(-50%, -50%)';
+    });
+
+    // ---- UI Wiring ----
+    function showScreen(newState) {
+      state = newState;
+      document.getElementById('loading-screen').classList.toggle('hidden', state !== 'LOADING');
+      document.getElementById('menu-screen').classList.toggle('hidden', state !== 'MENU');
+      document.getElementById('levels-screen').classList.toggle('hidden', state !== 'LEVELS');
+      document.getElementById('hud').classList.toggle('hidden', state !== 'PLAYING');
+      document.getElementById('victory-screen').classList.toggle('hidden', state !== 'VICTORY');
+      showcaseGroup.visible = (state === 'LOADING' || state === 'MENU' || state === 'LEVELS');
+      worldGroup.visible = (state === 'PLAYING' || state === 'VICTORY');
+      setAdsVisible(state === 'MENU');
+      if (state === 'LEVELS') renderLevelsGrid();
+    }
+
+    const cpEl = document.getElementById('color-picker');
+    PLAYER_COLORS.forEach((c, i) => {
+      const d = document.createElement('div');
+      d.className = 'swatch' + (i === 0 ? ' selected' : '');
+      d.style.background = c.css;
+      d.onclick = () => {
+        playerColorIdx = i;
+        document.querySelectorAll('.swatch').forEach((s, idx) => s.classList.toggle('selected', idx === i));
+      };
+      cpEl.appendChild(d);
+    });
+
+    function renderLevelsGrid() {
+      const grid = document.getElementById('levels-grid');
+      grid.innerHTML = '';
+      for (let i = 1; i <= 30; i++) {
+        const b = document.createElement('button');
+        const unlocked = i <= maxUnlocked;
+        b.className = 'lvl-btn' + (unlocked ? (i < maxUnlocked ? ' done' : '') : ' locked');
+        const cfg = getLevelConfig(i);
+        b.innerHTML = `${i}<small>${cfg.stages} Bridges</small>`;
+        if (unlocked) {
+          b.onclick = () => startLevel(i);
+        }
+        grid.appendChild(b);
+      }
+    }
+
+    function startLevel(lv) {
+      currentLevel = lv;
+      buildLevel(lv);
+      showScreen('PLAYING');
+      beep(520, 0.12, 'triangle');
+    }
+
+    document.getElementById('btn-play').onclick = () => startLevel(currentLevel);
+    document.getElementById('btn-levels').onclick = () => showScreen('LEVELS');
+    document.getElementById('btn-levels-back').onclick = () => showScreen('MENU');
+    document.getElementById('btn-unlock-all').onclick = () => {
+      maxUnlocked = 30;
+      try { localStorage.setItem('br3d_unlocked', '30'); } catch (e) {}
+      renderLevelsGrid();
+    };
+    document.getElementById('btn-hud-menu').onclick = () => showScreen('MENU');
+    document.getElementById('btn-vic-menu').onclick = () => showScreen('MENU');
+    document.getElementById('btn-retry').onclick = () => startLevel(currentLevel);
+    document.getElementById('btn-next').onclick = () => startLevel(Math.min(30, currentLevel + 1));
+
+    // ---- Main Loop ----
+    let lastTime = performance.now();
+    let loadPct = 0;
+
+    function tick(now) {
+      requestAnimationFrame(tick);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (state === 'LOADING') {
+        loadPct = Math.min(100, loadPct + dt * 52);
+        document.getElementById('progress-bar').style.width = loadPct.toFixed(0) + '%';
+        document.getElementById('progress-pct').textContent = Math.floor(loadPct) + '%';
+        document.getElementById('loading-status').textContent = loadPct < 40 ? 'Building 3D Islands...' : loadPct < 80 ? 'Preparing 30 Levels & AI...' : 'Ready!';
+        showcaseGroup.rotation.y += dt * 0.45;
+        crown.rotation.y += dt * 1.4;
+        animateHumanoid(showcaseRunner, 6, dt, 'ACTIVE', 0);
+        camera.position.set(0, 5.2, 11.5);
+        camera.lookAt(0, 1.4, 0);
+        if (loadPct >= 100) showScreen('MENU');
+      } else if (state === 'MENU' || state === 'LEVELS') {
+        showcaseGroup.rotation.y += dt * 0.35;
+        crown.rotation.y += dt * 1.2;
+        animateHumanoid(showcaseRunner, 3.5, dt, 'ACTIVE', 0);
+        camera.position.set(0, 5.6, 12.2);
+        camera.lookAt(0, 1.3, 0);
+      } else if (state === 'PLAYING') {
+        raceTime += dt;
+
+        // Instant minimum-supply safeguard + pop-in respawns
+        const stageBrickCounts = {};
+        for (const br of bricks) {
+          if (br.active) {
+            const key = br.stage + '_' + br.owner;
+            stageBrickCounts[key] = (stageBrickCounts[key] || 0) + 1;
+            if (br.popTimer > 0) {
+              br.popTimer = Math.max(0, br.popTimer - dt);
+              const s = br.popTimer > 0 ? (1 - br.popTimer / 0.18) * 1.12 : 1;
+              br.mesh.scale.setScalar(s);
+            }
+          } else {
+            br.respawnTimer -= dt;
+            if (br.respawnTimer <= 0) {
+              br.active = true; br.mesh.visible = true; br.popTimer = 0.18;
+            }
+          }
+        }
+        for (const r of racers) {
+          if (r.stage >= levelCfg.stages) continue;
+          const key = r.stage + '_' + r.id;
+          if ((stageBrickCounts[key] || 0) < 7) {
+            let restored = 0;
+            for (const br of bricks) {
+              if (!br.active && br.stage === r.stage && br.owner === r.id && restored < 5) {
+                br.active = true; br.mesh.visible = true; br.popTimer = 0.18;
+                restored++;
+              }
+            }
+          }
+        }
+
+        // Update moving obstacles
+        for (const ob of obstacles) {
+          ob.phase += dt * ob.speed;
+          ob.mesh.position.x = Math.sin(ob.phase) * 6.5;
+        }
+
+        // Update racers
+        for (const r of racers) {
+          if (r.invulnTimer > 0) r.invulnTimer -= dt;
+          if (r.kdState !== 'ACTIVE') {
+            r.kdTimer -= dt;
+            if (r.kdState === 'FALLING' && r.kdTimer <= 0) { r.kdState = 'LYING_STUNNED'; r.kdTimer = 0.75; }
+            else if (r.kdState === 'LYING_STUNNED' && r.kdTimer <= 0) { r.kdState = 'GETTING_UP'; r.kdTimer = 0.55; }
+            else if (r.kdState === 'GETTING_UP' && r.kdTimer <= 0) { r.kdState = 'ACTIVE'; r.invulnTimer = 1.6; }
+            animateHumanoid(r.avatar, 0, dt, r.kdState, r.kdTimer);
+            continue;
+          }
+
+          let vx = 0, vz = 0;
+          const baseSpeed = r.isPlayer ? 8.2 : levelCfg.botSpeed;
+          if (r.isPlayer) {
+            let ix = joyX, iy = joyY;
+            if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;
+            if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+            const len = Math.hypot(ix, iy);
+            if (len > 0.05) {
+              vx = (ix / Math.max(1, len)) * baseSpeed;
+              vz = (iy / Math.max(1, len)) * baseSpeed;
+            }
+          } else {
+            // Simple progressive AI
+            if (r.stage >= levelCfg.stages) {
+              vz = -baseSpeed;
+            } else if (r.bricksCount >= (currentLevel <= 3 ? 6 : 9)) {
+              const br = bridges.find(b => b.stage === r.stage && b.lane === r.aiLane);
+              if (br) {
+                const dx = br.x - r.x;
+                const dz = br.zEnd - 2 - r.z;
+                const d = Math.hypot(dx, dz) || 1;
+                vx = (dx / d) * baseSpeed; vz = (dz / d) * baseSpeed;
+              }
+            } else {
+              let best = null, bd = 999;
+              for (const b of bricks) {
+                if (b.active && b.stage === r.stage && b.owner === r.id) {
+                  const d = Math.hypot(b.mesh.position.x - r.x, b.mesh.position.z - r.z);
+                  if (d < bd) { bd = d; best = b; }
+                }
+              }
+              if (best) {
+                const dx = best.mesh.position.x - r.x, dz = best.mesh.position.z - r.z;
+                const d = Math.hypot(dx, dz) || 1;
+                vx = (dx / d) * baseSpeed; vz = (dz / d) * baseSpeed;
+              }
+            }
+          }
+
+          r.x += vx * dt;
+          r.z += vz * dt;
+          const speed = Math.hypot(vx, vz);
+          if (speed > 0.1) r.avatar.rotation.y = Math.atan2(vx, vz);
+
+          // Platform & bridge clamping / step building
+          const plat = platforms[Math.min(r.stage, platforms.length - 1)];
+          const onBridge = bridges.find(b => b.stage === r.stage && Math.abs(r.x - b.x) < 1.25 && r.z <= b.zStart && r.z >= b.zEnd);
+          if (onBridge) {
+            r.x = Math.max(onBridge.x - 0.9, Math.min(onBridge.x + 0.9, r.x));
+            const t = Math.max(0, Math.min(1, (onBridge.zStart - r.z) / (onBridge.zStart - onBridge.zEnd)));
+            const stepIdx = Math.min(onBridge.steps.length - 1, Math.floor(t * onBridge.steps.length));
+            const st = onBridge.steps[stepIdx];
+            if (st.owner !== r.id) {
+              if (r.bricksCount > 0) {
+                r.bricksCount--;
+                st.owner = r.id;
+                st.mesh.material.color.setHex(r.colorHex);
+                st.mesh.material.opacity = 1;
+                updateStackVisual(r);
+                if (r.isPlayer) beep(640 + r.bricksCount * 8, 0.05, 'square', 0.04);
+              } else {
+                r.z = st.z + 0.4;
+              }
+            }
+            r.y = onBridge.yStart + (onBridge.yEnd - onBridge.yStart) * t;
+            if (r.z <= onBridge.zEnd + 0.4) {
+              r.stage++;
+              r.y = r.stage * 2.2;
+            }
+          } else if (plat) {
+            r.x = Math.max(plat.xMin, Math.min(plat.xMax, r.x));
+            if (r.stage < levelCfg.stages) {
+              r.z = Math.min(plat.zMax, r.z);
+              if (r.z < plat.zMin) r.z = plat.zMin;
+            }
+            r.y = r.stage * 2.2;
+          }
+
+          // Brick pickup
+          for (const b of bricks) {
+            if (b.active && b.stage === r.stage && b.owner === r.id) {
+              if (Math.hypot(b.mesh.position.x - r.x, b.mesh.position.z - r.z) < 0.95) {
+                b.active = false; b.mesh.visible = false;
+                b.respawnTimer = 0.45 + Math.random() * 0.3;
+                r.bricksCount++;
+                updateStackVisual(r);
+                if (r.isPlayer) beep(420 + r.bricksCount * 10, 0.06, 'sine', 0.05);
+              }
+            }
+          }
+
+          r.avatar.position.set(r.x, r.y, r.z);
+          animateHumanoid(r.avatar, speed, dt, r.kdState, r.kdTimer);
+
+          // Finish check
+          if (r.stage >= levelCfg.stages && r.z <= finishZ) {
+            const rank = racers.slice().sort((a, b) => (b.stage - a.stage) || (a.z - b.z)).findIndex(x => x.id === 0) + 1;
+            const win = rank === 1;
+            if (win && currentLevel >= maxUnlocked) {
+              maxUnlocked = Math.min(30, currentLevel + 1);
+              try { localStorage.setItem('br3d_unlocked', String(maxUnlocked)); } catch (e) {}
+            }
+            const reward = rank === 1 ? 150 : rank === 2 ? 90 : 40;
+            coins += reward;
+            try { localStorage.setItem('br3d_coins', String(coins)); } catch (e) {}
+            document.getElementById('victory-rank').textContent = rank === 1 ? '1st PLACE!' : rank === 2 ? '2nd PLACE' : rank === 3 ? '3rd PLACE' : '4th PLACE';
+            document.getElementById('victory-stars').textContent = rank === 1 ? '⭐⭐⭐' : rank === 2 ? '⭐⭐' : '⭐';
+            document.getElementById('victory-rewards').textContent = `+${reward} Coins • Total: ${coins}`;
+            showScreen('VICTORY');
+            beep(win ? 780 : 320, 0.25, 'triangle', 0.09);
+            break;
+          }
+        }
+
+        // Tight physical collision & knockdown (with 2.5s start grace period)
+        if (raceTime > 2.5) {
+          for (let i = 0; i < racers.length; i++) {
+            for (let j = i + 1; j < racers.length; j++) {
+              const a = racers[i], b = racers[j];
+              if (a.stage !== b.stage || a.kdState !== 'ACTIVE' || b.kdState !== 'ACTIVE') continue;
+              const dx = b.x - a.x, dz = b.z - a.z;
+              const dist = Math.hypot(dx, dz);
+              if (dist > 0.001 && dist < 0.84) {
+                const nx = dx / dist, nz = dz / dist;
+                const push = Math.min(0.04, (0.84 - dist) * 0.5);
+                a.x -= nx * push; a.z -= nz * push;
+                b.x += nx * push; b.z += nz * push;
+                if (a.bricksCount > b.bricksCount && b.invulnTimer <= 0 && !(b.isPlayer && levelCfg.immune)) {
+                  b.kdState = 'FALLING'; b.kdTimer = 0.38; b.bricksCount = Math.max(0, b.bricksCount - 4); updateStackVisual(b);
+                } else if (b.bricksCount > a.bricksCount && a.invulnTimer <= 0 && !(a.isPlayer && levelCfg.immune)) {
+                  a.kdState = 'FALLING'; a.kdTimer = 0.38; a.bricksCount = Math.max(0, a.bricksCount - 4); updateStackVisual(a);
+                }
+              }
+            }
+          }
+        }
+
+        // HUD + Dynamic Camera
+        const pl = racers[0];
+        const rank = racers.slice().sort((a, b) => (b.stage - a.stage) || (a.z - b.z)).findIndex(x => x.id === 0) + 1;
+        const suffix = rank === 1 ? 'st' : rank === 2 ? 'nd' : rank === 3 ? 'rd' : 'th';
+        document.getElementById('hud-level').textContent = `LV ${currentLevel} • STAGE ${Math.min(pl.stage + 1, levelCfg.stages)}/${levelCfg.stages}`;
+        document.getElementById('hud-rank').textContent = `${rank}${suffix} / 4`;
+        document.getElementById('hud-bricks').textContent = `🧱 ${pl.bricksCount}`;
+
+        const zoom = Math.min(5, pl.bricksCount * 0.14);
+        camera.position.lerp(new THREE.Vector3(pl.x * 0.55, pl.y + 11.5 + zoom * 0.45, pl.z + 13.5 + zoom * 0.65), 0.12);
+        camera.lookAt(pl.x * 0.35, pl.y + 1.2, pl.z - 2.5);
+      }
+
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(tick);
+  }
+})();
+</script>
+</body>
+</html>
