@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Super Hoop Arc — Landscape Arcade</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="ads-hidden">
+  <!-- Main Landscape Game Viewport (auto-rotates 90deg on portrait phones like Free Fire) -->
+  <div id="game-viewport">
+    <!-- Fullscreen Game Canvas (renders animated background on menus & gameplay) -->
+    <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+    <!-- ==========================================
+         SCREEN 1: 0% - 100% ANIMATED LOADING PAGE
+         (Ads strictly hidden here)
+         ========================================== -->
+    <div id="screen-loading" class="screen active">
+      <div class="loading-rays"></div>
+      <div class="loading-content">
+        <div class="loading-ball-stage">
+          <div class="loading-ring ring-1"></div>
+          <div class="loading-ring ring-2"></div>
+          <div class="loading-ball">
+            <div class="ball-seam seam-v"></div>
+            <div class="ball-seam seam-h"></div>
+            <div class="ball-seam seam-c1"></div>
+            <div class="ball-seam seam-c2"></div>
+            <div class="ball-shine"></div>
+          </div>
+          <div class="loading-shadow"></div>
+        </div>
+
+        <h1 class="game-logo loading-logo">
+          <span class="logo-top">SUPER</span>
+          <span class="logo-main">HOOP ARC</span>
+        </h1>
+        <p class="loading-subtitle" id="loading-tip">Warming up the court...</p>
+
+        <div class="progress-wrapper">
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+            <div class="progress-mini-ball" id="progress-mini-ball"></div>
+          </div>
+          <div class="progress-text" id="progress-text">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         SCREEN 2: MAIN MENU (PLAY & LEVELS)
+         (Ads ONLY allowed at the TOP of this screen)
+         ========================================== -->
+    <div id="screen-menu" class="screen">
+      <!-- Dedicated Top Ad Banner Slot (Visible ONLY on Main Menu) -->
+      <div id="menu-ad-top-slot" aria-label="Advertisement"></div>
+
+      <div class="menu-body">
+        <div class="menu-header">
+          <h1 class="game-logo menu-logo">
+            <span class="logo-top">SUPER</span>
+            <span class="logo-main">HOOP ARC</span>
+          </h1>
+          <div class="menu-stats-pill">
+            <span class="stat-chip">🏆 LEVEL <strong id="menu-unlocked-lvl">1</strong> / 30</span>
+            <span class="stat-chip">⭐ <strong id="menu-total-stars">0</strong> / 90</span>
+          </div>
+        </div>
+
+        <div class="menu-buttons">
+          <button id="btn-play" class="btn-primary btn-play" type="button">
+            <span class="btn-icon">▶</span>
+            <span class="btn-label">PLAY</span>
+          </button>
+          <button id="btn-levels" class="btn-secondary btn-levels" type="button">
+            <span class="btn-icon">☰</span>
+            <span class="btn-label">LEVELS</span>
+          </button>
+        </div>
+
+        <div class="menu-footer-controls">
+          <button id="btn-sound-menu" class="btn-icon-round" type="button" title="Toggle Sound">🔊</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         SCREEN 3: LEVELS SELECTION (30 LEVELS)
+         (Ads strictly hidden here)
+         ========================================== -->
+    <div id="screen-levels" class="screen">
+      <div class="levels-header">
+        <button id="btn-levels-back" class="btn-back" type="button">← BACK</button>
+        <h2 class="levels-title">SELECT LEVEL</h2>
+        <div class="levels-stars-badge">⭐ <span id="levels-total-stars">0</span> / 90</div>
+      </div>
+      <div class="levels-grid-wrapper">
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         SCREEN 4: ACTIVE GAMEPLAY HUD
+         (Ads strictly hidden here)
+         ========================================== -->
+    <div id="screen-game" class="screen">
+      <div class="hud-top">
+        <div class="hud-left">
+          <button id="btn-hud-menu" class="hud-btn" type="button" title="Main Menu">🏠</button>
+          <button id="btn-hud-levels" class="hud-btn" type="button" title="Levels">☰</button>
+          <button id="btn-hud-restart" class="hud-btn" type="button" title="Restart Level">↻</button>
+          <button id="btn-hud-sound" class="hud-btn" type="button" title="Toggle Sound">🔊</button>
+        </div>
+
+        <div class="hud-center">
+          <div class="hud-pill hud-level">LVL <span id="hud-level-num">1</span></div>
+          <div class="hud-pill hud-goals">🏀 GOALS <span id="hud-goals-val">0 / 3</span></div>
+          <div class="hud-pill hud-balls">BALLS <span id="hud-balls-val">5</span></div>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-pill hud-wind" id="hud-wind-pill">
+            <span id="hud-wind-arrow">💨</span>
+            <span id="hud-wind-val">CALM</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Drag Hint (shown on Level 1 first shot) -->
+      <div id="aim-hint" class="aim-hint">
+        <span>👆 DRAG BACK &amp; RELEASE TO SHOOT</span>
+      </div>
+
+      <!-- Level Complete / Failed Modal -->
+      <div id="result-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+          <div id="modal-badge" class="modal-badge">LEVEL COMPLETE!</div>
+          <div id="modal-stars" class="modal-stars">★★★</div>
+          <div id="modal-summary" class="modal-summary">Goals: 3 / 3</div>
+          <div class="modal-actions">
+            <button id="btn-modal-levels" class="btn-modal btn-modal-neutral" type="button">LEVELS</button>
+            <button id="btn-modal-retry" class="btn-modal btn-modal-warn" type="button">RETRY</button>
+            <button id="btn-modal-next" class="btn-modal btn-modal-go" type="button">NEXT ▶</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
