@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1f3a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>ARCHERY BATTLE - 3D Landscape Archery</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <div id="game-stage">
+      <!-- Live 3D-Perspective Canvas (Always renders stadium & gameplay) -->
+      <canvas id="game-canvas"></canvas>
+
+      <!-- ================= 1. LOADING SCREEN (0% to 100%) ================= -->
+      <section id="loading-screen" class="screen active" aria-label="Loading Screen">
+        <div class="loading-backdrop">
+          <div class="sun-rays"></div>
+          <div class="loading-card">
+            <div class="emblem-wrap">
+              <svg class="emblem-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="60" cy="60" r="52" fill="#ffffff" stroke="#1e293b" stroke-width="5"/>
+                <circle cx="60" cy="60" r="41" fill="#1e293b"/>
+                <circle cx="60" cy="60" r="30" fill="#0ea5e9"/>
+                <circle cx="60" cy="60" r="20" fill="#ef4444"/>
+                <circle cx="60" cy="60" r="10" fill="#facc15"/>
+                <circle cx="60" cy="60" r="3" fill="#b45309"/>
+                <line x1="98" y1="22" x2="62" y2="58" stroke="#f8fafc" stroke-width="4.5" stroke-linecap="round"/>
+                <polygon points="60,60 72,56 64,48" fill="#cbd5e1"/>
+                <polygon points="98,22 108,18 102,28" fill="#f59e0b"/>
+                <polygon points="94,26 104,22 98,32" fill="#ef4444"/>
+              </svg>
+            </div>
+            <h1 class="game-title">ARCHERY <span>BATTLE</span></h1>
+            <p class="game-subtitle">PRECISION 3D STADIUM EDITION</p>
+
+            <div class="loader-track">
+              <div id="loader-fill" class="loader-fill">
+                <div class="loader-shine"></div>
+              </div>
+            </div>
+            <div class="loader-meta">
+              <span id="loader-status">Preparing Archery Arena...</span>
+              <span id="loader-percent">0%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 2. START MENU SCREEN (PLAY & LEVELS) ================= -->
+      <section id="menu-screen" class="screen" aria-label="Start Menu">
+        <div class="menu-top-bar">
+          <div class="stat-pill">
+            <span class="star-icon">★</span>
+            <span id="menu-total-stars">0 / 90</span>
+          </div>
+          <div class="menu-right-controls">
+            <div class="stat-pill">
+              <span>LVL</span>
+              <span id="menu-unlocked-lvl">1 / 30</span>
+            </div>
+            <button id="btn-sound-menu" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+          </div>
+        </div>
+
+        <div class="menu-center">
+          <div class="menu-badge">STADIUM CHAMPIONSHIP</div>
+          <h1 class="menu-title">ARCHERY <span>BATTLE</span></h1>
+          <p class="menu-tagline">Master Wind, Sway &amp; Bullseye Precision</p>
+
+          <div class="menu-actions">
+            <button id="btn-play" class="btn-primary-hero">
+              <span class="btn-play-icon">▶</span>
+              <span class="btn-play-text">PLAY</span>
+              <span id="btn-play-sub" class="btn-play-sub">LEVEL 1</span>
+            </button>
+            <button id="btn-levels" class="btn-secondary-hero">
+              <span class="btn-grid-icon">⊞</span>
+              <span>LEVELS</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dedicated Menu Ad Anchor Container (Strictly visible only on Start Menu) -->
+        <div id="menu-ad-anchor" class="menu-ad-anchor" aria-hidden="true"></div>
+      </section>
+
+      <!-- ================= 3. LEVELS SELECT SCREEN (30 LEVELS) ================= -->
+      <section id="levels-screen" class="screen" aria-label="Select Level">
+        <div class="panel-shell levels-shell">
+          <div class="panel-header">
+            <button id="btn-levels-back" class="btn-back">← BACK</button>
+            <h2 class="panel-title">SELECT LEVEL <span>(30 STAGES)</span></h2>
+            <div class="stat-pill compact">
+              <span class="star-icon">★</span>
+              <span id="levels-total-stars">0 / 90</span>
+            </div>
+          </div>
+          <div id="levels-grid" class="levels-grid"></div>
+        </div>
+      </section>
+
+      <!-- ================= 4. GAMEPLAY HUD ================= -->
+      <section id="hud-layer" class="screen hud-passthrough" aria-label="Gameplay HUD">
+        <div class="hud-top">
+          <!-- Left: Level & Wind -->
+          <div class="hud-left-group">
+            <div class="hud-chip level-chip">
+              <span class="chip-label">LEVEL</span>
+              <span id="hud-level" class="chip-value">1</span>
+            </div>
+            <div class="hud-chip wind-chip" title="Wind Speed & Direction">
+              <div class="wind-compass">
+                <span id="hud-wind-arrow" class="wind-arrow">→</span>
+              </div>
+              <div class="wind-info">
+                <span class="chip-label">WIND</span>
+                <span id="hud-wind-val" class="chip-value">0.0</span>
+              </div>
+            </div>
+            <div class="hud-chip dist-chip">
+              <span class="chip-label">DIST</span>
+              <span id="hud-dist-val" class="chip-value">20m</span>
+            </div>
+          </div>
+
+          <!-- Center: Golden Score Progress Bar with 3 Stars -->
+          <div class="hud-score-wrap">
+            <div class="score-numbers">
+              <span class="score-current-wrap">SCORE <strong id="hud-score">0</strong></span>
+              <span class="score-target-wrap">GOAL <strong id="hud-target">20</strong></span>
+            </div>
+            <div class="score-bar-track">
+              <div id="hud-score-fill" class="score-bar-fill"></div>
+              <div id="marker-star-1" class="star-marker"><span class="m-star">★</span></div>
+              <div id="marker-star-2" class="star-marker"><span class="m-star">★</span></div>
+              <div id="marker-star-3" class="star-marker"><span class="m-star">★</span></div>
+            </div>
+          </div>
+
+          <!-- Right: Arrows & Pause -->
+          <div class="hud-right-group">
+            <div class="hud-chip arrows-chip">
+              <span class="arrow-glyph">🏹</span>
+              <span id="hud-arrows" class="chip-value">5</span>
+            </div>
+            <button id="btn-sound-hud" class="icon-btn hud-btn" aria-label="Toggle Sound">🔊</button>
+            <button id="btn-pause" class="icon-btn hud-btn" aria-label="Pause Game">⏸</button>
+          </div>
+        </div>
+
+        <!-- Bottom Controls / Hint -->
+        <div class="hud-bottom">
+          <button id="btn-cancel-shot" class="btn-cancel-shot hidden" aria-label="Cancel Shot">✕ CANCEL</button>
+          <div id="hud-hint" class="hud-hint">TOUCH &amp; HOLD TO AIM • RELEASE TO SHOOT</div>
+          <div id="hud-moving-badge" class="moving-badge hidden">⇄ MOVING TARGET</div>
+        </div>
+
+        <!-- Floating Hit Callout -->
+        <div id="hit-banner" class="hit-banner hidden">
+          <div id="hit-points" class="hit-points">+10</div>
+          <div id="hit-label" class="hit-label">BULLSEYE!</div>
+        </div>
+      </section>
+
+      <!-- ================= 5. PAUSE OVERLAY ================= -->
+      <section id="pause-modal" class="screen modal-backdrop" aria-label="Paused">
+        <div class="modal-card">
+          <h2 class="modal-title">GAME PAUSED</h2>
+          <p id="pause-level-info" class="modal-subtitle">Level 1 • Target Score: 20</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="btn-modal primary">▶ RESUME</button>
+            <button id="btn-pause-restart" class="btn-modal secondary">↻ RESTART</button>
+            <button id="btn-pause-levels" class="btn-modal secondary">⊞ LEVELS</button>
+            <button id="btn-pause-home" class="btn-modal danger">⌂ HOME</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 6. RESULT OVERLAY (WIN / FAIL) ================= -->
+      <section id="result-modal" class="screen modal-backdrop" aria-label="Level Result">
+        <div class="modal-card result-card">
+          <div id="result-badge" class="result-badge win">LEVEL COMPLETE</div>
+          <h2 id="result-title" class="modal-title">VICTORY!</h2>
+
+          <div id="result-stars" class="result-stars">
+            <span class="r-star">★</span>
+            <span class="r-star">★</span>
+            <span class="r-star">★</span>
+          </div>
+
+          <div class="result-stats">
+            <div class="r-stat-box">
+              <span class="r-stat-label">YOUR SCORE</span>
+              <strong id="result-score" class="r-stat-value">0</strong>
+            </div>
+            <div class="r-stat-box">
+              <span class="r-stat-label">GOAL</span>
+              <strong id="result-goal" class="r-stat-value">20</strong>
+            </div>
+            <div class="r-stat-box">
+              <span class="r-stat-label">BULLSEYES</span>
+              <strong id="result-bullseyes" class="r-stat-value">0</strong>
+            </div>
+          </div>
+
+          <div class="modal-actions row-actions">
+            <button id="btn-result-home" class="btn-modal secondary">⌂ HOME</button>
+            <button id="btn-result-retry" class="btn-modal secondary">↻ REPLAY</button>
+            <button id="btn-result-next" class="btn-modal primary">NEXT LEVEL ▶</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="js/levels.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ad-manager.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
