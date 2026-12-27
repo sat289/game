@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ST Indian Bus Simulator — Ultimate Edition | ST GAMES</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="assets/icons/app_icon_192.png" />
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/loading.css" />
+  <link rel="stylesheet" href="css/menu.css" />
+  <link rel="stylesheet" href="css/garage.css" />
+  <link rel="stylesheet" href="css/gameplay.css" />
+  <link rel="stylesheet" href="css/controls.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Rotate to Landscape Prompt (Mobile) -->
+  <div id="rotate-overlay" class="rotate-overlay">
+    <div class="glass-panel" style="padding:24px;max-width:340px;">
+      <div style="font-size:48px;margin-bottom:8px;">📱↻</div>
+      <h2>Rotate to 16:9 Landscape</h2>
+      <p style="font-size:13px;color:#cbd5e1;margin:8px 0 14px;">ST Indian Bus Simulator plays best in wide landscape fullscreen.</p>
+      <button id="btn-force-landscape" class="btn-cyan">Enter Fullscreen Landscape</button>
+    </div>
+  </div>
+
+  <!-- 1. ST GAMES Intro Animation -->
+  <div id="intro-screen" class="intro-screen">
+    <img src="assets/logos/st_games_logo.png" alt="ST GAMES" class="intro-logo" />
+    <div class="intro-tag">SKILL &bull; STRATEGY &bull; VICTORY</div>
+  </div>
+
+  <!-- 2. Loading Screen -->
+  <div id="loading-screen" class="loading-screen hidden">
+    <img src="assets/logos/game_logo.png" alt="ST Indian Bus Simulator" style="width:min(520px,84vw);" />
+    <div class="load-bar-wrap"><div id="load-bar-fill" class="load-bar-fill"></div></div>
+    <div id="load-status" class="load-status">Initializing ST 3D Engine &amp; GLB Fleet...</div>
+  </div>
+
+  <!-- 3. Main Menu -->
+  <div id="menu-screen" class="menu-screen hidden">
+    <div class="menu-topbar">
+      <div class="menu-brand">
+        <img src="assets/icons/app_icon_192.png" alt="ST Bus Sim" />
+        <div>
+          <h1>ST INDIAN BUS SIMULATOR</h1>
+          <small>ST GAMES &bull; SKILL | STRATEGY | VICTORY</small>
+        </div>
+      </div>
+      <div class="menu-stats">
+        <div class="stat-chip">💰 ₹<span id="menu-cash">3000</span></div>
+        <div class="stat-chip">⭐ <span id="menu-score">100</span>%</div>
+        <div class="stat-chip">🚌 <span id="menu-bus-name">Andhra Express</span></div>
+        <button id="btn-fullscreen" class="btn-outline">⛶ 16:9 Fullscreen</button>
+      </div>
+    </div>
+
+    <div class="menu-center">
+      <div class="glass-panel" style="padding:14px;">
+        <h3 style="margin-bottom:8px;font-size:13px;color:#32FFDC;letter-spacing:1px;">SELECT GAME MODE (10 MODES)</h3>
+        <div class="mode-grid" id="mode-grid">
+          <button class="mode-btn active" data-mode="career"><b>🏆 Career Mode</b><span>City Bus Stand → Airport</span></button>
+          <button class="mode-btn" data-mode="freeroam"><b>🛣️ Free Roam</b><span>Open-World Indian Map</span></button>
+          <button class="mode-btn" data-mode="city"><b>🏙️ City Bus Mode</b><span>City Terminal Metro Loop</span></button>
+          <button class="mode-btn" data-mode="highway"><b>🛣️ Highway Mode</b><span>NH-16 → Diamond City</span></button>
+          <button class="mode-btn" data-mode="school"><b>🎒 School Bus Mode</b><span>Village → ST Vidya School</span></button>
+          <button class="mode-btn" data-mode="airport"><b>✈️ Airport Shuttle</b><span>VIP Terminal 1 Express</span></button>
+          <button class="mode-btn" data-mode="university"><b>🎓 University Shuttle</b><span>ST University Campus Run</span></button>
+          <button class="mode-btn" data-mode="parking"><b>🅿️ Bus Parking Mode</b><span>Terminal Bay Challenge</span></button>
+          <button class="mode-btn" data-mode="timetrial"><b>⏱️ Time Trial</b><span>Beat the Clock Safely</span></button>
+          <button class="mode-btn" data-mode="custom"><b>⚙️ Custom Mode</b><span>Pick Weather, Time &amp; Traffic</span></button>
+        </div>
+      </div>
+
+      <div class="glass-panel" style="padding:14px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <h3 style="margin-bottom:8px;font-size:13px;color:#32FFDC;letter-spacing:1px;">CUSTOM SESSION OPTIONS</h3>
+          <div class="custom-panel">
+            <div class="custom-row"><label>Time of Day</label><select id="sel-time"><option value="day">☀️ Daytime</option><option value="sunrise">🌅 Sunrise</option><option value="sunset">🌇 Sunset</option><option value="night">🌙 Night</option></select></div>
+            <div class="custom-row"><label>Weather</label><select id="sel-weather"><option value="clear">☀️ Clear</option><option value="cloudy">⛅ Cloudy</option><option value="rain">🌧️ Rain</option><option value="heavy_rain">⛈️ Heavy Rain</option><option value="thunderstorm">⚡ Thunderstorm</option><option value="fog">🌫️ Fog</option></select></div>
+            <div class="custom-row"><label>Traffic Density</label><select id="sel-traffic"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High (Indian Jam)</option></select></div>
+            <div class="custom-row"><label>Transmission</label><select id="sel-trans"><option value="auto" selected>Automatic (D/N/R)</option><option value="manual">Manual (1-5/R)</option></select></div>
+            <div class="custom-row"><label>Steering</label><select id="sel-steer"><option value="wheel" selected>Steering Wheel</option><option value="buttons">Left/Right Buttons</option></select></div>
+          </div>
+        </div>
+        <div class="menu-nav-grid">
+          <button id="btn-open-garage">🚌 3D Garage</button>
+          <button id="btn-open-settings">⚙️ Settings</button>
+          <button id="btn-open-achievements">🏅 Achievements</button>
+          <a href="pages/maps.html">🗺️ Maps</a>
+          <a href="pages/missions.html">📋 Missions</a>
+          <a href="pages/about.html">ℹ️ ST GAMES</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu-footer">
+      <div style="font-size:11.5px;color:#cbd5e1;">Indian Left-Hand Traffic &bull; 10 Original GLB Buses &bull; Realistic Traffic Rules &amp; Fuel</div>
+      <button id="btn-play-now" class="btn-cyan" style="font-size:16px;padding:13px 32px;">▶ PLAY &amp; START ENGINE</button>
+    </div>
+  </div>
+
+  <!-- 4. 3D Bus Garage & Customization Modal -->
+  <div id="garage-modal" class="modal-overlay hidden">
+    <div class="glass-panel modal-card">
+      <div class="modal-head">
+        <h2>🚌 ST 3D BUS GARAGE &amp; CUSTOMIZATION (10 GLB BUSES)</h2>
+        <button id="btn-close-garage" class="btn-outline">✕ Close</button>
+      </div>
+      <div class="garage-layout">
+        <div id="garage-bus-list" class="garage-bus-list"></div>
+        <div class="custom-panel">
+          <h3 id="g-selected-name" style="color:#32FFDC;">Andhra Express</h3>
+          <p id="g-selected-specs" style="font-size:12px;color:#cbd5e1;"></p>
+          <div class="custom-row"><label>Operator Name</label><input id="g-operator" type="text" value="ST EXPRESS" maxlength="22" /></div>
+          <div class="custom-row"><label>Body Tint</label>
+            <div class="color-swatches" id="g-swatches">
+              <span class="swatch" style="background:#ffffff" data-col="#ffffff"></span>
+              <span class="swatch" style="background:#32FFDC" data-col="#32FFDC"></span>
+              <span class="swatch" style="background:#facc15" data-col="#facc15"></span>
+              <span class="swatch" style="background:#ef4444" data-col="#ef4444"></span>
+              <span class="swatch" style="background:#2563eb" data-col="#2563eb"></span>
+              <span class="swatch" style="background:#10b981" data-col="#10b981"></span>
+            </div>
+          </div>
+          <div class="custom-row"><label>Horn Type</label><select id="g-horn"><option value="horn_normal">Classic Dual Horn</option><option value="horn_air">Indian Multi-Tone Air Horn</option></select></div>
+          <div class="custom-row"><label>Paint Finish</label><select id="g-finish"><option value="gloss">Metallic Gloss</option><option value="matte">Matte Pro</option><option value="chrome">Chrome Shine</option></select></div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button id="btn-garage-buy" class="btn-cyan" style="flex:1;">Select / Unlock Bus</button>
+            <button id="btn-garage-reset" class="btn-outline">Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Settings Modal -->
+  <div id="settings-modal" class="modal-overlay hidden">
+    <div class="glass-panel modal-card" style="max-width:540px;">
+      <div class="modal-head"><h2>⚙️ SETTINGS &amp; GRAPHICS</h2><button id="btn-close-settings" class="btn-outline">✕ Close</button></div>
+      <div class="custom-panel">
+        <div class="custom-row"><label>Graphics Quality</label><select id="set-quality"><option value="low">Low (2GB RAM Android)</option><option value="medium" selected>Medium (Balanced)</option><option value="high">High (Shadows + VFX)</option><option value="ultra">Ultra (Max Detail)</option></select></div>
+        <div class="custom-row"><label>Dialogue Language</label><select id="set-lang"><option value="en">English</option><option value="te">Telugu / Tenglish</option></select></div>
+        <div class="custom-row"><label>Music Volume</label><input id="vol-music" type="range" min="0" max="1" step="0.05" value="0.35" /></div>
+        <div class="custom-row"><label>Engine Volume</label><input id="vol-engine" type="range" min="0" max="1" step="0.05" value="0.45" /></div>
+        <div class="custom-row"><label>Horn Volume</label><input id="vol-horn" type="range" min="0" max="1" step="0.05" value="0.75" /></div>
+        <div class="custom-row"><label>Environment Volume</label><input id="vol-env" type="range" min="0" max="1" step="0.05" value="0.40" /></div>
+        <div class="custom-row"><label>UI Volume</label><input id="vol-ui" type="range" min="0" max="1" step="0.05" value="0.65" /></div>
+        <button id="btn-save-settings" class="btn-cyan" style="margin-top:8px;">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Achievements Modal -->
+  <div id="achievements-modal" class="modal-overlay hidden">
+    <div class="glass-panel modal-card" style="max-width:680px;">
+      <div class="modal-head"><h2>🏅 ST GAMES ACHIEVEMENTS</h2><button id="btn-close-ach" class="btn-outline">✕ Close</button></div>
+      <div id="ach-list" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- 7. Gameplay 3D Canvas & HUD -->
+  <div id="game-container" class="game-container hidden">
+    <canvas id="webgl-canvas"></canvas>
+    <div id="screen-flash" class="screen-flash"></div>
+    <div id="wiper-overlay" class="wiper-overlay hidden"><div class="wiper-blade l"></div><div class="wiper-blade r"></div></div>
+
+    <!-- Top HUD -->
+    <div class="hud-top">
+      <div class="hud-left-top">
+        <canvas id="minimap-canvas" width="144" height="144"></canvas>
+        <div class="glass-panel mission-hud">
+          <div class="m-tag" id="hud-mode">CAREER MODE</div>
+          <div class="m-next" id="hud-next-stop">Drive to ST City Bus Stand</div>
+          <div class="m-stats">
+            <span>📍 <b id="hud-dist">0m</b></span>
+            <span>👥 <b id="hud-pax">0/42</b></span>
+            <span>💰 ₹<b id="hud-cash">3000</b></span>
+            <span>⭐ <b id="hud-score">100</b></span>
+            <span id="hud-timer-wrap" class="hidden">⏱️ <b id="hud-timer">0s</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right-top">
+        <div class="signal-pill">
+          <span id="sig-r" class="sig-dot r"></span>
+          <span id="sig-y" class="sig-dot y"></span>
+          <span id="sig-g" class="sig-dot g active"></span>
+          <b id="sig-time" style="font-size:11px;min-width:22px;text-align:right;">10s</b>
+        </div>
+        <div class="speed-sign" id="hud-limit">50</div>
+        <div class="glass-panel gauges-mini">
+          <div class="g-row"><span>⛽</span><div class="g-track"><div id="bar-fuel" class="g-fill fuel" style="width:100%"></div></div></div>
+          <div class="g-row"><span>🛡️</span><div class="g-track"><div id="bar-hp" class="g-fill hp" style="width:100%"></div></div></div>
+          <div class="g-row"><span>😊</span><div class="g-track"><div id="bar-sat" class="g-fill sat" style="width:100%"></div></div></div>
+        </div>
+        <button id="btn-pause" class="ico-btn" title="Pause (Esc)"><img src="assets/icons/icon_pause.png" alt="Pause" /></button>
+      </div>
+    </div>
+
+    <!-- Announcements, Fines, Zone Prompts -->
+    <div id="toast-banner" class="toast-banner hidden">
+      <div class="t-spk" id="toast-speaker">ST ANNOUNCEMENT</div>
+      <div class="t-msg" id="toast-msg">Welcome to ST Indian Bus Simulator!</div>
+    </div>
+    <div id="fine-banner" class="fine-banner hidden"></div>
+    <div id="zone-action" class="zone-action hidden"></div>
+
+    <!-- Bottom Controls HUD -->
+    <div class="hud-bottom">
+      <!-- Left Side Controls -->
+      <div class="ctrl-col">
+        <div class="ctrl-row">
+          <button id="btn-ind-l" class="ico-btn" title="Left Indicator (Q)"><img src="assets/icons/icon_left.png" alt="L" /></button>
+          <button id="btn-hazard" class="ico-btn" title="Hazard Lights (X)"><img src="assets/icons/icon_hazard.png" alt="Haz" /></button>
+          <button id="btn-ind-r" class="ico-btn" title="Right Indicator (E)"><img src="assets/icons/icon_right.png" alt="R" /></button>
+          <button id="btn-cam" class="ico-btn" title="Switch Camera (C)"><img src="assets/icons/icon_camera.png" alt="Cam" /></button>
+          <button id="btn-map" class="ico-btn" title="Toggle Map (M)"><img src="assets/icons/icon_map.png" alt="Map" /></button>
+        </div>
+        <div id="wheel-zone" class="wheel-zone"><img id="wheel-img" src="assets/icons/steering_wheel.png" alt="Steer" draggable="false" /></div>
+        <div id="arrow-steer-zone" class="arrow-steer-zone hidden">
+          <button id="btn-steer-l" class="arrow-steer-btn">◀</button>
+          <button id="btn-steer-r" class="arrow-steer-btn">▶</button>
+        </div>
+      </div>
+
+      <!-- Center Dashboard -->
+      <div class="ctrl-col dash-center">
+        <div class="ctrl-row">
+          <button id="btn-engine" class="ico-btn active" title="Engine Start/Stop (K)"><img src="assets/icons/icon_engine.png" alt="Eng" /></button>
+          <button id="btn-lights" class="ico-btn" title="Headlights (L)"><img src="assets/icons/icon_lights.png" alt="Lights" /></button>
+          <button id="btn-interior" class="ico-btn" title="Interior Lights (I)"><img src="assets/icons/icon_interior.png" alt="Cabin" /></button>
+          <button id="btn-wiper" class="ico-btn" title="Wipers (V)"><img src="assets/icons/icon_wiper.png" alt="Wiper" /></button>
+          <button id="btn-door" class="ico-btn" title="Door Open/Close (O)"><img src="assets/icons/icon_door.png" alt="Door" /></button>
+          <button id="btn-horn" class="ico-btn" title="Horn (H)"><img src="assets/icons/icon_horn.png" alt="Horn" /></button>
+          <button id="btn-airhorn" class="ico-btn" title="Air Horn (T)"><img src="assets/icons/icon_airhorn.png" alt="AirHorn" /></button>
+        </div>
+        <div class="speedo-wrap">
+          <img src="assets/icons/speedometer_dial.png" alt="Speedo" />
+          <div id="speed-needle" class="needle"></div>
+          <div class="speed-digital"><b id="hud-speed">0</b><small>KM/H</small></div>
+        </div>
+        <div class="dash-readouts">
+          <span id="hud-rpm">RPM 800</span>
+          <span id="hud-temp">82°C</span>
+          <span id="hud-odo">0.0 km</span>
+          <span id="hud-cam-name">CHASE</span>
+        </div>
+      </div>
+
+      <!-- Right Side Controls -->
+      <div class="ctrl-col" style="align-items:flex-end;">
+        <div class="ctrl-row">
+          <div class="gear-strip" id="gear-strip">
+            <button class="gear-btn active" data-gear="D">D</button>
+            <button class="gear-btn" data-gear="N">N</button>
+            <button class="gear-btn" data-gear="R">R</button>
+            <button class="gear-btn" data-gear="P">P</button>
+          </div>
+          <button id="btn-handbrake" class="ico-btn" title="Handbrake (P)"><img src="assets/icons/icon_handbrake.png" alt="Park" /></button>
+          <button id="btn-refuel" class="ico-btn hidden" title="Refuel / Repair"><img src="assets/icons/icon_fuel.png" alt="Fuel" /></button>
+        </div>
+        <div class="pedals">
+          <button id="btn-rev" class="pedal rev" title="Reverse"><img src="assets/icons/pedal_reverse.png" alt="Rev" draggable="false" /></button>
+          <button id="btn-brake" class="pedal brk" title="Brake (S)"><img src="assets/icons/pedal_brake.png" alt="Brake" draggable="false" /></button>
+          <button id="btn-gas" class="pedal gas" title="Accelerator (W)"><img src="assets/icons/pedal_gas.png" alt="Gas" draggable="false" /></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Pause / Results / Game Over Modals -->
+  <div id="pause-modal" class="modal-overlay hidden">
+    <div class="glass-panel modal-card" style="max-width:400px;text-align:center;">
+      <h2 style="color:#32FFDC;margin-bottom:14px;">⏸️ GAME PAUSED</h2>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button id="btn-resume" class="btn-cyan">▶ Resume Driving</button>
+        <button id="btn-restart" class="btn-outline">🔄 Restart Mission</button>
+        <button id="btn-pause-settings" class="btn-outline">⚙️ Settings</button>
+        <button id="btn-quit-menu" class="btn-outline">🏠 Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-modal" class="modal-overlay hidden">
+    <div class="glass-panel modal-card" style="max-width:460px;text-align:center;">
+      <h2 id="res-title" style="color:#32FFDC;margin-bottom:8px;">🏆 JOURNEY COMPLETED!</h2>
+      <p id="res-desc" style="font-size:13px;color:#cbd5e1;margin-bottom:14px;"></p>
+      <div id="res-stats" class="glass-panel" style="padding:12px;margin-bottom:14px;text-align:left;font-size:13px;line-height:1.7;"></div>
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button id="btn-res-replay" class="btn-cyan">▶ Drive Again</button>
+        <button id="btn-res-menu" class="btn-outline">🏠 Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
