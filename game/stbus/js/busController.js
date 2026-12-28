@@ -4,12 +4,11 @@ export class BusController {
     this.input = { gas: 0, brake: 0, reverse: 0, steer: 0 };
     this.keys = {};
     this.wheelDragging = false;
-    this.wheelAngleDeg = 0;
     this._bindKeyboard();
     this._bindTouchControls();
   }
 
-  _vibrate(ms = 14) {
+  _vibrate(ms = 12) {
     if (navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {}
   }
 
@@ -31,15 +30,16 @@ export class BusController {
       if (k === 'e') this.game.toggleIndicator('right');
       if (k === 'x') this.game.toggleHazard();
       if (k === 'c') this.game.switchCamera();
+      if (k === 'm') document.getElementById('minimap-canvas')?.classList.toggle('hidden');
       if (k === 'escape') this.game.togglePause();
     });
     window.addEventListener('keyup', e => { this.keys[e.key.toLowerCase()] = false; });
   }
 
-  _bindHold(id, prop) {
+  _bindHold(id, prop, val = 1) {
     const el = document.getElementById(id);
     if (!el) return;
-    const down = e => { e.preventDefault(); this.input[prop] = 1; el.classList.add('pressed'); this._vibrate(10); };
+    const down = e => { e.preventDefault(); this.input[prop] = val; el.classList.add('pressed'); this._vibrate(10); };
     const up = e => { e.preventDefault(); this.input[prop] = 0; el.classList.remove('pressed'); };
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointerup', up);
@@ -48,66 +48,64 @@ export class BusController {
   }
 
   _bindTouchControls() {
-    this._bindHold('btn-gas', 'gas');
-    this._bindHold('btn-brake', 'brake');
-    this._bindHold('btn-rev', 'reverse');
+    this._bindHold('btn-gas', 'gas', 1);
+    this._bindHold('btn-brake', 'brake', 1);
+    this._bindHold('btn-rev', 'reverse', 1);
+    this._bindHold('btn-steer-l', 'steer', -1);
+    this._bindHold('btn-steer-r', 'steer', 1);
 
-    // Steering wheel drag
     const wz = document.getElementById('wheel-zone');
-    const wi = document.getElementById('wheel-img');
-    if (wz && wi) {
+    const ws = document.getElementById('wheel-svg');
+    if (wz && ws) {
       let startX = 0;
-      wz.addEventListener('pointerdown', e => { this.wheelDragging = true; startX = e.clientX; wz.setPointerCapture(e.pointerId); });
+      wz.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        this.wheelDragging = true;
+        startX = e.clientX;
+        wz.setPointerCapture(e.pointerId);
+      });
       wz.addEventListener('pointermove', e => {
         if (!this.wheelDragging) return;
-        const dx = Math.max(-90, Math.min(90, e.clientX - startX));
-        this.input.steer = dx / 90;
-        this.wheelAngleDeg = this.input.steer * 135;
-        wi.style.transform = `rotate(${this.wheelAngleDeg}deg)`;
+        const dx = Math.max(-85, Math.min(85, e.clientX - startX));
+        this.input.steer = dx / 85;
+        ws.style.transform = `rotate(${this.input.steer * 135}deg)`;
       });
-      const release = () => { this.wheelDragging = false; this.input.steer = 0; this.wheelAngleDeg = 0; wi.style.transform = 'rotate(0deg)'; };
+      const release = () => {
+        this.wheelDragging = false;
+        this.input.steer = 0;
+        ws.style.transform = 'rotate(0deg)';
+      };
       wz.addEventListener('pointerup', release);
       wz.addEventListener('pointercancel', release);
     }
 
-    // Arrow steer buttons
-    const bl = document.getElementById('btn-steer-l');
-    const br = document.getElementById('btn-steer-r');
-    if (bl) {
-      bl.addEventListener('pointerdown', () => { this.input.steer = -1; });
-      bl.addEventListener('pointerup', () => { this.input.steer = 0; });
-    }
-    if (br) {
-      br.addEventListener('pointerdown', () => { this.input.steer = 1; });
-      br.addEventListener('pointerup', () => { this.input.steer = 0; });
-    }
-
-    // Utility buttons
-    const bindClick = (id, fn) => {
+    const click = (id, fn) => {
       const el = document.getElementById(id);
-      if (el) el.addEventListener('click', () => { this._vibrate(14); fn(); });
+      if (el) el.addEventListener('click', e => { e.stopPropagation(); this._vibrate(14); fn(); });
     };
-    bindClick('btn-horn', () => this.game.honk('horn_normal'));
-    bindClick('btn-airhorn', () => this.game.honk('horn_air'));
-    bindClick('btn-door', () => this.game.toggleDoor());
-    bindClick('btn-handbrake', () => this.game.toggleHandbrake());
-    bindClick('btn-lights', () => this.game.toggleHeadlights());
-    bindClick('btn-interior', () => this.game.toggleInteriorLight());
-    bindClick('btn-wiper', () => this.game.toggleWipers());
-    bindClick('btn-engine', () => this.game.toggleEngine());
-    bindClick('btn-ind-l', () => this.game.toggleIndicator('left'));
-    bindClick('btn-ind-r', () => this.game.toggleIndicator('right'));
-    bindClick('btn-hazard', () => this.game.toggleHazard());
-    bindClick('btn-cam', () => this.game.switchCamera());
-    bindClick('btn-pause', () => this.game.togglePause());
-    bindClick('btn-refuel', () => this.game.refuelAndRepair());
-    bindClick('btn-map', () => {
-      const mm = document.getElementById('minimap-canvas');
-      if (mm) mm.classList.toggle('hidden');
-    });
+    click('btn-horn', () => this.game.honk('horn_normal'));
+    click('btn-airhorn', () => this.game.honk('horn_air'));
+    click('btn-door', () => this.game.toggleDoor());
+    click('btn-handbrake', () => this.game.toggleHandbrake());
+    click('btn-lights', () => this.game.toggleHeadlights());
+    click('btn-interior', () => this.game.toggleInteriorLight());
+    click('btn-wiper', () => this.game.toggleWipers());
+    click('btn-engine', () => this.game.toggleEngine());
+    click('btn-ind-l', () => this.game.toggleIndicator('left'));
+    click('btn-ind-r', () => this.game.toggleIndicator('right'));
+    click('btn-hazard', () => this.game.toggleHazard());
+    click('btn-cam', () => this.game.switchCamera());
+    click('btn-pause', () => this.game.togglePause());
+    click('btn-refuel', () => this.game.refuelAndRepair());
+    click('btn-map', () => document.getElementById('minimap-canvas')?.classList.toggle('hidden'));
+    click('speedo-cluster', () => document.getElementById('speedo-cluster')?.classList.toggle('compact'));
 
+    this.bindGearButtons();
+  }
+
+  bindGearButtons() {
     document.querySelectorAll('#gear-strip .gear-btn').forEach(btn => {
-      btn.addEventListener('click', () => { this._vibrate(12); this.game.setGear(btn.dataset.gear); });
+      btn.onclick = () => { this._vibrate(12); this.game.setGear(btn.dataset.gear); };
     });
   }
 
@@ -122,8 +120,8 @@ export class BusController {
     if (this.keys['a'] || this.keys['arrowleft']) steer = -1;
     if (this.keys['d'] || this.keys['arrowright']) steer = 1;
 
-    const wi = document.getElementById('wheel-img');
-    if (wi && !this.wheelDragging) wi.style.transform = `rotate(${steer * 125}deg)`;
+    const ws = document.getElementById('wheel-svg');
+    if (ws && !this.wheelDragging) ws.style.transform = `rotate(${steer * 125}deg)`;
     return { gas, brake, reverse, steer };
   }
 }

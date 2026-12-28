@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createRenderer } from './renderer.js';
+import { createRenderer, applyRendererQuality, getViewportSize } from './renderer.js';
 import { WorldScene } from './scene.js';
 import { CameraSystem } from './camera.js';
 import { BusPhysics } from './physics.js';
@@ -37,14 +37,42 @@ export class STBusSimulatorGame {
     this.clock = new THREE.Clock();
   }
 
+  requestFullscreenLandscape() {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (req) {
+      try {
+        const p = req.call(el);
+        if (p && p.then) {
+          p.then(() => {
+            if (screen.orientation?.lock) screen.orientation.lock('landscape').catch(() => {});
+            this._handleViewportResize();
+          }).catch(() => {});
+        }
+      } catch (_) {}
+    } else if (screen.orientation?.lock) {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+  }
+
+  _handleViewportResize() {
+    if (!this.renderer || !this.cameraSys) return;
+    const { width, height } = getViewportSize();
+    this.cameraSys.camera.aspect = width / height;
+    this.cameraSys.camera.updateProjectionMatrix();
+    this.renderer.setSize(width, height, false);
+    const inFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const fsBtn = document.getElementById('btn-fs-return');
+    if (fsBtn) fsBtn.classList.toggle('hidden', inFs || this.state !== 'playing');
+  }
+
   async init() {
-    // Show ST GAMES Intro -> Loading -> Main Menu
     setTimeout(() => {
       document.getElementById('intro-screen').classList.add('hidden');
       document.getElementById('loading-screen').classList.remove('hidden');
-    }, 1500);
+    }, 1200);
 
-    this.ui.setLoading(18, 'Loading ST Bus Fleet, Routes & Traffic Data...');
+    this.ui.setLoading(20, 'Loading ST Bus Fleet, Routes & Traffic Data...');
     const [busesRes, missionsRes, routesRes, trafficRes, paxRes, achRes, dlgRes] = await Promise.all([
       fetch('data/buses.json').then(r => r.json()),
       fetch('data/missions.json').then(r => r.json()),
@@ -58,7 +86,7 @@ export class STBusSimulatorGame {
     this.routesData = routesRes;
     this.trafficData = trafficRes;
 
-    this.ui.setLoading(45, 'Initializing 3D WebGL Renderer & Indian World...');
+    this.ui.setLoading(50, 'Building Optimized 3D Indian World...');
     const q = this.settings.getQualityProfile();
     this.renderer = createRenderer(document.getElementById('webgl-canvas'), q);
     this.world = new WorldScene(q);
@@ -69,7 +97,7 @@ export class STBusSimulatorGame {
     this.minimap = new MinimapRenderer('minimap-canvas');
 
     await this.world.populateWorld(this.routesData.stops);
-    this.ui.setLoading(78, 'Building 3D Buses, Passengers & AI Traffic...');
+    this.ui.setLoading(82, 'Loading Upgraded 3D Bus & Controls...');
 
     this.cameraSys = new CameraSystem(this.progress, this.saveSystem);
     this.vehicle = new BusVehicle(this.world.scene);
@@ -86,19 +114,19 @@ export class STBusSimulatorGame {
     this.controller = new BusController(this);
 
     this._bindMenuUI();
-    window.addEventListener('resize', () => {
-      this.cameraSys.camera.aspect = window.innerWidth / window.innerHeight;
-      this.cameraSys.camera.updateProjectionMatrix();
-      this.renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    window.addEventListener('resize', () => this._handleViewportResize());
+    window.addEventListener('orientationchange', () => setTimeout(() => this._handleViewportResize(), 150));
+    document.addEventListener('fullscreenchange', () => this._handleViewportResize());
+    document.addEventListener('webkitfullscreenchange', () => this._handleViewportResize());
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', () => this._handleViewportResize());
 
-    this.ui.setLoading(100, 'Ready to Drive!');
+    this.ui.setLoading(100, 'Ready!');
     setTimeout(() => {
       document.getElementById('loading-screen').classList.add('hidden');
       document.getElementById('menu-screen').classList.remove('hidden');
       this.ui.updateMenuStats(this.progress, this.getSelectedBus().name);
       this.state = 'menu';
-    }, 1700);
+    }, 1450);
 
     this._loop();
   }
@@ -115,6 +143,14 @@ export class STBusSimulatorGame {
     this.saveSystem.saveProgress(this.progress);
   }
 
+  _configureGearStrip(mode) {
+    const strip = document.getElementById('gear-strip');
+    if (!strip) return;
+    const gears = mode === 'manual' ? ['1', '2', '3', '4', '5', 'N', 'R', 'P'] : ['D', 'N', 'R', 'P'];
+    strip.innerHTML = gears.map((g, i) => `<button class="gear-btn ${i === 0 ? 'active' : ''}" data-gear="${g}">${g}</button>`).join('');
+    this.controller.bindGearButtons();
+  }
+
   _bindMenuUI() {
     document.querySelectorAll('#mode-grid .mode-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -125,15 +161,15 @@ export class STBusSimulatorGame {
       });
     });
 
-    const fsFn = () => {
-      const el = document.documentElement;
-      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-      if (screen.orientation?.lock) screen.orientation.lock('landscape').catch(() => {});
-    };
-    document.getElementById('btn-fullscreen')?.addEventListener('click', fsFn);
-    document.getElementById('btn-force-landscape')?.addEventListener('click', fsFn);
+    // ONE-PRESS PLAY: Enter Fullscreen + Landscape + Start Gameplay immediately in the SAME user gesture!
+    document.getElementById('btn-play-now')?.addEventListener('click', () => {
+      this.requestFullscreenLandscape();
+      this.startSession();
+    });
 
-    document.getElementById('btn-play-now')?.addEventListener('click', () => this.startSession());
+    document.getElementById('btn-force-landscape')?.addEventListener('click', () => this.requestFullscreenLandscape());
+    document.getElementById('btn-fs-return')?.addEventListener('click', () => this.requestFullscreenLandscape());
+
     document.getElementById('btn-open-garage')?.addEventListener('click', () => { this.garage.render(); document.getElementById('garage-modal').classList.remove('hidden'); });
     document.getElementById('btn-close-garage')?.addEventListener('click', () => document.getElementById('garage-modal').classList.add('hidden'));
     document.getElementById('btn-open-settings')?.addEventListener('click', () => document.getElementById('settings-modal').classList.remove('hidden'));
@@ -145,6 +181,7 @@ export class STBusSimulatorGame {
     document.getElementById('btn-save-settings')?.addEventListener('click', () => {
       this.settings.update({
         quality: document.getElementById('set-quality').value,
+        compactDash: document.getElementById('set-compact').value,
         lang: document.getElementById('set-lang').value,
         volMusic: parseFloat(document.getElementById('vol-music').value),
         volEngine: parseFloat(document.getElementById('vol-engine').value),
@@ -152,6 +189,8 @@ export class STBusSimulatorGame {
         volEnv: parseFloat(document.getElementById('vol-env').value),
         volUi: parseFloat(document.getElementById('vol-ui').value),
       });
+      applyRendererQuality(this.renderer, this.settings.getQualityProfile());
+      document.getElementById('speedo-cluster')?.classList.toggle('compact', this.settings.data.compactDash === 'compact');
       this.audio.applyVolumes();
       document.getElementById('settings-modal').classList.add('hidden');
     });
@@ -164,6 +203,10 @@ export class STBusSimulatorGame {
   }
 
   async startSession() {
+    document.body.classList.add('gameplay-active');
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('game-container').classList.remove('hidden');
+
     this.audio.unlock();
     this.audio.playSfx('engine_start', 'engine');
     this.audio.startEngineLoop(true);
@@ -173,9 +216,14 @@ export class STBusSimulatorGame {
     const weatherVal = document.getElementById('sel-weather')?.value || 'clear';
     const trafficVal = document.getElementById('sel-traffic')?.value || 'medium';
     const steerVal = document.getElementById('sel-steer')?.value || 'wheel';
+    const transVal = document.getElementById('sel-trans')?.value || 'auto';
 
     document.getElementById('wheel-zone').classList.toggle('hidden', steerVal !== 'wheel');
     document.getElementById('arrow-steer-zone').classList.toggle('hidden', steerVal === 'wheel');
+    document.getElementById('speedo-cluster')?.classList.toggle('compact', this.settings.data.compactDash === 'compact');
+
+    this.physics.transmission = transVal;
+    this._configureGearStrip(transVal);
 
     this.dayNight.apply(timeVal);
     this.weather.setWeather(weatherVal, this.world.roadMaterials);
@@ -186,6 +234,11 @@ export class STBusSimulatorGame {
     const spec = this.getSelectedBus();
     this.physics.setSpec(spec);
     this.physics.reset(-4.5, -178, 0);
+    this.vehicle.group.position.set(this.physics.x, this.physics.y, this.physics.z);
+    this.vehicle.group.rotation.y = this.physics.rotY;
+    this.cameraSys.index = 0; // Always start in centered third-person CHASE camera
+    this.cameraSys.snapToBus(this.vehicle.group);
+
     this.passengers.capacity = spec.capacity;
     this.passengers.onboard = 0;
     this.passengers.satisfaction = 100;
@@ -195,13 +248,13 @@ export class STBusSimulatorGame {
     await this.passengers.spawnAtStops(this.routesData.stops);
     this.missions.startMode(this.selectedMode, this.settings.data.lang);
 
-    document.getElementById('menu-screen').classList.add('hidden');
-    document.getElementById('game-container').classList.remove('hidden');
     this.state = 'playing';
+    this._handleViewportResize();
   }
 
   returnToMenu() {
     this.state = 'menu';
+    document.body.classList.remove('gameplay-active');
     this.audio.startEngineLoop(false);
     this.audio.setMusic(false);
     document.getElementById('pause-modal').classList.add('hidden');
@@ -227,7 +280,7 @@ export class STBusSimulatorGame {
 
   toggleDoor() {
     if (this.physics.getSpeedKmh() > 5) {
-      this.ui.showFine('Stop the bus before opening doors!');
+      this.ui.showFine('Stop the bus completely before opening doors!');
       return;
     }
     this.vehicle.doorOpen = !this.vehicle.doorOpen;
@@ -238,7 +291,7 @@ export class STBusSimulatorGame {
   toggleHandbrake() {
     this.physics.handbrake = !this.physics.handbrake;
     this.audio.playSfx('air_brake', 'engine');
-    document.getElementById('btn-handbrake')?.classList.toggle('active', this.physics.handbrake);
+    document.getElementById('btn-handbrake')?.classList.toggle('danger-active', this.physics.handbrake);
   }
 
   setGear(g) {
@@ -248,14 +301,18 @@ export class STBusSimulatorGame {
   }
 
   cycleGear() {
-    const order = ['D', 'N', 'R', 'P'];
+    const order = this.physics.transmission === 'manual' ? ['1', '2', '3', '4', '5', 'N', 'R', 'P'] : ['D', 'N', 'R', 'P'];
     this.setGear(order[(order.indexOf(this.physics.gear) + 1) % order.length]);
   }
 
   toggleHeadlights() {
-    this.vehicle.headlightsOn = !this.vehicle.headlightsOn;
+    this.vehicle.headlightMode = (this.vehicle.headlightMode + 1) % 3;
     this.audio.playSfx('headlight_switch', 'ui');
-    document.getElementById('btn-lights')?.classList.toggle('active', this.vehicle.headlightsOn);
+    const btn = document.getElementById('btn-lights');
+    if (btn) {
+      btn.classList.toggle('active', this.vehicle.headlightMode === 1);
+      btn.classList.toggle('highbeam', this.vehicle.headlightMode === 2);
+    }
   }
 
   toggleInteriorLight() {
@@ -282,29 +339,28 @@ export class STBusSimulatorGame {
   toggleIndicator(side) {
     if (side === 'left') { this.vehicle.indicatorLeft = !this.vehicle.indicatorLeft; this.vehicle.indicatorRight = false; }
     else { this.vehicle.indicatorRight = !this.vehicle.indicatorRight; this.vehicle.indicatorLeft = false; }
-    document.getElementById('btn-ind-l')?.classList.toggle('active', this.vehicle.indicatorLeft);
-    document.getElementById('btn-ind-r')?.classList.toggle('active', this.vehicle.indicatorRight);
+    document.getElementById('btn-ind-l')?.classList.toggle('warn-active', this.vehicle.indicatorLeft);
+    document.getElementById('btn-ind-r')?.classList.toggle('warn-active', this.vehicle.indicatorRight);
   }
 
   toggleHazard() {
     this.vehicle.hazard = !this.vehicle.hazard;
-    document.getElementById('btn-hazard')?.classList.toggle('active', this.vehicle.hazard);
+    document.getElementById('btn-hazard')?.classList.toggle('danger-active', this.vehicle.hazard);
   }
 
   switchCamera() {
     const name = this.cameraSys.nextMode();
     this.audio.playSfx('ui_click', 'ui');
-    this.ui.showToast('CAMERA VIEW', `Switched to ${name} Camera`);
+    this.ui.showToast('CAMERA', name);
   }
 
   refuelAndRepair() {
-    const cost = 200;
-    if (this.economy.spendCash(cost)) {
+    if (this.economy.spendCash(200)) {
       this.physics.fuel = 100;
       this.physics.health = 100;
       this.audio.playSfx('reward_cash', 'ui');
       this.achievements.unlock('fuel_smart');
-      this.ui.showToast('ST FUEL & SERVICE STATION', 'Diesel tank 100% full & bus repaired (-₹200)!');
+      this.ui.showToast('ST FUEL STATION', 'Tank 100% full & bus repaired (-₹200)');
     }
   }
 
@@ -317,35 +373,33 @@ export class STBusSimulatorGame {
       const input = this.controller.sample();
       this.physics.step(input, dt);
 
-      this.vehicle.group.position.set(this.physics.x, 0, this.physics.z);
-      this.vehicle.group.rotation.y = this.physics.rotY;
-      this.vehicle.updateLights(nowSec);
+      this.vehicle.group.position.set(this.physics.renderX, this.physics.y, this.physics.renderZ);
+      this.vehicle.group.rotation.y = this.physics.renderRotY;
+      this.vehicle.updateLights(nowSec, this.physics);
       this.animations.updateBusAnimations(this.vehicle, this.physics, dt);
 
       this.rules.update(dt, this.physics, this.world.signalLights);
       this.traffic.update(dt, this.physics, this.rules, this.vfx);
       this.weather.update(dt, this.vehicle.group.position);
       this.vfx.update(dt, this.vehicle.group, this.physics.getSpeedKmh(), this.physics.engineOn);
-      this.audio.update(this.physics.getSpeedKmh(), this.physics.engineOn, this.physics.speedMs < -0.5, this.vehicle.indicatorLeft || this.vehicle.indicatorRight || this.vehicle.hazard, nowSec);
+      this.audio.update(this.physics.getSpeedKmh(), this.physics.engineOn, this.physics.isReversing, this.vehicle.indicatorLeft || this.vehicle.indicatorRight || this.vehicle.hazard, nowSec);
 
-      // Mission & Stop proximity checks
       const targetStop = this.missions.getCurrentStop();
       const distM = this.navigation.update(this.vehicle.group, targetStop);
 
-      // Fuel station check
       const fuelStop = this.routesData.stops.find(s => s.type === 'fuel');
       const nearFuel = fuelStop && Math.hypot(this.physics.x - fuelStop.x, this.physics.z - fuelStop.z) < 16;
       document.getElementById('btn-refuel')?.classList.toggle('hidden', !nearFuel);
 
       if (nearFuel && this.physics.getSpeedKmh() < 5) {
-        this.ui.setZonePrompt('⛽ At ST Fuel Station — Tap FUEL icon to Refill & Repair (₹200)');
+        this.ui.setZonePrompt('At ST Fuel Station — Tap Fuel Icon to Refill & Repair (₹200)');
       } else if (targetStop && distM < 15) {
         if (this.physics.getSpeedKmh() > 3) {
-          this.ui.setZonePrompt(`🚏 ${targetStop.name} — Slow down and stop!`);
+          this.ui.setZonePrompt(`${targetStop.name} — Slow down and stop`);
         } else if (!this.vehicle.doorOpen) {
-          this.ui.setZonePrompt(`🚪 Tap DOOR (O) to Board/Drop Passengers at ${targetStop.name}`);
+          this.ui.setZonePrompt(`Open Door to Board/Drop Passengers at ${targetStop.name}`);
         } else {
-          this.ui.setZonePrompt(`👥 Boarding passengers at ${targetStop.name}...`);
+          this.ui.setZonePrompt(`Boarding at ${targetStop.name}...`);
           const res = this.passengers.update(dt, nowSec, this.vehicle.group.position, targetStop, this.vehicle.doorOpen, this.physics.getSpeedKmh());
           if (res?.action === 'boarded') {
             this.missions.earnedFares += res.fare;
@@ -361,21 +415,20 @@ export class STBusSimulatorGame {
         this.ui.setZonePrompt('');
       }
 
-      // Time trial countdown & Fuel empty check
       if (this.missions.timeLeft > 0) {
         this.missions.timeLeft -= dt;
         if (this.missions.timeLeft <= 0) {
           this.state = 'result';
-          this.ui.showResult({ success: false, reason: 'Time Trial clock expired!', fines: this.rules.finesCount }, this.progress);
+          this.ui.showResult({ success: false, reason: 'Time Trial expired!', fines: this.rules.finesCount }, this.progress);
         }
       }
       if (this.physics.fuel <= 0 && this.physics.getSpeedKmh() === 0) {
         this.state = 'result';
-        this.ui.showResult({ success: false, reason: 'Out of diesel! Visit ST Fuel Station next time.', fines: this.rules.finesCount }, this.progress);
+        this.ui.showResult({ success: false, reason: 'Out of diesel! Visit ST Fuel Station.', fines: this.rules.finesCount }, this.progress);
       }
 
       this.cameraSys.update(this.vehicle.group, dt);
-      this.ui.updateHud(this.physics, this.progress, this.passengers, this.missions, distM, this.cameraSys.getModeName());
+      this.ui.updateHud(this.physics, this.progress, this.passengers, this.missions, distM, nowSec);
       this.minimap.render(this.physics, this.routesData.stops, targetStop, this.traffic.agents);
       this.renderer.render(this.world.scene, this.cameraSys.camera);
     }

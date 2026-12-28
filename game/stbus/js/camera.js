@@ -4,48 +4,64 @@ export class CameraSystem {
   constructor(progress, saveSystem) {
     this.progress = progress;
     this.saveSystem = saveSystem;
-    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 680);
+    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 760);
+    // Default is index 0: CHASE (centered behind bus, road ahead fully visible)
     this.modes = [
-      { name: 'CHASE', offset: [0, 5.2, -13.5], look: [0, 2.2, 6] },
-      { name: 'COCKPIT', offset: [0.62, 2.22, 3.85], look: [0.62, 2.0, 24] },
-      { name: 'DRIVER', offset: [0.62, 2.38, 3.45], look: [0.5, 2.0, 18] },
-      { name: 'CABIN', offset: [0, 2.35, -1.8], look: [0, 2.0, 8] },
-      { name: 'FRONT', offset: [0, 2.4, 5.6], look: [0, 1.9, 26] },
-      { name: 'REAR', offset: [0, 3.2, -5.8], look: [0, 1.4, -22] },
-      { name: 'LEFT SIDE', offset: [-6.8, 2.6, 0], look: [0, 1.8, 3] },
-      { name: 'RIGHT SIDE', offset: [6.8, 2.6, 0], look: [0, 1.8, 3] },
-      { name: 'ORBIT', offset: [11, 6.2, -11], look: [0, 2.0, 0] },
-      { name: 'FREE', offset: [0, 16, -20], look: [0, 1.8, 4] },
+      { name: 'CHASE', offset: [0, 4.7, -13.2], look: [0, 2.2, 16.0], smooth: 8.0 },
+      { name: 'COCKPIT', offset: [0.64, 2.24, 4.05], look: [0.64, 2.0, 28.0], smooth: 100 },
+      { name: 'DRIVER', offset: [0.64, 2.38, 3.55], look: [0.55, 2.0, 22.0], smooth: 100 },
+      { name: 'CABIN', offset: [0, 2.32, -1.8], look: [0, 2.0, 10.0], smooth: 100 },
+      { name: 'FRONT', offset: [0, 2.45, 5.75], look: [0, 1.9, 30.0], smooth: 100 },
+      { name: 'REAR', offset: [0, 3.4, -5.85], look: [0, 1.5, -24.0], smooth: 100 },
+      { name: 'LEFT SIDE', offset: [-7.2, 2.8, -1.0], look: [0, 1.8, 3.5], smooth: 10 },
+      { name: 'RIGHT SIDE', offset: [7.2, 2.8, -1.0], look: [0, 1.8, 3.5], smooth: 10 },
+      { name: 'FREE', offset: [0, 7.5, -16.5], look: [0, 2.0, 4.0], smooth: 9.0 },
     ];
-    this.index = progress.cameraIndex || 0;
-    this.orbitYaw = 0;
-    this.orbitPitch = 0.15;
+    this.index = 0;
+    this.freeYaw = 0;
+    this.freePitch = 0.12;
     this.zoom = 1.0;
-    this._bindTouchLook();
+    this._desiredPos = new THREE.Vector3();
+    this._lookTarget = new THREE.Vector3();
+    this._upAxis = new THREE.Vector3(0, 1, 0);
+    this._bindFreeLook();
   }
 
-  _bindTouchLook() {
+  _bindFreeLook() {
     let dragging = false, lx = 0, ly = 0;
     const canvas = document.getElementById('webgl-canvas');
     if (!canvas) return;
-    canvas.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+    canvas.addEventListener('pointerdown', e => {
+      if (this.modes[this.index].name !== 'FREE') return;
+      dragging = true; lx = e.clientX; ly = e.clientY;
+    });
     window.addEventListener('pointermove', e => {
       if (!dragging) return;
-      this.orbitYaw -= (e.clientX - lx) * 0.005;
-      this.orbitPitch = Math.max(-0.25, Math.min(0.65, this.orbitPitch + (e.clientY - ly) * 0.004));
+      this.freeYaw -= (e.clientX - lx) * 0.0055;
+      this.freePitch = Math.max(-0.15, Math.min(0.65, this.freePitch + (e.clientY - ly) * 0.004));
       lx = e.clientX; ly = e.clientY;
     });
     window.addEventListener('pointerup', () => { dragging = false; });
     canvas.addEventListener('wheel', e => {
-      this.zoom = Math.max(0.65, Math.min(1.6, this.zoom + e.deltaY * 0.0008));
+      if (this.modes[this.index].name !== 'FREE' && this.modes[this.index].name !== 'CHASE') return;
+      this.zoom = Math.max(0.75, Math.min(1.45, this.zoom + e.deltaY * 0.0007));
     }, { passive: true });
+  }
+
+  snapToBus(busGroup) {
+    busGroup.updateMatrixWorld(true);
+    const m = this.modes[this.index];
+    this._desiredPos.set(...m.offset).applyMatrix4(busGroup.matrixWorld);
+    this._lookTarget.set(...m.look).applyMatrix4(busGroup.matrixWorld);
+    this.camera.position.copy(this._desiredPos);
+    this.camera.lookAt(this._lookTarget);
   }
 
   nextMode() {
     this.index = (this.index + 1) % this.modes.length;
-    this.orbitYaw = 0;
-    this.progress.cameraIndex = this.index;
-    this.saveSystem.saveProgress(this.progress);
+    this.freeYaw = 0;
+    this.freePitch = 0.12;
+    this.zoom = 1.0;
     return this.modes[this.index].name;
   }
 
@@ -53,17 +69,24 @@ export class CameraSystem {
 
   update(busGroup, dt) {
     const m = this.modes[this.index];
-    const desired = new THREE.Vector3(...m.offset);
-    if (m.name === 'ORBIT' || m.name === 'FREE' || m.name === 'CHASE') {
-      desired.multiplyScalar(this.zoom);
-      desired.applyAxisAngle(new THREE.Vector3(0, 1, 0), this.orbitYaw);
-      desired.y += this.orbitPitch * 6;
-    }
-    desired.applyMatrix4(busGroup.matrixWorld);
-    const lookTarget = new THREE.Vector3(...m.look).applyMatrix4(busGroup.matrixWorld);
+    this._desiredPos.set(m.offset[0], m.offset[1], m.offset[2]);
 
-    const smooth = (m.name === 'COCKPIT' || m.name === 'DRIVER' || m.name === 'FRONT') ? 1.0 : Math.min(1, dt * 7);
-    this.camera.position.lerp(desired, smooth);
-    this.camera.lookAt(lookTarget);
+    if (m.name === 'FREE') {
+      this._desiredPos.multiplyScalar(this.zoom);
+      this._desiredPos.applyAxisAngle(this._upAxis, this.freeYaw);
+      this._desiredPos.y += this.freePitch * 7;
+    } else if (m.name === 'CHASE') {
+      this._desiredPos.multiplyScalar(this.zoom);
+    }
+
+    this._desiredPos.applyMatrix4(busGroup.matrixWorld);
+    // Ground / road clearance clamp so camera never clips below terrain
+    if (this._desiredPos.y < 1.5) this._desiredPos.y = 1.5;
+
+    this._lookTarget.set(m.look[0], m.look[1], m.look[2]).applyMatrix4(busGroup.matrixWorld);
+
+    const alpha = m.smooth >= 50 ? 1.0 : 1 - Math.exp(-m.smooth * dt);
+    this.camera.position.lerp(this._desiredPos, alpha);
+    this.camera.lookAt(this._lookTarget);
   }
 }
