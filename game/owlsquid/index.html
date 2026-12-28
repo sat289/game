@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Owl Squid Game | STGAMES.online</title>
+<link rel="icon" type="image/png" href="./logo.png">
+<style>
+  :root {
+    --bg: #0c070a;
+    --panel: rgba(16, 9, 13, 0.78);
+    --panel-border: rgba(255, 196, 128, 0.26);
+    --pink: #ff2e88;
+    --pink-glow: rgba(255, 46, 136, 0.45);
+    --gold: #ffbe3b;
+    --teal: #14b8a6;
+    --danger: #ff2a2a;
+    --text: #fff5e6;
+    --muted: #d2beab;
+  }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    touch-action: none;
+  }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Subtle Edge Vignette & Red Scan Pulse */
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 62%, rgba(10, 4, 7, 0.42) 100%);
+    transition: box-shadow 0.2s ease;
+  }
+  #vignette.red-alert { box-shadow: inset 0 0 95px rgba(255, 16, 16, 0.52); }
+  #vignette.turn-alert { box-shadow: inset 0 0 65px rgba(255, 155, 25, 0.32); }
+
+  /* Loading Screen with Given Logo */
+  #loader {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px;
+    background: radial-gradient(circle at 50% 38%, #3c1228 0%, #17090f 55%, #090507 100%);
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+  #loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  .loader-shapes { display: flex; gap: 18px; margin-bottom: 14px; }
+  .shape-icon { width: 22px; height: 22px; filter: drop-shadow(0 0 8px var(--pink)); }
+  .logo-ring {
+    width: min(195px, 50vw); height: min(195px, 50vw);
+    border-radius: 24px; padding: 4px;
+    background: linear-gradient(135deg, var(--pink), var(--gold), var(--teal));
+    box-shadow: 0 0 38px var(--pink-glow), 0 14px 36px rgba(0, 0, 0, 0.7);
+    animation: floatLogo 2.8s ease-in-out infinite;
+  }
+  @keyframes floatLogo {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  .logo-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: 20px; display: block; }
+  .loader-title {
+    margin: 16px 0 3px; font-size: clamp(20px, 4.6vw, 30px); font-weight: 900; letter-spacing: 0.08em;
+    background: linear-gradient(90deg, #ffe37a, #ffffff, #ff4da0);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .loader-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.14em; margin-bottom: 18px; }
+  .bar-track { width: min(290px, 78vw); height: 8px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .bar-fill { height: 100%; width: 10%; border-radius: 999px; background: linear-gradient(90deg, var(--pink), var(--gold)); transition: width 0.25s ease; }
+  #loadTxt { margin-top: 9px; font-size: 11px; color: #e6d3c3; }
+
+  /* Ultra-Compact Top HUD (Keeps Owl & Screen Crystal Clear!) */
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: none; flex-direction: column; align-items: center;
+    padding: 7px 10px; gap: 4px; pointer-events: none;
+  }
+  #hud.show { display: flex; }
+  .hud-row {
+    width: 100%; max-width: 960px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .hud-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(14, 8, 12, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 210, 160, 0.18);
+    font-size: 11px; font-weight: 700; pointer-events: auto;
+  }
+  .hud-brand img { width: 19px; height: 19px; border-radius: 5px; object-fit: cover; }
+  #lightBadge {
+    font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 4px 12px; border-radius: 999px; transition: all 0.18s ease;
+  }
+  #lightBadge.green { background: rgba(16, 185, 129, 0.28); border: 1px solid #34d399; color: #86efac; }
+  #lightBadge.turn { background: rgba(245, 158, 11, 0.34); border: 1px solid #fbbf24; color: #fde68a; }
+  #lightBadge.red { background: rgba(239, 68, 68, 0.38); border: 1px solid #ff3b3b; color: #fecaca; box-shadow: 0 0 14px rgba(255,42,42,0.55); }
+
+  .hud-actions { display: flex; gap: 4px; pointer-events: auto; }
+  .icon-btn {
+    background: rgba(16, 9, 13, 0.65); border: 1px solid rgba(255, 255, 255, 0.18);
+    color: var(--text); border-radius: 8px; padding: 4px 7px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .icon-btn:hover { background: rgba(255, 46, 136, 0.3); border-color: var(--pink); }
+
+  .dist-wrap {
+    width: min(290px, 76vw);
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(14, 8, 12, 0.52); border: 1px solid rgba(255, 210, 160, 0.14);
+    padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700;
+  }
+  .dist-bar { flex: 1; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+  #distFill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--teal), var(--gold), var(--pink)); border-radius: 999px; }
+
+  /* Small Non-Intrusive Notice Pill (Top-Center, Never Covers Owl!) */
+  #banner {
+    position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
+    z-index: 13; pointer-events: none; text-align: center;
+    opacity: 0; transition: opacity 0.2s ease;
+  }
+  #banner.show { opacity: 1; }
+  #bannerText {
+    display: inline-block; padding: 4px 12px; border-radius: 999px;
+    background: rgba(14, 7, 11, 0.82); border: 1px solid var(--gold);
+    font-size: 12px; font-weight: 900; letter-spacing: 0.05em;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  }
+  #bannerSub {
+    margin-top: 2px; font-size: 10px; font-weight: 700; color: #ffe4d6;
+    text-shadow: 0 1px 5px #000;
+  }
+
+  /* Tiny Dialogue Caption */
+  #dialogueBox {
+    position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+    z-index: 11; max-width: min(360px, 84vw);
+    padding: 3px 11px; border-radius: 999px;
+    background: rgba(14, 7, 11, 0.65); border: 1px solid rgba(255, 190, 59, 0.25);
+    font-size: 10px; font-weight: 700; color: #fff3d6; text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  #dialogueBox.show { opacity: 1; }
+
+  /* Live Rank Badge (Bottom-Left like "35th of 40" in Reference!) */
+  #rankFloat {
+    position: fixed; left: 14px; bottom: 72px; z-index: 9;
+    display: none; pointer-events: none;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  }
+  #rankFloat.show { display: block; }
+  .rank-big { font-size: clamp(24px, 4.8vw, 34px); font-weight: 900; line-height: 1; color: #fff; }
+  .rank-of { font-size: 13px; font-weight: 700; color: #ffe8b0; margin-left: 4px; }
+  #streakMini { font-size: 10px; font-weight: 800; color: #fbbf24; margin-top: 2px; }
+
+  /* Small Compact Tap-to-Run Control */
+  #runControls {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 14; display: none; flex-direction: column; align-items: center; gap: 3px;
+  }
+  #runControls.show { display: flex; }
+  #runBtn {
+    width: 118px; padding: 9px 14px; border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    background: linear-gradient(135deg, #0d9488, #14b8a6);
+    color: #fff; font-size: 12px; font-weight: 900; letter-spacing: 0.08em;
+    box-shadow: 0 5px 16px rgba(20, 184, 166, 0.45); cursor: pointer;
+    transition: transform 0.08s, background 0.14s;
+  }
+  #runBtn.active {
+    transform: scale(0.93);
+    background: linear-gradient(135deg, #ff2e88, #f97316);
+    border-color: #ffe37a;
+  }
+  #runBtn.danger-lock { background: linear-gradient(135deg, #7f1d1d, #dc2626); }
+  .hint-small { font-size: 9px; color: rgba(255, 240, 224, 0.72); text-shadow: 0 1px 4px #000; }
+
+  /* Compact Spectator Bar with Prev/Next Arrows */
+  #spectatorBar {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 15; display: none; flex-direction: column; align-items: center; gap: 6px;
+    width: min(370px, 92vw); padding: 8px 12px; border-radius: 16px;
+    background: rgba(15, 8, 12, 0.84); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 46, 136, 0.45); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+  }
+  #spectatorBar.show { display: flex; }
+  .spec-top { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 10px; font-weight: 800; }
+  .spec-badge { padding: 2px 8px; border-radius: 999px; background: rgba(255, 46, 136, 0.25); border: 1px solid var(--pink); color: #ff8bc0; }
+  .spec-controls { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
+  .arrow-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    border: 1px solid rgba(255, 210, 160, 0.3); background: rgba(255, 255, 255, 0.1);
+    color: #fff; font-size: 16px; font-weight: 900; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .arrow-btn:hover { background: rgba(255, 46, 136, 0.35); border-color: var(--pink); }
+  .spec-info { flex: 1; text-align: center; }
+  .spec-name { font-size: 13px; font-weight: 900; display: inline-flex; align-items: center; gap: 6px; }
+  .color-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 1px solid #fff; }
+  .spec-meta { font-size: 10px; color: var(--muted); margin-top: 1px; }
+  .spec-actions { display: flex; gap: 5px; }
+  .spec-mini-btn { padding: 4px 8px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: #fff; font-size: 10px; font-weight: 800; cursor: pointer; }
+  .spec-mini-btn.primary { background: linear-gradient(135deg, #ff2e88, #f97316); border: none; }
+
+  /* Overlay Cards (Lowered slightly so Towering Giant Owl is clearly visible behind Menu!) */
+  #overlay {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; align-items: flex-end; justify-content: center; padding: 14px 14px 22px;
+    background: linear-gradient(to top, rgba(10, 5, 8, 0.72) 0%, rgba(10, 5, 8, 0.18) 55%, rgba(10, 5, 8, 0.05) 100%);
+    transition: opacity 0.25s ease;
+  }
+  #overlay.hide { opacity: 0; pointer-events: none; }
+  .card {
+    width: min(410px, 94vw); max-height: 82vh; overflow-y: auto;
+    background: var(--panel); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border); border-radius: 20px; padding: 15px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65); text-align: center;
+  }
+  .card-logo-wrap { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
+  .card-logo { width: 62px; height: 62px; border-radius: 14px; object-fit: cover; border: 2px solid var(--gold); flex-shrink: 0; }
+  .card-title-block { text-align: left; }
+  .card-title-block h1 {
+    margin: 0; font-size: 19px; font-weight: 900; letter-spacing: 0.04em;
+    background: linear-gradient(90deg, #ffe37a, #ffffff, #ff5ea8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .card-title-block p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+  .fb-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; background: rgba(255, 255, 255, 0.08); color: #cbd5e1; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
+  .dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+  .dot.offline { background: #94a3b8; }
+
+  .field {
+    width: 100%; padding: 9px 12px; border-radius: 11px;
+    border: 1px solid rgba(255, 210, 160, 0.22); background: rgba(0, 0, 0, 0.42);
+    color: var(--text); font-size: 13px; font-weight: 600; outline: none; margin-bottom: 8px;
+  }
+  .btn {
+    width: 100%; padding: 10px 13px; border-radius: 11px; border: none;
+    font-size: 13px; font-weight: 800; cursor: pointer; color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-primary { background: linear-gradient(135deg, #ff2e88, #f97316); margin-bottom: 7px; }
+  .btn-teal { background: linear-gradient(135deg, #0f766e, #14b8a6); }
+  .btn-dark { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 7px; }
+  .join-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; margin: 6px 0 8px; }
+  .join-row .field { margin-bottom: 0; text-transform: uppercase; letter-spacing: 0.12em; text-align: center; }
+  .join-row .btn { width: auto; padding: 8px 11px; font-size: 12px; }
+  .settings-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px; margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+  .pill-toggle { padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18); color: var(--text); font-size: 10px; font-weight: 700; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  .room-code-box { display: flex; align-items: center; justify-content: space-between; background: rgba(0, 0, 0, 0.45); border: 1px dashed var(--gold); border-radius: 12px; padding: 8px 12px; margin: 8px 0; }
+  .room-code-val { font-size: 22px; font-weight: 900; letter-spacing: 0.2em; color: var(--gold); }
+  .player-list { max-height: 145px; overflow-y: auto; text-align: left; background: rgba(0, 0, 0, 0.3); border-radius: 10px; padding: 6px; margin: 8px 0; }
+  .player-item { display: flex; justify-content: space-between; align-items: center; padding: 5px 7px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 12px; }
+  .tag-num { display: inline-block; padding: 2px 6px; border-radius: 5px; background: rgba(20, 184, 166, 0.25); color: #5eead4; font-weight: 800; font-size: 10px; margin-right: 6px; }
+  .lb-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.05); margin-bottom: 5px; font-size: 12px; }
+  .lb-rank { font-weight: 900; color: var(--gold); width: 24px; }
+  .lb-name { flex: 1; text-align: left; font-weight: 700; }
+  .lb-stat { color: #5eead4; font-weight: 800; }
+  .result-hero { font-size: 24px; font-weight: 900; margin: 6px 0 3px; }
+  .result-hero.win { color: #34d399; }
+  .result-hero.lose { color: #f87171; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 10px 0; }
+  .stat-box { background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 8px 5px; }
+  .stat-val { font-size: 16px; font-weight: 900; color: var(--gold); }
+  .stat-lbl { font-size: 10px; color: var(--muted); }
+
+  #toast {
+    position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%) translateY(12px);
+    z-index: 200; background: rgba(20, 12, 16, 0.92); border: 1px solid var(--pink);
+    color: #fff; padding: 6px 13px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: all 0.2s ease;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+<div id="vignette"></div>
+
+<!-- Loading Screen with Given Logo -->
+<div id="loader">
+  <div class="loader-shapes">
+    <svg class="shape-icon" viewBox="0 0 32 32" fill="none" stroke="#ff2e88" stroke-width="2.6"><circle cx="16" cy="16" r="13"/></svg>
+    <svg class="shape-icon" viewBox="0 0 32 32" fill="none" stroke="#ff2e88" stroke-width="2.6"><polygon points="16,4 29,27 3,27"/></svg>
+    <svg class="shape-icon" viewBox="0 0 32 32" fill="none" stroke="#ff2e88" stroke-width="2.6"><rect x="5" y="5" width="22" height="22"/></svg>
+  </div>
+  <div class="logo-ring">
+    <img id="loaderLogo" src="./logo.png" alt="Owl Squid Game Logo">
+  </div>
+  <div class="loader-title">OWL SQUID GAME</div>
+  <div class="loader-sub">STGAMES.ONLINE • 3D SURVIVAL</div>
+  <div class="bar-track"><div class="bar-fill" id="loadBar"></div></div>
+  <div id="loadTxt">Loading Stone Owl, Runners &amp; Song...</div>
+</div>
+
+<!-- Ultra-Compact Top HUD -->
+<div id="hud">
+  <div class="hud-row">
+    <div class="hud-pill hud-brand">
+      <img id="hudLogo" src="./logo.png" alt="Logo">
+      <span id="hudTime">60s</span>
+      <span style="opacity:.4">|</span>
+      <span id="hudAlive">40 Alive</span>
+    </div>
+    <div id="lightBadge" class="green">GREEN LIGHT</div>
+    <div class="hud-actions">
+      <button class="icon-btn" id="btnSoundHud" title="Song & SFX">🎵</button>
+      <button class="icon-btn" id="btnVoiceHud" title="Voice">🗣️</button>
+      <button class="icon-btn" id="btnExitHud" title="Menu">Menu</button>
+    </div>
+  </div>
+  <div class="dist-wrap">
+    <span id="hudNum">#456</span>
+    <div class="dist-bar"><div id="distFill"></div></div>
+    <span id="hudDist">0m / 100m</span>
+  </div>
+</div>
+
+<!-- Small Non-Intrusive Notice & Dialogue Pills -->
+<div id="banner">
+  <div id="bannerText">GREEN LIGHT</div>
+  <div id="bannerSub"></div>
+</div>
+<div id="dialogueBox"></div>
+
+<!-- Live Rank Display (Bottom-Left like "35th of 40") -->
+<div id="rankFloat">
+  <span class="rank-big" id="rankVal">1st</span><span class="rank-of" id="rankTotal">of 40</span>
+  <div id="streakMini"></div>
+</div>
+
+<!-- Small Compact Tap-to-Run Button -->
+<div id="runControls">
+  <button id="runBtn">RUN</button>
+  <div class="hint-small">Hold RUN, screen, or SPACE</div>
+</div>
+
+<!-- Compact Spectator Bar with Prev/Next Arrows -->
+<div id="spectatorBar">
+  <div class="spec-top">
+    <span class="spec-badge">👁 SPECTATING MODE</span>
+    <div class="spec-actions">
+      <button class="spec-mini-btn primary" id="btnSpecRestart">↻ Play Again</button>
+      <button class="spec-mini-btn" id="btnSpecMenu">Menu</button>
+    </div>
+  </div>
+  <div class="spec-controls">
+    <button class="arrow-btn" id="btnSpecPrev" title="Previous Player">◀</button>
+    <div class="spec-info">
+      <div class="spec-name"><span class="color-dot" id="specColorDot"></span><span id="specName">Runner 067</span></div>
+      <div class="spec-meta" id="specMeta">1st of 40 • 54m</div>
+    </div>
+    <button class="arrow-btn" id="btnSpecNext" title="Next Player">▶</button>
+  </div>
+</div>
+
+<!-- Bottom-Aligned Compact Menu (Keeps Giant Owl Clear Above!) -->
+<div id="overlay">
+  <div class="card" id="menuCard">
+    <div class="card-logo-wrap">
+      <img class="card-logo" id="menuLogo" src="./logo.png" alt="Owl Squid Game">
+      <div class="card-title-block">
+        <h1>OWL SQUID GAME</h1>
+        <p>Run during the doll song. Freeze before the Stone Owl scans you!</p>
+        <div class="fb-badge"><span class="dot" id="fbDot"></span><span id="fbStatus">Connecting Firebase...</span></div>
+      </div>
+    </div>
+
+    <input class="field" id="nameInput" maxlength="16" placeholder="Player Name (e.g. Player 456)">
+    <button class="btn btn-primary" id="btnSolo">▶ Play Single Player (40 Runners)</button>
+
+    <div class="grid-2">
+      <button class="btn btn-teal" id="btnQuick">⚡ Quick Match</button>
+      <button class="btn btn-dark" id="btnPrivate">🔒 Private Room</button>
+    </div>
+
+    <div class="join-row">
+      <input class="field" id="codeInput" maxlength="6" placeholder="ROOM CODE">
+      <button class="btn btn-teal" id="btnJoin">Join</button>
+      <button class="btn btn-dark" id="btnWatch">Watch</button>
+    </div>
+
+    <div class="settings-row">
+      <button class="pill-toggle" id="btnQual">Graphics: High</button>
+      <button class="pill-toggle" id="btnSound">Song/SFX: ON</button>
+      <button class="pill-toggle" id="btnVoice">Voice: ON</button>
+      <button class="pill-toggle" id="btnOpenLb">🏆 Top</button>
+    </div>
+  </div>
+
+  <!-- Multiplayer Lobby -->
+  <div class="card hidden" id="lobbyCard">
+    <div class="card-logo-wrap" style="margin-bottom:6px;">
+      <img class="card-logo" style="width:46px;height:46px;border-radius:10px;" id="lobbyLogo" src="./logo.png" alt="Logo">
+      <div class="card-title-block">
+        <h1 style="font-size:17px;">MULTIPLAYER LOBBY</h1>
+        <p id="lobbySub">Waiting for players...</p>
+      </div>
+    </div>
+    <div class="room-code-box">
+      <div style="text-align:left;">
+        <div style="font-size:10px;color:var(--muted);">ROOM CODE</div>
+        <div class="room-code-val" id="lobbyCode">----</div>
+      </div>
+      <button class="btn btn-dark" id="btnCopyCode" style="width:auto;padding:7px 12px;font-size:11px;">Copy</button>
+    </div>
+    <div class="player-list" id="lobbyPlayers"></div>
+    <button class="btn btn-primary hidden" id="btnStartMatch">Start Match (Fill Bots)</button>
+    <div id="waitHostMsg" style="font-size:11px;color:var(--muted);margin:6px 0;">Waiting for host...</div>
+    <button class="btn btn-dark" id="btnLeaveLobby" style="margin-top:4px;">Leave Room</button>
+  </div>
+
+  <!-- Round Result Card -->
+  <div class="card hidden" id="resultCard">
+    <img class="card-logo" style="width:56px;height:56px;margin:0 auto 4px;" id="resLogo" src="./logo.png" alt="Logo">
+    <div class="result-hero" id="resTitle">YOU SURVIVED!</div>
+    <p id="resSub" style="margin:0;font-size:12px;color:var(--muted);">You crossed the crimson finish line.</p>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-val" id="resDist">100m</div><div class="stat-lbl">Distance</div></div>
+      <div class="stat-box"><div class="stat-val" id="resTime">28.4s</div><div class="stat-lbl">Time</div></div>
+      <div class="stat-box"><div class="stat-val" id="resSurv">5 / 40</div><div class="stat-lbl">Survived</div></div>
+    </div>
+    <button class="btn btn-primary" id="btnPlayAgain">↻ Play Again</button>
+    <button class="btn btn-dark" id="btnBackMenu" style="margin-top:6px;">Main Menu</button>
+  </div>
+
+  <!-- Leaderboard Card -->
+  <div class="card hidden" id="lbCard">
+    <h1 style="margin:0 0 3px;font-size:18px;color:var(--gold);">🏆 TOP SURVIVORS</h1>
+    <p style="margin:0 0 10px;font-size:11px;color:var(--muted);">Fastest 100m finishes on STGAMES.online</p>
+    <div id="lbList" style="max-height:220px;overflow-y:auto;margin-bottom:10px;"></div>
+    <button class="btn btn-dark" id="btnCloseLb">Back</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. CONFIG & CONSTANTS
+     ========================================================= */
+  const FIREBASE_CONFIG = {
+    projectId: "friendsgame-872f5",
+    databaseURL: "https://friendsgame-872f5-default-rtdb.firebaseio.com"
+  };
+
+  // Injected for standalone preview; GitHub Pages loads ./owl.glb, ./runner.glb & ./squid_game_doll_song.mp3
+  const INLINE_OWL_B64 = "";
+  const INLINE_RUNNER_B64 = "";
+  const INLINE_SONG_B64 = "";
+
+  const FINISH_Z = 100;
+  const PLAYER_SPEED = 6.5;
+  const ROUND_MS = 60000;
+  const GRACE_MS = 175;
+  const SOLO_BOTS = 39;
+  const MP_TARGET_TOTAL = 24;
+
+  // Exact timings inside squid_game_doll_song.mp3 (7.99s total):
+  // 0.00 -> 4.55s: Doll Singing (GREEN LIGHT)
+  // 4.55 -> 5.32s: Mechanical Head Turn (TURNING)
+  // 5.32 -> 7.95s: Laser Eye Scan (RED LIGHT)
+  const SONG_TURN_AT = 4.55;
+  const SONG_RED_AT = 5.32;
+  const SONG_END_AT = 7.85;
+
+  const PLAYER_COAT_HEX = '#14c9bc'; // Bright glossy cyan/teal raincoat (like b43e52e8.jpeg)
+  const BOT_COLORS = [
+    '#e81d34', // Vivid Red
+    '#8b3dff', // Royal Purple
+    '#ff6d14', // Bright Orange
+    '#f43f8e', // Hot Pink
+    '#2563eb', // Cobalt Blue
+    '#eab308', // Golden Yellow
+    '#16a34a', // Emerald Green
+    '#d946ef', // Neon Magenta
+    '#06b6d4', // Sky Cyan
+    '#fb7185', // Coral Rose
+    '#84cc16', // Electric Lime
+    '#6366f1'  // Indigo
+  ];
+
+  /* =========================================================
+     2. STORAGE & UI HELPERS
+     ========================================================= */
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v !== null ? v : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+  };
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+  }
+
+  let bannerTimer = null;
+  function showBanner(title, sub = '', color = '#ffe37a', ms = 1350) {
+    const b = $('banner'), t = $('bannerText'), s = $('bannerSub');
+    t.textContent = title; t.style.color = color; t.style.borderColor = color;
+    s.textContent = sub;
+    b.classList.add('show');
+    clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('show'), ms);
+  }
+
+  function ordinal(n) {
+    const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  }
+  function setProgress(pct, msg) {
+    $('loadBar').style.width = Math.min(100, Math.max(5, pct)) + '%';
+    if (msg) $('loadTxt').textContent = msg;
+  }
+  function safeName() {
+    const raw = ($('nameInput').value || '').trim().replace(/[^\w\s\-]/g, '').slice(0, 16);
+    const name = raw || 'Player 456';
+    $('nameInput').value = name; store.set('osg_name', name); return name;
+  }
+  $('nameInput').value = store.get('osg_name', 'Player 456');
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  /* =========================================================
+     3. UPLOADED DOLL SONG + REALISTIC SFX + VOICE DIALOGUE
+     ========================================================= */
+  let soundOn = store.get('osg_sound', '1') !== '0';
+  let voiceOn = store.get('osg_voice', '1') !== '0';
+  let ac = null, windGain = null;
+  let lastBeatAt = 0, lastStepAt = 0, lastTickSec = -1, dialogueTimer = null;
+
+  // Real Uploaded Doll Song Audio Element
+  const dollAudio = new Audio();
+  dollAudio.preload = 'auto';
+  dollAudio.src = INLINE_SONG_B64 ? ('data:audio/mpeg;base64,' + INLINE_SONG_B64) : './squid_game_doll_song.mp3';
+  let songReady = false;
+  dollAudio.addEventListener('canplaythrough', () => { songReady = true; });
+  dollAudio.addEventListener('error', () => { songReady = false; });
+
+  function startDollCycle(rate) {
+    if (!soundOn) return;
+    try {
+      dollAudio.pause();
+      dollAudio.currentTime = 0;
+      dollAudio.playbackRate = rate;
+      dollAudio.volume = 0.92;
+      dollAudio.play().catch(() => {});
+    } catch {}
+  }
+  function stopDollSong() {
+    try { dollAudio.pause(); dollAudio.currentTime = 0; } catch {}
+  }
+
+  function initAudio() {
+    if (!soundOn) return;
+    if (!ac) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      ac = new Ctx();
+      const bufSize = ac.sampleRate * 2;
+      const noiseBuf = ac.createBuffer(1, bufSize, ac.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufSize; i++) {
+        const w = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.02 * w) / 1.02; lastOut = data[i]; data[i] *= 1.5;
+      }
+      const noise = ac.createBufferSource(); noise.buffer = noiseBuf; noise.loop = true;
+      const filter = ac.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 380;
+      windGain = ac.createGain(); windGain.gain.value = 0.032;
+      noise.connect(filter); filter.connect(windGain); windGain.connect(ac.destination);
+      noise.start();
+    }
+    if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+  }
+
+  function synthNote(freq, dur, vol = 0.08, type = 'sine', slideTo = null) {
+    if (!soundOn || !ac || !freq) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator(), g = ac.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g); g.connect(ac.destination);
+    osc.start(now); osc.stop(now + dur + 0.03);
+  }
+
+  function tickSfx(nowMs, activeGame, lightState, isRunning, secLeft) {
+    if (!soundOn || !ac || !activeGame) return;
+    if (lightState === 'r' && nowMs - lastBeatAt > 560) {
+      lastBeatAt = nowMs;
+      synthNote(68, 0.15, 0.13, 'sine', 40);
+      setTimeout(() => synthNote(58, 0.13, 0.09, 'sine', 36), 140);
+    }
+    if (isRunning && nowMs - lastStepAt > 185) {
+      lastStepAt = nowMs;
+      synthNote(150 + Math.random() * 50, 0.045, 0.036, 'triangle', 76);
+    }
+    if (secLeft > 0 && secLeft <= 10 && secLeft !== lastTickSec) {
+      lastTickSec = secLeft;
+      synthNote(880, 0.06, 0.045, 'square', 660);
+    }
+  }
+
+  function sfxLaser() { synthNote(1420, 0.25, 0.16, 'sawtooth', 120); synthNote(90, 0.36, 0.2, 'square', 30); }
+  function sfxClick() { synthNote(640, 0.045, 0.05, 'triangle', 840); }
+  function sfxCloseCall() { synthNote(880, 0.12, 0.07, 'sine', 1320); }
+  function sfxWin() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => synthNote(f, 0.36, 0.09, 'triangle'), i * 95)); }
+
+  function speakDialogue(text, priority = false) {
+    const box = $('dialogueBox');
+    box.textContent = '🦉 ' + text;
+    box.classList.add('show');
+    clearTimeout(dialogueTimer);
+    dialogueTimer = setTimeout(() => box.classList.remove('show'), 2500);
+    if (!voiceOn || typeof window.speechSynthesis === 'undefined') return;
+    try {
+      if (priority) window.speechSynthesis.cancel();
+      else if (window.speechSynthesis.speaking) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.08; u.pitch = 0.9; u.volume = 0.85;
+      window.speechSynthesis.speak(u);
+    } catch {}
+  }
+
+  function syncAudioUI() {
+    $('btnSound').textContent = 'Song/SFX: ' + (soundOn ? 'ON' : 'OFF');
+    $('btnSoundHud').textContent = soundOn ? '🎵' : '🔇';
+    $('btnVoice').textContent = 'Voice: ' + (voiceOn ? 'ON' : 'OFF');
+    $('btnVoiceHud').textContent = voiceOn ? '🗣️' : '🔕';
+    if (windGain && ac) windGain.gain.value = soundOn ? 0.032 : 0;
+    if (!soundOn) stopDollSong();
+  }
+  syncAudioUI();
+
+  function toggleSound() { soundOn = !soundOn; store.set('osg_sound', soundOn ? '1' : '0'); if (soundOn) initAudio(); syncAudioUI(); }
+  function toggleVoice() { voiceOn = !voiceOn; store.set('osg_voice', voiceOn ? '1' : '0'); if (!voiceOn && window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch {} syncAudioUI(); }
+  $('btnSound').addEventListener('click', toggleSound);
+  $('btnSoundHud').addEventListener('click', toggleSound);
+  $('btnVoice').addEventListener('click', toggleVoice);
+  $('btnVoiceHud').addEventListener('click', toggleVoice);
+
+  /* =========================================================
+     4. CRYSTAL-CLEAR 3D SUNSET ARENA & TOWERING GIANT OWL
+     ========================================================= */
+  let highQuality = store.get('osg_qual', 'high') !== 'low';
+  function syncQualUI() { $('btnQual').textContent = 'Graphics: ' + (highQuality ? 'High' : 'Fast'); }
+  syncQualUI();
+
+  const canvas = $('gl');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: highQuality, powerPreference: 'high-performance' });
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.18;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  // Very light golden-hour haze so the Giant Stone Owl is 100% sharp & towering!
+  scene.fog = new THREE.FogExp2(0xe29248, 0.0021);
+
+  const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.15, 560);
+  camera.position.set(0, 4.2, 8);
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, highQuality ? 2 : 1.25);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* --- Sunset Sky Dome + Radiant Sun (Exact Reference Palette!) --- */
+  function createSkyDome() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 512);
+    g.addColorStop(0.00, '#5a4d84');
+    g.addColorStop(0.22, '#9a6594');
+    g.addColorStop(0.40, '#e0836a');
+    g.addColorStop(0.55, '#fcb04e');
+    g.addColorStop(0.68, '#ffea8a');
+    g.addColorStop(0.80, '#ed9c36');
+    g.addColorStop(1.00, '#72411b');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 512);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    scene.add(new THREE.Mesh(
+      new THREE.SphereGeometry(360, 32, 20),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false })
+    ));
+
+    // Bright Golden Sun right next to the Owl (matching b43e52e8.jpeg)
+    const sunGrp = new THREE.Group(); sunGrp.position.set(44, 34, -220);
+    sunGrp.add(new THREE.Mesh(new THREE.CircleGeometry(24, 32), new THREE.MeshBasicMaterial({ color: 0xfffef0, fog: false })));
+    const halo = new THREE.Mesh(new THREE.CircleGeometry(52, 32), new THREE.MeshBasicMaterial({ color: 0xffd57e, transparent: true, opacity: 0.36, fog: false }));
+    halo.position.z = -0.3; sunGrp.add(halo);
+    scene.add(sunGrp);
+  }
+  createSkyDome();
+
+  /* --- Bright Golden Hour Lights + Dedicated Owl Key Light --- */
+  scene.add(new THREE.HemisphereLight(0xffe4be, 0x704820, 1.05));
+
+  const sunLight = new THREE.DirectionalLight(0xffdc9c, 2.1);
+  sunLight.position.set(40, 56, -125);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(highQuality ? 2048 : 1024, highQuality ? 2048 : 1024);
+  sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 260;
+  sunLight.shadow.camera.left = -45; sunLight.shadow.camera.right = 45;
+  sunLight.shadow.camera.top = 75; sunLight.shadow.camera.bottom = -75;
+  sunLight.shadow.bias = -0.0005;
+  scene.add(sunLight);
+
+  // Warm frontal key light so the Giant Stone Owl & glossy raincoats gleam clearly!
+  const frontLight = new THREE.DirectionalLight(0xffcf94, 0.95);
+  frontLight.position.set(-18, 28, 60);
+  scene.add(frontLight);
+
+  const owlRedLight = new THREE.PointLight(0xff8c1a, 3.2, 95, 1.4);
+  owlRedLight.position.set(0, 32, -98);
+  scene.add(owlRedLight);
+
+  /* --- Field Ground, Finish Line & Distant Golden Hills --- */
+  function createFieldTexture() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#926324'; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 8000; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(218,162,58,0.34)' : 'rgba(92,55,16,0.28)';
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 3, 2 + Math.random() * 3);
+    }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30); t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(380, 380),
+    new THREE.MeshStandardMaterial({ map: createFieldTexture(), roughness: 0.92 })
+  );
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+  const finishLine = new THREE.Mesh(
+    new THREE.PlaneGeometry(42, 1.8),
+    new THREE.MeshStandardMaterial({ color: 0xff1c3e, emissive: 0x770016, roughness: 0.45 })
+  );
+  finishLine.rotation.x = -Math.PI / 2; finishLine.position.set(0, 0.05, -FINISH_Z); scene.add(finishLine);
+
+  const hillMat = new THREE.MeshStandardMaterial({ color: 0xc26224, roughness: 1 });
+  [[-70, -160, 62, 17], [65, -168, 70, 19], [0, -188, 105, 15]].forEach(([x, z, r, h]) => {
+    const hill = new THREE.Mesh(new THREE.ConeGeometry(r, h, 24), hillMat);
+    hill.position.set(x, h / 2 - 2, z); scene.add(hill);
+  });
+
+  /* --- Dense Golden Feather-Wheat Field --- */
+  let wheatMesh = null, plumeMesh = null, wheatData = [];
+  const dummy = new THREE.Object3D();
+
+  function buildWheatField() {
+    if (wheatMesh) { scene.remove(wheatMesh); wheatMesh.geometry.dispose(); wheatMesh.material.dispose(); }
+    if (plumeMesh) { scene.remove(plumeMesh); plumeMesh.geometry.dispose(); plumeMesh.material.dispose(); }
+    const count = highQuality ? 3600 : 1400;
+    const stalkGeo = new THREE.ConeGeometry(0.11, 1.32, 5); stalkGeo.translate(0, 0.66, 0);
+    wheatMesh = new THREE.InstancedMesh(stalkGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), count);
+
+    const plumeGeo = new THREE.SphereGeometry(0.15, 6, 5); plumeGeo.scale(0.65, 2.0, 0.65); plumeGeo.translate(0, 1.2, 0);
+    plumeMesh = new THREE.InstancedMesh(plumeGeo, new THREE.MeshStandardMaterial({ color: 0xffe8a6, roughness: 0.68 }), count);
+
+    wheatData = [];
+    const col = new THREE.Color();
+    for (let i = 0; i < count; i++) {
+      const x = (Math.random() - 0.5) * 88;
+      const z = 12 - Math.random() * 130;
+      const inCenter = Math.abs(x) < 17;
+      const h = inCenter ? (0.55 + Math.random() * 0.4) : (0.85 + Math.random() * 0.72);
+      const rotY = Math.random() * Math.PI * 2;
+      wheatData.push({ x, z, h, rotY, phase: x * 0.18 + z * 0.13 });
+      dummy.position.set(x, 0, z); dummy.scale.set(1, h, 1); dummy.rotation.set(0, rotY, 0); dummy.updateMatrix();
+      wheatMesh.setMatrixAt(i, dummy.matrix); plumeMesh.setMatrixAt(i, dummy.matrix);
+      col.setHSL(0.095 + Math.random() * 0.03, 0.86, 0.47 + Math.random() * 0.15);
+      wheatMesh.setColorAt(i, col);
+    }
+    wheatMesh.instanceMatrix.needsUpdate = true; plumeMesh.instanceMatrix.needsUpdate = true;
+    if (wheatMesh.instanceColor) wheatMesh.instanceColor.needsUpdate = true;
+    scene.add(wheatMesh, plumeMesh);
+  }
+  buildWheatField();
+
+  /* --- Towering Giant Stone Owl (Massive & Crystal Clear!) + Volumetric Eye Scan Beams --- */
+  let owlHead = null, owlEyes = [], owlRoot = null;
+  let eyeLeftPos = new THREE.Vector3(-3.8, 34.0, -104);
+  let eyeRightPos = new THREE.Vector3(3.8, 34.0, -104);
+  let scanConeL = null, scanConeR = null;
+  let runnerTemplate = null;
+
+  function createOwlScanCones() {
+    const coneGeo = new THREE.ConeGeometry(8.5, 95, 16, 1, true);
+    coneGeo.translate(0, -47.5, 0);
+    coneGeo.rotateX(-Math.PI / 2);
+    const coneMat = new THREE.MeshBasicMaterial({
+      color: 0xff2200, transparent: true, opacity: 0.16,
+      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    scanConeL = new THREE.Mesh(coneGeo, coneMat);
+    scanConeR = new THREE.Mesh(coneGeo, coneMat);
+    scanConeL.position.copy(eyeLeftPos);
+    scanConeR.position.copy(eyeRightPos);
+    scanConeL.visible = scanConeR.visible = false;
+    scene.add(scanConeL, scanConeR);
+  }
+
+  function buildFallbackOwl() {
+    const grp = new THREE.Group();
+    grp.position.set(0, 0, -112);
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x5c3b23, roughness: 0.86 });
+    const featherMat = new THREE.MeshStandardMaterial({ color: 0x422816, roughness: 0.9 });
+    const beakMat = new THREE.MeshStandardMaterial({ color: 0xb5884a, roughness: 0.55 });
+
+    // Massive carved stone owl body (scaled huge like b43e52e8.jpeg!)
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(8.8, 12.8, 25, 16), bodyMat);
+    body.position.y = 12.5; body.castShadow = true; grp.add(body);
+    [-10.2, 10.2].forEach(wx => {
+      const wing = new THREE.Mesh(new THREE.SphereGeometry(6.6, 12, 10), featherMat);
+      wing.scale.set(0.65, 1.9, 1.1); wing.position.set(wx, 13.5, 0.8); grp.add(wing);
+    });
+    // Layered stone feather plates on chest
+    for (let row = 0; row < 4; row++) {
+      for (let col = -2; col <= 2; col++) {
+        const plate = new THREE.Mesh(new THREE.SphereGeometry(2.3, 8, 6), row % 2 ? featherMat : bodyMat);
+        plate.scale.set(1.1, 1.4, 0.45);
+        plate.position.set(col * 3.1 + (row % 2 ? 1.4 : 0), 6 + row * 4.5, 9.6 - row * 0.4);
+        grp.add(plate);
+      }
+    }
+
+    const headGrp = new THREE.Group(); headGrp.name = 'Head'; headGrp.position.set(0, 27.5, 0);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(8.4, 18, 14), bodyMat);
+    skull.scale.set(1.1, 0.92, 0.96); headGrp.add(skull);
+    [-5.6, 5.6].forEach(ex => {
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(2.3, 7.6, 6), featherMat);
+      tuft.position.set(ex, 7.2, 0.3); tuft.rotation.z = ex < 0 ? 0.38 : -0.38; headGrp.add(tuft);
+    });
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(1.8, 4.4, 6), beakMat);
+    beak.position.set(0, -0.6, 8.2); beak.rotation.x = Math.PI * 0.62; headGrp.add(beak);
+    [-3.4, 3.4].forEach(ex => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.45, 8, 20), featherMat);
+      ring.position.set(ex, 1.2, 6.9); headGrp.add(ring);
+      const eyeM = new THREE.MeshStandardMaterial({ color: 0xffef99, emissive: 0xff5500, emissiveIntensity: 2.2, roughness: 0.15 });
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(1.75, 16, 14), eyeM);
+      orb.position.set(ex, 1.2, 6.8); headGrp.add(orb); owlEyes.push(eyeM);
+    });
+    grp.add(headGrp);
+    scene.add(grp);
+    owlRoot = grp; owlHead = headGrp;
+    eyeLeftPos.set(-3.4, 28.7, -104.5); eyeRightPos.set(3.4, 28.7, -104.5);
+    createOwlScanCones();
+  }
+
+  function setupOwlModel(gltf) {
+    owlRoot = gltf.scene;
+    owlRoot.position.set(0, 0, -112);
+    owlRoot.scale.setScalar(2.05); // Towering giant owl clearly visible from start!
+    owlRoot.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.add(owlRoot);
+    owlHead = owlRoot.getObjectByName('Head');
+    const eyesNode = owlRoot.getObjectByName('Eyes');
+    if (eyesNode) {
+      eyesNode.traverse(o => {
+        if (o.isMesh && o.material) {
+          o.material = o.material.clone();
+          o.material.emissive = new THREE.Color(0xff7700);
+          o.material.emissiveIntensity = 2.0;
+          owlEyes.push(o.material);
+        }
+      });
+      owlRoot.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(eyesNode);
+      if (!box.isEmpty()) {
+        const c = new THREE.Vector3(), sz = new THREE.Vector3();
+        box.getCenter(c); box.getSize(sz);
+        eyeLeftPos.set(c.x - sz.x * 0.28, c.y, c.z + sz.z * 0.35);
+        eyeRightPos.set(c.x + sz.x * 0.28, c.y, c.z + sz.z * 0.35);
+      }
+    }
+    createOwlScanCones();
+  }
+
+  /* --- Glossy Hooded Raincoat Runner (Bent Arms & Knees like b43e52e8.jpeg) --- */
+  function buildProceduralRunner(coatHex) {
+    const root = new THREE.Group();
+    const coatMat = new THREE.MeshStandardMaterial({ color: coatHex, roughness: 0.18, metalness: 0.14 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.72 });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x191414, roughness: 0.8 });
+
+    // Billowing hooded rain parka
+    const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.54, 1.06, 18), coatMat);
+    coat.position.set(0, 1.22, 0.03); coat.scale.set(1.06, 1, 0.78); coat.castShadow = true; root.add(coat);
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.29, 14, 12), coatMat);
+    hood.position.set(0, 1.98, 0.03); hood.castShadow = true; root.add(hood);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), skinMat);
+    head.position.set(0, 1.96, -0.07); root.add(head);
+
+    function makeBentArm(px) {
+      const piv = new THREE.Group(); piv.position.set(px, 1.58, 0);
+      const up = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.105, 0.36, 10), coatMat);
+      up.position.y = -0.18; up.castShadow = true; piv.add(up);
+      const elbow = new THREE.Group(); elbow.position.set(0, -0.34, 0); elbow.rotation.x = -1.15;
+      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.09, 0.32, 10), coatMat);
+      fore.position.y = -0.16; fore.castShadow = true; elbow.add(fore);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), skinMat);
+      hand.position.y = -0.34; elbow.add(hand);
+      piv.add(elbow); root.add(piv);
+      return piv;
+    }
+    function makeLeg(px) {
+      const piv = new THREE.Group(); piv.position.set(px, 0.88, 0);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.105, 0.42, 10), pantsMat);
+      thigh.position.y = -0.21; thigh.castShadow = true; piv.add(thigh);
+      const knee = new THREE.Group(); knee.position.set(0, -0.40, 0);
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.085, 0.46, 10), pantsMat);
+      shin.position.y = -0.23; shin.castShadow = true; knee.add(shin);
+      piv.add(knee); root.add(piv);
+      return { piv, knee };
+    }
+    const armL = makeBentArm(-0.43), armR = makeBentArm(0.43);
+    const lL = makeLeg(-0.17), lR = makeLeg(0.17);
+    return { root, armL, armR, legL: lL.piv, legR: lR.piv, shinL: lL.knee, shinR: lR.knee };
+  }
+
+  function cloneRunnerFromGlb(coatHex) {
+    const root = runnerTemplate.clone(true);
+    const coatMat = new THREE.MeshStandardMaterial({ color: coatHex, roughness: 0.18, metalness: 0.14 });
+    root.traverse(o => {
+      if (o.isMesh) {
+        o.castShadow = true; o.receiveShadow = true;
+        if (o.material && o.material.name === 'CoatMat') o.material = coatMat;
+      }
+    });
+    return {
+      root,
+      armL: root.getObjectByName('ArmL'), armR: root.getObjectByName('ArmR'),
+      legL: root.getObjectByName('LegL'), legR: root.getObjectByName('LegR'),
+      shinL: root.getObjectByName('ShinL'), shinR: root.getObjectByName('ShinR')
+    };
+  }
+
+  function loadAll3DAssets() {
+    setProgress(28, 'Loading Stone Owl & Hooded Runners...');
+    if (typeof THREE.GLTFLoader !== 'function') {
+      buildFallbackOwl();
+      setProgress(100, 'Arena Ready!');
+      setTimeout(() => $('loader').classList.add('hide'), 300);
+      return;
+    }
+    const loader = new THREE.GLTFLoader();
+    let doneCount = 0;
+    const checkDone = () => {
+      doneCount++;
+      setProgress(28 + doneCount * 36, doneCount === 1 ? 'Loading Hooded Human Runners...' : 'Arena Ready!');
+      if (doneCount >= 2) setTimeout(() => $('loader').classList.add('hide'), 320);
+    };
+
+    if (INLINE_OWL_B64 && INLINE_OWL_B64.length > 100) {
+      try {
+        const bin = Uint8Array.from(atob(INLINE_OWL_B64), c => c.charCodeAt(0)).buffer;
+        loader.parse(bin, '', g => { setupOwlModel(g); checkDone(); }, () => { buildFallbackOwl(); checkDone(); });
+      } catch { buildFallbackOwl(); checkDone(); }
+    } else {
+      loader.load('./owl.glb', g => { setupOwlModel(g); checkDone(); }, undefined, () => { buildFallbackOwl(); checkDone(); });
+    }
+
+    if (INLINE_RUNNER_B64 && INLINE_RUNNER_B64.length > 100) {
+      try {
+        const bin = Uint8Array.from(atob(INLINE_RUNNER_B64), c => c.charCodeAt(0)).buffer;
+        loader.parse(bin, '', g => { runnerTemplate = g.scene; checkDone(); }, () => checkDone());
+      } catch { checkDone(); }
+    } else {
+      loader.load('./runner.glb', g => { runnerTemplate = g.scene; checkDone(); }, undefined, () => checkDone());
+    }
+  }
+
+  /* --- Minimal Crisp Floating Player Tag (Only for Real Players or Compact #Num) --- */
+  function createMiniTag(label, coatHex, isMe) {
+    const c = document.createElement('canvas'); c.width = 192; c.height = 48;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = isMe ? 'rgba(13, 148, 136, 0.85)' : 'rgba(14, 8, 12, 0.58)';
+    ctx.beginPath(); ctx.roundRect(14, 8, 164, 32, 16); ctx.fill();
+    ctx.strokeStyle = isMe ? '#ffe37a' : coatHex; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 18px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label.slice(0, 11), 96, 25);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    spr.scale.set(1.45, 0.36, 1); spr.position.set(0, 2.58, 0);
+    return spr;
+  }
+
+  const runnerMap = {};
+  function spawnRunnerMesh(id, p) {
+    const isMe = id === myId;
+    const coatHex = p.c || (isMe ? PLAYER_COAT_HEX : BOT_COLORS[0]);
+    const built = runnerTemplate ? cloneRunnerFromGlb(coatHex) : buildProceduralRunner(coatHex);
+    const { root, armL, armR, legL, legR, shinL, shinR } = built;
+
+    // Show clean tag on You and multiplayer humans; tiny #num on bots so screen stays clean & clear!
+    const tag = createMiniTag(isMe ? ('YOU #' + (p.num || '456')) : (p.bot ? ('#' + (p.num || '001')) : p.n), coatHex, isMe);
+    root.add(tag);
+
+    scene.add(root);
+    return runnerMap[id] = {
+      root, armL, armR, legL, legR, shinL, shinR, tag,
+      x: p.x || 0, z: p.z || 0, out: false, phase: Math.random() * 6.28
+    };
+  }
+
+  function clearRunners() {
+    Object.values(runnerMap).forEach(r => scene.remove(r.root));
+    for (const k in runnerMap) delete runnerMap[k];
+  }
+
+  /* --- Dual Eye Laser Beams + Elimination Sparks --- */
+  const activeBeams = [], sparks = [];
+  const beamCoreMat = new THREE.MeshBasicMaterial({ color: 0xffe4d6 });
+  const beamGlowMat = new THREE.MeshBasicMaterial({ color: 0xff1100, transparent: true, opacity: 0.78 });
+  const sparkGeo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+  const sparkMat = new THREE.MeshBasicMaterial({ color: 0xff5500 });
+
+  function fireDualLaser(targetPos) {
+    const now = performance.now();
+    [eyeLeftPos, eyeRightPos].forEach(origin => {
+      const dir = new THREE.Vector3().subVectors(targetPos, origin);
+      const len = dir.length();
+      const grp = new THREE.Group();
+      grp.add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.06, len, 6), beamCoreMat));
+      grp.add(new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.18, len, 8), beamGlowMat));
+      grp.position.copy(origin).lerp(targetPos, 0.5);
+      grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      scene.add(grp);
+      activeBeams.push({ mesh: grp, end: now + 420 });
+    });
+    for (let i = 0; i < 16; i++) {
+      const m = new THREE.Mesh(sparkGeo, sparkMat); m.position.copy(targetPos); scene.add(m);
+      sparks.push({ mesh: m, vx: (Math.random() - 0.5) * 9, vy: 2 + Math.random() * 6, vz: (Math.random() - 0.5) * 9, life: 0.55 });
+    }
+    sfxLaser();
+  }
+
+  /* =========================================================
+     5. FIREBASE REALTIME DATABASE ENGINE
+     ========================================================= */
+  let db = null, fbOnline = false;
+  const myId = 'p_' + Math.random().toString(36).slice(2, 10);
+
+  function initFirebase() {
+    try {
+      if (typeof firebase === 'undefined') throw new Error('SDK missing');
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      db = firebase.database();
+      db.ref('.info/connected').on('value', snap => {
+        fbOnline = !!snap.val();
+        $('fbDot').className = 'dot ' + (fbOnline ? 'online' : 'offline');
+        $('fbStatus').textContent = fbOnline ? 'Firebase Live • Multiplayer Ready' : 'Offline Mode • Single Player Ready';
+      });
+    } catch {
+      $('fbDot').className = 'dot offline';
+      $('fbStatus').textContent = 'Offline Mode • Single Player Ready';
+    }
+  }
+  initFirebase();
+
+  /* =========================================================
+     6. SONG-SYNCED GAMEPLAY, MOMENTUM, CLOSE-CALL & SPECTATOR
+     ========================================================= */
+  let mode = 'menu';
+  let isHost = false, isSpectator = false, spectateId = null;
+  let roomCode = '', roomRef = null, roomListener = null, myPlayerRef = null;
+
+  let holding = false, myMomentum = 0, lastReleaseAt = 0, closeCallStreak = 0;
+  let camZ = 0, camX = 0, camShake = 0, headTurn = 1;
+  let currentLight = 'g';
+  let roundEndAt = 0, roundStartAt = 0, redAt = 0;
+  let cycleStartAt = 0, cycleRate = 1.0;
+  let myFinishTime = null;
+  let players = {};
+  let hostSyncAccum = 0, clientPushAccum = 0;
+
+  function randomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = ''; for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+  function assignNumber(idx) {
+    const famous = ['456', '067', '218', '199', '001', '101', '212', '240', '324', '069', '111', '017'];
+    return idx < famous.length ? famous[idx] : String(100 + Math.floor(Math.random() * 355)).padStart(3, '0');
+  }
+  function showCard(id) {
+    ['menuCard', 'lobbyCard', 'resultCard', 'lbCard'].forEach(c => $(c).classList.add('hidden'));
+    if (id) { $(id).classList.remove('hidden'); $('overlay').classList.remove('hide'); }
+    else $('overlay').classList.add('hide');
+  }
+  function updateControlsVisibility() {
+    const inGame = mode === 'solo' || mode === 'mp_play';
+    $('hud').classList.toggle('show', inGame);
+    $('rankFloat').classList.toggle('show', inGame);
+    const me = players[myId];
+    $('runControls').classList.toggle('show', !!(inGame && !isSpectator && me && me.s === 'alive'));
+    $('spectatorBar').classList.toggle('show', inGame && isSpectator);
+  }
+
+  function beginSongCycle(nowMs) {
+    // Dynamic playback speed (0.88x eerie slow to 1.32x frantic fast!) keeps every round thrilling!
+    cycleRate = 0.88 + Math.random() * 0.44;
+    cycleStartAt = nowMs;
+    currentLight = 'g';
+    onLightChanged('g');
+    startDollCycle(cycleRate);
+  }
+
+  function enterSpectatorMode(reasonBanner) {
+    isSpectator = true; holding = false; myMomentum = 0;
+    $('runBtn').classList.remove('active');
+    const aliveIds = Object.keys(players).filter(id => players[id].s === 'alive');
+    if (aliveIds.length) {
+      aliveIds.sort((a, b) => (players[b].z || 0) - (players[a].z || 0));
+      spectateId = aliveIds[0];
+    }
+    updateControlsVisibility();
+    if (reasonBanner) {
+      showBanner("YOU'RE OUT!", "Detected moving • Spectating Mode", "#ff3b3b", 2300);
+      speakDialogue("You're out! Entering spectator mode. Use arrows to watch other players.", true);
+    }
+    refreshSpectatorInfo();
+  }
+
+  function switchSpectator(dir) {
+    sfxClick();
+    const aliveIds = Object.keys(players).filter(id => players[id].s === 'alive' || players[id].s === 'safe');
+    if (!aliveIds.length) return;
+    aliveIds.sort((a, b) => (players[b].z || 0) - (players[a].z || 0));
+    let idx = aliveIds.indexOf(spectateId);
+    if (idx < 0) idx = 0;
+    spectateId = aliveIds[(idx + dir + aliveIds.length) % aliveIds.length];
+    refreshSpectatorInfo();
+  }
+
+  function refreshSpectatorInfo() {
+    if (!isSpectator) return;
+    const list = Object.entries(players).sort((a, b) => (b[1].z || 0) - (a[1].z || 0));
+    let target = players[spectateId];
+    if (!target || target.s === 'out') {
+      const nextAlive = list.find(([_, p]) => p.s === 'alive' || p.s === 'safe');
+      if (nextAlive) { spectateId = nextAlive[0]; target = nextAlive[1]; }
+    }
+    if (!target) return;
+    const rank = list.findIndex(([id]) => id === spectateId) + 1;
+    $('specColorDot').style.background = target.c || PLAYER_COAT_HEX;
+    $('specName').textContent = `${target.n} (#${target.num || '001'})`;
+    $('specMeta').textContent = `${ordinal(rank)} of ${list.length} • ${Math.round(target.z || 0)}m`;
+  }
+
+  /* --- Start Single Player (40 Colorful Runners, Song-Synced!) --- */
+  function startSolo() {
+    initAudio(); sfxClick();
+    leaveRoomCleanup();
+    clearRunners();
+    mode = 'solo'; isHost = true; isSpectator = false; spectateId = null;
+    holding = false; myMomentum = 0; closeCallStreak = 0; myFinishTime = null; lastTickSec = -1;
+    $('streakMini').textContent = '';
+    players = {};
+
+    const myName = safeName();
+    players[myId] = { n: myName, num: '456', c: PLAYER_COAT_HEX, x: 0, z: 0, m: false, s: 'alive', bot: false, t: 0, spd: PLAYER_SPEED };
+
+    for (let i = 1; i <= SOLO_BOTS; i++) {
+      const laneX = ((i % 2 === 0 ? 1 : -1) * ((Math.ceil(i / 2) % 12) * 1.45)) + (Math.random() - 0.5) * 1.2;
+      players['bot_' + i] = {
+        n: 'Runner ' + assignNumber(i), num: assignNumber(i),
+        c: BOT_COLORS[(i - 1) % BOT_COLORS.length],
+        x: Math.max(-16, Math.min(16, laneX)), z: Math.random() * 2.5,
+        m: false, s: 'alive', bot: true, t: 0,
+        spd: 4.4 + Math.random() * 3.1, // slow cautious to fast sprinter
+        weave: (Math.random() - 0.5) * 0.8,
+        pauseBias: Math.random(),
+        react: 0.04 + Math.random() * 0.25,
+        brave: Math.random()
+      };
+    }
+
+    const now = Date.now();
+    headTurn = 0; roundStartAt = now; roundEndAt = now + ROUND_MS;
+    camZ = 0; camX = 0;
+    $('hudNum').textContent = '#456';
+    showCard(null);
+    updateControlsVisibility();
+    beginSongCycle(now);
+    showBanner('GREEN LIGHT • RUN!', 'Stop before the song ends!', '#34d399', 1500);
+  }
+
+  /* --- Firebase Multiplayer --- */
+  async function leaveRoomCleanup() {
+    stopDollSong();
+    if (roomRef && roomListener) roomRef.off('value', roomListener);
+    if (myPlayerRef) try { await myPlayerRef.remove(); } catch {}
+    if (isHost && roomRef && mode === 'mp_lobby') try { await roomRef.remove(); } catch {}
+    roomRef = null; roomListener = null; myPlayerRef = null; roomCode = '';
+  }
+
+  async function enterRoom(code, asHost, pub, watchOnly) {
+    if (!db || !fbOnline) { toast('Firebase offline — starting Single Player!'); startSolo(); return; }
+    initAudio(); sfxClick(); await leaveRoomCleanup();
+    roomCode = code.toUpperCase(); isHost = asHost; isSpectator = !!watchOnly;
+    roomRef = db.ref('owls_gaze_rooms/' + roomCode);
+    const myName = safeName();
+    const myNum = asHost ? '456' : String(100 + Math.floor(Math.random() * 355));
+    const myColor = asHost ? PLAYER_COAT_HEX : BOT_COLORS[Math.floor(Math.random() * BOT_COLORS.length)];
+
+    if (asHost) {
+      const initObj = { host: myId, pub: !!pub, phase: 'lobby', light: 'g', end: 0, redAt: 0, updatedAt: Date.now(), players: {} };
+      initObj.players[myId] = { n: myName, num: myNum, c: myColor, x: 0, z: 0, m: false, s: 'alive', bot: false, t: 0, seen: Date.now() };
+      await roomRef.set(initObj);
+      myPlayerRef = roomRef.child('players/' + myId); myPlayerRef.onDisconnect().remove();
+    } else {
+      const snap = await roomRef.once('value'); const data = snap.val();
+      if (!data) { toast('Room ' + roomCode + ' not found.'); return; }
+      if (!watchOnly) {
+        const count = data.players ? Object.keys(data.players).length : 0;
+        if (data.phase !== 'lobby' || count >= 12) { toast('Joining as Spectator'); isSpectator = true; }
+        else {
+          myPlayerRef = roomRef.child('players/' + myId);
+          const xPos = ((count % 2 === 0 ? 1 : -1) * Math.ceil(count / 2) * 1.4);
+          await myPlayerRef.set({ n: myName, num: myNum, c: myColor, x: Math.max(-13, Math.min(13, xPos)), z: 0, m: false, s: 'alive', bot: false, t: 0, seen: Date.now() });
+          myPlayerRef.onDisconnect().remove();
+        }
+      }
+    }
+    mode = 'mp_lobby'; clearRunners();
+    $('lobbyCode').textContent = roomCode;
+    $('lobbySub').textContent = pub ? 'Public Quick Match' : 'Private Room';
+    $('btnStartMatch').classList.toggle('hidden', !isHost);
+    $('waitHostMsg').classList.toggle('hidden', isHost);
+    showCard('lobbyCard');
+    roomListener = roomRef.on('value', snap => {
+      const data = snap.val();
+      if (!data) { if (mode === 'mp_lobby' || mode === 'mp_play') { toast('Room closed.'); exitToMenu(); } return; }
+      handleRoomSnapshot(data);
+    });
+  }
+
+  async function quickMatch() {
+    if (!db || !fbOnline) { toast('Offline — starting Single Player!'); startSolo(); return; }
+    toast('Finding open room...');
+    try {
+      const snap = await db.ref('owls_gaze_rooms').orderByChild('pub').equalTo(true).limitToLast(15).once('value');
+      const rooms = snap.val() || {}, now = Date.now();
+      let found = null;
+      for (const [code, r] of Object.entries(rooms)) {
+        const pCount = r.players ? Object.keys(r.players).length : 0;
+        if (r.phase === 'lobby' && pCount > 0 && pCount < 12 && (now - (r.updatedAt || 0)) < 300000) { found = code; break; }
+      }
+      if (found) await enterRoom(found, false, true, false);
+      else await enterRoom(randomCode(), true, true, false);
+    } catch { startSolo(); }
+  }
+
+  function handleRoomSnapshot(data) {
+    const pObj = data.players || {};
+    if (!pObj[data.host] && !isSpectator) {
+      const ids = Object.keys(pObj).filter(id => !pObj[id].bot);
+      if (ids[0] === myId) { isHost = true; roomRef.update({ host: myId }); $('btnStartMatch').classList.remove('hidden'); $('waitHostMsg').classList.add('hidden'); }
+    }
+    if (data.phase === 'lobby') {
+      mode = 'mp_lobby'; players = pObj;
+      $('lobbyPlayers').innerHTML = Object.entries(pObj).map(([id, p]) => `
+        <div class="player-item">
+          <div><span class="tag-num">#${p.num || '456'}</span>${escapeHtml(p.n || 'Player')}</div>
+          <div style="font-size:10px;color:${id === data.host ? '#ffbe3b' : '#94a3b8'};">${id === data.host ? 'HOST' : 'READY'}</div>
+        </div>
+      `).join('');
+      return;
+    }
+    if (data.phase === 'play') {
+      const entering = mode !== 'mp_play'; mode = 'mp_play';
+      if (entering) {
+        clearRunners(); myFinishTime = null; roundStartAt = Date.now(); showCard(null);
+        $('hudNum').textContent = '#' + (pObj[myId] ? pObj[myId].num : 'SPEC');
+        if (isSpectator) enterSpectatorMode(false);
+        else { updateControlsVisibility(); startDollCycle(1.0); }
+      }
+      const prevLight = currentLight;
+      currentLight = data.light || 'g'; roundEndAt = data.end || (Date.now() + 60000); redAt = data.redAt || 0;
+      if (prevLight !== currentLight) {
+        onLightChanged(currentLight);
+        if (currentLight === 'g' && !isHost) startDollCycle(1.0);
+      }
+      if (!isHost) {
+        const wasAlive = players[myId] && players[myId].s === 'alive';
+        players = pObj;
+        if (wasAlive && players[myId] && players[myId].s === 'out' && !isSpectator) setTimeout(() => enterSpectatorMode(true), 700);
+      } else {
+        for (const [id, rp] of Object.entries(pObj)) {
+          if (id === myId || rp.bot) continue;
+          if (!players[id]) players[id] = { ...rp, spd: PLAYER_SPEED };
+          else players[id].m = !!rp.m;
+        }
+      }
+    }
+    if (data.phase === 'end' && mode === 'mp_play') { players = pObj; finishRound(); }
+  }
+
+  async function hostStartMatch() {
+    if (!isHost || !roomRef) return;
+    const snap = await roomRef.child('players').once('value');
+    players = snap.val() || {};
+    const existing = Object.keys(players).length;
+    for (let i = 1; i <= Math.max(0, MP_TARGET_TOTAL - existing); i++) {
+      const idx = existing + i;
+      const laneX = ((idx % 2 === 0 ? 1 : -1) * Math.ceil(idx / 2) * 1.3);
+      players['bot_' + i] = {
+        n: 'Runner ' + assignNumber(idx), num: assignNumber(idx), c: BOT_COLORS[i % BOT_COLORS.length],
+        x: Math.max(-14, Math.min(14, laneX)), z: Math.random() * 1.5, m: false, s: 'alive', bot: true, t: 0,
+        spd: 4.5 + Math.random() * 2.9, weave: (Math.random() - 0.5) * 0.7, pauseBias: Math.random(),
+        react: 0.05 + Math.random() * 0.22, brave: Math.random()
+      };
+    }
+    const now = Date.now();
+    roundStartAt = now; roundEndAt = now + ROUND_MS;
+    beginSongCycle(now);
+    await roomRef.update({ phase: 'play', light: 'g', end: roundEndAt, redAt: 0, updatedAt: now, players: sanitizePlayersForDb(players) });
+  }
+
+  function sanitizePlayersForDb(pMap) {
+    const out = {};
+    for (const [id, p] of Object.entries(pMap)) {
+      out[id] = {
+        n: String(p.n || 'Player').slice(0, 16), num: String(p.num || '456').slice(0, 4),
+        x: Number((p.x || 0).toFixed(2)), z: Number((p.z || 0).toFixed(2)),
+        m: !!p.m, s: p.s || 'alive', bot: !!p.bot, t: Number((p.t || 0).toFixed(2)), seen: Date.now()
+      };
+    }
+    return out;
+  }
+
+  /* --- Light UI & Micro-Notices --- */
+  function updateLightUI(state) {
+    const badge = $('lightBadge');
+    badge.className = state === 'g' ? 'green' : state === 't' ? 'turn' : 'red';
+    badge.textContent = state === 'g' ? 'GREEN LIGHT' : state === 't' ? 'TURNING...' : 'RED LIGHT • FREEZE';
+    $('vignette').className = state === 'r' ? 'red-alert' : state === 't' ? 'turn-alert' : '';
+    $('runBtn').classList.toggle('danger-lock', state === 'r');
+  }
+
+  function onLightChanged(state) {
+    updateLightUI(state);
+    if (state === 't') {
+      showBanner('OWL TURNING!', '', '#fbbf24', 700);
+    } else if (state === 'r') {
+      showBanner('FREEZE!', '', '#ff3b3b', 900);
+      // Check for exciting Close-Call bonus (stopped right before Red Light!)
+      const me = players[myId];
+      if (!isSpectator && me && me.s === 'alive' && !holding && (Date.now() - lastReleaseAt) < 420) {
+        closeCallStreak++;
+        sfxCloseCall();
+        $('streakMini').textContent = '🔥 Close Call x' + closeCallStreak;
+        toast('🔥 Close Call! Perfect stop!');
+      }
+    } else if (state === 'g') {
+      showBanner('GREEN LIGHT', '', '#34d399', 800);
+    }
+  }
+
+  /* --- Song-Synced Simulation Tick --- */
+  function stepSimulation(dt, nowMs) {
+    // Sync phase directly to dollAudio.currentTime (or elapsed cycle time * cycleRate if muted/offline)
+    let songPos = ((nowMs - cycleStartAt) / 1000) * cycleRate;
+    if (soundOn && songReady && !dollAudio.paused && dollAudio.currentTime > 0) {
+      songPos = dollAudio.currentTime;
+    }
+
+    if (currentLight === 'g' && songPos >= SONG_TURN_AT) {
+      currentLight = 't';
+      onLightChanged('t');
+    } else if (currentLight === 't' && songPos >= SONG_RED_AT) {
+      currentLight = 'r';
+      redAt = nowMs;
+      onLightChanged('r');
+    } else if (currentLight === 'r' && songPos >= SONG_END_AT) {
+      beginSongCycle(nowMs);
+    }
+
+    const timeLeft = roundEndAt - nowMs;
+    const isRedActive = currentLight === 'r' && (nowMs - redAt) > GRACE_MS;
+    let aliveCount = 0;
+
+    // Realistic tiny sprint momentum/braking for Player (makes stopping thrilling!)
+    if (holding && !isSpectator) myMomentum = Math.min(1, myMomentum + dt * 9.5);
+    else myMomentum = Math.max(0, myMomentum - dt * 8.5);
+
+    for (const [id, p] of Object.entries(players)) {
+      if (p.s !== 'alive') continue;
+
+      if (id === myId) {
+        p.m = (holding || myMomentum > 0.25) && !isSpectator;
+      } else if (p.bot) {
+        if (currentLight === 'g') {
+          const pulse = Math.sin(nowMs * 0.0022 + (p.pauseBias || 0) * 12);
+          p.m = !(p.pauseBias < 0.2 && pulse > 0.72);
+        } else if (currentLight === 't') {
+          p.m = songPos < (SONG_RED_AT - (1 - (p.react || 0.1)) * 0.55);
+        } else {
+          p.m = ((nowMs - redAt) < (p.react || 0.12) * 1050) && ((p.brave || 0) > 0.68);
+        }
+      }
+
+      if (p.m) {
+        if (isRedActive) {
+          p.s = 'out'; p.m = false;
+          if (id === myId) {
+            setTimeout(() => { if (mode === 'solo' || mode === 'mp_play') enterSpectatorMode(true); }, 900);
+          }
+        } else {
+          const spd = (id === myId) ? (PLAYER_SPEED * Math.max(0.4, myMomentum)) : (p.spd || PLAYER_SPEED);
+          p.z = Math.min(FINISH_Z, (p.z || 0) + spd * dt);
+          if (p.bot && p.weave) {
+            p.x = Math.max(-16, Math.min(16, (p.x || 0) + Math.sin(nowMs * 0.0015 + p.weave * 8) * 0.45 * dt));
+          }
+          if (p.z >= FINISH_Z) {
+            p.s = 'safe'; p.m = false; p.t = (nowMs - roundStartAt) / 1000;
+            if (id === myId) {
+              myFinishTime = p.t; sfxWin();
+              showBanner('YOU SURVIVED!', p.t.toFixed(1) + 's • Watching others', '#34d399', 2200);
+              speakDialogue("You survived ST Games Owl Squid Game!", true);
+              setTimeout(() => {
+                if ((mode === 'solo' || mode === 'mp_play') && Object.values(players).some(pl => pl.s === 'alive')) enterSpectatorMode(false);
+              }, 1300);
+            }
+          }
+        }
+      }
+
+      if (timeLeft <= 0 && p.s === 'alive') { p.s = 'out'; p.m = false; }
+      if (p.s === 'alive') aliveCount++;
+    }
+
+    if (aliveCount === 0 || timeLeft <= 0) {
+      if (mode === 'mp_play' && isHost && roomRef) roomRef.update({ phase: 'end', updatedAt: nowMs, players: sanitizePlayersForDb(players) });
+      finishRound();
+    }
+  }
+
+  function finishRound() {
+    stopDollSong();
+    holding = false; myMomentum = 0;
+    $('runBtn').classList.remove('active');
+    mode = 'menu'; updateControlsVisibility();
+    const list = Object.values(players);
+    const survived = list.filter(p => p.s === 'safe').length;
+    const me = players[myId];
+    const won = me && me.s === 'safe';
+
+    $('resTitle').textContent = won ? 'YOU SURVIVED!' : 'ROUND OVER';
+    $('resTitle').className = 'result-hero ' + (won ? 'win' : 'lose');
+    $('resSub').textContent = won ? 'Champion of Owl Squid Game!' : `${survived} of ${list.length} escaped the Owl.`;
+    $('resDist').textContent = Math.round(me ? me.z : 0) + 'm';
+    $('resTime').textContent = won && myFinishTime ? myFinishTime.toFixed(1) + 's' : '--';
+    $('resSurv').textContent = `${survived} / ${list.length}`;
+
+    if (won && myFinishTime) saveScore(safeName(), myFinishTime);
+    showCard('resultCard');
+  }
+
+  function saveScore(name, finishSec) {
+    const best = parseFloat(store.get('osg_best', '999'));
+    const wins = parseInt(store.get('osg_wins', '0'), 10) + 1;
+    store.set('osg_best', Math.min(best, finishSec).toFixed(2)); store.set('osg_wins', String(wins));
+    if (db && fbOnline) {
+      const key = name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) || myId;
+      const ref = db.ref('owls_gaze_leaderboard/' + key);
+      ref.once('value').then(snap => {
+        const cur = snap.val();
+        ref.set({ name, bestTime: cur ? Math.min(cur.bestTime, Number(finishSec.toFixed(2))) : Number(finishSec.toFixed(2)), wins: (cur ? cur.wins : 0) + 1, updatedAt: Date.now() });
+      }).catch(() => {});
+    }
+  }
+
+  async function openLeaderboard() {
+    sfxClick(); showCard('lbCard');
+    const el = $('lbList'); el.innerHTML = '<div style="padding:14px;color:var(--muted);font-size:12px;">Loading...</div>';
+    let rows = [];
+    if (db && fbOnline) {
+      try {
+        const snap = await db.ref('owls_gaze_leaderboard').orderByChild('bestTime').limitToFirst(15).once('value');
+        snap.forEach(ch => { const v = ch.val(); if (v) rows.push(v); });
+      } catch {}
+    }
+    if (!rows.length) {
+      const localBest = parseFloat(store.get('osg_best', '999'));
+      if (localBest < 900) rows.push({ name: safeName(), bestTime: localBest, wins: parseInt(store.get('osg_wins', '1'), 10) });
+    }
+    if (!rows.length) { el.innerHTML = '<div style="padding:14px;color:var(--muted);font-size:12px;">No finishes yet. Cross 100m to claim #1!</div>'; return; }
+    el.innerHTML = rows.map((r, i) => `
+      <div class="lb-row">
+        <div class="lb-rank">#${i + 1}</div>
+        <div class="lb-name">${escapeHtml(r.name)} <span style="font-size:10px;color:var(--muted);">(${r.wins || 1}W)</span></div>
+        <div class="lb-stat">${Number(r.bestTime).toFixed(2)}s</div>
+      </div>
+    `).join('');
+  }
+
+  function exitToMenu() {
+    sfxClick(); leaveRoomCleanup();
+    mode = 'menu'; holding = false; isSpectator = false;
+    updateControlsVisibility(); $('vignette').className = '';
+    showCard('menuCard');
+  }
+
+  /* =========================================================
+     7. INPUT CONTROLS
+     ========================================================= */
+  function setHold(val) {
+    if (mode !== 'solo' && mode !== 'mp_play') return;
+    if (isSpectator) return;
+    const me = players[myId];
+    if (!me || me.s !== 'alive') { holding = false; $('runBtn').classList.remove('active'); return; }
+    initAudio();
+    if (holding && !val) lastReleaseAt = Date.now();
+    holding = val;
+    $('runBtn').classList.toggle('active', val);
+  }
+
+  const runBtn = $('runBtn');
+  runBtn.addEventListener('pointerdown', e => { e.preventDefault(); setHold(true); });
+  window.addEventListener('pointerup', () => setHold(false));
+  window.addEventListener('pointercancel', () => setHold(false));
+  window.addEventListener('blur', () => setHold(false));
+  canvas.addEventListener('pointerdown', () => { if ((mode === 'solo' || mode === 'mp_play') && !isSpectator) setHold(true); });
+
+  window.addEventListener('keydown', e => {
+    if (mode !== 'solo' && mode !== 'mp_play') return;
+    if (isSpectator) {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') switchSpectator(-1);
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') switchSpectator(1);
+      return;
+    }
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); setHold(true); }
+  });
+  window.addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') setHold(false); });
+
+  $('btnSolo').addEventListener('click', startSolo);
+  $('btnQuick').addEventListener('click', quickMatch);
+  $('btnPrivate').addEventListener('click', () => enterRoom(randomCode(), true, false, false));
+  $('btnJoin').addEventListener('click', () => { const c = $('codeInput').value.trim().toUpperCase(); if (c.length < 4) return toast('Enter 4-letter Room Code'); enterRoom(c, false, false, false); });
+  $('btnWatch').addEventListener('click', () => { const c = $('codeInput').value.trim().toUpperCase(); if (c.length < 4) return toast('Enter 4-letter Room Code'); enterRoom(c, false, false, true); });
+  $('btnStartMatch').addEventListener('click', hostStartMatch);
+  $('btnLeaveLobby').addEventListener('click', exitToMenu);
+  $('btnExitHud').addEventListener('click', exitToMenu);
+  $('btnBackMenu').addEventListener('click', exitToMenu);
+  $('btnPlayAgain').addEventListener('click', startSolo);
+  $('btnSpecPrev').addEventListener('click', () => switchSpectator(-1));
+  $('btnSpecNext').addEventListener('click', () => switchSpectator(1));
+  $('btnSpecRestart').addEventListener('click', startSolo);
+  $('btnSpecMenu').addEventListener('click', exitToMenu);
+  $('btnOpenLb').addEventListener('click', openLeaderboard);
+  $('btnCloseLb').addEventListener('click', () => { sfxClick(); showCard('menuCard'); });
+  $('btnCopyCode').addEventListener('click', () => {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(roomCode).then(() => toast('Copied: ' + roomCode)).catch(() => fallbackCopy(roomCode));
+    else fallbackCopy(roomCode);
+  });
+  function fallbackCopy(txt) {
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Copied: ' + txt); } catch { toast('Code: ' + txt); }
+    document.body.removeChild(ta);
+  }
+  $('btnQual').addEventListener('click', () => {
+    sfxClick(); highQuality = !highQuality; store.set('osg_qual', highQuality ? 'high' : 'low');
+    syncQualUI(); resize(); buildWheatField(); toast('Graphics: ' + (highQuality ? 'High' : 'Fast'));
+  });
+
+  /* =========================================================
+     8. 60FPS RENDER LOOP
+     ========================================================= */
+  let lastPerf = performance.now();
+
+  function animate(perf) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (perf - lastPerf) / 1000);
+    lastPerf = perf;
+    const tSec = perf * 0.001;
+    const nowMs = Date.now();
+    const inGame = mode === 'solo' || mode === 'mp_play';
+
+    // 1. Swaying Golden Wheat
+    if (wheatMesh && plumeMesh) {
+      const len = wheatData.length;
+      for (let i = 0; i < len; i++) {
+        const w = wheatData[i];
+        const sway = Math.sin(tSec * 2.2 + w.phase) * 0.16;
+        dummy.position.set(w.x, 0, w.z); dummy.scale.set(1, w.h, 1); dummy.rotation.set(sway, w.rotY, sway * 0.5); dummy.updateMatrix();
+        wheatMesh.setMatrixAt(i, dummy.matrix); plumeMesh.setMatrixAt(i, dummy.matrix);
+      }
+      wheatMesh.instanceMatrix.needsUpdate = true; plumeMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    // 2. Simulation
+    if (mode === 'solo' || (mode === 'mp_play' && isHost)) {
+      stepSimulation(dt, nowMs);
+      if (mode === 'mp_play' && roomRef) {
+        hostSyncAccum += dt;
+        if (hostSyncAccum >= 0.1) { hostSyncAccum = 0; roomRef.update({ light: currentLight, redAt, updatedAt: nowMs, players: sanitizePlayersForDb(players) }); }
+      }
+    } else if (mode === 'mp_play' && !isHost && !isSpectator && myPlayerRef) {
+      clientPushAccum += dt;
+      if (clientPushAccum >= 0.08) { clientPushAccum = 0; myPlayerRef.update({ m: holding, seen: nowMs }); }
+    }
+
+    // 3. Owl Head Rotation, Blazing Eyes & Volumetric Red Scan Cones
+    const targetTurn = (inGame && currentLight === 'g') ? 0 : 1; // Facing player cleanly in Menu & Red Light!
+    headTurn += (targetTurn - headTurn) * Math.min(1, dt * (currentLight === 'g' ? 4.8 : 9.0));
+    if (owlHead) {
+      owlHead.rotation.y = Math.PI * (1 - headTurn);
+      owlHead.rotation.z = Math.sin(tSec * 1.4) * 0.022;
+    }
+    const isRed = !inGame || currentLight === 'r';
+    const eyeHex = isRed ? 0xff2200 : currentLight === 't' ? 0xff6600 : 0xffaa22;
+    owlEyes.forEach(m => { m.emissive.setHex(eyeHex); m.emissiveIntensity = isRed ? 2.8 + Math.sin(tSec * 16) * 0.45 : 1.5; });
+    owlRedLight.color.setHex(eyeHex); owlRedLight.intensity = isRed ? 4.5 : 1.9;
+
+    // Sweeping Volumetric Red Laser Scan Cones during Red Light & Menu Showcase!
+    if (scanConeL && scanConeR) {
+      const showScan = (inGame && currentLight === 'r') || !inGame;
+      scanConeL.visible = scanConeR.visible = showScan;
+      if (showScan) {
+        const sweepX = Math.sin(tSec * (inGame ? 2.6 : 0.7)) * 22;
+        scanConeL.lookAt(sweepX - 3, 0, -42);
+        scanConeR.lookAt(sweepX + 3, 0, -42);
+      }
+    }
+
+    // 4. Runners & Live Ranking
+    let aliveCnt = 0;
+    const secLeft = inGame ? Math.max(0, Math.ceil((roundEndAt - nowMs) / 1000)) : 60;
+    if (inGame) {
+      const sorted = Object.entries(players).sort((a, b) => (b[1].z || 0) - (a[1].z || 0));
+      for (const [id, p] of Object.entries(players)) {
+        let r = runnerMap[id];
+        if (!r) r = spawnRunnerMesh(id, p);
+        if (p.s === 'alive') aliveCnt++;
+
+        r.x += ((p.x || 0) - r.x) * Math.min(1, dt * 10);
+        r.z += ((p.z || 0) - r.z) * Math.min(1, dt * 12);
+        r.root.position.set(r.x, 0, -r.z);
+
+        if (p.s === 'out' && !r.out) {
+          r.out = true;
+          fireDualLaser(new THREE.Vector3(r.x, 1.4, -r.z));
+          camShake = id === myId ? 1.1 : 0.35;
+          if (id === myId) showBanner("YOU'RE OUT!", "Detected by the Owl!", "#ff3b3b", 2000);
+        }
+
+        if (r.out) {
+          r.root.rotation.x += (-Math.PI / 2 - r.root.rotation.x) * Math.min(1, dt * 10);
+          r.root.position.y = 0.18;
+          if (r.tag) r.tag.visible = false;
+        } else {
+          const spdFactor = (p.spd || PLAYER_SPEED) / PLAYER_SPEED;
+          r.root.rotation.x = p.m ? -0.18 * spdFactor : 0;
+          if (p.m) {
+            r.phase += dt * 14.0 * spdFactor;
+            const swing = Math.sin(r.phase) * 0.9;
+            if (r.legL) r.legL.rotation.x = swing;
+            if (r.legR) r.legR.rotation.x = -swing;
+            if (r.shinL) r.shinL.rotation.x = Math.max(0.15, -swing * 0.85);
+            if (r.shinR) r.shinR.rotation.x = Math.max(0.15, swing * 0.85);
+            if (r.armL) r.armL.rotation.x = -swing * 0.8;
+            if (r.armR) r.armR.rotation.x = swing * 0.8;
+            r.root.position.y = Math.abs(Math.cos(r.phase)) * 0.14;
+          } else {
+            if (r.legL) r.legL.rotation.x *= 0.8;
+            if (r.legR) r.legR.rotation.x *= 0.8;
+            if (r.armL) r.armL.rotation.x *= 0.8;
+            if (r.armR) r.armR.rotation.x *= 0.8;
+            r.root.position.y = 0;
+          }
+        }
+      }
+
+      const focusId = isSpectator ? spectateId : myId;
+      const focusP = players[focusId] || players[myId];
+      const rankIdx = Math.max(1, sorted.findIndex(([id]) => id === focusId) + 1);
+      $('rankVal').textContent = ordinal(rankIdx);
+      $('rankTotal').textContent = 'of ' + sorted.length;
+      $('hudTime').textContent = secLeft + 's';
+      $('hudAlive').textContent = aliveCnt + ' Alive';
+      const dist = focusP ? Math.min(FINISH_Z, Math.max(0, focusP.z || 0)) : 0;
+      $('hudNum').textContent = '#' + (focusP ? focusP.num : '456');
+      $('hudDist').textContent = Math.round(dist) + 'm / ' + FINISH_Z + 'm';
+      $('distFill').style.width = ((dist / FINISH_Z) * 100).toFixed(1) + '%';
+
+      if (isSpectator) refreshSpectatorInfo();
+      tickSfx(nowMs, true, currentLight, focusP && focusP.m && focusP.s === 'alive', secLeft);
+    }
+
+    // 5. Laser Beams & Sparks
+    for (let i = activeBeams.length - 1; i >= 0; i--) {
+      if (perf > activeBeams[i].end) { scene.remove(activeBeams[i].mesh); activeBeams.splice(i, 1); }
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i]; s.life -= dt; s.vy -= 16 * dt;
+      s.mesh.position.x += s.vx * dt; s.mesh.position.y = Math.max(0.05, s.mesh.position.y + s.vy * dt); s.mesh.position.z += s.vz * dt;
+      s.mesh.scale.setScalar(Math.max(0.01, s.life * 1.8));
+      if (s.life <= 0) { scene.remove(s.mesh); sparks.splice(i, 1); }
+    }
+
+    // 6. Camera (Clear View of Towering Owl + Hooded Runners!)
+    if (inGame) {
+      const focusId = isSpectator ? spectateId : myId;
+      const target = players[focusId] || players[myId];
+      const tx = target ? (target.x || 0) : 0;
+      const tz = target ? (target.z || 0) : 0;
+      camX += (tx - camX) * Math.min(1, dt * 6);
+      camZ += (tz - camZ) * Math.min(1, dt * 7.5);
+      const jx = camShake > 0.01 ? (Math.random() - 0.5) * camShake * 0.9 : 0;
+      const jy = camShake > 0.01 ? (Math.random() - 0.5) * camShake * 0.6 : 0;
+      camShake *= Math.max(0, 1 - dt * 5);
+
+      camera.position.set(camX + jx, 3.4 + jy, -camZ + 5.8);
+      camera.lookAt(camX * 0.45, 7.2, -camZ - 32); // Tilted slightly up so the Giant Owl towers cleanly!
+    } else {
+      // Dramatic menu framing: Towering Owl clearly visible in upper half above compact menu!
+      camera.position.set(Math.sin(tSec * 0.25) * 8, 5.8, -32 + Math.cos(tSec * 0.2) * 5);
+      camera.lookAt(0, 14.5, -112);
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('load', () => {
+    loadAll3DAssets();
+    requestAnimationFrame(animate);
+  });
+})();
+</script>
+</body>
+</html>
