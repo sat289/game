@@ -3,19 +3,26 @@ export class BusPhysics {
     this.FIXED_DT = 1 / 60;
     this.accumulator = 0;
     this.transmission = 'auto';
+    this.colliders = [];
+    this.lastCollisionTime = 0;
     this.setSpec(spec);
     this.reset();
   }
 
+  setColliders(colliders) {
+    this.colliders = colliders || [];
+  }
+
   setSpec(spec) {
-    this.maxSpeedMs = (spec?.maxSpeed || 95) / 3.6;
-    this.accelRate = (spec?.accel || 14) * 0.42; // Progressive heavy-bus torque
-    this.brakeRate = (spec?.brake || 25) * 0.62;
-    this.steerRate = spec?.steerSpeed || 1.45;
+    // Fast, smooth, enjoyable Indian bus driving feel
+    this.maxSpeedMs = Math.max(124, spec?.maxSpeed || 124) / 3.6;
+    this.accelRate = Math.max(11.5, (spec?.accel || 16) * 0.78);
+    this.brakeRate = 24.0;
+    this.steerRate = 1.85;
     this.fuelCapacity = spec?.fuelTank || 100;
   }
 
-  reset(x = -4.5, z = -175, rotY = 0) {
+  reset(x = 6.2, z = -165, rotY = 0) {
     this.x = x;
     this.z = z;
     this.y = 0.03;
@@ -28,28 +35,25 @@ export class BusPhysics {
     this.renderRotY = rotY;
     this.speedMs = 0;
     this.steerAngle = 0;
-    this.gear = this.transmission === 'manual' ? '1' : 'D';
+    this.gear = 'D';
     this.handbrake = false;
     this.engineOn = true;
     this.fuel = 100;
     this.health = 100;
-    this.rpm = 780;
+    this.rpm = 800;
     this.engineTemp = 82;
     this.lastAccel = 0;
     this.isBraking = false;
     this.isReversing = false;
     this.odometerMeters = 0;
     this.accumulator = 0;
-  }
-
-  _manualGearCap(gear) {
-    const caps = { '1': 0.24, '2': 0.42, '3': 0.62, '4': 0.82, '5': 1.0 };
-    return caps[gear] || 1.0;
+    this.didCollide = false;
   }
 
   step(input, rawDt) {
     const clampedDt = Math.min(0.05, Math.max(0, rawDt));
     this.accumulator += clampedDt;
+    this.didCollide = false;
 
     while (this.accumulator >= this.FIXED_DT) {
       this.prevX = this.x;
@@ -65,36 +69,71 @@ export class BusPhysics {
     this.renderRotY = this.prevRotY + (this.rotY - this.prevRotY) * alpha;
   }
 
+  _resolveSolidCollisions() {
+    // Check 3 hull spheres along bus centerline (front, center, rear) against every solid house/building box
+    const sinR = Math.sin(this.rotY);
+    const cosR = Math.cos(this.rotY);
+    const radius = 1.48;
+    const offsets = [-3.9, 0, 3.9];
+
+    for (const box of this.colliders) {
+      for (const off of offsets) {
+        const px = this.x + sinR * off;
+        const pz = this.z + cosR * off;
+        const closestX = Math.max(box.minX, Math.min(px, box.maxX));
+        const closestZ = Math.max(box.minZ, Math.min(pz, box.maxZ));
+        const dx = px - closestX;
+        const dz = pz - closestZ;
+        const distSq = dx * dx + dz * dz;
+        if (distSq < radius * radius) {
+          this.didCollide = true;
+          if (distSq > 0.00001) {
+            const dist = Math.sqrt(distSq);
+            const push = radius - dist;
+            this.x += (dx / dist) * push;
+            this.z += (dz / dist) * push;
+          } else {
+            // Inside box center fallback: push out along shortest axis
+            const dLeft = Math.abs(px - box.minX);
+            const dRight = Math.abs(box.maxX - px);
+            const dBack = Math.abs(pz - box.minZ);
+            const dFront = Math.abs(box.maxZ - pz);
+            const m = Math.min(dLeft, dRight, dBack, dFront);
+            if (m === dLeft) this.x -= (dLeft + radius);
+            else if (m === dRight) this.x += (dRight + radius);
+            else if (m === dBack) this.z -= (dBack + radius);
+            else this.z += (dFront + radius);
+          }
+          // Dampen speed smoothly on solid wall impact
+          this.speedMs *= 0.35;
+          if (Math.abs(this.speedMs) > 2.5) {
+            this.health = Math.max(15, this.health - 0.8);
+          }
+        }
+      }
+    }
+  }
+
   _fixedTick(input, dt) {
     const prevSpeed = this.speedMs;
-    const canDrive = this.engineOn && this.fuel > 0 && !this.handbrake;
-    const throttle = canDrive ? input.gas : 0;
+    const throttle = this.engineOn ? input.gas : 0;
     const brake = input.brake;
-    const revPedal = canDrive ? input.reverse : 0;
+    const revPedal = this.engineOn ? input.reverse : 0;
 
-    this.isBraking = brake > 0.08 || this.handbrake;
-    this.isReversing = (this.gear === 'R' || revPedal > 0.1) && this.speedMs <= 0.1;
+    this.isBraking = brake > 0.08;
+    this.isReversing = revPedal > 0.1 && this.speedMs <= 0.2;
 
-    // Gentle highway bridge grade near z = 180..210
-    const grade = (this.z > 175 && this.z < 192) ? -0.6 : (this.z >= 192 && this.z < 208) ? 0.5 : 0;
-
-    if (this.gear === 'P' || this.handbrake) {
-      const decel = Math.sign(this.speedMs) * Math.min(Math.abs(this.speedMs), 18 * dt);
-      this.speedMs -= decel;
-    } else if (revPedal > 0.1 || this.gear === 'R') {
-      const push = Math.max(revPedal, this.gear === 'R' ? throttle : 0);
-      this.speedMs -= push * this.accelRate * 0.52 * dt;
-      this.speedMs = Math.max(-this.maxSpeedMs * 0.28, this.speedMs);
-    } else if (this.gear === 'D' || ['1', '2', '3', '4', '5'].includes(this.gear)) {
-      const gearMult = this.transmission === 'manual' ? this._manualGearCap(this.gear) : 1.0;
-      const cap = this.maxSpeedMs * gearMult;
-      // Progressive heavy-bus torque taper near top speed
-      const torqueCurve = Math.max(0.28, 1 - (Math.abs(this.speedMs) / (cap + 0.1)) * 0.65);
-      this.speedMs += (throttle * this.accelRate * torqueCurve + grade) * dt;
-      if (this.speedMs > cap) this.speedMs -= (this.speedMs - cap) * Math.min(1, dt * 4);
+    if (revPedal > 0.1) {
+      this.gear = 'R';
+      this.speedMs -= revPedal * this.accelRate * 0.65 * dt;
+      this.speedMs = Math.max(-this.maxSpeedMs * 0.32, this.speedMs);
+    } else if (throttle > 0.05) {
+      this.gear = 'D';
+      const torque = Math.max(0.42, 1 - (Math.abs(this.speedMs) / (this.maxSpeedMs + 0.1)) * 0.5);
+      this.speedMs += throttle * this.accelRate * torque * dt;
+      if (this.speedMs > this.maxSpeedMs) this.speedMs = this.maxSpeedMs;
     }
 
-    // Progressive air braking
     if (brake > 0.05) {
       const s = Math.sign(this.speedMs);
       const stopDelta = brake * this.brakeRate * dt;
@@ -102,42 +141,36 @@ export class BusPhysics {
       else this.speedMs -= s * stopDelta;
     }
 
-    // Rolling resistance + aerodynamic drag (prevents endless coasting)
-    const drag = 0.28 + Math.abs(this.speedMs) * 0.012;
+    // Smooth rolling resistance
+    const drag = 0.24 + Math.abs(this.speedMs) * 0.008;
     this.speedMs *= Math.max(0, 1 - drag * dt);
-    if (Math.abs(this.speedMs) < 0.03 && throttle === 0 && revPedal === 0) this.speedMs = 0;
+    if (Math.abs(this.speedMs) < 0.04 && throttle === 0 && revPedal === 0) this.speedMs = 0;
 
-    // Smooth steering with automatic return-to-center & speed-sensitive damping
+    // Silky speed-sensitive steering
     const speedRatio = Math.min(1, Math.abs(this.speedMs) / this.maxSpeedMs);
-    const maxSteer = 0.56 * (1 - speedRatio * 0.52);
+    const maxSteer = 0.58 * (1 - speedRatio * 0.45);
     const targetSteer = input.steer * maxSteer;
-    const returnRate = Math.abs(input.steer) < 0.05 ? 9.0 : 6.2;
+    const returnRate = Math.abs(input.steer) < 0.05 ? 10.5 : 8.0;
     this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, dt * returnRate);
 
-    // Ackermann-like yaw rate (no sideways boat sliding, turns only when rolling)
-    const moveRatio = Math.min(1, Math.abs(this.speedMs) / 3.8);
+    const moveRatio = Math.min(1, Math.abs(this.speedMs) / 2.6);
     const dirSign = this.speedMs >= 0 ? 1 : -1;
     this.rotY -= this.steerAngle * this.steerRate * moveRatio * dirSign * dt;
 
-    // Integrate forward along heading vector (zero lateral drift)
     const dx = Math.sin(this.rotY) * this.speedMs * dt;
     const dz = Math.cos(this.rotY) * this.speedMs * dt;
-    this.x = Math.max(-175, Math.min(175, this.x + dx));
-    this.z = Math.max(-205, Math.min(395, this.z + dz));
+    this.x = Math.max(-135, Math.min(135, this.x + dx));
+    this.z = Math.max(-195, Math.min(390, this.z + dz));
+
+    // Solid House & Building Collision Resolution (bus NEVER goes inside houses!)
+    this._resolveSolidCollisions();
+
     this.y = 0.03;
     this.odometerMeters += Math.hypot(dx, dz);
 
-    // Fuel, RPM, and Engine Temp
-    if (this.engineOn) {
-      const load = Math.abs(throttle) + Math.abs(revPedal);
-      this.fuel = Math.max(0, this.fuel - (0.025 + load * 0.16) * dt);
-      const targetRpm = 760 + (Math.abs(this.speedMs) / this.maxSpeedMs) * 1950 + load * 420;
-      this.rpm += (targetRpm - this.rpm) * Math.min(1, dt * 6);
-      const targetTemp = 80 + (this.rpm - 760) / 145;
-      this.engineTemp += (targetTemp - this.engineTemp) * Math.min(1, dt * 0.8);
-    } else {
-      this.rpm += (0 - this.rpm) * Math.min(1, dt * 5);
-    }
+    const load = Math.abs(throttle) + Math.abs(revPedal);
+    const targetRpm = 800 + (Math.abs(this.speedMs) / this.maxSpeedMs) * 2100 + load * 450;
+    this.rpm += (targetRpm - this.rpm) * Math.min(1, dt * 7);
     this.lastAccel = (this.speedMs - prevSpeed) / dt;
   }
 

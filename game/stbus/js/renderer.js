@@ -2,9 +2,12 @@ import * as THREE from 'three';
 
 export function getViewportSize() {
   const vv = window.visualViewport;
-  const w = Math.max(320, Math.round(vv ? vv.width : window.innerWidth));
-  const h = Math.max(200, Math.round(vv ? vv.height : window.innerHeight));
-  return { width: w, height: h };
+  const rawW = Math.max(320, Math.round(vv ? vv.width : window.innerWidth));
+  const rawH = Math.max(200, Math.round(vv ? vv.height : window.innerHeight));
+  if (document.body.classList.contains('force-css-landscape')) {
+    return { width: Math.max(rawW, rawH), height: Math.min(rawW, rawH) };
+  }
+  return { width: rawW, height: rawH };
 }
 
 export function createRenderer(canvas, qualityProfile) {
