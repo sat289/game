@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Owl Squid Game | STGAMES.online</title>
+<title>Owl Gaze | STGAMES.online</title>
 <link rel="icon" type="image/png" href="./logo.png">
 <style>
   :root {
@@ -294,9 +294,9 @@
     <svg class="shape-icon" viewBox="0 0 32 32" fill="none" stroke="#ff2e88" stroke-width="2.6"><rect x="5" y="5" width="22" height="22"/></svg>
   </div>
   <div class="logo-ring">
-    <img id="loaderLogo" src="./logo.png" alt="Owl Squid Game Logo">
+    <img id="loaderLogo" src="./logo.png" alt="Owl Gaze Logo">
   </div>
-  <div class="loader-title">OWL SQUID GAME</div>
+  <div class="loader-title">Owl Gaze</div>
   <div class="loader-sub">STGAMES.ONLINE • 3D SURVIVAL</div>
   <div class="bar-track"><div class="bar-fill" id="loadBar"></div></div>
   <div id="loadTxt">Loading Stone Owl, Runners &amp; Song...</div>
@@ -319,7 +319,7 @@
     </div>
   </div>
   <div class="dist-wrap">
-    <span id="hudNum">#456</span>
+    <span id="hudNum">#001</span>
     <div class="dist-bar"><div id="distFill"></div></div>
     <span id="hudDist">0m / 100m</span>
   </div>
@@ -349,8 +349,8 @@
   <div class="spec-top">
     <span class="spec-badge">👁 SPECTATING MODE</span>
     <div class="spec-actions">
-      <button class="spec-mini-btn primary" id="btnSpecRestart">↻ Play Again</button>
-      <button class="spec-mini-btn" id="btnSpecMenu">Menu</button>
+      <button class="spec-mini-btn primary" id="btnSpecRestart" style="display:none">↻ Play Again</button>
+      <button class="spec-mini-btn" id="btnSpecMenu">Exit Room</button>
     </div>
   </div>
   <div class="spec-controls">
@@ -367,9 +367,9 @@
 <div id="overlay">
   <div class="card" id="menuCard">
     <div class="card-logo-wrap">
-      <img class="card-logo" id="menuLogo" src="./logo.png" alt="Owl Squid Game">
+      <img class="card-logo" id="menuLogo" src="./logo.png" alt="Owl Gaze">
       <div class="card-title-block">
-        <h1>OWL SQUID GAME</h1>
+        <h1>Owl Gaze</h1>
         <p>Run during the doll song. Freeze before the Stone Owl scans you!</p>
         <div class="fb-badge"><span class="dot" id="fbDot"></span><span id="fbStatus">Connecting Firebase...</span></div>
       </div>
@@ -429,8 +429,9 @@
       <div class="stat-box"><div class="stat-val" id="resTime">28.4s</div><div class="stat-lbl">Time</div></div>
       <div class="stat-box"><div class="stat-val" id="resSurv">5 / 40</div><div class="stat-lbl">Survived</div></div>
     </div>
+    <div id="matchLb" style="max-height:30vh;overflow:auto;margin:6px 0"></div>
     <button class="btn btn-primary" id="btnPlayAgain">↻ Play Again</button>
-    <button class="btn btn-dark" id="btnBackMenu" style="margin-top:6px;">Main Menu</button>
+    <button class="btn btn-dark" id="btnBackMenu" style="margin-top:6px;">Exit Room</button>
   </div>
 
   <!-- Leaderboard Card -->
@@ -461,7 +462,7 @@
     databaseURL: "https://friendsgame-872f5-default-rtdb.firebaseio.com"
   };
 
-  // Injected for standalone preview; GitHub Pages loads ./owl.glb, ./runner.glb & ./squid_game_doll_song.mp3
+  // Injected for standalone preview; GitHub Pages loads ./owl.glb, ./runner.glb & ./owl_song.wav
   const INLINE_OWL_B64 = "";
   const INLINE_RUNNER_B64 = "";
   const INLINE_SONG_B64 = "";
@@ -473,7 +474,7 @@
   const SOLO_BOTS = 39;
   const MP_TARGET_TOTAL = 24;
 
-  // Exact timings inside squid_game_doll_song.mp3 (7.99s total):
+  // Exact timings inside owl_song.wav (7.99s total):
   // 0.00 -> 4.55s: Doll Singing (GREEN LIGHT)
   // 4.55 -> 5.32s: Mechanical Head Turn (TURNING)
   // 5.32 -> 7.95s: Laser Eye Scan (RED LIGHT)
@@ -550,7 +551,7 @@
   // Real Uploaded Doll Song Audio Element
   const dollAudio = new Audio();
   dollAudio.preload = 'auto';
-  dollAudio.src = INLINE_SONG_B64 ? ('data:audio/mpeg;base64,' + INLINE_SONG_B64) : './squid_game_doll_song.mp3';
+  dollAudio.src = INLINE_SONG_B64 ? ('data:audio/wav;base64,' + INLINE_SONG_B64) : './owl_song.wav';
   let songReady = false;
   dollAudio.addEventListener('canplaythrough', () => { songReady = true; });
   dollAudio.addEventListener('error', () => { songReady = false; });
@@ -1024,7 +1025,7 @@
     const { root, armL, armR, legL, legR, shinL, shinR } = built;
 
     // Show clean tag on You and multiplayer humans; tiny #num on bots so screen stays clean & clear!
-    const tag = createMiniTag(isMe ? ('YOU #' + (p.num || '456')) : (p.bot ? ('#' + (p.num || '001')) : p.n), coatHex, isMe);
+    const tag = createMiniTag(isMe ? ('YOU #' + (p.num || '001')) : (p.bot ? ('#' + (p.num || '001')) : p.n), coatHex, isMe);
     root.add(tag);
 
     scene.add(root);
@@ -1092,7 +1093,17 @@
   /* =========================================================
      6. SONG-SYNCED GAMEPLAY, MOMENTUM, CLOSE-CALL & SPECTATOR
      ========================================================= */
-  let mode = 'menu';
+  let mode = 'menu', goAt = 0, clockOff = 0, seenH = 3, cdTimer = 0;
+  if (db) db.ref('.info/serverTimeOffset').on('value', s => clockOff = s.val() || 0);
+  function countdown(at, done) {
+    clearInterval(cdTimer); goAt = at; seenH = 3; let shown = 0;
+    cdTimer = setInterval(() => {
+      if (mode !== 'solo' && mode !== 'mp_play') return clearInterval(cdTimer);
+      const n = Math.ceil((goAt - Date.now()) / 1000);
+      if (n <= 0) { clearInterval(cdTimer); showBanner('GO!', '', '#34d399', 800); done(); }
+      else if (n !== shown) { shown = n; showBanner(String(n), 'Get ready', '#ffe37a', 900); sfxClick(); }
+    }, 50);
+  }
   let isHost = false, isSpectator = false, spectateId = null;
   let roomCode = '', roomRef = null, roomListener = null, myPlayerRef = null;
 
@@ -1111,7 +1122,7 @@
     return s;
   }
   function assignNumber(idx) {
-    const famous = ['456', '067', '218', '199', '001', '101', '212', '240', '324', '069', '111', '017'];
+    const famous = ['001', '067', '218', '199', '001', '101', '212', '240', '324', '069', '111', '017'];
     return idx < famous.length ? famous[idx] : String(100 + Math.floor(Math.random() * 355)).padStart(3, '0');
   }
   function showCard(id) {
@@ -1147,7 +1158,7 @@
     }
     updateControlsVisibility();
     if (reasonBanner) {
-      showBanner("YOU'RE OUT!", "Detected moving • Spectating Mode", "#ff3b3b", 2300);
+      showBanner("YOU'RE OUT!", 'Your rank: ' + ((players[myId] || {}).r || '-') + ' of ' + Object.keys(players).length, "#ff3b3b", 2300);
       speakDialogue("You're out! Entering spectator mode. Use arrows to watch other players.", true);
     }
     refreshSpectatorInfo();
@@ -1190,7 +1201,7 @@
     players = {};
 
     const myName = safeName();
-    players[myId] = { n: myName, num: '456', c: PLAYER_COAT_HEX, x: 0, z: 0, m: false, s: 'alive', bot: false, t: 0, spd: PLAYER_SPEED };
+    players[myId] = { n: myName, num: '001', c: PLAYER_COAT_HEX, x: 0, z: 0, m: false, s: 'alive', bot: false, t: 0, spd: PLAYER_SPEED };
 
     for (let i = 1; i <= SOLO_BOTS; i++) {
       const laneX = ((i % 2 === 0 ? 1 : -1) * ((Math.ceil(i / 2) % 12) * 1.45)) + (Math.random() - 0.5) * 1.2;
@@ -1208,13 +1219,12 @@
     }
 
     const now = Date.now();
-    headTurn = 0; roundStartAt = now; roundEndAt = now + ROUND_MS;
+    headTurn = 0; roundStartAt = now + 3000; roundEndAt = roundStartAt + ROUND_MS; currentLight = 'g';
     camZ = 0; camX = 0;
-    $('hudNum').textContent = '#456';
+    $('hudNum').textContent = '#001';
     showCard(null);
     updateControlsVisibility();
-    beginSongCycle(now);
-    showBanner('GREEN LIGHT • RUN!', 'Stop before the song ends!', '#34d399', 1500);
+    countdown(roundStartAt, () => beginSongCycle(Date.now()));
   }
 
   /* --- Firebase Multiplayer --- */
@@ -1232,7 +1242,7 @@
     roomCode = code.toUpperCase(); isHost = asHost; isSpectator = !!watchOnly;
     roomRef = db.ref('owls_gaze_rooms/' + roomCode);
     const myName = safeName();
-    const myNum = asHost ? '456' : String(100 + Math.floor(Math.random() * 355));
+    const myNum = asHost ? '001' : String(100 + Math.floor(Math.random() * 355));
     const myColor = asHost ? PLAYER_COAT_HEX : BOT_COLORS[Math.floor(Math.random() * BOT_COLORS.length)];
 
     if (asHost) {
@@ -1251,6 +1261,7 @@
           const xPos = ((count % 2 === 0 ? 1 : -1) * Math.ceil(count / 2) * 1.4);
           await myPlayerRef.set({ n: myName, num: myNum, c: myColor, x: Math.max(-13, Math.min(13, xPos)), z: 0, m: false, s: 'alive', bot: false, t: 0, seen: Date.now() });
           myPlayerRef.onDisconnect().remove();
+          roomRef.child('inputs/' + myId).onDisconnect().remove();
         }
       }
     }
@@ -1293,7 +1304,7 @@
       mode = 'mp_lobby'; players = pObj;
       $('lobbyPlayers').innerHTML = Object.entries(pObj).map(([id, p]) => `
         <div class="player-item">
-          <div><span class="tag-num">#${p.num || '456'}</span>${escapeHtml(p.n || 'Player')}</div>
+          <div><span class="tag-num">#${p.num || '001'}</span>${escapeHtml(p.n || 'Player')}</div>
           <div style="font-size:10px;color:${id === data.host ? '#ffbe3b' : '#94a3b8'};">${id === data.host ? 'HOST' : 'READY'}</div>
         </div>
       `).join('');
@@ -1305,7 +1316,9 @@
         clearRunners(); myFinishTime = null; roundStartAt = Date.now(); showCard(null);
         $('hudNum').textContent = '#' + (pObj[myId] ? pObj[myId].num : 'SPEC');
         if (isSpectator) enterSpectatorMode(false);
-        else { updateControlsVisibility(); startDollCycle(1.0); }
+        else updateControlsVisibility();
+        roundStartAt = data.go - clockOff;
+        countdown(roundStartAt, () => isHost ? beginSongCycle(Date.now()) : startDollCycle(1.0));
       }
       const prevLight = currentLight;
       currentLight = data.light || 'g'; roundEndAt = data.end || (Date.now() + 60000); redAt = data.redAt || 0;
@@ -1316,12 +1329,13 @@
       if (!isHost) {
         const wasAlive = players[myId] && players[myId].s === 'alive';
         players = pObj;
+        if (wasAlive && players[myId] && players[myId].s === 'safe') showBanner('TOP ' + players[myId].r + '!', 'You crossed the line', '#34d399', 2200);
         if (wasAlive && players[myId] && players[myId].s === 'out' && !isSpectator) setTimeout(() => enterSpectatorMode(true), 700);
       } else {
         for (const [id, rp] of Object.entries(pObj)) {
           if (id === myId || rp.bot) continue;
           if (!players[id]) players[id] = { ...rp, spd: PLAYER_SPEED };
-          else players[id].m = !!rp.m;
+          players[id].m = !!(data.inputs && data.inputs[id] && data.inputs[id].m);
         }
       }
     }
@@ -1344,18 +1358,17 @@
       };
     }
     const now = Date.now();
-    roundStartAt = now; roundEndAt = now + ROUND_MS;
-    beginSongCycle(now);
-    await roomRef.update({ phase: 'play', light: 'g', end: roundEndAt, redAt: 0, updatedAt: now, players: sanitizePlayersForDb(players) });
+    roundStartAt = now + 3500; roundEndAt = roundStartAt + ROUND_MS; currentLight = 'g';
+    await roomRef.update({ go: roundStartAt + clockOff, inputs: null, phase: 'play', light: 'g', end: roundEndAt, redAt: 0, updatedAt: now, players: sanitizePlayersForDb(players) });
   }
 
   function sanitizePlayersForDb(pMap) {
     const out = {};
     for (const [id, p] of Object.entries(pMap)) {
       out[id] = {
-        n: String(p.n || 'Player').slice(0, 16), num: String(p.num || '456').slice(0, 4),
+        n: String(p.n || 'Player').slice(0, 16), num: String(p.num || '001').slice(0, 4),
         x: Number((p.x || 0).toFixed(2)), z: Number((p.z || 0).toFixed(2)),
-        m: !!p.m, s: p.s || 'alive', bot: !!p.bot, t: Number((p.t || 0).toFixed(2)), seen: Date.now()
+        m: !!p.m, s: p.s || 'alive', h: p.h ?? 3, r: p.r || 0, bot: !!p.bot, t: Number((p.t || 0).toFixed(2)), seen: Date.now()
       };
     }
     return out;
@@ -1391,6 +1404,7 @@
 
   /* --- Song-Synced Simulation Tick --- */
   function stepSimulation(dt, nowMs) {
+    if (nowMs < goAt) return;
     // Sync phase directly to dollAudio.currentTime (or elapsed cycle time * cycleRate if muted/offline)
     let songPos = ((nowMs - cycleStartAt) / 1000) * cycleRate;
     if (soundOn && songReady && !dollAudio.paused && dollAudio.currentTime > 0) {
@@ -1433,8 +1447,10 @@
       }
 
       if (p.m) {
-        if (isRedActive) {
-          p.s = 'out'; p.m = false;
+        if (isRedActive && p.hit === redAt) p.m = false;
+        else if (isRedActive && (p.h ?? 3) > 1) { p.h = (p.h ?? 3) - 1; p.hit = redAt; p.m = false; }
+        else if (isRedActive) {
+          p.h = 0; p.r = Object.values(players).filter(q => q.s !== 'out').length; p.s = 'out'; p.m = false;
           if (id === myId) {
             setTimeout(() => { if (mode === 'solo' || mode === 'mp_play') enterSpectatorMode(true); }, 900);
           }
@@ -1446,10 +1462,11 @@
           }
           if (p.z >= FINISH_Z) {
             p.s = 'safe'; p.m = false; p.t = (nowMs - roundStartAt) / 1000;
+            p.r = Object.values(players).filter(q => q.s === 'safe').length;
             if (id === myId) {
               myFinishTime = p.t; sfxWin();
-              showBanner('YOU SURVIVED!', p.t.toFixed(1) + 's • Watching others', '#34d399', 2200);
-              speakDialogue("You survived ST Games Owl Squid Game!", true);
+              showBanner('TOP ' + p.r + '!', p.t.toFixed(1) + 's • You crossed the line', '#34d399', 2200);
+              speakDialogue("You survived ST Games Owl Gaze!", true);
               setTimeout(() => {
                 if ((mode === 'solo' || mode === 'mp_play') && Object.values(players).some(pl => pl.s === 'alive')) enterSpectatorMode(false);
               }, 1300);
@@ -1458,7 +1475,7 @@
         }
       }
 
-      if (timeLeft <= 0 && p.s === 'alive') { p.s = 'out'; p.m = false; }
+      if (timeLeft <= 0 && p.s === 'alive') { const all = Object.values(players); p.r = 1 + all.filter(q => q.s === 'safe' || (q !== p && q.z > p.z && q.h !== 0)).length; p.s = 'out'; p.m = false; }
       if (p.s === 'alive') aliveCount++;
     }
 
@@ -1469,6 +1486,7 @@
   }
 
   function finishRound() {
+    if (mode === 'menu') return;
     stopDollSong();
     holding = false; myMomentum = 0;
     $('runBtn').classList.remove('active');
@@ -1480,12 +1498,15 @@
 
     $('resTitle').textContent = won ? 'YOU SURVIVED!' : 'ROUND OVER';
     $('resTitle').className = 'result-hero ' + (won ? 'win' : 'lose');
-    $('resSub').textContent = won ? 'Champion of Owl Squid Game!' : `${survived} of ${list.length} escaped the Owl.`;
+    $('resSub').textContent = won ? 'Champion of Owl Gaze!' : `${survived} of ${list.length} escaped the Owl.`;
     $('resDist').textContent = Math.round(me ? me.z : 0) + 'm';
     $('resTime').textContent = won && myFinishTime ? myFinishTime.toFixed(1) + 's' : '--';
     $('resSurv').textContent = `${survived} / ${list.length}`;
 
     if (won && myFinishTime) saveScore(safeName(), myFinishTime);
+    $('btnPlayAgain').classList.toggle('hidden', !won);
+    $('matchLb').innerHTML = Object.entries(players).sort((a, b) => (a[1].r || 99) - (b[1].r || 99))
+      .map(([id, p]) => `<div class="player-item"${id === myId ? ' style="color:#ffe37a"' : ''}><span>#${p.r || '-'} ${escapeHtml(p.n || 'Player')}</span><span>${p.s === 'safe' ? (p.t || 0).toFixed(1) + 's' : 'Out'}</span></div>`).join('');
     showCard('resultCard');
   }
 
@@ -1630,7 +1651,7 @@
       }
     } else if (mode === 'mp_play' && !isHost && !isSpectator && myPlayerRef) {
       clientPushAccum += dt;
-      if (clientPushAccum >= 0.08) { clientPushAccum = 0; myPlayerRef.update({ m: holding, seen: nowMs }); }
+      if (clientPushAccum >= 0.08) { clientPushAccum = 0; roomRef.child('inputs/' + myId).set({ m: holding }); }
     }
 
     // 3. Owl Head Rotation, Blazing Eyes & Volumetric Red Scan Cones
@@ -1656,6 +1677,9 @@
       }
     }
 
+    const meH = inGame && players[myId] ? (players[myId].h ?? 3) : -1;
+    $('hearts').textContent = meH < 0 || isSpectator && meH > 0 ? '' : '❤️'.repeat(meH) + '🖤'.repeat(3 - meH);
+    if (meH > 0 && meH < seenH) { seenH = meH; sfxLaser(); showBanner('CAUGHT!', meH + ' hearts left', '#ff3b3b', 1200); }
     // 4. Runners & Live Ranking
     let aliveCnt = 0;
     const secLeft = inGame ? Math.max(0, Math.ceil((roundEndAt - nowMs) / 1000)) : 60;
@@ -1712,7 +1736,7 @@
       $('hudTime').textContent = secLeft + 's';
       $('hudAlive').textContent = aliveCnt + ' Alive';
       const dist = focusP ? Math.min(FINISH_Z, Math.max(0, focusP.z || 0)) : 0;
-      $('hudNum').textContent = '#' + (focusP ? focusP.num : '456');
+      $('hudNum').textContent = '#' + (focusP ? focusP.num : '001');
       $('hudDist').textContent = Math.round(dist) + 'm / ' + FINISH_Z + 'm';
       $('distFill').style.width = ((dist / FINISH_Z) * 100).toFixed(1) + '%';
 
@@ -1760,5 +1784,6 @@
   });
 })();
 </script>
+<div id="hearts" style="position:fixed;top:calc(64px + env(safe-area-inset-top));left:12px;font-size:22px;z-index:30;pointer-events:none"></div>
 </body>
 </html>
