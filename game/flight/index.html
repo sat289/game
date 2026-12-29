@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050f1a">
+<title>Seaplane Flight · STGames Cinematic 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="load">
+  <div class="load-brand"><span>ST</span>Games</div>
+  <div style="font-size:15px;font-weight:700;color:#d6f1ff">Seaplane Flight · Cinematic PBR Edition</div>
+  <div class="load-bar"><div id="pg"></div></div>
+  <div id="pt">Initializing 3D engine…</div>
+</div>
+
+<div id="note">
+  <div id="nt"></div>
+  <button id="sf" type="button">Use safe graphics</button>
+  <button type="button" onclick="this.parentNode.style.display='none'">Close</button>
+</div>
+
+<div id="stage">
+  <div id="webgl-wrap"><canvas id="game-canvas"></canvas></div>
+  <div id="motion-blur"></div>
+  <div id="speed-lines"></div>
+  <div id="stall-vignette"></div>
+  <div id="impact-flash"></div>
+  <div id="splash-flash"></div>
+
+  <!-- ANIMATED COCKPIT OVERLAY (VIEW 1) -->
+  <div id="cock">
+    <svg viewBox="0 0 640 360" preserveAspectRatio="none">
+      <path d="M0 0H640V46Q320 14 0 46ZM0 30L40 40 100 260 0 290ZM640 30L600 40 540 260 640 290Z" fill="#141c2e"/>
+      <path d="M0 280Q320 205 640 280V360H0Z" fill="#1d2840" stroke="#e0242e" stroke-width="4"/>
+      <g fill="#0b0f1c" stroke="#8fa0c0" stroke-width="3"><circle cx="230" cy="285" r="30"/><circle cx="410" cy="285" r="30"/></g>
+      <path id="n1" d="M230 285V261" stroke="#38bdf8" stroke-width="3"/><path id="n2" d="M410 285V261" stroke="#4ade80" stroke-width="3"/>
+      <g fill="#cfe0ff" font-size="10" font-weight="800" text-anchor="middle">
+        <text x="230" y="305">SPEED</text><text x="410" y="305">ALT</text>
+        <text x="320" y="262" font-size="18"><tspan fill="#22d3ee">ST</tspan>Games</text>
+      </g>
+      <g id="cy">
+        <path d="M265 290V325Q265 345 290 345H350Q375 345 375 325V290" fill="none" stroke="#080a12" stroke-width="18" stroke-linecap="round"/>
+        <circle cx="265" cy="290" r="6" fill="#ff3b4e"/><circle cx="375" cy="290" r="6" fill="#ff3b4e"/>
+        <text x="320" y="352" fill="#22d3ee" font-size="18" font-weight="900" text-anchor="middle">ST</text>
+      </g>
+    </svg>
+  </div>
+
+  <div id="center-alert">STALL WARNING — DRAG THROTTLE UP!</div>
+
+  <!-- CINEMATIC LOBBY -->
+  <section id="lobby">
+    <div class="lobby-top">
+      <div class="brand-pill"><span class="brand-dot"></span><span>STGames · 16:9 Auto-Rotate PBR Edition</span></div>
+      <div class="lobby-actions-top">
+        <label class="chip-btn" for="glb-upload"><span>Load .glb</span><input id="glb-upload" type="file" accept=".glb,.gltf" hidden></label>
+        <button id="btn-weather-lobby" class="chip-btn" type="button">Sky: Day</button>
+        <button id="btn-quality" class="chip-btn" type="button">Graphics: Ultra PBR</button>
+      </div>
+    </div>
+
+    <div class="lobby-center">
+      <div class="lobby-logo-frame"><img id="lobby-logo-img" src="assets/logo.png" alt="STGames Seaplane Flight Logo"></div>
+      <div class="lobby-sub">Solid PBR Skyscrapers &amp; Alpine Mountains · Endless Airports · Volumetric Skies · Realistic Stall Physics</div>
+    </div>
+
+    <div class="lobby-bottom">
+      <div class="livery-group">
+        <span class="livery-label">Livery</span>
+        <button class="swatch active" data-livery="classic" style="background:linear-gradient(135deg,#e62429 50%,#0a68d8 50%)" title="STGames Classic"></button>
+        <button class="swatch" data-livery="arctic" style="background:linear-gradient(135deg,#06b6d4 50%,#0f172a 50%)" title="Arctic Cyan"></button>
+        <button class="swatch" data-livery="sunset" style="background:linear-gradient(135deg,#f59e0b 50%,#9f1239 50%)" title="Golden Sunset"></button>
+        <button class="swatch" data-livery="stealth" style="background:linear-gradient(135deg,#334155 50%,#22c55e 50%)" title="Stealth Emerald"></button>
+      </div>
+      <button id="btn-takeoff" type="button">Take Off</button>
+    </div>
+  </section>
+
+  <!-- FLIGHT HUD -->
+  <div id="hud">
+    <div class="hud-top-left">
+      <div id="pilot-card" class="pilot-card">
+        <div class="pilot-avatar">
+          <svg viewBox="0 0 48 48" width="32" height="32">
+            <circle cx="24" cy="18" r="9" fill="#f6c7a4"/>
+            <path d="M13 13 C15 7,33 7,35 13 L33 16 L15 16 Z" fill="#1e293b"/>
+            <rect x="17" y="16" width="6" height="4" rx="1.5" fill="#0f172a"/>
+            <rect x="25" y="16" width="6" height="4" rx="1.5" fill="#0f172a"/>
+            <path d="M11 44 C11 32,37 32,37 44 Z" fill="#f8fafc"/>
+            <polygon points="24,31 21,44 27,44" fill="#1e293b"/>
+          </svg>
+        </div>
+        <div id="pilot-msg" class="pilot-text">DRAG THE GREEN THROTTLE UP TO TAKE OFF!</div>
+      </div>
+
+      <div class="speed-mult-wrap interactive">
+        <div class="speed-mult-bar">
+          <button class="mult-btn active" data-mult="1" type="button"><span>1x</span></button>
+          <button class="mult-btn" data-mult="2" type="button"><span>2X</span></button>
+          <button class="mult-btn" data-mult="3" type="button"><span>3X</span></button>
+        </div>
+        <div class="mult-dots">
+          <span class="mult-dot active" data-dot="1"></span>
+          <span class="mult-dot" data-dot="2"></span>
+          <span class="mult-dot" data-dot="3"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="route-pill">✈ STGames Airport · 0.2 km</div>
+
+    <div class="hud-top-right">
+      <div class="top-right-row1 interactive">
+        <div class="fuel-box" title="Fuel">
+          <div id="fuel-fill" class="fuel-fill"></div>
+          <svg class="fuel-icon" viewBox="0 0 24 24" fill="#ffffff"><path d="M18 10a1 1 0 0 1-1-1V5.41l-1.3-1.3 1.42-1.42 3.29 3.3A2 2 0 0 1 21 7.41V16a2 2 0 0 1-4 0v-3h-2v8H4V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7h2a2 2 0 0 1 2 2v3h0v-6h-1zM6 5v5h7V5H6z"/></svg>
+        </div>
+        <button id="btn-cam" class="sq-btn" type="button" title="Camera (C)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+        </button>
+        <button id="btn-pause" class="sq-btn" type="button" title="Pause (P)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+        </button>
+      </div>
+
+      <div class="action-grid interactive">
+        <button id="act-level" class="act-btn" type="button" title="Auto-Level">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fde047" stroke-width="2.1" stroke-linecap="round"><path d="M4 16 C8 8, 16 8, 20 16"/><path d="M12 5 L15 12 L12 10.5 L9 12 Z" fill="#fff" stroke="none"/></svg>
+          <span class="act-badge">A</span>
+        </button>
+        <button id="act-boost" class="act-btn" type="button" title="Nitro Boost (Space)">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="#fb923c"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+          <span id="badge-boost" class="act-badge">3</span>
+        </button>
+        <button id="act-weather" class="act-btn" type="button" title="Cycle Weather & Sky">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="#e2e8f0"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+          <span class="act-badge">☀</span>
+        </button>
+        <button id="act-reset" class="act-btn" type="button" title="Reset to Airport">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#f8fafc" stroke-width="2.1" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><polyline points="20 4 20 10 14 10"/></svg>
+          <span class="act-badge">R</span>
+        </button>
+        <button id="act-shield" class="act-btn" type="button" title="Solid Collision Shield">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="#38bdf8"><path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/></svg>
+          <span class="act-badge">S</span>
+        </button>
+        <button id="act-sound" class="act-btn on" type="button" title="Audio & Voice">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="#facc15"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+          <span id="badge-sound" class="act-badge">ON</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BOTTOM LEFT: Draggable GO/STOP Throttle Slider + Brake Wheel -->
+    <div class="hud-bottom-left interactive">
+      <div id="throttle-housing" class="throttle-housing" role="slider" aria-label="Throttle">
+        <span class="throttle-tag go">GO ▲</span>
+        <div id="led-stack" class="led-stack"></div>
+        <div id="throttle-knob" class="throttle-knob" style="bottom:4%"></div>
+        <span class="throttle-tag stop">STOP ▼</span>
+        <span id="throttle-pct" class="throttle-pct">0%</span>
+      </div>
+      <button id="btn-brake" class="brake-wheel-btn" type="button" title="Stop / Airbrake">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 4v5.5M12 14.5V20M4 12h5.5M14.5 12H20"/></svg>
+        <span class="brake-label">STOP</span>
+      </button>
+    </div>
+
+    <!-- BOTTOM CENTER: Radar & Telemetry -->
+    <div class="hud-bottom-center">
+      <canvas id="radar-canvas" width="128" height="128"></canvas>
+      <div class="telemetry-grid">
+        <div class="t-cell"><span class="t-lbl">Speed</span><span id="val-spd" class="t-val cyan">0 KM/H</span></div>
+        <div class="t-cell"><span class="t-lbl">Alt</span><span id="val-alt" class="t-val">0 M</span></div>
+        <div class="t-cell"><span class="t-lbl">Hdg</span><span id="val-hdg" class="t-val">0°</span></div>
+        <div class="t-cell"><span class="t-lbl">Arches</span><span id="val-rings" class="t-val">0/5</span></div>
+        <div class="t-cell"><span class="t-lbl">Coins</span><span id="val-coins" class="t-val gold">0</span></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM RIGHT: Rotating Animated Yoke -->
+    <div class="hud-bottom-right interactive">
+      <div id="yoke-pad" class="yoke-pad" aria-label="Steering Yoke">
+        <div class="yoke-ring-ticks"></div>
+        <svg id="yoke-visual" viewBox="0 0 160 116">
+          <defs>
+            <linearGradient id="ykMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="45%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#334155"/></linearGradient>
+            <linearGradient id="ykDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#475569"/><stop offset="55%" stop-color="#1e293b"/><stop offset="100%" stop-color="#090d14"/></linearGradient>
+          </defs>
+          <rect x="68" y="68" width="24" height="36" rx="8" fill="url(#ykDark)" stroke="#64748b" stroke-width="1.5"/>
+          <path d="M24 62 C24 88, 136 88, 136 62 L130 56 C126 74, 34 74, 30 56 Z" fill="url(#ykMetal)" stroke="#cbd5e1" stroke-width="1.4"/>
+          <path d="M12 24 C12 14, 28 12, 34 22 L38 62 C38 74, 16 74, 14 62 Z" fill="url(#ykDark)" stroke="#94a3b8" stroke-width="1.8"/>
+          <rect x="17" y="24" width="12" height="6" rx="3" fill="#ff3b4e"/>
+          <path d="M148 24 C148 14, 132 12, 126 22 L122 62 C122 74, 144 74, 146 62 Z" fill="url(#ykDark)" stroke="#94a3b8" stroke-width="1.8"/>
+          <rect x="131" y="24" width="12" height="6" rx="3" fill="#ff3b4e"/>
+          <rect x="46" y="42" width="68" height="36" rx="11" fill="url(#ykMetal)" stroke="#f1f5f9" stroke-width="1.6"/>
+          <rect x="55" y="49" width="50" height="22" rx="6" fill="#0f172a"/>
+          <rect x="65" y="55" width="30" height="10" rx="4" fill="#22c55e"/>
+          <text x="80" y="63" text-anchor="middle" font-family="Outfit,sans-serif" font-size="8" font-weight="900" fill="#052e16">ST</text>
+        </svg>
+      </div>
+      <span class="yoke-hint">Rotate Yoke · Pitch &amp; Roll</span>
+    </div>
+  </div>
+
+  <!-- PAUSE MODAL -->
+  <div id="pause-modal">
+    <div class="pause-card">
+      <h2>Flight Paused</h2>
+      <p>Buildings and mountains are solid. Land at new airports to refuel and earn +500 coins!</p>
+      <div class="pause-btns">
+        <button id="btn-resume" class="p-btn primary" type="button">Resume Flight</button>
+        <button id="btn-back-lobby" class="p-btn" type="button">Return to Hangar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Water.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

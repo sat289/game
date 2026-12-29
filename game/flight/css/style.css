@@ -1,0 +1,384 @@
+/* Seaplane Flight · STGames — 16:9 Auto-Rotate Fullscreen & Cinematic HUD */
+:root{
+  --bg-deep:#050f1a;
+  --glass:rgba(8,18,32,0.78);
+  --border:rgba(150,215,255,0.28);
+  --cyan:#22d3ee;
+  --green:#34e84c;
+  --red:#ff3b4e;
+  --gold:#fbbf24;
+  --text:#f4f8fc;
+  --muted:#9bb4cb;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{
+  width:100%;height:100%;overflow:hidden;
+  background:#040b14;
+  font-family:'Outfit',system-ui,-apple-system,sans-serif;
+  color:var(--text);
+}
+
+/* ==================== 16:9 AUTO-ROTATE FULLSCREEN STAGE ==================== */
+#stage{
+  position:fixed;left:50%;top:50%;
+  overflow:hidden;background:#050f1a;
+  transform-origin:center center;
+  box-shadow:0 0 60px rgba(0,0,0,0.85);
+}
+#webgl-wrap{
+  position:absolute;inset:0;width:100%;height:100%;
+  transition:filter .45s ease;
+}
+canvas#game-canvas{display:block;width:100%;height:100%}
+
+/* Cinematic lens vignette, motion blur, speed lines, stall & impact FX */
+#stage::after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:2;
+  box-shadow:inset 0 0 70px rgba(0,0,0,0.48);
+}
+#motion-blur{
+  position:absolute;inset:0;pointer-events:none;z-index:3;
+  -webkit-mask:radial-gradient(transparent 46%, #000 88%);
+  mask:radial-gradient(transparent 46%, #000 88%);
+}
+#speed-lines{
+  position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;
+  background:repeating-conic-gradient(from 0deg, rgba(255,255,255,0.08) 0deg 0.7deg, transparent 0.7deg 8.5deg);
+  mask-image:radial-gradient(circle at center, transparent 44%, black 92%);
+  -webkit-mask-image:radial-gradient(circle at center, transparent 44%, black 92%);
+  transition:opacity .15s linear;
+}
+#stall-vignette{
+  position:absolute;inset:0;pointer-events:none;z-index:5;opacity:0;
+  box-shadow:inset 0 0 95px rgba(255,34,54,0.78);
+  transition:opacity .14s ease;
+}
+#impact-flash{
+  position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;
+  background:radial-gradient(circle at center, rgba(255,220,140,0.85), rgba(255,48,48,0.65));
+  transition:opacity .18s ease;
+}
+#splash-flash{
+  position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;
+  background:radial-gradient(circle at 50% 80%, rgba(165,243,252,0.58), transparent 68%);
+  transition:opacity .22s ease;
+}
+
+/* ==================== LOADING & SAFE-GRAPHICS OVERLAYS ==================== */
+#load{
+  position:fixed;inset:0;z-index:100;background:#050f1a;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  text-align:center;padding:20px;
+}
+.load-brand{font-size:34px;font-weight:900;letter-spacing:.04em}
+.load-brand span{color:var(--cyan)}
+.load-bar{width:min(320px,74vw);height:12px;border:2px solid rgba(255,255,255,0.65);border-radius:999px;overflow:hidden;background:#0b1c30}
+#pg{height:100%;width:8%;background:linear-gradient(90deg,#34e84c,#22d3ee);transition:width .2s ease}
+#pt{font-size:13px;color:var(--muted);font-weight:600}
+
+#note{
+  position:fixed;left:12px;right:12px;bottom:12px;z-index:110;display:none;
+  background:#7a1220;border:2px solid #fff;border-radius:12px;padding:10px 12px;
+  font-size:12px;overflow-wrap:anywhere;
+}
+#note button{
+  margin:6px 8px 0 0;padding:6px 12px;border:none;border-radius:8px;
+  font-weight:800;cursor:pointer;background:#fff;color:#111;
+}
+
+/* ==================== COCKPIT SVG OVERLAY (VIEW 1) ==================== */
+#cock{position:absolute;inset:0;pointer-events:none;display:none;z-index:8}
+#cock svg{width:100%;height:100%}
+
+/* ==================== CINEMATIC LOBBY / HANGAR ==================== */
+#lobby{
+  position:absolute;inset:0;z-index:40;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:center;
+  padding:2.4% 3%;
+  background:linear-gradient(180deg, rgba(4,12,24,0.68) 0%, rgba(4,12,24,0.14) 40%, rgba(4,12,24,0.25) 65%, rgba(4,12,24,0.88) 100%);
+  transition:opacity .45s ease, transform .45s ease;
+}
+#lobby.hidden{opacity:0;pointer-events:none;transform:scale(1.03)}
+
+.lobby-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand-pill{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:5px 12px;border-radius:999px;
+  background:rgba(6,16,28,0.78);backdrop-filter:blur(10px);
+  border:1px solid rgba(56,189,248,0.34);
+  font-size:clamp(9px,1.35vw,12px);font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#d6f1ff;
+}
+.brand-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.lobby-actions-top{display:flex;gap:6px;flex-wrap:wrap}
+.chip-btn{
+  appearance:none;border:1px solid rgba(255,255,255,0.24);
+  background:rgba(8,18,32,0.78);backdrop-filter:blur(8px);
+  color:#e8f4ff;font-family:inherit;font-size:clamp(9px,1.3vw,12px);font-weight:700;
+  padding:5px 11px;border-radius:999px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;
+}
+.chip-btn:hover{border-color:var(--cyan);background:rgba(14,34,58,0.92)}
+
+.lobby-center{display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none}
+.lobby-logo-frame{
+  width:38%;max-width:340px;aspect-ratio:16/9;border-radius:16px;overflow:hidden;
+  border:1.5px solid rgba(255,255,255,0.26);
+  box-shadow:0 14px 40px rgba(0,0,0,0.6), 0 0 32px rgba(34,211,238,0.24);
+  background:#06111c;
+}
+.lobby-logo-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.lobby-sub{
+  margin-top:6px;font-size:clamp(9px,1.35vw,13px);font-weight:700;color:#dceeff;
+  text-shadow:0 2px 8px rgba(0,0,0,0.9);
+}
+
+.lobby-bottom{
+  width:100%;max-width:680px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 16px;border-radius:18px;
+  background:rgba(7,17,30,0.82);backdrop-filter:blur(14px);
+  border:1px solid rgba(160,220,255,0.24);
+  box-shadow:0 14px 36px rgba(0,0,0,0.55);
+}
+.livery-group{display:flex;align-items:center;gap:8px}
+.livery-label{font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.swatch{
+  width:24px;height:24px;border-radius:50%;cursor:pointer;
+  border:2px solid rgba(255,255,255,0.35);transition:transform .14s ease;
+}
+.swatch.active{border-color:#fff;transform:scale(1.16);box-shadow:0 0 12px rgba(56,189,248,0.85)}
+
+#btn-takeoff{
+  appearance:none;border:none;cursor:pointer;
+  padding:10px 28px;border-radius:12px;
+  font-family:inherit;font-size:clamp(12px,1.8vw,16px);font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+  color:#041522;background:linear-gradient(135deg,#4ade80 0%,#22d3ee 100%);
+  box-shadow:0 6px 22px rgba(34,211,238,0.45), inset 0 1px 0 rgba(255,255,255,0.65);
+}
+#btn-takeoff:active{transform:scale(0.96)}
+
+/* ==================== FLIGHT HUD (21517.webp + CLAUDE FEATURES) ==================== */
+#hud{
+  position:absolute;inset:0;z-index:20;pointer-events:none;
+  opacity:0;transition:opacity .35s ease;
+}
+#hud.active{opacity:1}
+#hud .interactive{pointer-events:auto}
+
+/* TOP LEFT: Pilot Card + 1x/2x/3x Speed Selector */
+.hud-top-left{
+  position:absolute;top:2.2%;left:1.6%;
+  display:flex;flex-direction:column;gap:6px;width:30%;max-width:300px;
+}
+.pilot-card{
+  display:flex;align-items:center;gap:8px;
+  padding:5px 10px 5px 5px;border-radius:9px;
+  background:linear-gradient(180deg, rgba(12,24,42,0.92), rgba(7,16,30,0.88));
+  border:1.5px solid rgba(110,180,255,0.36);
+  box-shadow:0 6px 18px rgba(0,0,0,0.45);
+}
+.pilot-card.warn{border-color:#ff4757;background:linear-gradient(180deg, rgba(84,12,22,0.95), rgba(44,6,14,0.92))}
+.pilot-avatar{
+  width:34px;height:34px;border-radius:7px;flex-shrink:0;
+  background:linear-gradient(145deg,#1d4ed8,#0f172a);
+  border:1px solid rgba(255,255,255,0.28);display:grid;place-items:center;overflow:hidden;
+}
+.pilot-text{
+  font-size:clamp(8.5px,1.15vw,11px);line-height:1.25;font-weight:800;
+  letter-spacing:.025em;text-transform:uppercase;color:#f1f7ff;
+}
+
+.speed-mult-wrap{display:flex;flex-direction:column;gap:4px;width:fit-content}
+.speed-mult-bar{
+  display:grid;grid-template-columns:repeat(3,40px);
+  border-radius:8px;overflow:hidden;border:2px solid #2b3a4a;
+  background:linear-gradient(180deg,#f3f7fb 0%,#c6d3df 100%);
+  box-shadow:0 4px 12px rgba(0,0,0,0.45);
+}
+.mult-btn{
+  appearance:none;border:none;border-right:1.5px solid #8a99a8;
+  height:30px;cursor:pointer;background:transparent;display:grid;place-items:center;
+}
+.mult-btn:last-child{border-right:none}
+.mult-btn span{
+  width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+  background:#1f2937;color:#fff;font-size:11px;font-weight:900;
+}
+.mult-btn.active span{
+  background:linear-gradient(180deg,#16a34a,#14532d);color:#d9f99d;
+  box-shadow:0 0 9px rgba(52,232,76,0.75);
+}
+.mult-dots{display:grid;grid-template-columns:repeat(3,40px);place-items:center}
+.mult-dot{width:9px;height:9px;border-radius:50%;background:#141b24;border:1.5px solid rgba(255,255,255,0.28)}
+.mult-dot.active{background:#34e84c;border-color:#bbf7d0;box-shadow:0 0 9px #34e84c}
+
+/* TOP CENTER: Airport Route Distance Pill (from Claude game) */
+#route-pill{
+  position:absolute;top:2.2%;left:50%;transform:translateX(-50%);
+  padding:5px 14px;border-radius:999px;
+  background:rgba(7,16,30,0.82);border:1.5px solid rgba(56,189,248,0.38);
+  font-size:clamp(9.5px,1.25vw,12px);font-weight:800;letter-spacing:.04em;color:#e0f2fe;
+  white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,0.4);
+}
+
+/* TOP RIGHT: Fuel Bar + Camera + Pause + 6 Circular Action Badges */
+.hud-top-right{
+  position:absolute;top:2.2%;right:1.6%;
+  display:flex;flex-direction:column;align-items:flex-end;gap:7px;
+}
+.top-right-row1{display:flex;align-items:center;gap:6px}
+.fuel-box{
+  position:relative;width:108px;height:24px;border-radius:6px;overflow:hidden;
+  background:rgba(12,20,30,0.88);border:2px solid #596b7e;padding:2px;
+}
+.fuel-fill{
+  height:100%;width:100%;border-radius:3px;
+  background:linear-gradient(180deg,#5ef94e 0%,#19c32e 65%,#119822 100%);
+  transition:width .2s linear;
+}
+.fuel-icon{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:14px;height:14px}
+.sq-btn{
+  appearance:none;width:32px;height:28px;border-radius:6px;cursor:pointer;
+  background:linear-gradient(180deg,#64748b 0%,#334155 100%);
+  border:1.5px solid #cbd5e1;color:#fff;display:grid;place-items:center;
+}
+.sq-btn:active{transform:scale(0.92)}
+
+.action-grid{display:grid;grid-template-columns:repeat(3,40px);gap:7px}
+.act-btn{
+  position:relative;appearance:none;width:40px;height:40px;border-radius:50%;cursor:pointer;
+  background:radial-gradient(circle at 32% 28%,#36475a 0%,#111926 75%);
+  border:2.5px solid #f1f5f9;
+  box-shadow:0 5px 14px rgba(0,0,0,0.55);
+  display:grid;place-items:center;color:#fff;
+}
+.act-btn:active{transform:scale(0.92)}
+.act-btn.on{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248,0.85)}
+.act-badge{
+  position:absolute;right:-3px;bottom:-3px;min-width:15px;height:15px;padding:0 3px;
+  border-radius:999px;background:#0b111c;border:1.5px solid #e2e8f0;
+  font-size:9px;font-weight:900;color:#fff;display:grid;place-items:center;
+}
+
+/* BOTTOM LEFT: Draggable Segmented LED Throttle Slider + Brake Wheel */
+.hud-bottom-left{
+  position:absolute;bottom:3.5%;left:2%;
+  display:flex;align-items:flex-end;gap:12px;
+}
+.throttle-housing{
+  position:relative;width:46px;height:176px;border-radius:12px;
+  background:linear-gradient(180deg,#273240 0%,#121923 100%);
+  border:2.5px solid #64748b;
+  box-shadow:0 8px 24px rgba(0,0,0,0.62), inset 0 2px 8px rgba(0,0,0,0.75);
+  padding:8px 7px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;
+  cursor:ns-resize;touch-action:none;
+}
+.throttle-tag{
+  position:absolute;left:50%;transform:translateX(-50%);
+  font-size:8.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;
+  text-shadow:0 1px 4px #000;pointer-events:none;white-space:nowrap;
+}
+.throttle-tag.go{top:-15px;color:#4ade80}
+.throttle-tag.stop{bottom:-15px;color:#fb7185}
+.led-stack{width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:2.5px;pointer-events:none}
+.led-seg{width:100%;flex:1;border-radius:2.5px;background:rgba(255,255,255,0.08)}
+.throttle-knob{
+  position:absolute;left:50%;transform:translate(-50%,50%);
+  width:40px;height:18px;border-radius:999px;
+  background:linear-gradient(180deg,#86efac 0%,#22c55e 48%,#15803d 100%);
+  border:2px solid #ecfdf5;box-shadow:0 0 14px rgba(34,197,94,0.85);
+  display:flex;align-items:center;justify-content:center;gap:3px;pointer-events:none;
+}
+.throttle-knob::before,.throttle-knob::after{content:'';width:8px;height:2px;border-radius:2px;background:#fff}
+.throttle-pct{
+  position:absolute;left:52px;bottom:50%;transform:translateY(50%);
+  font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;color:#d9f99d;
+  background:rgba(6,16,28,0.78);padding:2px 5px;border-radius:5px;border:1px solid rgba(74,222,128,0.35);
+  pointer-events:none;
+}
+.brake-wheel-btn{
+  position:relative;appearance:none;width:44px;height:44px;border-radius:50%;cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,#475569 0%,#1e293b 68%,#0f172a 100%);
+  border:2.5px solid #94a3b8;color:#e2e8f0;display:grid;place-items:center;
+  box-shadow:0 6px 16px rgba(0,0,0,0.58);
+}
+.brake-wheel-btn.braking{border-color:#ff4757;color:#ff8a95;transform:scale(0.92);box-shadow:0 0 16px rgba(255,71,87,0.8)}
+.brake-label{
+  position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);
+  font-size:8.5px;font-weight:800;color:#cbd5e1;text-shadow:0 1px 4px #000;
+}
+
+/* BOTTOM CENTER: Radar + Speed / Altitude / Heading / Score */
+.hud-bottom-center{
+  position:absolute;bottom:2.8%;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:10px;
+  padding:6px 12px;border-radius:14px;
+  background:rgba(7,16,28,0.80);backdrop-filter:blur(8px);
+  border:1.5px solid rgba(56,189,248,0.32);
+}
+#radar-canvas{
+  width:56px;height:56px;border-radius:50%;
+  border:1.5px solid rgba(52,232,76,0.65);background:#041510;display:block;
+}
+.telemetry-grid{display:grid;grid-template-columns:repeat(5,auto);gap:10px;align-items:center}
+.t-cell{display:flex;flex-direction:column;min-width:44px}
+.t-lbl{font-size:8px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8bb0ce}
+.t-val{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:800;color:#f8fafc}
+.t-val.gold{color:#fbbf24}
+.t-val.cyan{color:#38bdf8}
+.t-val.danger{color:#ff4757}
+
+/* BOTTOM RIGHT: Circular Dark Pad with Rotating Animated Yoke ("Airplane's Hands") */
+.hud-bottom-right{
+  position:absolute;bottom:3%;right:2%;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.yoke-pad{
+  position:relative;width:132px;height:132px;border-radius:50%;
+  background:radial-gradient(circle at 50% 45%, rgba(28,36,48,0.88) 0%, rgba(10,14,20,0.94) 72%, rgba(4,7,12,0.98) 100%);
+  border:2.5px solid rgba(148,184,218,0.38);
+  box-shadow:0 10px 30px rgba(0,0,0,0.65), inset 0 0 22px rgba(0,0,0,0.75);
+  display:grid;place-items:center;cursor:grab;touch-action:none;
+}
+.yoke-pad:active{cursor:grabbing;border-color:rgba(56,189,248,0.78)}
+.yoke-ring-ticks{position:absolute;inset:6px;border-radius:50%;border:1px dashed rgba(148,184,218,0.24);pointer-events:none}
+#yoke-visual{
+  width:102px;height:74px;pointer-events:none;
+  transform-origin:50% 56%;
+  filter:drop-shadow(0 6px 12px rgba(0,0,0,0.75));
+  will-change:transform;
+}
+.yoke-hint{font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#bcd7f0;text-shadow:0 1px 4px #000}
+
+/* CENTER ALERT BANNER */
+#center-alert{
+  position:absolute;top:18%;left:50%;transform:translate(-50%,-50%) scale(0.92);
+  z-index:25;pointer-events:none;opacity:0;
+  padding:8px 18px;border-radius:11px;
+  background:rgba(185,20,38,0.94);border:2px solid #fecdd3;
+  box-shadow:0 10px 28px rgba(220,20,40,0.55);
+  font-size:clamp(11px,1.6vw,14px);font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#fff;
+  text-align:center;transition:opacity .16s ease, transform .16s ease;
+}
+#center-alert.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#center-alert.good{background:rgba(14,116,144,0.94);border-color:#67e8f9;box-shadow:0 10px 28px rgba(6,182,212,0.45)}
+
+/* PAUSE MODAL */
+#pause-modal{
+  position:absolute;inset:0;z-index:50;display:none;place-items:center;
+  background:rgba(4,10,18,0.74);backdrop-filter:blur(8px);
+}
+#pause-modal.show{display:grid}
+.pause-card{
+  width:min(320px,80%);padding:20px;border-radius:18px;text-align:center;
+  background:rgba(10,22,38,0.96);border:1px solid rgba(148,210,255,0.3);
+}
+.pause-card h2{font-size:20px;font-weight:900;margin-bottom:6px}
+.pause-card p{font-size:12px;color:var(--muted);margin-bottom:14px}
+.pause-btns{display:flex;flex-direction:column;gap:8px}
+.p-btn{
+  appearance:none;border:1px solid rgba(255,255,255,0.22);border-radius:10px;
+  padding:9px 14px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;
+  color:#fff;background:rgba(30,48,72,0.8);
+}
+.p-btn.primary{border:none;color:#041522;background:linear-gradient(135deg,#4ade80,#22d3ee)}
