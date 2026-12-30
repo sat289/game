@@ -748,9 +748,43 @@
     .game-rating-badge .rating-stars { color: #fbbf24; letter-spacing: 0.4px; font-size: 10px; }
     .game-rating-badge .rating-count { color: #cbd5e1; font-weight: 700; }
 
+    .game-device-badge {
+      position: absolute; right: 7px; bottom: 7px; z-index: 11;
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+      padding: 4px 7px;
+      border: 1px solid rgba(255, 255, 255, 0.32); border-radius: 999px;
+      background: rgba(7, 34, 45, 0.92); color: #ffffff;
+      font-size: 9px; line-height: 1; font-weight: 900;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28); white-space: nowrap;
+      pointer-events: none;
+    }
+    .game-device-badge.dev-pc {
+      background: rgba(30, 41, 59, 0.94); color: #fbbf24; border-color: rgba(251, 191, 36, 0.55);
+    }
+    .game-device-badge.dev-mobile {
+      background: rgba(6, 78, 59, 0.94); color: #34d399; border-color: rgba(52, 211, 153, 0.55);
+    }
+    .game-device-badge.dev-both {
+      background: rgba(7, 34, 45, 0.90); color: var(--accent); border-color: rgba(50, 255, 220, 0.45);
+    }
+    .guide-device-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-left: 6px; padding: 2px 7px; border-radius: 999px;
+      font-size: 9px; font-weight: 800; vertical-align: middle;
+      background: rgba(13, 148, 136, 0.14); color: #0f766e;
+    }
+    body.dark-theme .guide-device-pill {
+      background: rgba(50, 255, 220, 0.14); color: var(--accent);
+    }
+    .guide-device-pill.dev-pc { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+    body.dark-theme .guide-device-pill.dev-pc { color: #fbbf24; }
+    .guide-device-pill.dev-mobile { background: rgba(16, 185, 129, 0.16); color: #047857; }
+    body.dark-theme .guide-device-pill.dev-mobile { color: #34d399; }
+
     @media (max-width: 380px) {
-      .game-rating-badge { left: 5px; bottom: 5px; padding: 3.5px 6px; font-size: 8.5px; }
+      .game-rating-badge { left: 5px; bottom: 5px; padding: 3.5px 6px; font-size: 8.5px; max-width: calc(100% - 44px); }
       .game-rating-badge .rating-stars { font-size: 9px; }
+      .game-device-badge { right: 5px; bottom: 5px; padding: 3.5px 5.5px; font-size: 8px; }
     }
 
     .empty-state {
@@ -1643,6 +1677,7 @@
         </button>
       </nav>
 
+
       <!-- Portal Pages -->
       <div class="drawer-section-label">Explore Portal</div>
       <nav class="drawer-nav-list" aria-label="Menu Portal Pages">
@@ -1851,6 +1886,7 @@
       <button type="button" class="cat-btn" onclick="filterCategory('racing', this)">🏎️ Racing</button>
       <button type="button" class="cat-btn" onclick="filterCategory('sports', this)">⚽ Sports</button>
     </div>
+
 
     <!-- RECENTLY PLAYED STRIP -->
     <section id="recentPlayedSection" class="recent-strip hidden" aria-label="Recently Played Games">
@@ -2376,6 +2412,37 @@
     let currentCategory = 'all';
     let currentSort = 'featured';
     let favoritesOnly = false;
+
+    function normalizeDeviceType(val) {
+      const v = String(val || 'both').trim().toLowerCase();
+      if (v === 'pc' || v === 'computer' || v === 'desktop') return 'pc';
+      if (v === 'mobile' || v === 'phone') return 'mobile';
+      return 'both';
+    }
+
+    function detectVisitorDevice() {
+      const ua = navigator.userAgent || '';
+      const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      return (isMobileUA || (isCoarsePointer && window.innerWidth <= 1024)) ? 'mobile' : 'pc';
+    }
+
+    function isGameAllowedOnCurrentDevice(game) {
+      const dev = normalizeDeviceType(game && game.device);
+      if (dev === 'both') return true;
+      return dev === detectVisitorDevice();
+    }
+
+    function getDeviceBadgeInfo(deviceVal) {
+      const d = normalizeDeviceType(deviceVal);
+      if (d === 'pc') {
+        return { code: 'pc', cls: 'dev-pc', shortLabel: 'PC', fullLabel: 'Only Computer', iconHtml: '<i class="fa-solid fa-desktop" aria-hidden="true"></i>' };
+      }
+      if (d === 'mobile') {
+        return { code: 'mobile', cls: 'dev-mobile', shortLabel: 'Mobile', fullLabel: 'Only Mobile', iconHtml: '<i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>' };
+      }
+      return { code: 'both', cls: 'dev-both', shortLabel: 'Both', fullLabel: 'Mobile & Computer', iconHtml: '<i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i><i class="fa-solid fa-desktop" aria-hidden="true"></i>' };
+    }
     let cardRevealObserver = null;
     let isLaunchingNavigation = false;
     let cachedRatingsRoot = null;
@@ -2412,7 +2479,7 @@
       if (!section || !host) return;
       const items = recentGameIds
         .map(id => GAMES_DATA.find(g => g.id === id))
-        .filter(Boolean);
+        .filter(g => g && isGameAllowedOnCurrentDevice(g));
       if (!items.length) {
         section.classList.add('hidden');
         return;
@@ -2436,10 +2503,11 @@
     function updateHeroStats(shownCount) {
       const liveEl = document.getElementById('liveGameCount');
       const labelEl = document.getElementById('liveCountLabel');
-      if (liveEl) liveEl.textContent = String(typeof shownCount === 'number' ? shownCount : GAMES_DATA.length);
+      const totalCompatible = GAMES_DATA.filter(g => !isRemovedGame(g) && isGameAllowedOnCurrentDevice(g)).length;
+      if (liveEl) liveEl.textContent = String(typeof shownCount === 'number' ? shownCount : totalCompatible);
       if (labelEl) {
         const filtered = Boolean(currentSearch || favoritesOnly || currentCategory !== 'all');
-        labelEl.textContent = filtered ? `of ${GAMES_DATA.length} Games` : 'Games Online';
+        labelEl.textContent = filtered ? `of ${totalCompatible} Games` : 'Games Online';
       }
       syncSideMenuState();
     }
@@ -2475,6 +2543,7 @@
       const spanClass = game.size === 'large' ? 'tile-large' : '';
       const isFav = favoriteGames.has(game.id);
       const badge = game.badge ? `<div class="game-card-badge">${escapeHTML(game.badge)}</div>` : '';
+      const devInfo = getDeviceBadgeInfo(game.device);
       // Load the first two rows immediately; keep deeper cards lazy to avoid
       // flooding mobile networks with every logo at once.
       const loadingAttr = index < 8 ? 'eager' : 'lazy';
@@ -2486,8 +2555,9 @@
              data-game-id="${escapeHTML(game.id)}"
              data-game-title="${escapeHTML(game.title)}"
              data-game-url="${escapeHTML(game.url)}"
+             data-game-device="${escapeHTML(devInfo.code)}"
              class="game-card"
-             aria-label="Play ${escapeHTML(game.title)}"
+             aria-label="Play ${escapeHTML(game.title)} (${escapeHTML(devInfo.fullLabel)})"
              style="background: ${game.bg || '#ffffff'};">
             ${badge}
             <button type="button"
@@ -2509,6 +2579,9 @@
               <span class="rating-stars">☆☆☆☆☆</span>
               <span class="rating-average">—</span>
               <span class="rating-count">(0)</span>
+            </div>
+            <div class="game-device-badge ${devInfo.cls}" title="${escapeHTML(devInfo.fullLabel)}" aria-label="${escapeHTML(devInfo.fullLabel)}">
+              ${devInfo.iconHtml}${devInfo.code !== 'both' ? `<span>${escapeHTML(devInfo.shortLabel)}</span>` : ''}
             </div>
           </a>
         </div>
@@ -2545,14 +2618,14 @@
     function renderBottomGameGuides() {
       const host = document.getElementById('bottomGameGuidesList');
       if (!host || !Array.isArray(GAMES_DATA) || !GAMES_DATA.length) return;
-      const visible = GAMES_DATA.filter(game => !isRemovedGame(game));
+      const visible = GAMES_DATA.filter(game => !isRemovedGame(game) && isGameAllowedOnCurrentDevice(game));
       host.innerHTML = visible.map(game => {
         const description = (game.details && game.details.description) || game.description || 'Play directly in your browser and explore controls, scoring, and gameplay tips.';
         const guideUrl = `guide.html?id=${encodeURIComponent(game.id)}`;
         return `<article class="bottom-guide-card">
           <img src="${escapeHTML(game.logo || '')}" alt="${escapeHTML(game.title)} logo" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">
           <div style="min-width:0">
-            <h3>${escapeHTML(game.title || 'ST Games')}</h3>
+            <h3>${escapeHTML(game.title || 'ST Games')}<span class="guide-device-pill ${getDeviceBadgeInfo(game.device).cls}">${escapeHTML(getDeviceBadgeInfo(game.device).fullLabel)}</span></h3>
             <p>${escapeHTML(description)}</p>
             <a href="${guideUrl}">SHOW MORE <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
           </div>
@@ -2568,14 +2641,17 @@
       const q = currentSearch.toLowerCase();
       let filteredGames = GAMES_DATA.filter(game => {
         if (isRemovedGame(game)) return false;
-        const searchable = (game.title + ' ' + game.url + ' ' +
+        const devCode = normalizeDeviceType(game.device);
+        const devLabel = getDeviceBadgeInfo(devCode).fullLabel;
+        const searchable = (game.title + ' ' + game.url + ' ' + devCode + ' ' + devLabel + ' ' +
           ((game.details && game.details.description) || '') + ' ' +
           (Array.isArray(game.categories) ? game.categories.join(' ') : '')).toLowerCase();
         const matchesSearch = !q || searchable.includes(q);
         const matchesFav = !favoritesOnly || favoriteGames.has(game.id);
         const cats = Array.isArray(game.categories) ? game.categories : [game.category || 'popular'];
         const matchesCat = currentCategory === 'all' || cats.includes(currentCategory);
-        return matchesSearch && matchesFav && matchesCat;
+        const matchesDev = isGameAllowedOnCurrentDevice(game);
+        return matchesSearch && matchesFav && matchesCat && matchesDev;
       });
 
       if (currentSort === 'top-rated') {
@@ -2663,7 +2739,7 @@
         let categories = Array.isArray(game.categories) ? game.categories : (typeof game.category === 'string' ? [game.category] : []);
         categories = [...new Set(categories.filter(c => typeof c === 'string').map(c => c.trim().toLowerCase()).filter(Boolean))];
         if (!categories.length) categories = ['popular'];
-        loaded.push({ ...game, id, title, url, logo: game.logo ? normalizeSiteUrl(game.logo, false) : '', categories });
+        loaded.push({ ...game, id, title, url, logo: game.logo ? normalizeSiteUrl(game.logo, false) : '', categories, device: normalizeDeviceType(game.device) });
       });
       return loaded;
     }
@@ -2883,7 +2959,13 @@
     }
     function pickRandomGame() {
       if (!GAMES_DATA.length) return;
-      const rnd = GAMES_DATA[Math.floor(Math.random() * GAMES_DATA.length)];
+      const visitorDev = detectVisitorDevice();
+      const compatible = GAMES_DATA.filter(g => {
+        const d = normalizeDeviceType(g.device);
+        return d === 'both' || d === visitorDev;
+      });
+      const pool = compatible.length ? compatible : GAMES_DATA;
+      const rnd = pool[Math.floor(Math.random() * pool.length)];
       if (rnd) launchGame(rnd.id, rnd.title, rnd.url, null);
     }
 
@@ -2988,7 +3070,8 @@
     function syncSideMenuState() {
       const allBadge = document.getElementById('drawerCountAll');
       const favBadge = document.getElementById('drawerCountFav');
-      if (allBadge) allBadge.textContent = String(GAMES_DATA.length || '30+');
+      const totalCompatible = GAMES_DATA.filter(g => !isRemovedGame(g) && isGameAllowedOnCurrentDevice(g)).length;
+      if (allBadge) allBadge.textContent = String(totalCompatible || '30+');
       if (favBadge) favBadge.textContent = String(favoriteGames.size);
 
       document.querySelectorAll('[data-drawer-cat]').forEach(btn => {
