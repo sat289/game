@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ST GAMES — Enter the ST Verse</title>
+<meta name="description" content="ST Games — Interactive 3D HTML5 & WebGL gaming portal. Instant-play browser games built for smooth performance on mobile and desktop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#000;
+  --ink:#f4f2ef;
+  --dim:#8c8783;
+  --accent:#f4f2ef;
+  --accent-ink:#000;
+  --line:rgba(244,242,239,.28);
+  --display:"Syne", -apple-system, BlinkMacSystemFont, sans-serif;
+  --sans:"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --pad:clamp(14px, 2.6vw, 34px);
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --hw:min(60vw, 660px);
+  --persp:1150px;
+  --safe-top:env(safe-area-inset-top, 0px);
+  --safe-right:env(safe-area-inset-right, 0px);
+  --safe-bottom:env(safe-area-inset-bottom, 0px);
+  --safe-left:env(safe-area-inset-left, 0px);
+  --tap:44px;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:#000; scrollbar-gutter:stable}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-weight:300;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+  min-height:100vh;
+  min-height:100dvh;
+  overscroll-behavior-y:none;
+}
+body.locked{overflow:hidden;height:100vh;height:100dvh}
+img{display:block;max-width:100%}
+button{
+  font:inherit;color:inherit;background:none;border:0;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+a{-webkit-tap-highlight-color:transparent}
+
+/* ---------- scroll driver (16vh dolly zoom) ---------- */
+#scrolltrack{height:116vh;pointer-events:none}
+
+/* ---------- splash with ST Games logo ---------- */
+#splash{
+  position:fixed; inset:0; z-index:250;
+  background:#000;
+  display:grid; place-items:center; align-content:center;
+  gap:20px;
+  transition:opacity .6s var(--ease);
+}
+#splash.out{opacity:0; pointer-events:none}
+#splash .splash-logo{
+  width:clamp(74px, 11vw, 104px);
+  height:clamp(74px, 11vw, 104px);
+  border-radius:18px;
+  object-fit:cover;
+  border:1px solid rgba(244,242,239,.25);
+  box-shadow:0 0 40px rgba(244,242,239,.14);
+  opacity:0;
+  animation:riseIn 1s var(--ease) .05s forwards;
+}
+#splash .mark{
+  font-family:var(--display);
+  font-weight:700;
+  font-size:clamp(26px, 4.2vw, 48px);
+  letter-spacing:.04em;
+  color:#f4f2ef;
+  opacity:0;
+  animation:riseIn 1.1s var(--ease) .18s forwards;
+}
+#splash .mark em{font-style:normal; opacity:.62}
+#splash .bar{
+  width:clamp(130px, 18vw, 220px);
+  height:2px;
+  background:rgba(244,242,239,.16);
+  overflow:hidden;
+  border-radius:2px;
+  opacity:0;
+  animation:riseIn .9s var(--ease) .4s forwards;
+}
+#splash .bar s{
+  display:block; width:100%; height:100%;
+  background:#f4f2ef;
+  transform:scaleX(0); transform-origin:0 50%;
+  transition:transform .45s var(--ease);
+}
+#splash .tag{
+  font-size:10px; letter-spacing:.26em; text-transform:uppercase;
+  color:rgba(244,242,239,.46);
+  opacity:0;
+  animation:riseIn .9s var(--ease) .58s forwards;
+}
+@keyframes riseIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- intro reveal veil ---------- */
+#intro{
+  position:fixed; inset:0; z-index:200;
+  background:#000;
+  display:grid; place-items:center;
+  overflow:hidden;
+}
+#intro .veil{
+  position:absolute; inset:0;
+  background:#000;
+  opacity:0;
+  transition:opacity .95s var(--ease);
+  pointer-events:none;
+}
+#intro.closing .veil{opacity:1}
+#intro.gone{opacity:0; pointer-events:none; transition:opacity .45s linear}
+#intro .fallback{
+  position:absolute; inset:0;
+  background:radial-gradient(circle at 50% 46%, #141b30 0%, #060810 44%, #000 74%);
+  opacity:1;
+}
+
+/* ---------- chrome ---------- */
+.chrome{opacity:0; transition:opacity 1.15s var(--ease) .15s}
+body.revealed .chrome{opacity:1}
+
+header{
+  position:fixed; top:0; left:0; right:0; z-index:60;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:calc(var(--pad) * .75 + var(--safe-top)) calc(var(--pad) + var(--safe-right)) calc(var(--pad) * .35) calc(var(--pad) + var(--safe-left));
+  mix-blend-mode:difference;
+}
+.wordmark{
+  font-family:var(--display);
+  font-weight:700;
+  font-size:clamp(18px, 2vw, 26px);
+  letter-spacing:.03em;
+  line-height:1;
+  color:#fff;
+  text-decoration:none;
+  white-space:nowrap;
+}
+.wordmark em{font-style:normal; opacity:.65}
+
+.header-actions{
+  display:flex; align-items:center; gap:clamp(12px, 1.8vw, 22px);
+}
+.all-games-pill{
+  font-size:11px;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+  color:#fff;
+  min-height:var(--tap);
+  padding:0 14px;
+  border:1px solid rgba(255,255,255,.32);
+  border-radius:999px;
+  transition:border-color .3s, background .3s, opacity .3s;
+}
+.all-games-pill:hover{border-color:#fff; background:rgba(255,255,255,.1)}
+body.menuopen .all-games-pill{opacity:0; pointer-events:none}
+
+/* 3-line menu button */
+.menu-btn{
+  display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:5px;
+  min-width:var(--tap); min-height:var(--tap);
+  padding:6px 0;
+  position:relative; z-index:1;
+}
+.menu-btn .menu-label{
+  font-size:clamp(11px,1.15vw,13px);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:#fff;
+  line-height:1;
+  transition:opacity .3s var(--ease);
+}
+.menu-btn .bars{
+  position:relative;
+  width:clamp(34px, 3.6vw, 48px);
+  height:18px;
+  display:block;
+}
+.menu-btn .bars i{
+  position:absolute; right:0; top:50%;
+  width:100%; height:1.5px; margin-top:-0.75px;
+  background:#fff;
+  transition:transform .45s var(--ease), width .45s var(--ease), opacity .3s;
+}
+.menu-btn .bars i:nth-child(1){transform:translateY(-6px)}
+.menu-btn .bars i:nth-child(2){width:78%; transform:translateY(0)}
+.menu-btn .bars i:nth-child(3){width:58%; transform:translateY(6px)}
+.menu-btn:hover .bars i:nth-child(2),
+.menu-btn:hover .bars i:nth-child(3){width:100%}
+
+body.menuopen .menu-btn .menu-label{opacity:0}
+body.menuopen .menu-btn .bars i:nth-child(1){width:100%; transform:translateY(0) rotate(45deg)}
+body.menuopen .menu-btn .bars i:nth-child(2){opacity:0; transform:scaleX(0)}
+body.menuopen .menu-btn .bars i:nth-child(3){width:100%; transform:translateY(0) rotate(-45deg)}
+body.menuopen header{z-index:90; mix-blend-mode:normal}
+body.menuopen .wordmark,
+body.menuopen .menu-btn .menu-label{color:#f4f2ef}
+body.menuopen .menu-btn .bars i{background:#f4f2ef}
+
+/* portal bio card */
+.bio{
+  position:fixed;
+  left:calc(var(--pad) + var(--safe-left));
+  bottom:calc(var(--pad) + var(--safe-bottom));
+  z-index:55;
+  max-width:min(330px, 46vw);
+  transition:opacity .7s var(--ease), transform .7s var(--ease);
+}
+.bio .who{display:flex; align-items:center; gap:12px; margin-bottom:10px}
+.bio .who img{
+  width:48px; height:48px;
+  border-radius:10px;
+  object-fit:cover;
+  border:1px solid rgba(244,242,239,.22);
+  background:#111;
+}
+.bio .who b{
+  font-family:var(--display);
+  font-weight:700;
+  font-size:18px;
+  letter-spacing:.03em;
+}
+.bio p{
+  font-size:12.5px;
+  line-height:1.6;
+  color:rgba(244,242,239,.72);
+}
+body.deep .bio,
+body.gridview .bio,
+body.lit .bio,
+body.playing .bio{opacity:0; transform:translateY(10px); pointer-events:none}
+
+.colophon{
+  position:fixed;
+  right:calc(var(--pad) + var(--safe-right));
+  bottom:calc(var(--pad) + var(--safe-bottom));
+  z-index:55;
+  font-size:12.5px;
+  color:rgba(244,242,239,.72);
+  transition:opacity .7s var(--ease);
+}
+body.gridview .colophon,
+body.lit .colophon,
+body.playing .colophon,
+body.lit .cue{opacity:0; pointer-events:none}
+
+/* grid toggle */
+.gridbtn{
+  position:fixed;
+  left:calc(var(--pad) + var(--safe-left));
+  bottom:calc(var(--pad) + var(--safe-bottom));
+  z-index:56;
+  width:var(--tap); height:var(--tap);
+  padding:5px;
+  display:grid; grid-template-columns:1fr 1fr; grid-gap:4px;
+  opacity:0; transform:translateY(8px);
+  transition:opacity .6s var(--ease), transform .6s var(--ease);
+  pointer-events:none;
+}
+.gridbtn b{
+  display:block; background:#f4f2ef; border-radius:2px;
+  transition:background .3s, transform .4s var(--ease);
+}
+body.deep .gridbtn,
+body.gridview .gridbtn{opacity:1; transform:none; pointer-events:auto}
+body.lit .gridbtn,
+body.playing .gridbtn{opacity:0; pointer-events:none}
+.gridbtn:hover b{background:#fff; transform:scale(.86)}
+body.gridview .gridbtn b:nth-child(1){transform:translate(3px,3px)}
+body.gridview .gridbtn b:nth-child(4){transform:translate(-3px,-3px)}
+
+/* scroll cue */
+.cue{
+  position:fixed; left:50%;
+  bottom:calc(var(--pad) + var(--safe-bottom) + 4px);
+  z-index:54;
+  transform:translateX(-50%);
+  display:flex; align-items:center; gap:10px;
+  font-size:10px; letter-spacing:.24em; text-transform:uppercase;
+  color:rgba(244,242,239,.48);
+  transition:opacity .6s var(--ease);
+  white-space:nowrap;
+}
+.cue s{
+  display:block; width:44px; height:1px;
+  background:rgba(244,242,239,.28);
+  position:relative; overflow:hidden;
+}
+.cue s::after{
+  content:""; position:absolute; inset:0;
+  background:#f4f2ef;
+  transform:translateX(-100%);
+  animation:sweep 2.6s var(--ease) infinite;
+}
+@keyframes sweep{0%{transform:translateX(-100%)}55%{transform:translateX(0)}100%{transform:translateX(100%)}}
+body.deep .cue, body.gridview .cue, body.lit .cue, body.playing .cue{opacity:0}
+
+/* ---------- 3D stage ---------- */
+#stage{
+  position:fixed; inset:0; z-index:10;
+  perspective:var(--persp);
+  perspective-origin:50% 50%;
+  overflow:hidden;
+  touch-action:none;
+  transition:opacity .75s var(--ease), filter .75s var(--ease);
+}
+@media (pointer:coarse){
+  #stage{touch-action:pan-y}
+}
+body.gridview #stage{opacity:0; filter:blur(14px); pointer-events:none}
+
+#world{
+  position:absolute; top:50%; left:50%;
+  width:0; height:0;
+  transform-style:preserve-3d;
+  will-change:transform;
+}
+#orb{
+  position:absolute; top:0; left:0;
+  width:0; height:0;
+  transform-style:preserve-3d;
+  opacity:1;
+  transform:none;
+}
+
+.card{
+  position:absolute; top:0; left:0;
+  width:var(--cw); height:calc(var(--cw) / 1.5);
+  margin-left:calc(var(--cw) / -2);
+  margin-top:calc(var(--cw) / -3);
+  cursor:pointer;
+}
+.card.tall{
+  height:calc(var(--cw) * 1.25);
+  margin-top:calc(var(--cw) * -.625);
+}
+.card figure{
+  width:100%; height:100%;
+  overflow:hidden;
+  border-radius:6px;
+  background:#0a0a0a;
+  position:relative;
+  transition:transform .5s var(--ease);
+}
+.card img{
+  width:100%; height:100%;
+  object-fit:cover;
+  opacity:0;
+}
+body.revealed .card img{transition:opacity .8s ease-out}
+.card img.in{opacity:1}
+.card figure::after{
+  content:"";
+  position:absolute; inset:0;
+  background:rgba(0,0,0,var(--d,0));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);
+  border-radius:6px;
+  pointer-events:none;
+}
+.card:hover figure{transform:scale(1.045)}
+
+.vig{
+  position:fixed; inset:0; z-index:12;
+  pointer-events:none;
+  background:radial-gradient(ellipse 88% 92% at 50% 50%,
+    rgba(0,0,0,0) 48%, rgba(0,0,0,.26) 80%, rgba(0,0,0,.72) 100%);
+  transition:opacity .6s var(--ease);
+}
+body.gridview .vig, body.lit .vig{opacity:0}
+
+/* hero headline locked to sphere center — high visibility */
+#headline{
+  position:absolute; top:0; left:0;
+  width:var(--hw);
+  margin-left:calc(var(--hw) / -2);
+  text-align:center;
+  font-family:var(--display);
+  font-weight:700;
+  font-size:clamp(26px, 4vw, 58px);
+  line-height:1.06;
+  letter-spacing:-.01em;
+  color:#fff;
+  text-shadow:0 4px 28px rgba(0,0,0,.95), 0 0 54px rgba(0,0,0,.9), 0 0 18px rgba(255,255,255,.22);
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#headline .inner{
+  position:absolute; top:0; left:0;
+  width:100%;
+  transform:translateY(-50%);
+}
+#headline .inner > span{
+  display:inline-block;
+  opacity:0;
+  transform:translateY(.42em);
+  filter:blur(7px);
+}
+body.revealed #headline .inner > span{
+  opacity:1;
+  transform:none;
+  filter:blur(0);
+  transition:opacity 1s var(--ease), transform 1.1s var(--ease), filter 1s var(--ease);
+  transition-delay:calc(.55s + var(--i) * .085s);
+}
+#headline .sub-tagline{
+  display:block;
+  margin-top:10px;
+  font-family:var(--sans);
+  font-size:clamp(10px, 1.1vw, 13px);
+  font-weight:500;
+  letter-spacing:.28em;
+  text-transform:uppercase;
+  color:rgba(244,242,239,.82);
+  text-shadow:0 2px 16px rgba(0,0,0,.95);
+}
+
+/* ---------- flat grid view with genre filters ---------- */
+#grid{
+  position:fixed; inset:0; z-index:20;
+  overflow-y:auto; overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding:calc(var(--pad) * 3.4 + var(--safe-top)) var(--pad) calc(var(--pad) * 4 + var(--safe-bottom));
+  opacity:0; pointer-events:none;
+  transition:opacity .6s var(--ease);
+  background:#000;
+}
+body.gridview #grid{opacity:1; pointer-events:auto}
+
+.filters{
+  max-width:1680px;
+  margin:0 auto clamp(16px, 2vw, 26px);
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.filter-btn{
+  font-size:11px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:rgba(244,242,239,.65);
+  min-height:36px;
+  padding:0 14px;
+  border:1px solid rgba(244,242,239,.2);
+  border-radius:999px;
+  transition:background .25s, color .25s, border-color .25s;
+}
+.filter-btn:hover{border-color:rgba(244,242,239,.6); color:#fff}
+.filter-btn.active{
+  background:var(--accent);
+  color:var(--accent-ink);
+  border-color:var(--accent);
+  font-weight:600;
+}
+
+#grid .rows{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(250px, 1fr));
+  gap:clamp(10px, 1.4vw, 20px);
+  max-width:1680px; margin:0 auto;
+}
+#grid figure{
+  position:relative;
+  aspect-ratio:3/2;
+  overflow:hidden;
+  border-radius:6px;
+  background:#0b0b0b;
+  cursor:pointer;
+}
+#grid figure.hidden{display:none}
+#grid figure img{
+  width:100%; height:100%; object-fit:cover;
+  transition:transform .8s var(--ease), opacity .6s;
+  opacity:.88;
+}
+#grid figure:hover img{transform:scale(1.05); opacity:1}
+#grid figcaption{
+  position:absolute; left:0; right:0; bottom:0;
+  padding:28px 14px 12px;
+  background:linear-gradient(transparent, rgba(0,0,0,.9));
+  display:flex; flex-direction:column; gap:2px;
+  opacity:0; transform:translateY(6px);
+  transition:opacity .4s, transform .4s var(--ease);
+}
+#grid figcaption strong{
+  font-family:var(--display);
+  font-weight:600;
+  font-size:15px;
+  color:#f4f2ef;
+}
+#grid figcaption span{
+  font-size:11px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:rgba(244,242,239,.65);
+}
+#grid figure:hover figcaption{opacity:1; transform:none}
+
+/* ---------- game detail lightbox ---------- */
+#lit{
+  position:fixed; inset:0; z-index:90;
+  display:grid; place-items:center;
+  padding:clamp(56px, 8vh, 84px) var(--pad);
+  opacity:0; pointer-events:none;
+  transition:opacity .55s var(--ease);
+}
+body.lit #lit{opacity:1; pointer-events:auto}
+#lit .scrim{position:absolute; inset:0}
+#lit .plate{
+  position:relative;
+  width:min(72vw, 860px, calc((100vh - 250px) * 1.5));
+  transform-origin:50% 50%;
+  transition:transform .62s var(--ease), opacity .42s var(--ease);
+}
+#lit .shot{
+  position:relative;
+  width:100%;
+  aspect-ratio:3/2;
+  border-radius:6px;
+  background:#0b0b0b;
+  box-shadow:0 30px 90px rgba(0,0,0,.8);
+  overflow:hidden;
+}
+#lit .shot img{width:100%; height:100%; object-fit:cover}
+#lit .meta{
+  display:grid;
+  grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);
+  gap:clamp(22px, 3.2vw, 48px);
+  align-items:start;
+  padding:16px 0 0;
+}
+#lit h2{
+  font-family:var(--display);
+  font-weight:700;
+  font-size:clamp(22px, 2.15vw, 32px);
+  line-height:1.08;
+  letter-spacing:-.01em;
+  margin-bottom:6px;
+}
+#lit .where{font-size:12.5px; color:rgba(244,242,239,.65)}
+#lit .actions{
+  display:flex; align-items:center; gap:10px;
+  margin-top:14px; flex-wrap:wrap;
+}
+.play-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:var(--tap);
+  padding:0 22px;
+  border-radius:6px;
+  background:var(--accent);
+  color:var(--accent-ink);
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  text-decoration:none;
+  transition:transform .25s var(--ease), opacity .25s;
+}
+.play-btn:hover{transform:translateY(-1px); opacity:.92}
+.ext-btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:var(--tap);
+  padding:0 14px;
+  border-radius:6px;
+  border:1px solid rgba(244,242,239,.3);
+  color:#f4f2ef;
+  font-size:11.5px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  text-decoration:none;
+  transition:border-color .25s, background .25s;
+}
+.ext-btn:hover{border-color:#fff; background:rgba(255,255,255,.08)}
+
+#lit .note{
+  font-size:13.5px;
+  line-height:1.58;
+  color:rgba(244,242,239,.92);
+}
+#lit .controls{
+  margin-top:10px;
+  font-size:12px;
+  line-height:1.5;
+  color:rgba(244,242,239,.58);
+}
+#lit .close{
+  position:absolute;
+  top:12px; right:14px; z-index:3;
+  font-size:12.5px; line-height:1;
+  min-width:var(--tap); min-height:var(--tap);
+  padding:10px 14px;
+  border:1px solid rgba(244,242,239,.78);
+  border-radius:6px;
+  background:rgba(0,0,0,.48);
+  color:#f4f2ef;
+  backdrop-filter:blur(6px);
+  transition:border-color .3s, background .3s;
+}
+#lit .close:hover{border-color:#fff; background:rgba(0,0,0,.72)}
+
+/* ---------- fullscreen game player modal ---------- */
+#playerModal{
+  position:fixed; inset:0; z-index:95;
+  background:#000;
+  display:flex; flex-direction:column;
+  opacity:0; pointer-events:none;
+  transition:opacity .35s var(--ease);
+}
+body.playing #playerModal{opacity:1; pointer-events:auto}
+.player-bar{
+  height:calc(52px + var(--safe-top));
+  padding:var(--safe-top) calc(var(--pad) * .7 + var(--safe-right)) 0 calc(var(--pad) * .7 + var(--safe-left));
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  border-bottom:1px solid rgba(244,242,239,.12);
+  background:#050505;
+  flex-shrink:0;
+}
+.player-title{
+  font-family:var(--display);
+  font-size:15px; font-weight:600;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.player-btns{display:flex; align-items:center; gap:8px}
+.player-btn{
+  min-height:36px; padding:0 12px;
+  font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+  border:1px solid rgba(244,242,239,.25);
+  border-radius:6px;
+  color:#f4f2ef;
+  text-decoration:none;
+  display:inline-flex; align-items:center;
+}
+.player-btn:hover{border-color:#fff; background:rgba(255,255,255,.08)}
+.player-stage{position:relative; flex:1; width:100%; background:#000}
+#gameFrame{width:100%; height:100%; border:0; display:block; background:#000}
+
+/* ---------- menu overlay (3-lines: Login, All Games, etc.) ---------- */
+#menu{
+  position:fixed; inset:0; z-index:80;
+  background:#050505;
+  display:grid; place-items:center;
+  clip-path:inset(0 0 100% 0);
+  transition:clip-path .8s var(--ease);
+  pointer-events:none;
+}
+body.menuopen #menu{clip-path:inset(0 0 0 0); pointer-events:auto}
+.menu-inner{
+  display:flex; flex-direction:column; align-items:center;
+  gap:24px; width:min(92vw, 560px);
+}
+.player-badge{
+  display:inline-flex; align-items:center; gap:10px;
+  padding:8px 16px;
+  border:1px solid rgba(244,242,239,.2);
+  border-radius:999px;
+  font-size:12px;
+  color:rgba(244,242,239,.85);
+}
+.player-badge .dot-live{
+  width:8px; height:8px; border-radius:50%;
+  background:#22c55e;
+}
+#menu nav{display:flex; flex-direction:column; gap:clamp(6px,1.2vw,12px); text-align:center}
+#menu a{
+  font-family:var(--display);
+  font-weight:700;
+  font-size:clamp(28px, 6.2vw, 62px);
+  line-height:1.1;
+  color:#f4f2ef;
+  text-decoration:none;
+  opacity:.58;
+  transition:opacity .35s, letter-spacing .45s var(--ease);
+}
+#menu a:hover{opacity:1; letter-spacing:.015em}
+#menu .addr{
+  position:absolute;
+  left:calc(var(--pad) + var(--safe-left));
+  right:calc(var(--pad) + var(--safe-right));
+  bottom:calc(var(--pad) + var(--safe-bottom));
+  font-size:12px; color:var(--dim); line-height:1.7;
+  display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+}
+
+/* ---------- login modal ---------- */
+#loginModal{
+  position:fixed; inset:0; z-index:110;
+  background:rgba(0,0,0,.82);
+  backdrop-filter:blur(10px);
+  display:grid; place-items:center;
+  padding:20px;
+  opacity:0; pointer-events:none;
+  transition:opacity .3s var(--ease);
+}
+body.loginopen #loginModal{opacity:1; pointer-events:auto}
+.login-card{
+  width:min(100%, 380px);
+  background:#0a0a0c;
+  border:1px solid rgba(244,242,239,.18);
+  border-radius:12px;
+  padding:26px;
+}
+.login-card h3{
+  font-family:var(--display);
+  font-size:22px; margin-bottom:6px;
+}
+.login-card p{
+  font-size:12.5px; color:rgba(244,242,239,.65);
+  line-height:1.5; margin-bottom:18px;
+}
+.login-card input{
+  width:100%; height:44px;
+  padding:0 14px;
+  border-radius:8px;
+  border:1px solid rgba(244,242,239,.22);
+  background:#111; color:#fff;
+  font:inherit; font-size:14px;
+  margin-bottom:12px;
+  outline:none;
+}
+.login-card input:focus{border-color:#fff}
+.login-actions{display:flex; gap:10px; margin-top:6px}
+.login-actions button{flex:1}
+
+/* ---------- custom cursor ---------- */
+#dot{
+  position:fixed; top:0; left:0; z-index:300;
+  width:19px; height:19px;
+  margin:-9.5px 0 0 -9.5px;
+  border-radius:50%;
+  background:rgba(214,212,209,.9);
+  pointer-events:none;
+  mix-blend-mode:difference;
+  transition:width .35s var(--ease), height .35s var(--ease),
+             margin .35s var(--ease), background .35s var(--ease),
+             border-color .35s var(--ease), opacity .3s;
+  border:1px solid transparent;
+}
+#dot.wide{
+  width:52px; height:52px;
+  margin:-26px 0 0 -26px;
+  background:rgba(244,242,239,.14);
+  border-color:rgba(244,242,239,.75);
+}
+@media (hover:none),(pointer:coarse){#dot{display:none}}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  .bio{max-width:min(420px, calc(100vw - var(--pad) * 2 - var(--safe-left) - var(--safe-right)))}
+  .bio p{font-size:12px}
+  .colophon{font-size:11px}
+  #lit .meta{grid-template-columns:1fr; gap:10px; padding-top:14px}
+  #lit .plate{width:min(92vw, calc((100dvh - 240px) * 1.5))}
+  #grid .rows{grid-template-columns:repeat(auto-fill, minmax(150px, 1fr))}
+  #grid{padding-top:calc(var(--pad) * 3 + var(--safe-top))}
+}
+@media (max-width:768px){
+  .colophon{display:none}
+  .bio{max-width:calc(100vw - var(--pad) * 2 - var(--safe-left) - var(--safe-right))}
+  #headline{font-size:clamp(24px, 6.8vw, 38px)}
+  #menu a{font-size:clamp(26px, 8.5vw, 48px)}
+  #menu .addr{font-size:11.5px}
+}
+@media (max-width:640px){
+  :root{--hw:min(86vw, 370px); --pad:clamp(12px, 4vw, 18px)}
+  .all-games-pill{padding:0 11px; font-size:10px}
+  .bio .who img{width:42px; height:42px}
+  .bio .who b{font-size:16px}
+  .bio p{font-size:11.5px; line-height:1.55}
+  .cue{display:none}
+  #lit{
+    display:block; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:calc(52px + var(--safe-top)) calc(var(--pad) + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(var(--pad) + var(--safe-left));
+  }
+  #lit .plate{width:100%; max-width:560px; margin:0 auto}
+  #lit h2{font-size:clamp(20px, 5.6vw, 26px)}
+  #lit .note{font-size:12.5px; line-height:1.58}
+  #lit .close{top:8px; right:8px}
+  #grid .rows{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px}
+  #grid{padding:calc(var(--pad) * 3.6 + var(--safe-top)) calc(var(--pad) + var(--safe-right)) calc(var(--pad) * 2.8 + var(--safe-bottom)) calc(var(--pad) + var(--safe-left))}
+  #grid figcaption{opacity:1; transform:none; padding:18px 10px 8px}
+  #grid figcaption strong{font-size:13px}
+  #grid figcaption span{font-size:9.5px}
+}
+@media (max-width:380px){
+  :root{--hw:min(90vw, 330px)}
+  .bio .who{gap:10px; margin-bottom:10px}
+  .bio p{display:none}
+  #grid .rows{grid-template-columns:1fr}
+  #menu a{font-size:clamp(24px, 9.5vw, 38px)}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .bio,.colophon,.cue{display:none}
+  #headline{font-size:clamp(18px, 4.8vh, 28px)}
+  #lit{padding-top:calc(36px + var(--safe-top))}
+  #lit .meta{padding-top:10px}
+  #lit .plate{width:min(58vw, calc((100dvh - 80px) * 1.5))}
+  header{padding-top:calc(8px + var(--safe-top))}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important; transition-duration:.14s !important}
+}
+</style>
+</head>
+<body class="locked">
+
+<!-- ============ SPLASH WITH ST GAMES LOGO ============ -->
+<div id="splash">
+  <img class="splash-logo" id="splashLogo" src="https://stgames.online/logo/logo.jpg" alt="ST Games Logo">
+  <div class="mark">ST<em>GAMES</em></div>
+  <div class="bar"><s id="bar"></s></div>
+  <div class="tag">Loading ST Verse · 2026</div>
+</div>
+
+<!-- ============ INTRO VEIL ============ -->
+<div id="intro">
+  <div class="fallback"></div>
+  <div class="veil"></div>
+</div>
+
+<!-- ============ CHROME ============ -->
+<header class="chrome">
+  <a class="wordmark" id="wordmark" href="#" aria-label="ST Games">ST<em>GAMES</em></a>
+  <div class="header-actions">
+    <button class="all-games-pill" id="topGridBtn">All Games</button>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+      <span class="menu-label">Menu</span>
+      <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+  </div>
+</header>
+
+<div class="bio chrome">
+  <div class="who">
+    <img id="avatar" src="https://stgames.online/logo/logo.jpg" alt="ST Games">
+    <b>ST GAMES</b>
+  </div>
+  <p>Instant-play 2D &amp; 3D browser games crafted for zero-lag fun on mobile and desktop. Drag the sphere to explore or tap any logo to jump in.</p>
+</div>
+
+<div class="colophon chrome" id="colophon">stgames.online · 2026</div>
+
+<button class="gridbtn" id="gridBtn" aria-label="Toggle games grid">
+  <b></b><b></b><b></b><b></b>
+</button>
+
+<div class="cue chrome"><s></s>Drag to orbit · Tap to play</div>
+
+<!-- ============ 3D STAGE ============ -->
+<div id="stage">
+  <div id="world">
+    <div id="orb"></div>
+    <h1 id="headline"><span class="inner"></span></h1>
+  </div>
+</div>
+<div class="vig"></div>
+
+<!-- ============ FLAT GRID ============ -->
+<div id="grid">
+  <div class="filters" id="filters"></div>
+  <div class="rows"></div>
+</div>
+
+<!-- ============ GAME LIGHTBOX ============ -->
+<div id="lit">
+  <div class="scrim" data-close></div>
+  <div class="plate">
+    <div class="shot">
+      <img id="litImg" alt="">
+      <button class="close" data-close>Close</button>
+    </div>
+    <div class="meta">
+      <div>
+        <h2 id="litTitle"></h2>
+        <div class="where" id="litWhere"></div>
+        <div class="actions">
+          <button class="play-btn" id="litPlay">▶ Play Now</button>
+          <a class="ext-btn" id="litExt" href="#" target="_blank" rel="noopener">Full Page</a>
+        </div>
+      </div>
+      <div>
+        <p class="note" id="litNote"></p>
+        <p class="controls" id="litControls"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ FULLSCREEN GAME PLAYER ============ -->
+<div id="playerModal">
+  <div class="player-bar">
+    <div class="player-title" id="playerTitle">ST Games</div>
+    <div class="player-btns">
+      <a class="player-btn" id="playerNewTab" href="#" target="_blank" rel="noopener">Full Page</a>
+      <button class="player-btn" id="playerClose">Exit</button>
+    </div>
+  </div>
+  <div class="player-stage">
+    <iframe id="gameFrame" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
+  </div>
+</div>
+
+<!-- ============ 3-LINES MENU OVERLAY ============ -->
+<div id="menu">
+  <div class="menu-inner">
+    <div class="player-badge" id="playerBadge">
+      <span class="dot-live"></span>
+      <span id="playerBadgeText">Guest Player</span>
+    </div>
+    <nav>
+      <a href="#" id="menuLoginLink">Player Login</a>
+      <a href="#" data-grid="All">All Games</a>
+      <a href="#" data-close-menu>3D Sphere</a>
+      <a href="https://stgames.online" target="_blank" rel="noopener">Official Portal</a>
+    </nav>
+  </div>
+  <div class="addr">
+    <span>stgames.online · Mobile &amp; PC Instant Play</span>
+    <span id="menuCount">ST Games Archive</span>
+  </div>
+</div>
+
+<!-- ============ PLAYER LOGIN MODAL ============ -->
+<div id="loginModal">
+  <div class="login-card">
+    <h3 id="loginHeading">Player Login</h3>
+    <p>Sign in with your player tag to personalize your ST Games profile on this device.</p>
+    <input type="text" id="loginNameInput" placeholder="Enter your player name..." maxlength="24">
+    <div class="login-actions">
+      <button class="play-btn" id="loginSaveBtn">Save Profile</button>
+      <button class="ext-btn" id="loginCancelBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="dot"></div>
+<div id="scrolltrack"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ═══════════════════════════════════════════════════════════
+   ST GAMES CROSS-REPO CONFIG
+   Works whether hosted on stgames.online OR in another GitHub repo!
+   ═══════════════════════════════════════════════════════════ */
+var ST_BASE     = "https://stgames.online/";
+var ST_LOGO     = "https://stgames.online/logo/logo.jpg";
+var GAMES_JSONS = [
+  "./games.json",                         // 1. Try local repo first
+  "https://stgames.online/games.json"     // 2. Fallback to main stgames.online repo
+];
+
+var HEADLINE_TEXT = "Enter the ST Verse";
+var HEADLINE_SUB  = "DRAG THE SPHERE · TAP TO PLAY";
+
+/* Fallback list only used if both local and remote games.json are unreachable offline */
+var FALLBACK_GAMES = [
+  {title:"ST Fold Home 3D", genre:"3D Puzzle", thumb:ST_LOGO, url:ST_BASE, note:"Unfold minimalist 3D rooms and solve spatial puzzles smoothly on mobile."},
+  {title:"Sheru Bhai City", genre:"3D Action", thumb:ST_LOGO, url:ST_BASE, note:"Open-world 3D city action built for instant browser play."},
+  {title:"ST Cricket", genre:"Sports", thumb:ST_LOGO, url:ST_BASE, note:"Fast-paced cricket matches with smooth swipe batting controls."},
+  {title:"Candy Blast", genre:"Arcade", thumb:ST_LOGO, url:ST_BASE, note:"Match-3 arcade action with crisp combos and instant restarts."},
+  {title:"Wedding Buffet Tower", genre:"Arcade", thumb:ST_LOGO, url:ST_BASE, note:"Stack plates as high as you can without tipping the tower."}
+];
+
+var $ = function(s,r){ return (r||document).querySelector(s); };
+var body = document.body;
+var GAMES = [];
+var loadedFromRemote = false;
+
+/* Resolve relative paths against stgames.online when running in another repo */
+function resolveUrl(path){
+  if (!path) return "";
+  if (/^(https?:|data:|blob:)/i.test(path)) return path;
+  var clean = String(path).replace(/^(\.\/|\/)+/, "");
+  if (loadedFromRemote || location.hostname !== "stgames.online"){
+    return ST_BASE + clean;
+  }
+  return "./" + clean;
+}
+
+/* Normalize any games.json item structure */
+function normalizeGame(raw, idx){
+  var title = raw.title || raw.name || raw.gameName || ("Game " + (idx + 1));
+  var thumb = resolveUrl(raw.logo || raw.thumb || raw.image || raw.img || raw.icon || raw.thumbnail || "");
+  var cover = resolveUrl(raw.cover || raw.banner || raw.fullImage || "") || thumb;
+  var url   = resolveUrl(raw.url || raw.link || raw.path || raw.file || raw.href || "");
+  return {
+    id:       raw.id || ("game-" + idx),
+    title:    title,
+    genre:    raw.genre || raw.category || raw.type || "Arcade",
+    platform: raw.platform || "Mobile & PC · Instant",
+    thumb:    thumb || ST_LOGO,
+    cover:    cover || thumb || ST_LOGO,
+    url:      url || ST_BASE,
+    controls: raw.controls || raw.guide || "Tap / Swipe on Mobile · Mouse / Keyboard on PC",
+    note:     raw.note || raw.description || raw.desc || ("Play " + title + " instantly on ST Games."),
+    tall:     !!raw.tall
+  };
+}
+
+/* ═══════════ HEADLINE (HIGH VISIBILITY INSIDE SPHERE) ═══════════ */
+(function(){
+  var words = HEADLINE_TEXT.split(" ");
+  $("#headline .inner").innerHTML =
+    words.map(function(w, i){ return '<span style="--i:'+i+'">'+w+'</span>'; }).join(" ") +
+    '<span class="sub-tagline" style="--i:'+words.length+'">'+HEADLINE_SUB+'</span>';
+})();
+
+/* ═══════════ DYNAMIC SPHERE GEOMETRY (GROWS BIGGER WITH MORE GAMES) ═══════════ */
+var orb = $("#orb");
+var cards = [];
+var R = 0, PERSP = 1150;
+
+function sphereScale(){
+  // When games.json has more than 21 games, expand the sphere radius smoothly
+  var n = Math.max(12, GAMES.length || 21);
+  if (n <= 21) return 1;
+  return Math.min(1.85, Math.pow(n / 21, 0.45));
+}
+
+function radius(){
+  var h = innerHeight, w = innerWidth;
+  var hr = w <= 380 ? 0.38 : w <= 640 ? 0.42 : 0.47;
+  var wr = w <= 380 ? 0.48 : w <= 640 ? 0.52 : 0.58;
+  var floor = w <= 380 ? 115 : w <= 640 ? 130 : 165;
+  var baseR = Math.max(floor, Math.min(490, h * hr, w * wr));
+  return baseR * sphereScale();
+}
+
+function cardWidth(){
+  var n = Math.max(12, GAMES.length || 21);
+  var densityFactor = n > 28 ? Math.max(0.72, Math.sqrt(28 / n)) : 1;
+  var scale = (innerWidth <= 380 ? 0.43 : innerWidth <= 640 ? 0.45 : 0.46) * densityFactor;
+  return Math.round(Math.max(66, Math.min(220, radius() * scale)));
+}
+
+function perspective(){
+  var baseP = innerWidth <= 380 ? 640
+            : innerWidth <= 640 ? 780
+            : innerWidth <= 900 ? 940
+            : 1180;
+  var p = Math.round(baseP * Math.min(1.45, sphereScale()));
+  document.documentElement.style.setProperty("--persp", p + "px");
+  return p;
+}
+
+function cardDecodeMax(){
+  return innerWidth <= 380 ? 380 : innerWidth <= 640 ? 480 : innerWidth <= 900 ? 600 : 720;
+}
+
+var lastW = 0, lastH = 0;
+function layout(){
+  if (Math.abs(innerWidth - lastW) < 20 && Math.abs(innerHeight - lastH) < 20) return;
+  lastW = innerWidth; lastH = innerHeight;
+
+  R = radius();
+  PERSP = perspective();
+  document.documentElement.style.setProperty("--cw", cardWidth() + "px");
+  for (var i = 0; i < cards.length; i++){
+    var c = cards[i], u = c._u;
+    c.style.transform =
+      "translate3d(" + (u.x*R).toFixed(2) + "px," +
+                       (-u.y*R).toFixed(2) + "px," +
+                       (u.z*R).toFixed(2) + "px)" + c._rot;
+  }
+}
+
+/* Low-RAM image downscaler */
+function loadScaled(url, maxW, cb){
+  if (!url) return cb(ST_LOGO);
+  var probe = new Image();
+  probe.crossOrigin = "anonymous";
+  probe.onload = function(){
+    if (probe.naturalWidth <= maxW) return cb(url);
+    try{
+      var cv = document.createElement("canvas");
+      cv.width  = maxW;
+      cv.height = Math.round(probe.naturalHeight * (maxW / probe.naturalWidth));
+      cv.getContext("2d").drawImage(probe, 0, 0, cv.width, cv.height);
+      cv.toBlob(function(b){ cb(b ? URL.createObjectURL(b) : url); }, "image/webp", 0.85);
+    } catch(e){ cb(url); }
+  };
+  probe.onerror = function(){ cb(ST_LOGO); };
+  probe.src = url;
+}
+
+/* ═══════════ BUILD SPHERE, FILTERS & GRID ═══════════ */
+var NEED = 1, got = 0, bar = $("#bar");
+var splash = $("#splash"), splashGone = false;
+var bornAt = Date.now();
+
+function step(){
+  got++;
+  bar.style.transform = "scaleX(" + Math.min(1, got / NEED).toFixed(3) + ")";
+  if (got >= NEED) splashOut();
+}
+
+function buildArchive(){
+  $("#colophon").textContent = "stgames.online · " + GAMES.length + " Games";
+  $("#menuCount").textContent = GAMES.length + " Playable Titles";
+
+  var N = GAMES.length, GA = Math.PI * (3 - Math.sqrt(5));
+  var frag = document.createDocumentFragment();
+  orb.innerHTML = "";
+  cards = [];
+
+  for (var i = 0; i < N; i++){
+    var g = GAMES[i];
+    var y = N > 1 ? 1 - (i / (N - 1)) * 2 : 0;
+    var rad = Math.sqrt(Math.max(0, 1 - y*y));
+    var th = i * GA;
+    var x = Math.cos(th) * rad;
+    var z = Math.sin(th) * rad;
+    var lat = Math.asin(y) * 180 / Math.PI;
+    var lon = Math.atan2(x, z) * 180 / Math.PI;
+
+    var el = document.createElement("div");
+    el.className = "card" + (g.tall ? " tall" : "");
+    el.dataset.idx = i;
+    el.innerHTML = '<figure><img alt="'+g.title+'"></figure>';
+    el._u   = {x:x, y:y, z:z};
+    el._rot = " rotateY(" + lon.toFixed(3) + "deg) rotateX(" + lat.toFixed(3) + "deg)";
+    el._f   = "1";
+    el._d   = "0";
+    frag.appendChild(el);
+    cards.push(el);
+  }
+  orb.appendChild(frag);
+  lastW = 0; lastH = 0;
+  layout();
+
+  // Genre filters
+  var genres = ["All"];
+  GAMES.forEach(function(g){
+    if (g.genre && genres.indexOf(g.genre) === -1) genres.push(g.genre);
+  });
+  $("#filters").innerHTML = genres.map(function(gen, idx){
+    return '<button class="filter-btn'+(idx===0?' active':'')+'" data-genre="'+gen+'">'+gen+'</button>';
+  }).join("");
+
+  // Flat grid
+  $("#grid .rows").innerHTML = GAMES.map(function(g, idx){
+    return '<figure data-idx="'+idx+'" data-genre="'+g.genre+'">' +
+           '<img loading="lazy" alt="'+g.title+'">' +
+           '<figcaption><strong>'+g.title+'</strong><span>'+g.genre+'</span></figcaption>' +
+           '</figure>';
+  }).join("");
+
+  var gridImgs = document.querySelectorAll("#grid img");
+  NEED = Math.max(1, GAMES.length);
+  cards.forEach(function(c, i){
+    var g = GAMES[i];
+    var img = c.querySelector("img");
+    loadScaled(g.thumb, cardDecodeMax(), function(src){
+      g._resolvedThumb = src;
+      img.addEventListener("load", function(){ img.classList.add("in"); }, {once:true});
+      img.src = src;
+      if (gridImgs[i]) gridImgs[i].src = src;
+      step();
+    });
+  });
+}
+
+function setGenreFilter(genre){
+  document.querySelectorAll(".filter-btn").forEach(function(b){
+    b.classList.toggle("active", b.dataset.genre === genre);
+  });
+  document.querySelectorAll("#grid figure").forEach(function(f){
+    f.classList.toggle("hidden", genre !== "All" && f.dataset.genre !== genre);
+  });
+}
+$("#filters").addEventListener("click", function(e){
+  var b = e.target.closest(".filter-btn");
+  if (b) setGenreFilter(b.dataset.genre);
+});
+
+/* ═══════════ CAMERA LOOP ═══════════ */
+var spin = 0, tilt = -4;
+var camZ = 0, camZTarget = 0;
+var dragX = 0, dragY = 0;
+var velX = 0, velY = 0, dragging = false;
+var PITCH = 32;
+var focused = -1;
+var headline = $("#headline");
+var world = $("#world");
+var running = false;
+var RAD = Math.PI / 180;
+var SCROLL_VH = 0.16;
+var ZOOM_MAX = 64;
+
+function maxScroll(){ return innerHeight * SCROLL_VH; }
+function scrollProgress(){
+  var max = maxScroll();
+  return max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+}
+function limitPitch(){
+  var lo = -PITCH - tilt, hi = PITCH - tilt;
+  if (dragY > hi){ dragY = hi; velY = 0; }
+  if (dragY < lo){ dragY = lo; velY = 0; }
+}
+
+function frame(){
+  var lit = focused >= 0 || body.classList.contains("playing");
+
+  if (!lit && !dragging && (velX !== 0 || velY !== 0)){
+    dragX += velX; velX *= 0.94;
+    dragY += velY; velY *= 0.94;
+    if (Math.abs(velX) < 0.002) velX = 0;
+    if (Math.abs(velY) < 0.002) velY = 0;
+    limitPitch();
+  }
+
+  var p = scrollProgress();
+  body.classList.toggle("deep", p > 0.35);
+
+  // Pull camera back slightly when sphere grows larger so the full ball stays framed
+  var basePull = (sphereScale() - 1) * -220;
+  if (!lit) camZTarget = basePull + p * Math.min(ZOOM_MAX, R * 0.12);
+  camZ += (camZTarget - camZ) * 0.075;
+
+  var sy = spin + dragX;
+  var sx = tilt + dragY;
+
+  world.style.transform =
+    "translateZ(" + camZ.toFixed(2) + "px) rotateY(" + sy.toFixed(3) + "deg) rotateX(" + sx.toFixed(3) + "deg)";
+
+  // Keep inner headline forward enough to stay clearly visible while near cards still pass over
+  headline.style.transform =
+    "rotateX(" + (-sx).toFixed(3) + "deg) rotateY(" + (-sy).toFixed(3) + "deg)" +
+    " translateZ(" + (R * 0.68).toFixed(1) + "px)";
+  headline.style.opacity = String(lit ? 0.15 : Math.max(0.55, 1 - p * 0.35));
+
+  var ca = Math.cos(sy * RAD), sa = Math.sin(sy * RAD);
+  var cb = Math.cos(sx * RAD), sb = Math.sin(sx * RAD);
+  var near = PERSP * 0.66;
+  var shade = 1 - Math.min(1, p * 1.5);
+
+  for (var i = 0; i < cards.length; i++){
+    var c = cards[i], u = c._u;
+    var px = u.x, py = -u.y, pz = u.z;
+    var rz = py * sb + pz * cb;
+    var zf = -sa * px + ca * rz;
+
+    var base = 0.18 + 0.82 * Math.pow((zf + 1) / 2, 0.85);
+    var dimN = shade * (1 - base);
+    var absZ = zf * R + camZ;
+    var fadeN = absZ > near ? Math.max(0, 1 - (absZ - near) / 190) : 1;
+
+    if (lit){
+      dimN = Math.min(1, dimN + 0.78);
+      if (i === focused) fadeN = 0;
+    }
+
+    var dim  = dimN.toFixed(2);
+    var fade = fadeN.toFixed(2);
+    if (fade !== c._f){ c.style.opacity = fade; c._f = fade; }
+    if (dim  !== c._d){ c.style.setProperty("--d", dim); c._d = dim; }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+function startLoop(){
+  if (running) return;
+  running = true;
+  frame();
+}
+
+/* ═══════════ POINTER / TOUCH DRAG ═══════════ */
+(function(){
+  var px = 0, py = 0, moved = 0;
+  var totX = 0, totY = 0, spin3d = false, touching = false;
+  var target = $("#stage");
+
+  target.addEventListener("pointerdown", function(e){
+    if (focused >= 0) return;
+    dragging = true;
+    velX = velY = 0;
+    moved = totX = totY = 0;
+    px = e.clientX; py = e.clientY;
+    target._press = e.target.closest ? e.target.closest(".card") : null;
+    touching = (e.pointerType === "touch");
+    spin3d = !touching;
+    if (!touching && target.setPointerCapture) target.setPointerCapture(e.pointerId);
+  });
+
+  addEventListener("pointermove", function(e){
+    if (!dragging) return;
+    var rawX = e.clientX - px, rawY = e.clientY - py;
+    totX += Math.abs(rawX); totY += Math.abs(rawY);
+    moved += Math.abs(rawX) + Math.abs(rawY);
+
+    if (!spin3d && touching && (totX + totY) > 10){
+      if (totY > totX * 1.15){
+        dragging = false;
+        target._press = null;
+        return;
+      }
+      spin3d = true;
+      if (target.setPointerCapture) target.setPointerCapture(e.pointerId);
+    }
+
+    if (spin3d){
+      var hx = rawX * 0.13, hy = rawY * 0.13;
+      dragX += hx; velX = hx;
+      dragY -= hy; velY = -hy;
+      limitPitch();
+    }
+    px = e.clientX; py = e.clientY;
+  });
+
+  function release(){ dragging = false; spin3d = false; }
+  addEventListener("pointerup", release);
+  addEventListener("pointercancel", release);
+
+  var clickSlop = matchMedia("(pointer:coarse)").matches ? 14 : 6;
+  target.addEventListener("click", function(e){
+    if (moved > clickSlop){ e.stopPropagation(); moved = 0; target._press = null; }
+  }, true);
+})();
+
+function relayout(){ lastW = 0; lastH = 0; layout(); }
+addEventListener("resize", relayout);
+addEventListener("orientationchange", function(){ setTimeout(relayout, 220); });
+if (window.visualViewport){
+  visualViewport.addEventListener("resize", relayout);
+  visualViewport.addEventListener("scroll", relayout);
+}
+
+/* ═══════════ SPLASH & REVEAL ═══════════ */
+var intro = $("#intro"), closed = false;
+var root = document.documentElement;
+root.style.overflow = "hidden";
+
+function splashOut(){
+  if (splashGone) return;
+  splashGone = true;
+  var held = Date.now() - bornAt;
+  setTimeout(function(){
+    bar.style.transform = "scaleX(1)";
+    splash.classList.add("out");
+    setTimeout(function(){ if (splash.parentNode) splash.remove(); }, 950);
+    setTimeout(reveal, 250);
+  }, Math.max(0, 1100 - held));
+}
+setTimeout(splashOut, 6500);
+
+function reveal(){
+  if (closed) return;
+  closed = true;
+  if (splash && splash.parentNode){ splash.classList.add("out"); splashGone = true; }
+  intro.classList.add("closing");
+  body.classList.remove("locked");
+  root.style.overflow = "";
+  relayout();
+  requestAnimationFrame(relayout);
+  setTimeout(function(){
+    relayout();
+    body.classList.add("revealed");
+    intro.classList.add("gone");
+    startLoop();
+    setTimeout(function(){ if (intro.parentNode) intro.remove(); }, 600);
+  }, 550);
+}
+
+addEventListener("scroll", function(){
+  var max = maxScroll();
+  if (scrollY > max) scrollTo(0, max);
+}, {passive:true});
+
+/* ═══════════ LIGHTBOX & GAME LAUNCHER ═══════════ */
+var plate = $("#lit .plate"), shotBox = $("#lit .shot"), lastFrom = null;
+var openToken = 0, currentGame = null;
+
+function flip(fromRect){
+  var to = shotBox.getBoundingClientRect();
+  if (!fromRect || !to.width) return;
+  var dx = (fromRect.left + fromRect.width / 2)  - (to.left + to.width / 2);
+  var dy = (fromRect.top  + fromRect.height / 2) - (to.top  + to.height / 2);
+  var sc = Math.max(0.04, fromRect.width / to.width);
+  return "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + sc.toFixed(4) + ")";
+}
+
+function openGame(i, fromEl){
+  var g = GAMES[i];
+  if (!g) return;
+  currentGame = g;
+  var litImg = $("#litImg");
+  var preview = (fromEl && fromEl.querySelector("img")) || (cards[i] && cards[i].querySelector("img"));
+  litImg.src = (preview && preview.src) ? preview.src : g.thumb;
+  litImg.alt = g.title;
+
+  var token = ++openToken;
+  if (g.cover && g.cover !== g.thumb){
+    var hi = new Image();
+    hi.onload = function(){ if (token === openToken) litImg.src = hi.src; };
+    hi.src = g.cover;
+  }
+
+  $("#litTitle").textContent = g.title;
+  $("#litWhere").textContent = g.genre + " · " + g.platform;
+  $("#litNote").textContent  = g.note;
+  $("#litControls").textContent = "Controls: " + g.controls;
+  $("#litExt").href = g.url;
+
+  focused = i;
+  velX = velY = 0;
+  dragging = false;
+  lastFrom = fromEl || cards[i];
+  body.classList.add("lit");
+  root.style.overflow = "hidden";
+
+  plate.style.transition = "none";
+  plate.style.transform  = "";
+  plate.style.opacity    = "";
+  void plate.offsetHeight;
+
+  var start = flip(fromEl && fromEl.getBoundingClientRect());
+  if (start){
+    plate.style.transform = start;
+    plate.style.opacity   = "0";
+    void plate.offsetHeight;
+  }
+  plate.style.transition = "";
+  plate.style.transform  = "";
+  plate.style.opacity    = "";
+}
+
+function closeGame(){
+  if (focused < 0) return;
+  var card = lastFrom || cards[focused];
+  focused = -1;
+
+  var back = flip(card && card.getBoundingClientRect());
+  body.classList.remove("lit");
+  if (!body.classList.contains("locked")) root.style.overflow = "";
+  if (back){
+    plate.style.transform = back;
+    plate.style.opacity   = "0";
+    setTimeout(function(){
+      plate.style.transition = "none";
+      plate.style.transform  = "";
+      plate.style.opacity    = "";
+      void plate.offsetHeight;
+      plate.style.transition = "";
+    }, 640);
+  }
+}
+
+function launchGame(g){
+  if (!g) return;
+  $("#playerTitle").textContent = g.title;
+  $("#playerNewTab").href = g.url;
+  $("#gameFrame").src = g.url;
+  body.classList.add("playing");
+}
+
+function closePlayer(){
+  body.classList.remove("playing");
+  $("#gameFrame").src = "about:blank";
+}
+
+$("#litPlay").addEventListener("click", function(){ launchGame(currentGame); });
+$("#playerClose").addEventListener("click", closePlayer);
+
+$("#stage").addEventListener("click", function(e){
+  var stage = $("#stage");
+  var c = (e.target.closest && e.target.closest(".card")) || stage._press;
+  stage._press = null;
+  if (c) openGame(+c.dataset.idx, c);
+});
+$("#grid").addEventListener("click", function(e){
+  var f = e.target.closest("figure[data-idx]");
+  if (f) openGame(+f.dataset.idx, f);
+});
+$("#lit").addEventListener("click", function(e){
+  if (e.target.closest("[data-close]")) closeGame();
+});
+
+/* ═══════════ 3-LINES MENU & PLAYER LOGIN ═══════════ */
+function toggleGrid(force){
+  var next = typeof force === "boolean" ? force : !body.classList.contains("gridview");
+  body.classList.toggle("gridview", next);
+  $("#topGridBtn").textContent = next ? "3D Sphere" : "All Games";
+}
+$("#gridBtn").addEventListener("click", function(){ toggleGrid(); });
+$("#topGridBtn").addEventListener("click", function(){ toggleGrid(); });
+$("#wordmark").addEventListener("click", function(e){
+  e.preventDefault();
+  setMenuOpen(false);
+  toggleGrid(false);
+});
+
+var menuBtn = $("#menuBtn");
+function setMenuOpen(open){
+  body.classList.toggle("menuopen", open);
+  menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+}
+menuBtn.addEventListener("click", function(){
+  setMenuOpen(!body.classList.contains("menuopen"));
+});
+
+/* Player Login state (localStorage) */
+function syncPlayerUI(){
+  var saved = localStorage.getItem("stgames_player") || "";
+  $("#playerBadgeText").textContent = saved ? ("Player: " + saved) : "Guest Player";
+  $("#menuLoginLink").textContent = saved ? "Switch Player" : "Player Login";
+  $("#loginNameInput").value = saved;
+}
+syncPlayerUI();
+
+$("#menuLoginLink").addEventListener("click", function(e){
+  e.preventDefault();
+  setMenuOpen(false);
+  body.classList.add("loginopen");
+  setTimeout(function(){ $("#loginNameInput").focus(); }, 100);
+});
+$("#loginSaveBtn").addEventListener("click", function(){
+  var val = $("#loginNameInput").value.trim();
+  if (val) localStorage.setItem("stgames_player", val);
+  else localStorage.removeItem("stgames_player");
+  syncPlayerUI();
+  body.classList.remove("loginopen");
+});
+$("#loginCancelBtn").addEventListener("click", function(){
+  body.classList.remove("loginopen");
+});
+$("#loginModal").addEventListener("click", function(e){
+  if (e.target === $("#loginModal")) body.classList.remove("loginopen");
+});
+
+$("#menu").addEventListener("click", function(e){
+  var a = e.target.closest("a");
+  if (!a || a.id === "menuLoginLink") return;
+  if (a.getAttribute("target") === "_blank") return;
+  e.preventDefault();
+  setMenuOpen(false);
+  if (a.hasAttribute("data-grid")){
+    setGenreFilter(a.getAttribute("data-grid") || "All");
+    toggleGrid(true);
+  } else {
+    toggleGrid(false);
+  }
+});
+
+addEventListener("keydown", function(e){
+  if (e.key !== "Escape") return;
+  if (body.classList.contains("loginopen"))     body.classList.remove("loginopen");
+  else if (body.classList.contains("playing"))  closePlayer();
+  else if (body.classList.contains("lit"))      closeGame();
+  else if (body.classList.contains("menuopen")) setMenuOpen(false);
+  else if (body.classList.contains("gridview")) toggleGrid(false);
+});
+
+/* ═══════════ CUSTOM CURSOR ═══════════ */
+(function(){
+  var dot = $("#dot"), x = innerWidth/2, y = innerHeight/2, cx = x, cy = y;
+  if (matchMedia("(pointer: coarse)").matches){ dot.style.display = "none"; return; }
+
+  addEventListener("pointermove", function(e){
+    x = e.clientX; y = e.clientY;
+    var hot = e.target.closest(".card, a, button, #grid figure");
+    dot.classList.toggle("wide", !!hot);
+  });
+  (function tick(){
+    cx += (x - cx) * 0.2;
+    cy += (y - cy) * 0.2;
+    dot.style.transform = "translate3d(" + cx.toFixed(1) + "px," + cy.toFixed(1) + "px,0)";
+    requestAnimationFrame(tick);
+  })();
+})();
+
+/* ═══════════ CROSS-REPO games.json BOOT LOADER ═══════════ */
+function fetchGamesList(urls, idx){
+  if (idx >= urls.length) return Promise.reject("All sources failed");
+  return fetch(urls[idx], {cache:"no-store"})
+    .then(function(r){
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(function(data){
+      var list = Array.isArray(data) ? data : (data.games || data.items || []);
+      if (!list.length) throw new Error("Empty list");
+      loadedFromRemote = urls[idx].indexOf("stgames.online") !== -1;
+      return list;
+    })
+    .catch(function(){
+      return fetchGamesList(urls, idx + 1);
+    });
+}
+
+(function boot(){
+  startLoop();
+  fetchGamesList(GAMES_JSONS, 0)
+    .then(function(list){
+      GAMES = list.map(normalizeGame);
+    })
+    .catch(function(){
+      GAMES = FALLBACK_GAMES.map(normalizeGame);
+    })
+    .finally(function(){
+      buildArchive();
+    });
+})();
+
+})();
+</script>
+</body>
+</html>
