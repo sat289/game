@@ -30,7 +30,7 @@ export const server: Table = {
 edit("index.html", r"if \(isHandheld\(\) && !forced\(\)\) import\('/src/ui/handheld.ts'\); else if", "if")
 edit("index.html", r"import \{ forced, isHandheld \} from '/src/ui/device.ts';\n", "")
 edit("index.html", r"<title>.*?</title>", "<title>STGAMES Rally: Trollvei 84</title>")
-edit("index.html", r"</body>", '<script src="./st.js" defer></script>\n<script type="module" src="./fb.js"></script>\n</body>')
+edit("index.html", r"</body>", '<script src="./st.js" defer vite-ignore></script>\n<script type="module" src="./fb.js" vite-ignore></script>\n</body>')
 s = open("index.html").read().replace("https://rallybenchbymatthewabides.xyz/", "https://stgames.online/game/rally/")
 open("index.html", "w").write(s)
 shutil.copy("../mod/st.js", "public/st.js"); shutil.copy("../mod/fb.js", "public/fb.js")
