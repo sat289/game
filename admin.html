@@ -426,6 +426,10 @@
       <button type="button" id="navBtn_studio" onclick="switchAdminMainTab('studio')" class="main-nav-tab active-main-tab">
         <i class="fa-solid fa-gamepad"></i> Games &amp; Studio
       </button>
+      <button type="button" id="navBtn_templates" onclick="switchAdminMainTab('templates')" class="main-nav-tab">
+        <i class="fa-solid fa-layer-group text-amber-400"></i> Templates
+        <span id="navTemplatesCountBadge" class="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-teal-500/20 text-[#32ffdc]">0</span>
+      </button>
       <button type="button" id="navBtn_rewards" onclick="switchAdminMainTab('rewards')" class="main-nav-tab">
         <i class="fa-solid fa-gift text-amber-400"></i> ST Rewards
         <span id="navRewardsPendingBadge" class="hidden px-1.5 py-0.5 rounded-full text-[9px] font-black bg-rose-500 text-white">0</span>
@@ -756,6 +760,137 @@
     </div>
 
     <!-- =====================================================================
+         TAB 1T: ST TEMPLATES MANAGER (template/templates.json -> GitHub)
+    ====================================================================== -->
+    <div id="tabPanel_templates" class="hidden">
+      <section class="feature-hub rounded-2xl p-4 sm:p-5 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-teal-500/25">
+          <div>
+            <h2 class="brand-font text-base sm:text-lg font-bold theme-heading flex items-center gap-2">
+              <i class="fa-solid fa-layer-group text-amber-400"></i> ST Templates Manager (<span class="code-font">template/</span>)
+            </h2>
+            <p class="text-[11px] theme-subtext mt-0.5 font-medium">
+              Add, edit, or delete live UI templates. Saves directly to GitHub <code class="code-font">template/templates.json</code> (and backs up to Firebase <code class="code-font">st_templates_catalog</code>).
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <a href="./template/" target="_blank" rel="noopener" class="chip-btn">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Open template/
+            </a>
+            <button type="button" onclick="openUploaderForTemplateFolder()" class="chip-btn">
+              <i class="fa-solid fa-file-zipper text-cyan-400"></i> Upload Template ZIP
+            </button>
+            <button type="button" onclick="loadTemplatesFromGitHub(true)" class="chip-btn">
+              <i class="fa-solid fa-rotate"></i> Refresh
+            </button>
+          </div>
+        </div>
+
+        <!-- ADD / EDIT TEMPLATE FORM -->
+        <form id="stTemplateForm" onsubmit="saveStTemplate(event)" class="sub-panel rounded-2xl p-4 mb-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 id="tplFormHeading" class="font-extrabold text-sm theme-heading">
+              <i class="fa-solid fa-plus-circle text-[#32ffdc]"></i> Add New Template
+            </h3>
+            <span id="tplFormModePill" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-teal-500/15 theme-label border border-teal-500/30">New Template</span>
+          </div>
+
+          <input type="hidden" id="tplEditId">
+
+          <div class="grid sm:grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Template Title *</label>
+              <input id="tplTitleInput" required class="neon-input" placeholder="e.g., STMart Commerce">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Category</label>
+              <select id="tplCatInput" class="neon-input">
+                <option value="E-Commerce">E-Commerce</option>
+                <option value="Gaming">Gaming</option>
+                <option value="3D & Events">3D &amp; Events</option>
+                <option value="SaaS">SaaS</option>
+                <option value="Portfolio">Portfolio</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Live Page URL * (Loads directly inside card)</label>
+              <input id="tplUrlInput" class="neon-input code-font" placeholder="e.g., ./my-template/index.html or https://...">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Or Upload Single HTML File to template/ (Optional)</label>
+              <input id="tplHtmlFileInput" type="file" accept=".html,.htm" class="neon-input text-[11px]">
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-3 gap-3 mb-3">
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Tags (comma separated)</label>
+              <input id="tplTagsInput" class="neon-input" placeholder="Responsive, Dark UI, 3D Scroll">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Internal Price ₹ (Hidden from Users)</label>
+              <input id="tplPriceHiddenInput" type="number" min="0" value="0" class="neon-input code-font" placeholder="Saved for later">
+            </div>
+            <div class="flex items-end pb-2">
+              <label class="inline-flex items-center gap-2 text-xs font-bold theme-text cursor-pointer select-none">
+                <input id="tplFeaturedInput" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded">
+                <span>👑 Featured Crown Badge</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Template Description *</label>
+            <textarea id="tplDescInput" required rows="2" class="neon-input" placeholder="Short description shown when user taps the template..."></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="tplSaveStatus" class="text-xs font-bold theme-label"></span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="resetStTemplateForm()" class="chip-btn">Clear</button>
+              <button type="submit" id="tplSaveBtn" class="neon-action !bg-gradient-to-r !from-emerald-600 !to-teal-600">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Save &amp; Push to GitHub
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- TEMPLATE PAGE HEADER COPY -->
+        <div class="sub-panel rounded-2xl p-4 mb-5">
+          <h3 class="font-extrabold text-xs uppercase tracking-wider theme-label mb-2">
+            <i class="fa-solid fa-heading mr-1"></i> Template Page Intro Text (Low-Text Header)
+          </h3>
+          <div class="grid sm:grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Page Title</label>
+              <input id="tplSiteTitleInput" class="neon-input" value="ST Templates &amp; UI">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase theme-label mb-1">Short Subtitle</label>
+              <input id="tplSiteSubInput" class="neon-input" value="Live interactive web templates &amp; UI designs. Tap any card to view details and live preview.">
+            </div>
+          </div>
+          <button type="button" onclick="saveTemplateSiteMeta()" class="chip-btn">
+            <i class="fa-solid fa-floppy-disk"></i> Save Header Text to GitHub
+          </button>
+        </div>
+
+        <!-- LIVE TEMPLATES LIST -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="font-extrabold text-xs uppercase tracking-wider theme-label">
+            Published Templates (<span id="tplTotalCountLabel">0</span>)
+          </h3>
+          <input id="tplAdminSearch" class="neon-input !w-full sm:!w-64 !py-1.5" placeholder="🔎 Search templates..." oninput="renderStTemplatesAdminList()">
+        </div>
+        <div id="tplAdminStatus" class="text-xs theme-subtext text-center py-2">Press Refresh to load template/templates.json from GitHub.</div>
+        <div id="tplAdminList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
          TAB 1A: ST REWARDS MANAGER (reward/ — friendsgame-872f5/earn_app)
     ====================================================================== -->
     <div id="tabPanel_rewards" class="hidden">
@@ -1051,6 +1186,7 @@
           <span class="text-[10px] font-extrabold uppercase theme-subtext mr-1">Quick Folder:</span>
           <button type="button" onclick="setUploadTargetFolder('')" class="chip-btn !py-1 !px-2.5 !text-[10px]">/ (Root)</button>
           <button type="button" onclick="setUploadTargetFolder('reward')" class="chip-btn !py-1 !px-2.5 !text-[10px]"><i class="fa-solid fa-gift text-amber-400"></i> reward/</button>
+          <button type="button" onclick="setUploadTargetFolder('template')" class="chip-btn !py-1 !px-2.5 !text-[10px]"><i class="fa-solid fa-layer-group text-amber-400"></i> template/</button>
           <button type="button" onclick="setUploadTargetFolder('game')" class="chip-btn !py-1 !px-2.5 !text-[10px]">game/</button>
           <button type="button" onclick="setUploadTargetFolder('logo')" class="chip-btn !py-1 !px-2.5 !text-[10px]">logo/</button>
           <button type="button" onclick="setUploadTargetFolder('assets')" class="chip-btn !py-1 !px-2.5 !text-[10px]">assets/</button>
@@ -1864,7 +2000,7 @@ Testing and new ideas</textarea>
        TOP NAVIGATION TAB SWITCHER (4 CLEAN SECTIONS)
     ========================================================== */
     let currentMainTab = 'studio';
-    const ADMIN_TABS = ['studio', 'rewards', 'upload', 'about', 'settings', 'tracking'];
+    const ADMIN_TABS = ['studio', 'templates', 'rewards', 'upload', 'about', 'settings', 'tracking'];
 
     function switchAdminMainTab(tabName) {
       if (!ADMIN_TABS.includes(tabName)) tabName = 'studio';
@@ -1874,7 +2010,9 @@ Testing and new ideas</textarea>
         document.getElementById('navBtn_' + t)?.classList.toggle('active-main-tab', t === tabName);
       });
 
-      if (tabName === 'rewards') {
+      if (tabName === 'templates') {
+        loadTemplatesFromGitHub(false);
+      } else if (tabName === 'rewards') {
         loadStRewardsAdmin(false);
       } else if (tabName === 'upload') {
         syncUploaderCredsFromStudio(false);
@@ -2022,6 +2160,7 @@ Testing and new ideas</textarea>
     function startAdminStudioAfterLogin() {
       if (!stAdminUser) return;
       loadAllGames();
+      loadTemplatesFromGitHub(false);
       loadDeveloperProfiles();
       loadAboutPageSettings(true);
       loadHomepageSettings(true);
@@ -4537,6 +4676,239 @@ Testing and new ideas</textarea>
         showToast(`Adjusted balance by ${delta > 0 ? '+' : ''}${delta} Coins!`, 'success');
       } catch (err) {
         showToast('Adjustment failed: ' + err.message, 'error');
+      }
+    }
+
+    /* ==========================================================
+       ST TEMPLATES MANAGER (template/templates.json -> GitHub + Firebase)
+    ========================================================== */
+    let stTemplatesCatalog = [];
+    let stTemplatesSiteMeta = {
+      title: 'ST Templates & UI',
+      subtitle: 'Live interactive web templates & UI designs. Tap any card to view details and live preview.'
+    };
+
+    function openUploaderForTemplateFolder() {
+      switchAdminMainTab('upload');
+      setUploadTargetFolder('template');
+      showToast('Target folder set to template/ — select your template ZIP or files!', 'info');
+    }
+
+    function resetStTemplateForm() {
+      document.getElementById('tplEditId').value = '';
+      document.getElementById('tplTitleInput').value = '';
+      document.getElementById('tplCatInput').value = 'E-Commerce';
+      document.getElementById('tplUrlInput').value = '';
+      document.getElementById('tplHtmlFileInput').value = '';
+      document.getElementById('tplTagsInput').value = '';
+      document.getElementById('tplPriceHiddenInput').value = '0';
+      document.getElementById('tplFeaturedInput').checked = true;
+      document.getElementById('tplDescInput').value = '';
+      document.getElementById('tplFormHeading').innerHTML = '<i class="fa-solid fa-plus-circle text-[#32ffdc]"></i> Add New Template';
+      document.getElementById('tplFormModePill').textContent = 'New Template';
+    }
+
+    async function loadTemplatesFromGitHub(manual = false) {
+      const c = getCreds();
+      const statusEl = document.getElementById('tplAdminStatus');
+      if (statusEl) statusEl.textContent = 'Loading template/templates.json from GitHub...';
+      let loaded = null;
+      try {
+        const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/template/templates.json?ref=${encodeURIComponent(c.branch)}`, {
+          cache: 'no-store',
+          headers: buildGitHubHeaders(c.token)
+        });
+        if (res.ok) {
+          const d = await res.json();
+          if (d.content) loaded = JSON.parse(base64ToUtf8(d.content));
+        }
+      } catch (_) {}
+      if (!loaded) {
+        try {
+          const raw = await fetch(`https://raw.githubusercontent.com/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/${encodeURIComponent(c.branch)}/template/templates.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (raw.ok) loaded = await raw.json();
+        } catch (_) {}
+      }
+      if (loaded) {
+        stTemplatesCatalog = Array.isArray(loaded) ? loaded : (Array.isArray(loaded.templates) ? loaded.templates : []);
+        if (loaded.site && typeof loaded.site === 'object') {
+          stTemplatesSiteMeta = { ...stTemplatesSiteMeta, ...loaded.site };
+          document.getElementById('tplSiteTitleInput').value = stTemplatesSiteMeta.title || '';
+          document.getElementById('tplSiteSubInput').value = stTemplatesSiteMeta.subtitle || '';
+        }
+        if (statusEl) statusEl.textContent = `Loaded ${stTemplatesCatalog.length} template(s) from template/templates.json.`;
+        if (manual) showToast('Templates catalog synced from GitHub!', 'success');
+      } else {
+        stTemplatesCatalog = JSON.parse(safeGetStorage('st_admin_templates_cache', '[]'));
+        if (statusEl) statusEl.textContent = stTemplatesCatalog.length
+          ? `Showing ${stTemplatesCatalog.length} local template(s). Save to create template/templates.json on GitHub.`
+          : 'No template/templates.json found on GitHub yet. Add your first template above to create it!';
+      }
+      renderStTemplatesAdminList();
+    }
+
+    function renderStTemplatesAdminList() {
+      const listEl = document.getElementById('tplAdminList');
+      const countEl = document.getElementById('tplTotalCountLabel');
+      const badgeEl = document.getElementById('navTemplatesCountBadge');
+      if (countEl) countEl.textContent = String(stTemplatesCatalog.length);
+      if (badgeEl) badgeEl.textContent = String(stTemplatesCatalog.length);
+      if (!listEl) return;
+
+      const q = (document.getElementById('tplAdminSearch')?.value || '').trim().toLowerCase();
+      const filtered = stTemplatesCatalog.filter(t => !q ||
+        String(t.title || '').toLowerCase().includes(q) ||
+        String(t.category || '').toLowerCase().includes(q) ||
+        String(t.url || '').toLowerCase().includes(q)
+      );
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="text-xs theme-subtext text-center py-5 sub-panel rounded-xl">No templates added yet. Use the form above to publish your first template!</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(t => `
+        <div class="sub-panel rounded-xl p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-extrabold text-sm theme-text truncate">${t.featured ? '👑 ' : ''}${escapeGameText(t.title || 'Untitled')}</span>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-teal-500/15 theme-label border border-teal-500/30">${escapeGameText(t.category || 'UI')}</span>
+              ${Number(t.priceInr) > 0 ? `<span class="text-[10px] font-bold text-amber-400 code-font" title="Stored privately, hidden from users">Hidden ₹${Number(t.priceInr)}</span>` : ''}
+            </div>
+            <div class="text-[11px] theme-subtext code-font truncate mt-0.5">${escapeGameText(t.url || 'No URL')}</div>
+            <div class="text-[11px] theme-subtext truncate mt-0.5">${escapeGameText(t.desc || '')}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="editStTemplate('${escapeGameText(t.id)}')" class="chip-btn"><i class="fa-solid fa-pen"></i> Edit</button>
+            <button type="button" onclick="deleteStTemplate('${escapeGameText(t.id)}')" class="chip-btn !text-rose-400 !border-rose-500/35"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editStTemplate(id) {
+      const t = stTemplatesCatalog.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('tplEditId').value = t.id;
+      document.getElementById('tplTitleInput').value = t.title || '';
+      document.getElementById('tplCatInput').value = t.category || 'E-Commerce';
+      document.getElementById('tplUrlInput').value = t.url || '';
+      document.getElementById('tplTagsInput').value = Array.isArray(t.tags) ? t.tags.join(', ') : '';
+      document.getElementById('tplPriceHiddenInput').value = Number(t.priceInr || 0);
+      document.getElementById('tplFeaturedInput').checked = Boolean(t.featured);
+      document.getElementById('tplDescInput').value = t.desc || '';
+      document.getElementById('tplFormHeading').innerHTML = '<i class="fa-solid fa-pen-to-square text-amber-400"></i> Edit Template';
+      document.getElementById('tplFormModePill').textContent = 'Editing: ' + (t.title || id);
+      document.getElementById('stTemplateForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function pushTemplatesCatalogToGitHub(commitMsg) {
+      const payload = {
+        updatedAt: new Date().toISOString(),
+        site: stTemplatesSiteMeta,
+        templates: stTemplatesCatalog
+      };
+      safeSetStorage('st_admin_templates_cache', JSON.stringify(stTemplatesCatalog));
+      await pushFileDirect('template/templates.json', JSON.stringify(payload, null, 2), commitMsg);
+      try {
+        if (stAdminUser) await getStMainDb().ref('st_templates_catalog').set(payload);
+      } catch (_) {}
+    }
+
+    async function saveStTemplate(event) {
+      event.preventDefault();
+      const c = getCreds();
+      if (!c.token) {
+        showToast('Enter and save your GitHub Personal Token in Games & Studio -> Section 1 first!', 'warn');
+        switchAdminMainTab('studio');
+        return;
+      }
+
+      const btn = document.getElementById('tplSaveBtn');
+      const statusEl = document.getElementById('tplSaveStatus');
+      const editId = document.getElementById('tplEditId').value.trim();
+      const title = document.getElementById('tplTitleInput').value.trim();
+      const category = document.getElementById('tplCatInput').value;
+      let url = document.getElementById('tplUrlInput').value.trim();
+      const htmlFile = document.getElementById('tplHtmlFileInput').files[0];
+      const tags = document.getElementById('tplTagsInput').value.split(',').map(s => s.trim()).filter(Boolean);
+      const priceInr = Math.max(0, Number(document.getElementById('tplPriceHiddenInput').value) || 0);
+      const featured = document.getElementById('tplFeaturedInput').checked;
+      const desc = document.getElementById('tplDescInput').value.trim();
+
+      if (!title || (!url && !htmlFile)) {
+        showToast('Enter a Template Title and either a Live Page URL or an HTML file.', 'warn');
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = '⏳ Saving to GitHub...';
+
+      try {
+        if (htmlFile) {
+          const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || ('tpl-' + Date.now());
+          const targetRepoPath = `template/${slug}/index.html`;
+          await pushFileDirect(targetRepoPath, await readFileAsText(htmlFile), `Upload template page ${targetRepoPath}`);
+          if (!url) url = `./${slug}/index.html`;
+        }
+
+        const id = editId || ('tpl-' + Date.now().toString(36));
+        const existing = stTemplatesCatalog.find(x => x.id === id);
+        const item = {
+          id,
+          title,
+          category,
+          url,
+          tags,
+          desc,
+          featured,
+          priceInr,
+          createdAt: existing ? (existing.createdAt || Date.now()) : Date.now(),
+          updatedAt: Date.now()
+        };
+
+        const idx = stTemplatesCatalog.findIndex(x => x.id === id);
+        if (idx >= 0) stTemplatesCatalog[idx] = item;
+        else stTemplatesCatalog.unshift(item);
+
+        await pushTemplatesCatalogToGitHub(`${idx >= 0 ? 'Update' : 'Add'} template "${title}"`);
+        renderStTemplatesAdminList();
+        resetStTemplateForm();
+        statusEl.textContent = '✅ Saved to GitHub template/templates.json!';
+        showToast(`Template "${title}" published to GitHub!`, 'success');
+      } catch (err) {
+        statusEl.textContent = '❌ Save failed';
+        showToast('GitHub save error: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function deleteStTemplate(id) {
+      const t = stTemplatesCatalog.find(x => x.id === id);
+      if (!t) return;
+      const ok = await askConfirm('Delete Template', `Remove "${t.title}" from template/templates.json on GitHub?`);
+      if (!ok) return;
+      try {
+        stTemplatesCatalog = stTemplatesCatalog.filter(x => x.id !== id);
+        await pushTemplatesCatalogToGitHub(`Delete template "${t.title}"`);
+        renderStTemplatesAdminList();
+        showToast(`Deleted "${t.title}" from GitHub!`, 'success');
+      } catch (err) {
+        showToast('Delete failed: ' + err.message, 'error');
+      }
+    }
+
+    async function saveTemplateSiteMeta() {
+      stTemplatesSiteMeta = {
+        title: document.getElementById('tplSiteTitleInput').value.trim() || 'ST Templates & UI',
+        subtitle: document.getElementById('tplSiteSubInput').value.trim() || 'Live interactive web templates & UI designs.'
+      };
+      try {
+        await pushTemplatesCatalogToGitHub('Update template page header copy');
+        showToast('Template page header updated on GitHub!', 'success');
+      } catch (err) {
+        showToast('Update failed: ' + err.message, 'error');
       }
     }
 
