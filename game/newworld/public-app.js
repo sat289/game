@@ -1,5 +1,5 @@
-import { db, ref, onValue, push, set, runTransaction } from "./firebase-config.js?v=57";
-import { FollowerTownEngine, BUILDING_LABELS, getRequiredSize } from "./world-engine.js?v=57";
+import { db, ref, onValue, push, set, runTransaction } from "./firebase-config.js?v=61";
+import { FollowerTownEngine, BUILDING_LABELS, getRequiredSize } from "./world-engine.js?v=61";
 
 let allPlots = {};
 const container = document.getElementById("canvas-container");
@@ -1292,4 +1292,18 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
       });
     });
   });
+})();
+
+
+// 🦁 v58: Dismiss ST World Loading Screen smoothly once initial render is ready
+(function initStWorldLoadingDismiss() {
+  const hideLoader = () => {
+    const el = document.getElementById("st-loading-screen");
+    if (el && !el.classList.contains("fade-out")) {
+      el.classList.add("fade-out");
+      setTimeout(() => { el.style.display = "none"; }, 500);
+    }
+  };
+  window.addEventListener("load", () => setTimeout(hideLoader, 700));
+  setTimeout(hideLoader, 3500);
 })();

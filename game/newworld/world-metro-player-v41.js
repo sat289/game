@@ -666,6 +666,12 @@ export const v41MetroPlayerMethods = {
       if (!this._gltfLoader) {
         const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
         this._gltfLoader = new GLTFLoader();
+        try {
+          const { MeshoptDecoder } = await import("three/addons/libs/meshopt_decoder.module.js");
+          this._gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+        } catch (mErr) {
+          console.warn("MeshoptDecoder optional load skipped:", mErr);
+        }
       }
       let cached = this.glbCache.get(url);
       if (!cached) {

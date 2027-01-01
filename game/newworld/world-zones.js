@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { createGLSLOceanMaterial } from "./shaders-glsl.js?v=57";
-import { BUILDING_LABELS } from "./world-constants.js?v=57";
+import { createGLSLOceanMaterial } from "./shaders-glsl.js?v=61";
+import { BUILDING_LABELS } from "./world-constants.js?v=61";
 
 export const zoneMethods = {
   _buildSTJunctionStatue() {

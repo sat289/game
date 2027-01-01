@@ -11,7 +11,7 @@ import {
   sendPasswordResetEmail,
   signOut,
   onAuthStateChanged
-} from "./firebase-config.js?v=60";
+} from "./firebase-config.js?v=61";
 import {
   FollowerTownEngine,
   BUILDING_LABELS,
@@ -20,7 +20,7 @@ import {
   getBlockPlotIds,
   getEightPlotGroup,
   getSixteenPlotGroup
-} from "./world-engine.js?v=58";
+} from "./world-engine.js?v=61";
 
 let isAdmin = false;
 let selectedPlotId = "plot_0001";
@@ -697,6 +697,13 @@ const btnTogglePw = document.getElementById("btn-toggle-pw");
 const btnForgotPassword = document.getElementById("btn-forgot-password");
 const btnUnlockAdmin = document.getElementById("btn-unlock-admin");
 const resetStatusEl = document.getElementById("admin-reset-status");
+const btnSendEmailOtp = document.getElementById("btn-send-email-otp");
+const otpVerifyBox = document.getElementById("otp-verify-box");
+const otpInput = document.getElementById("admin-otp-input");
+const btnVerifyEmailOtp = document.getElementById("btn-verify-email-otp");
+const LS_ADMIN_OTP_OK = "st_world_admin_otp_verified";
+let activeEmailOtp = "";
+let activeEmailOtpExp = 0;
 
 function hideLoadingScreen() {
   const el = document.getElementById("st-loading-screen");
@@ -741,7 +748,7 @@ function triggerButtonRipple(btn, e) {
   setTimeout(() => rip.remove(), 520);
 }
 
-[btnUnlockAdmin, btnTogglePw, btnForgotPassword].forEach((b) => {
+[btnUnlockAdmin, btnTogglePw, btnForgotPassword, btnSendEmailOtp, btnVerifyEmailOtp].forEach((b) => {
   if (b) b.addEventListener("pointerdown", (ev) => triggerButtonRipple(b, ev));
 });
 
@@ -754,9 +761,16 @@ if (btnTogglePw && pwInput) {
   });
 }
 
+if (localStorage.getItem(LS_ADMIN_OTP_OK) === "1") {
+  unlockAdminStudio("🔓 Admin Studio Unlocked (Saved Device)");
+}
+
 onAuthStateChanged(auth, (user) => {
+  const isOtpSaved = localStorage.getItem(LS_ADMIN_OTP_OK) === "1";
   if (user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
     unlockAdminStudio("🔓 ST GAMES Admin Studio Unlocked");
+  } else if (isOtpSaved) {
+    unlockAdminStudio("🔓 Admin Studio Unlocked (Saved Device)");
   } else {
     lockAdminStudio();
     if (user) {
@@ -764,6 +778,81 @@ onAuthStateChanged(auth, (user) => {
     }
   }
 });
+
+if (btnSendEmailOtp) {
+  btnSendEmailOtp.addEventListener("click", async () => {
+    loginError.textContent = "";
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    activeEmailOtp = code;
+    activeEmailOtpExp = Date.now() + 10 * 60 * 1000;
+
+    btnSendEmailOtp.disabled = true;
+    btnSendEmailOtp.textContent = "⏳ Sending OTP to Gmail...";
+    showToast("📧 Sending 6-digit OTP to your Gmail...", "info");
+    if (resetStatusEl) {
+      resetStatusEl.style.color = "#99f6e4";
+      resetStatusEl.textContent = "⏳ Sending 6-digit OTP to your Gmail...";
+    }
+
+    try {
+      const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(ADMIN_EMAIL)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          _subject: `ST World Admin OTP: ${code}`,
+          _template: "table",
+          Admin_OTP_Code: code,
+          Valid_For: "10 Minutes",
+          Portal: "ST World 3D — Sheru Bhai City Admin Studio"
+        })
+      });
+      if (!res.ok) throw new Error("Email service returned " + res.status);
+      if (otpVerifyBox) otpVerifyBox.classList.remove("hidden");
+      if (otpInput) { otpInput.value = ""; otpInput.focus(); }
+      if (resetStatusEl) {
+        resetStatusEl.style.color = "#4ade80";
+        resetStatusEl.textContent = "✅ 6-digit OTP sent to your Gmail! Enter it above to unlock & save this device.";
+      }
+      showToast("✅ OTP sent to your Gmail! Check Inbox/Spam.", "success");
+    } catch (err) {
+      if (resetStatusEl) {
+        resetStatusEl.style.color = "#f87171";
+        resetStatusEl.textContent = "OTP send failed: " + err.message;
+      }
+      showToast("❌ OTP send failed: " + err.message, "error");
+    } finally {
+      btnSendEmailOtp.disabled = false;
+      btnSendEmailOtp.textContent = "📧 Resend 6-Digit OTP to My Gmail";
+    }
+  });
+}
+
+if (btnVerifyEmailOtp && otpInput) {
+  btnVerifyEmailOtp.addEventListener("click", () => {
+    loginError.textContent = "";
+    const entered = (otpInput.value || "").trim();
+    if (!entered || entered.length < 6) {
+      loginError.textContent = "Enter the 6-digit OTP from your Gmail.";
+      showToast("⚠️ Enter the 6-digit OTP!", "error");
+      return;
+    }
+    if (!activeEmailOtp || Date.now() > activeEmailOtpExp) {
+      loginError.textContent = "OTP expired. Tap 'Send 6-Digit OTP' again.";
+      showToast("⚠️ OTP expired — send a new one.", "error");
+      return;
+    }
+    if (entered === activeEmailOtp) {
+      localStorage.setItem(LS_ADMIN_OTP_OK, "1");
+      activeEmailOtp = "";
+      otpInput.value = "";
+      if (otpVerifyBox) otpVerifyBox.classList.add("hidden");
+      unlockAdminStudio("✅ OTP Verified! Device Saved & Unlocked!");
+    } else {
+      loginError.textContent = "Incorrect OTP. Check your Gmail and try again.";
+      showToast("❌ Incorrect OTP!", "error");
+    }
+  });
+}
 
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -836,9 +925,10 @@ if (btnForgotPassword) {
 }
 
 document.getElementById("btn-logout").addEventListener("click", () => {
+  localStorage.removeItem(LS_ADMIN_OTP_OK);
   lockAdminStudio();
   signOut(auth).catch(() => {});
-  showToast("🔒 Admin Console Locked");
+  showToast("🔒 Admin Console Locked", "info");
 });
 
 document.getElementById("btn-save-plot").addEventListener("click", async () => {

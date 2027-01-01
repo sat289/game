@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getSkyPalette } from "./shaders-glsl.js?v=57";
+import { getSkyPalette } from "./shaders-glsl.js?v=61";
 import {
   BUILDING_LABELS,
   getRequiredSize,
@@ -7,7 +7,7 @@ import {
   getTwoPlotGroup,
   getBlockPlotIds,
   getEightPlotGroup
-} from "./world-constants.js?v=57";
+} from "./world-constants.js?v=61";
 
 export const cinematicMethods = {
   setTimeOfDay(mode) {
@@ -1275,7 +1275,7 @@ export const cinematicMethods = {
   },
 
   getSheruGlbUrl() {
-    return (this.heroModelUrls && this.heroModelUrls.statue) || this.defaultSheruGlb || "./sheru-bhai-animated.glb?v=57";
+    return (this.heroModelUrls && this.heroModelUrls.statue) || this.defaultSheruGlb || "./sheru-bhai-animated.glb?v=61";
   },
 
   setHeroModelUrls(urls = {}) {
@@ -1338,6 +1338,12 @@ export const cinematicMethods = {
       if (!this._gltfLoader) {
         const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
         this._gltfLoader = new GLTFLoader();
+        try {
+          const { MeshoptDecoder } = await import("three/addons/libs/meshopt_decoder.module.js");
+          this._gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+        } catch (mErr) {
+          console.warn("MeshoptDecoder optional load skipped:", mErr);
+        }
       }
       let cached = this.glbCache.get(url);
       if (!cached) {
