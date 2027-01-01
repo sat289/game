@@ -8,10 +8,14 @@ import {
   onValue,
   update,
   remove,
+  googleProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
-} from "./firebase-config.js?v=55";
+} from "./firebase-config.js?v=56";
 import {
   FollowerTownEngine,
   BUILDING_LABELS,
@@ -20,7 +24,7 @@ import {
   getBlockPlotIds,
   getEightPlotGroup,
   getSixteenPlotGroup
-} from "./world-engine.js?v=55";
+} from "./world-engine.js?v=56";
 
 let isAdmin = false;
 let selectedPlotId = "plot_0001";
@@ -687,6 +691,39 @@ onValue(worldRef, (snapshot) => {
   document.getElementById("w-time").value = worldSettings.timeOfDay || "day";
   document.getElementById("w-life").value = engine.lifeEnabled ? "on" : "off";
 });
+
+const btnGoogleSignIn = document.getElementById("btn-google-signin");
+const googleLoginError = document.getElementById("google-login-error");
+
+getRedirectResult(auth).catch((err) => {
+  if (googleLoginError && err && err.message) {
+    googleLoginError.textContent = err.message;
+  }
+});
+
+if (btnGoogleSignIn) {
+  btnGoogleSignIn.addEventListener("click", async () => {
+    if (googleLoginError) googleLoginError.textContent = "";
+    btnGoogleSignIn.disabled = true;
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      const code = err?.code || "";
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redErr) {
+          if (googleLoginError) googleLoginError.textContent = redErr.message;
+        }
+      } else if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
+        if (googleLoginError) googleLoginError.textContent = err.message;
+      }
+    } finally {
+      btnGoogleSignIn.disabled = false;
+    }
+  });
+}
 
 const ADMIN_CODE_SESSION_KEY = "sheru_city_admin_code_ok";
 const codeLoginForm = document.getElementById("code-login-form");
