@@ -1,22 +1,17 @@
 import {
-  ADMIN_UID,
-  ADMIN_UIDS,
-  ADMIN_ACCESS_CODE,
+  ADMIN_EMAIL,
   db,
   auth,
   ref,
   onValue,
   update,
+  set,
   remove,
-  googleProvider,
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   signOut,
   onAuthStateChanged
-} from "./firebase-config.js?v=57";
+} from "./firebase-config.js?v=59";
 import {
   FollowerTownEngine,
   BUILDING_LABELS,
@@ -25,7 +20,7 @@ import {
   getBlockPlotIds,
   getEightPlotGroup,
   getSixteenPlotGroup
-} from "./world-engine.js?v=57";
+} from "./world-engine.js?v=58";
 
 let isAdmin = false;
 let selectedPlotId = "plot_0001";
@@ -693,51 +688,27 @@ onValue(worldRef, (snapshot) => {
   document.getElementById("w-life").value = engine.lifeEnabled ? "on" : "off";
 });
 
-const btnGoogleSignIn = document.getElementById("btn-google-signin");
-const googleLoginError = document.getElementById("google-login-error");
+const pwInput = document.getElementById("admin-password");
+const btnTogglePw = document.getElementById("btn-toggle-pw");
+const btnForgotPassword = document.getElementById("btn-forgot-password");
+const btnUnlockAdmin = document.getElementById("btn-unlock-admin");
+const resetStatusEl = document.getElementById("admin-reset-status");
 
-getRedirectResult(auth).catch((err) => {
-  if (googleLoginError && err && err.message) {
-    googleLoginError.textContent = err.message;
+function hideLoadingScreen() {
+  const el = document.getElementById("st-loading-screen");
+  if (el && !el.classList.contains("fade-out")) {
+    el.classList.add("fade-out");
+    setTimeout(() => { el.style.display = "none"; }, 500);
   }
-});
-
-if (btnGoogleSignIn) {
-  btnGoogleSignIn.addEventListener("click", async () => {
-    if (googleLoginError) googleLoginError.textContent = "";
-    btnGoogleSignIn.disabled = true;
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      const code = err?.code || "";
-      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-        try {
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        } catch (redErr) {
-          if (googleLoginError) googleLoginError.textContent = redErr.message;
-        }
-      } else if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
-        if (googleLoginError) googleLoginError.textContent = err.message;
-      }
-    } finally {
-      btnGoogleSignIn.disabled = false;
-    }
-  });
 }
+setTimeout(hideLoadingScreen, 3200);
 
-const ADMIN_CODE_SESSION_KEY = "sheru_city_admin_code_ok";
-const codeLoginForm = document.getElementById("code-login-form");
-const codeLoginInput = document.getElementById("admin-code-input");
-const codeLoginError = document.getElementById("code-login-error");
-const tabLoginCode = document.getElementById("tab-login-code");
-const tabLoginEmail = document.getElementById("tab-login-email");
-
-function unlockAdminStudio(label = "Admin Studio Unlocked") {
+function unlockAdminStudio(label = "🔓 Admin Console Unlocked!") {
   isAdmin = true;
   adminGate.classList.add("hidden");
   topHud.classList.remove("hidden");
   adminDock.classList.remove("hidden");
+  hideLoadingScreen();
   showToast(label);
 }
 
@@ -748,55 +719,22 @@ function lockAdminStudio() {
   adminDock.classList.add("hidden");
   plotCard.classList.add("hidden");
   closeAllDrawers();
+  hideLoadingScreen();
 }
 
-if (tabLoginCode && tabLoginEmail && codeLoginForm && loginForm) {
-  tabLoginCode.addEventListener("click", () => {
-    codeLoginForm.classList.remove("hidden");
-    loginForm.classList.add("hidden");
-    tabLoginCode.className = "primary-btn";
-    tabLoginEmail.className = "secondary-btn";
+if (btnTogglePw && pwInput) {
+  btnTogglePw.addEventListener("click", () => {
+    pwInput.type = pwInput.type === "password" ? "text" : "password";
   });
-  tabLoginEmail.addEventListener("click", () => {
-    loginForm.classList.remove("hidden");
-    codeLoginForm.classList.add("hidden");
-    tabLoginEmail.className = "primary-btn";
-    tabLoginCode.className = "secondary-btn";
-  });
-}
-
-if (codeLoginForm && codeLoginInput) {
-  codeLoginForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (codeLoginError) codeLoginError.textContent = "";
-    const entered = codeLoginInput.value.trim();
-    if (entered === ADMIN_ACCESS_CODE) {
-      sessionStorage.setItem(ADMIN_CODE_SESSION_KEY, "1");
-      codeLoginInput.value = "";
-      unlockAdminStudio("🔓 Admin Studio Unlocked!");
-    } else {
-      if (codeLoginError) codeLoginError.textContent = "Invalid Admin Code. Please check and try again.";
-    }
-  });
-}
-
-if (sessionStorage.getItem(ADMIN_CODE_SESSION_KEY) === "1") {
-  unlockAdminStudio("🔓 Admin Studio Unlocked!");
 }
 
 onAuthStateChanged(auth, (user) => {
-  const isAuthorizedUid = Boolean(user && (ADMIN_UIDS.includes(user.uid) || user.uid === ADMIN_UID));
-  const isCodeUnlocked = sessionStorage.getItem(ADMIN_CODE_SESSION_KEY) === "1";
-
-  if (isAuthorizedUid) {
-    unlockAdminStudio("🔓 Admin Studio Unlocked (Firebase)");
-  } else if (isCodeUnlocked) {
-    unlockAdminStudio("🔓 Admin Studio Unlocked");
+  if (user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    unlockAdminStudio("🔓 ST GAMES Admin Studio Unlocked");
   } else {
     lockAdminStudio();
-    if (user && !isAuthorizedUid) {
-      loginError.textContent = "Access Denied: This UID is not authorized.";
-      signOut(auth);
+    if (user) {
+      signOut(auth).catch(() => {});
     }
   }
 });
@@ -804,42 +742,71 @@ onAuthStateChanged(auth, (user) => {
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   loginError.textContent = "";
+  loginError.style.color = "#f87171";
+  if (resetStatusEl) resetStatusEl.textContent = "";
+
+  const pw = (pwInput?.value || "").trim();
+  if (!pw) {
+    loginError.textContent = "Enter your admin password.";
+    return;
+  }
+
+  if (btnUnlockAdmin) {
+    btnUnlockAdmin.disabled = true;
+    btnUnlockAdmin.textContent = "⏳ Verifying...";
+  }
+
   try {
-    await signInWithEmailAndPassword(
-      auth,
-      document.getElementById("admin-email").value.trim(),
-      document.getElementById("admin-password").value
-    );
+    const result = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, pw);
+    if (!result.user || !result.user.email || result.user.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+      await signOut(auth);
+      throw new Error("Unauthorized account.");
+    }
+    if (pwInput) pwInput.value = "";
   } catch (err) {
-    loginError.textContent = err.message;
+    const messages = {
+      "auth/invalid-credential": "Incorrect password. First time? Tap 'Set / Reset Password via Gmail Link' below.",
+      "auth/wrong-password": "Incorrect admin password. Please try again.",
+      "auth/user-not-found": "Tap 'Set / Reset Password via Gmail Link' below to set your password first.",
+      "auth/too-many-requests": "Too many attempts. Wait a moment and try again.",
+      "auth/network-request-failed": "Network error. Check your internet and retry."
+    };
+    loginError.textContent = messages[err.code] || ("Sign-in failed: " + (err.message || "Unknown error"));
+  } finally {
+    if (btnUnlockAdmin) {
+      btnUnlockAdmin.disabled = false;
+      btnUnlockAdmin.textContent = "🔓 Unlock Admin Console";
+    }
   }
 });
 
-const btnForgotPassword = document.getElementById("btn-forgot-password");
 if (btnForgotPassword) {
   btnForgotPassword.addEventListener("click", async () => {
-    const email = (document.getElementById("admin-email")?.value || "").trim();
-    if (!email) {
-      loginError.textContent = "Enter your Admin Email above first, then tap Forgot / Set Password.";
-      return;
-    }
     loginError.textContent = "";
+    if (resetStatusEl) {
+      resetStatusEl.style.color = "#99f6e4";
+      resetStatusEl.textContent = "⏳ Sending Gmail password link...";
+    }
     try {
-      await sendPasswordResetEmail(auth, email);
-      loginError.style.color = "#4ade80";
-      loginError.textContent = "✅ Password reset/set email sent to " + email + "! Check Inbox/Spam, set your password, then sign in.";
+      await sendPasswordResetEmail(auth, ADMIN_EMAIL);
+      if (resetStatusEl) {
+        resetStatusEl.style.color = "#4ade80";
+        resetStatusEl.textContent = "✅ Password setup/reset link sent to your Gmail! Open your Inbox/Spam, set your password, then unlock here.";
+      }
+      showToast("Gmail password link sent!", "success");
     } catch (err) {
-      loginError.style.color = "#f87171";
-      loginError.textContent = err.message;
+      if (resetStatusEl) {
+        resetStatusEl.style.color = "#f87171";
+        resetStatusEl.textContent = "Failed: " + err.message;
+      }
     }
   });
 }
 
 document.getElementById("btn-logout").addEventListener("click", () => {
-  sessionStorage.removeItem(ADMIN_CODE_SESSION_KEY);
   lockAdminStudio();
   signOut(auth).catch(() => {});
-  showToast("🔒 Signed Out");
+  showToast("🔒 Admin Console Locked");
 });
 
 document.getElementById("btn-save-plot").addEventListener("click", async () => {
