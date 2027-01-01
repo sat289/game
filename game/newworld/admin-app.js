@@ -11,7 +11,7 @@ import {
   sendPasswordResetEmail,
   signOut,
   onAuthStateChanged
-} from "./firebase-config.js?v=59";
+} from "./firebase-config.js?v=60";
 import {
   FollowerTownEngine,
   BUILDING_LABELS,
@@ -64,12 +64,16 @@ const panels = {
   requests: document.getElementById("panel-requests")
 };
 
-function showToast(msg) {
+function showToast(msg, type = "info") {
   const t = document.getElementById("toast");
+  if (!t) return;
   t.textContent = msg;
-  t.classList.remove("hidden");
+  t.classList.remove("hidden", "toast-success", "toast-error", "toast-info");
+  if (type === "success") t.classList.add("toast-success");
+  else if (type === "error") t.classList.add("toast-error");
+  else t.classList.add("toast-info");
   clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => t.classList.add("hidden"), 3200);
+  showToast._timer = setTimeout(() => t.classList.add("hidden"), 3600);
 }
 
 function closeAllDrawers() {
@@ -722,9 +726,31 @@ function lockAdminStudio() {
   hideLoadingScreen();
 }
 
+function triggerButtonRipple(btn, e) {
+  if (!btn) return;
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  const rip = document.createElement("span");
+  rip.className = "st-tap-ripple";
+  rip.style.width = rip.style.height = size + "px";
+  const cx = (e && typeof e.clientX === "number" ? e.clientX - rect.left : rect.width / 2) - size / 2;
+  const cy = (e && typeof e.clientY === "number" ? e.clientY - rect.top : rect.height / 2) - size / 2;
+  rip.style.left = cx + "px";
+  rip.style.top = cy + "px";
+  btn.appendChild(rip);
+  setTimeout(() => rip.remove(), 520);
+}
+
+[btnUnlockAdmin, btnTogglePw, btnForgotPassword].forEach((b) => {
+  if (b) b.addEventListener("pointerdown", (ev) => triggerButtonRipple(b, ev));
+});
+
 if (btnTogglePw && pwInput) {
   btnTogglePw.addEventListener("click", () => {
-    pwInput.type = pwInput.type === "password" ? "text" : "password";
+    const show = pwInput.type === "password";
+    pwInput.type = show ? "text" : "password";
+    btnTogglePw.textContent = show ? "🙈 Hide Password" : "👁️ Show Password";
+    showToast(show ? "👁️ Password Visible" : "🙈 Password Hidden", "info");
   });
 }
 
@@ -747,13 +773,15 @@ loginForm.addEventListener("submit", async (e) => {
 
   const pw = (pwInput?.value || "").trim();
   if (!pw) {
-    loginError.textContent = "Enter your admin password.";
+    loginError.textContent = "Please enter your admin password first.";
+    showToast("⚠️ Enter your admin password first!", "error");
     return;
   }
 
+  showToast("⏳ Verifying admin password...", "info");
   if (btnUnlockAdmin) {
     btnUnlockAdmin.disabled = true;
-    btnUnlockAdmin.textContent = "⏳ Verifying...";
+    btnUnlockAdmin.textContent = "⏳ Verifying Password...";
   }
 
   try {
@@ -771,7 +799,9 @@ loginForm.addEventListener("submit", async (e) => {
       "auth/too-many-requests": "Too many attempts. Wait a moment and try again.",
       "auth/network-request-failed": "Network error. Check your internet and retry."
     };
-    loginError.textContent = messages[err.code] || ("Sign-in failed: " + (err.message || "Unknown error"));
+    const msg = messages[err.code] || ("Sign-in failed: " + (err.message || "Unknown error"));
+    loginError.textContent = msg;
+    showToast("❌ " + msg, "error");
   } finally {
     if (btnUnlockAdmin) {
       btnUnlockAdmin.disabled = false;
@@ -783,6 +813,7 @@ loginForm.addEventListener("submit", async (e) => {
 if (btnForgotPassword) {
   btnForgotPassword.addEventListener("click", async () => {
     loginError.textContent = "";
+    showToast("📧 Sending Gmail password reset link...", "info");
     if (resetStatusEl) {
       resetStatusEl.style.color = "#99f6e4";
       resetStatusEl.textContent = "⏳ Sending Gmail password link...";
@@ -799,6 +830,7 @@ if (btnForgotPassword) {
         resetStatusEl.style.color = "#f87171";
         resetStatusEl.textContent = "Failed: " + err.message;
       }
+      showToast("❌ Reset failed: " + err.message, "error");
     }
   });
 }
