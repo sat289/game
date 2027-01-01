@@ -1,4 +1,4 @@
-/* ST GAMES + MONETAG + ST REWARDS SERVICE WORKER
+/* ST GAMES + MONETAG + ST REWARDS + ST WORLD 3D SERVICE WORKER
    Upload to: https://stgames.online/sw.js
 */
 
@@ -23,9 +23,9 @@ importScripts(
    ST GAMES CACHE SETTINGS
 ============================== */
 
-const GAME_CACHE = "stgames-apk-cache-v4";
-const SW_CACHE = "stgames-root-shell-v4";
-const ASSET_CACHE = "stgames-fast-assets-v1";
+const GAME_CACHE = "stgames-apk-cache-v4";   // Preserved so downloaded offline games stay intact
+const SW_CACHE = "stgames-root-shell-v5";    // Bumped to clear old stuck HTML/JS caches
+const ASSET_CACHE = "stgames-fast-assets-v2";
 
 const APP_SHELL = [
     "/",
@@ -41,7 +41,7 @@ const APP_SHELL = [
 ];
 
 /* ==============================
-   INSTALL
+   INSTALL (Activate Immediately)
 ============================== */
 
 self.addEventListener("install", event => {
@@ -53,7 +53,7 @@ self.addEventListener("install", event => {
 });
 
 /* ==============================
-   ACTIVATE (Keep GAME_CACHE intact)
+   ACTIVATE (Purge old shells, keep GAME_CACHE intact)
 ============================== */
 
 self.addEventListener("activate", event => {
@@ -68,7 +68,7 @@ self.addEventListener("activate", event => {
 });
 
 /* ==============================
-   FETCH - INSTANT CACHE-FIRST + OFFLINE GAME SUPPORT
+   FETCH - INSTANT UPDATES FOR CODE/DATA + FAST MEDIA CACHE
 ============================== */
 
 self.addEventListener("fetch", event => {
@@ -78,68 +78,82 @@ self.addEventListener("fetch", event => {
 
     const url = new URL(request.url);
 
-    // Only handle requests from this website.
+    // Only handle requests from this website (never intercept Firebase / GitHub API / FormSubmit).
     if (url.origin !== self.location.origin) return;
 
-    // Bypass Service Worker completely for Admin Studio, Cloudflare postback routes, and sw.js itself.
-    // Returning without event.respondWith() prevents ERR_FAILED and always loads fresh from network.
+    // 1. Bypass Service Worker completely for ALL Admin pages (root & subfolders), postbacks, and sw.js itself.
     if (
-        url.pathname === "/admin.html" ||
         url.pathname === "/sw.js" ||
+        url.pathname.endsWith("/admin.html") ||
+        url.pathname.includes("/admin-app.js") ||
         url.pathname.startsWith("/bitcotasks-postback") ||
         url.pathname.startsWith("/cpx-postback")
     ) {
         return;
     }
 
-    // Network-first for ST Rewards Hub HTML so updates (BitcoTasks / CPX / timers) appear immediately.
-    if (url.pathname === "/reward" || url.pathname === "/reward/" || url.pathname === "/reward/index.html") {
+    // 2. NETWORK-FIRST for HTML, JS, CSS, and JSON (loads new updates & city-plots.json / games.json instantly!)
+    const isCodeOrData =
+        request.mode === "navigate" ||
+        /\.(html|htm|js|css|json)$/i.test(url.pathname) ||
+        url.pathname.endsWith("/");
+
+    if (isCodeOrData) {
         event.respondWith((async () => {
             const shellCache = await caches.open(SW_CACHE);
             try {
-                const netResp = await fetch(request);
+                const netResp = await fetch(request, { cache: "no-store" });
                 if (netResp && netResp.status === 200) {
-                    shellCache.put("/reward/index.html", netResp.clone());
+                    shellCache.put(request, netResp.clone());
                 }
                 return netResp;
             } catch (err) {
-                const cached = await shellCache.match("/reward/index.html")
+                // Offline fallback: check downloaded games cache first, then app shell cache.
+                const gameCache = await caches.open(GAME_CACHE);
+                const fromGame = await gameCache.match(request)
+                    || await gameCache.match(request, { ignoreSearch: true });
+                if (fromGame) return fromGame;
+
+                const fromShell = await shellCache.match(request)
                     || await shellCache.match(request, { ignoreSearch: true });
-                return cached || new Response("You are offline.", { status: 503 });
+                if (fromShell) return fromShell;
+
+                if (request.mode === "navigate") {
+                    const fallbackKey = url.pathname.startsWith("/stgames-apk")
+                        ? "/stgames-apk/index.html"
+                        : url.pathname.startsWith("/reward")
+                            ? "/reward/index.html"
+                            : "/index.html";
+                    const offlinePage = await shellCache.match(fallbackKey)
+                        || await shellCache.match("/stgames-apk/index.html");
+                    if (offlinePage) return offlinePage;
+                }
+
+                return new Response(
+                    "You are offline. This game or page is not downloaded yet.",
+                    {
+                        status: 503,
+                        headers: { "Content-Type": "text/plain; charset=utf-8" }
+                    }
+                );
             }
         })());
         return;
     }
 
-    // Cache-first for games.json (instant 0ms load after first visit, silent background refresh).
-    if (url.pathname === "/games.json") {
-        event.respondWith((async () => {
-            const cache = await caches.open(ASSET_CACHE);
-            const cached = await cache.match(request, { ignoreSearch: true });
-            const networkFetch = fetch(request).then(resp => {
-                if (resp && resp.status === 200) {
-                    cache.put("/games.json", resp.clone());
-                }
-                return resp;
-            }).catch(() => cached);
-            return cached || networkFetch;
-        })());
-        return;
-    }
-
-    // Cache-first for all static assets (game logos, reward banners, ST Coins, MP3/MP4, CSS, JS, fonts)
-    if (/\.(png|jpe?g|webp|svg|gif|ico|mp3|wav|mp4|css|js|woff2?)$/i.test(url.pathname)) {
+    // 3. CACHE-FIRST for heavy media & 3D assets (logos, banners, audio, video, fonts, .glb models)
+    if (/\.(png|jpe?g|webp|svg|gif|ico|mp3|wav|mp4|woff2?|glb|gltf|bin)$/i.test(url.pathname)) {
         event.respondWith((async () => {
             const gameCache = await caches.open(GAME_CACHE);
-            const fromGame = await gameCache.match(request, { ignoreSearch: true });
+            const fromGame = await gameCache.match(request);
             if (fromGame) return fromGame;
 
             const assetCache = await caches.open(ASSET_CACHE);
-            const fromAsset = await assetCache.match(request, { ignoreSearch: true });
+            const fromAsset = await assetCache.match(request);
             if (fromAsset) return fromAsset;
 
             const shellCache = await caches.open(SW_CACHE);
-            const fromShell = await shellCache.match(request, { ignoreSearch: true });
+            const fromShell = await shellCache.match(request);
             if (fromShell) return fromShell;
 
             try {
@@ -154,62 +168,4 @@ self.addEventListener("fetch", event => {
         })());
         return;
     }
-
-    // HTML & offline game navigation
-    event.respondWith((async () => {
-        try {
-            // First: check downloaded game cache.
-            const gameCache = await caches.open(GAME_CACHE);
-            let cachedResponse = await gameCache.match(request)
-                || await gameCache.match(request, { ignoreSearch: true });
-            if (cachedResponse) {
-                return cachedResponse;
-            }
-
-            // Second: check ST GAMES app shell (instant open, background refresh).
-            const shellCache = await caches.open(SW_CACHE);
-            cachedResponse = await shellCache.match(request, { ignoreSearch: true });
-            if (cachedResponse) {
-                fetch(request).then(resp => {
-                    if (resp && resp.status === 200) {
-                        shellCache.put(request, resp.clone());
-                    }
-                }).catch(() => {});
-                return cachedResponse;
-            }
-
-            // Third: fetch from internet & cache for next visit.
-            const netResp = await fetch(request);
-            if (netResp && netResp.status === 200 && request.mode === "navigate") {
-                shellCache.put(request, netResp.clone());
-            }
-            return netResp;
-
-        } catch (error) {
-            // Offline fallback for app navigation.
-            if (request.mode === "navigate") {
-                const shellCache = await caches.open(SW_CACHE);
-                const fallbackKey = url.pathname.startsWith("/stgames-apk")
-                    ? "/stgames-apk/index.html"
-                    : url.pathname.startsWith("/reward")
-                        ? "/reward/index.html"
-                        : "/index.html";
-                const offlinePage = await shellCache.match(fallbackKey)
-                    || await shellCache.match("/stgames-apk/index.html");
-                if (offlinePage) {
-                    return offlinePage;
-                }
-            }
-
-            return new Response(
-                "You are offline. This game or page is not downloaded yet.",
-                {
-                    status: 503,
-                    headers: {
-                        "Content-Type": "text/plain; charset=utf-8"
-                    }
-                }
-            );
-        }
-    })());
 });
