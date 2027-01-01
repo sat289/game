@@ -11,7 +11,7 @@ import {
   sendPasswordResetEmail,
   signOut,
   onAuthStateChanged
-} from "./firebase-config.js?v=61";
+} from "./firebase-config.js?v=62";
 import {
   FollowerTownEngine,
   BUILDING_LABELS,
