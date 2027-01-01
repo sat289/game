@@ -1,5 +1,5 @@
-import { db, ref, onValue, push, set, runTransaction } from "./firebase-config.js?v=56";
-import { FollowerTownEngine, BUILDING_LABELS, getRequiredSize } from "./world-engine.js?v=56";
+import { db, ref, onValue, push, set, runTransaction } from "./firebase-config.js?v=57";
+import { FollowerTownEngine, BUILDING_LABELS, getRequiredSize } from "./world-engine.js?v=57";
 
 let allPlots = {};
 const container = document.getElementById("canvas-container");
@@ -1251,5 +1251,45 @@ document.getElementById("btn-public-stadium")?.addEventListener("click", () => {
     const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
     if (savedPin) verifyMayorPin(savedPin);
     renderCandidates();
+  });
+})();
+
+
+// =========================================================
+// 🗺️ v57 PUBLIC LINKED CITIES LISTENER & FAST-TRAVEL
+// =========================================================
+(function initPublicLinkedCities() {
+  const btnOpen = document.getElementById("btn-open-public-cities");
+  const modal = document.getElementById("public-cities-modal");
+  const btnClose = document.getElementById("btn-close-public-cities");
+  const listEl = document.getElementById("public-cities-list");
+
+  if (btnOpen && modal) btnOpen.addEventListener("click", () => modal.classList.remove("hidden"));
+  if (btnClose && modal) btnClose.addEventListener("click", () => modal.classList.add("hidden"));
+
+  onValue(ref(db, "cities"), (snap) => {
+    const cities = snap.val() || {};
+    if (typeof engine.setLinkedCities === "function") {
+      engine.setLinkedCities(cities);
+    }
+    if (!listEl) return;
+    const entries = Object.entries(cities);
+    if (entries.length === 0) {
+      listEl.innerHTML = `<p style="font-size:12px;color:#94a3b8;text-align:center;">Main Sheru Bhai City active. New connected cities coming soon!</p>`;
+      return;
+    }
+    listEl.innerHTML = entries.map(([cid, c]) => `
+      <button type="button" data-pub-fly-city="${cid}" class="roam-btn metro" style="width:100%;margin-bottom:7px;text-align:left;padding:10px 12px;">
+        🏙️ <b>${c.name}</b> <span style="font-size:11px;opacity:0.85;">${c.autoLinkTrain ? "• 🚂 Train Linked" : ""}</span>
+      </button>
+    `).join("");
+
+    listEl.querySelectorAll("[data-pub-fly-city]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const cid = b.getAttribute("data-pub-fly-city");
+        modal.classList.add("hidden");
+        engine.focusPlot(`CITY:${cid}`, 0.12);
+      });
+    });
   });
 })();

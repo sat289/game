@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getSkyPalette } from "./shaders-glsl.js?v=56";
+import { getSkyPalette } from "./shaders-glsl.js?v=57";
 import {
   BUILDING_LABELS,
   getRequiredSize,
@@ -7,7 +7,7 @@ import {
   getTwoPlotGroup,
   getBlockPlotIds,
   getEightPlotGroup
-} from "./world-constants.js?v=56";
+} from "./world-constants.js?v=57";
 
 export const cinematicMethods = {
   setTimeOfDay(mode) {
@@ -112,6 +112,11 @@ export const cinematicMethods = {
     if (plotId === "FERRIS_WHEEL") return { x: this.ferrisWheelPos.x, y: 14, z: this.ferrisWheelPos.z, size: 12 };
     if (plotId === "OUTSKIRTS_STADIUM") return { x: this.outskirtsStadiumPos.x, y: 12, z: this.outskirtsStadiumPos.z, size: 12 };
     if (plotId === "YT_GAMING_ARENA") return { x: this.ytArenaPos.x, y: 6, z: this.ytArenaPos.z, size: 12 };
+    if (String(plotId).startsWith("CITY:")) {
+      const cid = String(plotId).slice(5);
+      const cInfo = this.linkedCityCenters?.get(cid);
+      if (cInfo) return { x: cInfo.x, y: 6, z: cInfo.z, size: 16 };
+    }
     if (plotId === "ADD_AIRPORT_PLOT") return { x: this.airportX - 39, y: 2, z: 56, size: 1 };
     if (plotId === "ADD_BEACH_PLOT") return { x: this.beachX + 22, y: 2, z: 16, size: 1 };
     const customData = this.plotDataMap.get(plotId);
@@ -220,6 +225,7 @@ export const cinematicMethods = {
     if (plotId === "FERRIS_WHEEL") return { dist: this._getWideDist(56), heightRatio: 0.58 };
     if (plotId === "OUTSKIRTS_STADIUM") return { dist: this._getWideDist(82), heightRatio: 0.56 };
     if (plotId === "YT_GAMING_ARENA") return { dist: this._getWideDist(62), heightRatio: 0.52 };
+    if (String(plotId).startsWith("CITY:")) return { dist: this._getWideDist(86), heightRatio: 0.54 };
     if (size === 8) return { dist: this._getWideDist(48), heightRatio: 0.72 };
     if (size === 4) return { dist: this._getWideDist(35), heightRatio: 0.76 };
     if (size === 2) return { dist: this._getWideDist(29), heightRatio: 0.78 };
@@ -1269,7 +1275,7 @@ export const cinematicMethods = {
   },
 
   getSheruGlbUrl() {
-    return (this.heroModelUrls && this.heroModelUrls.statue) || this.defaultSheruGlb || "./sheru-bhai-animated.glb?v=56";
+    return (this.heroModelUrls && this.heroModelUrls.statue) || this.defaultSheruGlb || "./sheru-bhai-animated.glb?v=57";
   },
 
   setHeroModelUrls(urls = {}) {

@@ -13,9 +13,10 @@ import {
   signInWithRedirect,
   getRedirectResult,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut,
   onAuthStateChanged
-} from "./firebase-config.js?v=56";
+} from "./firebase-config.js?v=57";
 import {
   FollowerTownEngine,
   BUILDING_LABELS,
@@ -24,7 +25,7 @@ import {
   getBlockPlotIds,
   getEightPlotGroup,
   getSixteenPlotGroup
-} from "./world-engine.js?v=56";
+} from "./world-engine.js?v=57";
 
 let isAdmin = false;
 let selectedPlotId = "plot_0001";
@@ -813,6 +814,26 @@ loginForm.addEventListener("submit", async (e) => {
     loginError.textContent = err.message;
   }
 });
+
+const btnForgotPassword = document.getElementById("btn-forgot-password");
+if (btnForgotPassword) {
+  btnForgotPassword.addEventListener("click", async () => {
+    const email = (document.getElementById("admin-email")?.value || "").trim();
+    if (!email) {
+      loginError.textContent = "Enter your Admin Email above first, then tap Forgot / Set Password.";
+      return;
+    }
+    loginError.textContent = "";
+    try {
+      await sendPasswordResetEmail(auth, email);
+      loginError.style.color = "#4ade80";
+      loginError.textContent = "✅ Password reset/set email sent to " + email + "! Check Inbox/Spam, set your password, then sign in.";
+    } catch (err) {
+      loginError.style.color = "#f87171";
+      loginError.textContent = err.message;
+    }
+  });
+}
 
 document.getElementById("btn-logout").addEventListener("click", () => {
   sessionStorage.removeItem(ADMIN_CODE_SESSION_KEY);
@@ -3351,6 +3372,109 @@ bindCinemaReelButton("reel-hero360-btn", "hero360", "🔄 360° Hero Spin around
         showToast("GitHub Sync failed: " + err.message);
       } finally {
         btnUpload.disabled = false;
+      }
+    });
+  }
+})();
+
+
+// =========================================================
+// 🏙️ v57 ADMIN MULTI-CITY & REALISTIC ROAD/TRAIN MANAGER
+// =========================================================
+(function initAdminCitiesManager() {
+  const btnOpen = document.getElementById("btn-open-cities-drawer");
+  const drawer = document.getElementById("cities-drawer");
+  const btnClose = document.getElementById("btn-close-cities-drawer");
+  const inpName = document.getElementById("city-name-input");
+  const inpMax = document.getElementById("city-max-houses");
+  const selLoc = document.getElementById("city-location-select");
+  const selRoute = document.getElementById("city-road-route");
+  const chkStation = document.getElementById("city-chk-station");
+  const chkAutoLink = document.getElementById("city-chk-autolink");
+  const chkRiver = document.getElementById("city-chk-river");
+  const btnSave = document.getElementById("btn-save-linked-city");
+  const listEl = document.getElementById("admin-cities-list");
+
+  if (!btnOpen || !drawer) return;
+
+  let liveCities = {};
+
+  btnOpen.addEventListener("click", () => {
+    if (typeof closeAllDrawers === "function") closeAllDrawers();
+    drawer.classList.remove("hidden");
+  });
+  if (btnClose) btnClose.addEventListener("click", () => drawer.classList.add("hidden"));
+
+  const renderCitiesList = () => {
+    if (!listEl) return;
+    const entries = Object.entries(liveCities || {});
+    if (entries.length === 0) {
+      listEl.innerHTML = `<div style="font-size:11px;color:#94a3b8;">No linked cities yet. Add Kakinada or Vizag above!</div>`;
+      return;
+    }
+    listEl.innerHTML = entries.map(([cid, c]) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:rgba(15,23,42,0.82);border-radius:8px;margin-bottom:5px;font-size:12px;">
+        <div>
+          <b>🏙️ ${c.name}</b>
+          <div style="font-size:10px;color:#94a3b8;">${c.location} • ${c.roadRoute} ${c.autoLinkTrain ? "• 🚂 Linked" : ""}</div>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button type="button" data-fly-city="${cid}" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:3px 7px;cursor:pointer;">✈️</button>
+          <button type="button" data-del-city="${cid}" style="background:#7f1d1d;color:#fff;border:none;border-radius:6px;padding:3px 7px;cursor:pointer;">✕</button>
+        </div>
+      </div>
+    `).join("");
+
+    listEl.querySelectorAll("[data-fly-city]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const cid = b.getAttribute("data-fly-city");
+        drawer.classList.add("hidden");
+        engine.focusPlot(`CITY:${cid}`, 0.12);
+      });
+    });
+    listEl.querySelectorAll("[data-del-city]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        if (!isAdmin) return showToast("Login as Admin first!");
+        const cid = b.getAttribute("data-del-city");
+        await remove(ref(db, `cities/${cid}`));
+        showToast("🗑️ City removed!");
+      });
+    });
+  };
+
+  onValue(ref(db, "cities"), (snap) => {
+    liveCities = snap.val() || {};
+    if (typeof engine.setLinkedCities === "function") {
+      engine.setLinkedCities(liveCities);
+    }
+    renderCitiesList();
+  });
+
+  if (btnSave) {
+    btnSave.addEventListener("click", async () => {
+      if (!isAdmin) return showToast("Sign in with Google or Firebase Email first!");
+      const name = (inpName?.value || "").trim();
+      if (!name) return showToast("Please enter a City Name (e.g. Kakinada)");
+      const cid = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || `city_${Date.now().toString(36)}`;
+      const payload = {
+        name,
+        maxHouses: Math.min(30, Math.max(8, parseInt(inpMax?.value, 10) || 24)),
+        location: selLoc?.value || "north_mountain",
+        roadRoute: selRoute?.value || "under_mountain",
+        hasStation: Boolean(chkStation?.checked),
+        autoLinkTrain: Boolean(chkAutoLink?.checked),
+        hasRiver: Boolean(chkRiver?.checked),
+        streetlights: true,
+        createdAt: Date.now()
+      };
+      try {
+        await set(ref(db, `cities/${cid}`), payload);
+        if (inpName) inpName.value = "";
+        showToast(`🏙️ ${name} built & linked live!`);
+        drawer.classList.add("hidden");
+        setTimeout(() => engine.focusPlot(`CITY:${cid}`, 0.12), 300);
+      } catch (err) {
+        showToast("Failed to save city: " + err.message);
       }
     });
   }

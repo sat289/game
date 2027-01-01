@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { createGLSLOceanMaterial } from "./shaders-glsl.js?v=56";
-import { BUILDING_LABELS } from "./world-constants.js?v=56";
+import { createGLSLOceanMaterial } from "./shaders-glsl.js?v=57";
+import { BUILDING_LABELS } from "./world-constants.js?v=57";
 
 export const zoneMethods = {
   _buildSTJunctionStatue() {
@@ -2958,6 +2958,7 @@ export const zoneMethods = {
       if (this.rocketPadPos && Math.hypot(x - this.rocketPadPos.x, z - this.rocketPadPos.z) < 62 + extraR) return true;
       if (this.outskirtsStadiumPos && Math.hypot(x - this.outskirtsStadiumPos.x, z - this.outskirtsStadiumPos.z) < 68 + extraR) return true;
       if (this.ytArenaPos && Math.hypot(x - this.ytArenaPos.x, z - this.ytArenaPos.z) < 64 + extraR) return true;
+      if (this.linkedCityCenters) { for (const c of this.linkedCityCenters.values()) { if (Math.hypot(x - c.x, z - c.z) < 74 + extraR) return true; } }
       if (this.hillTemplePos && Math.hypot(x - this.hillTemplePos.x, z - this.hillTemplePos.z) < 52 + extraR) return true;
       return false;
     };

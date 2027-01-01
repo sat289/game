@@ -16,16 +16,20 @@ import {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  setPersistence,
+  browserLocalPersistence,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 export const ADMIN_UID = "5jHYBUS059OzkpgFHVWLJhknP3M2";
-export const ADMIN_UIDS = ["5jHYBUS059OzkpgFHVWLJhknP3M2", "8lcgTTcPxrOSAdyv2NTe2FwCUC93", "PNwCFmLKSCQSzFkqVkENXiCPMnU2"];
+export const ADMIN_UIDS = [
+  "5jHYBUS059OzkpgFHVWLJhknP3M2",
+  "8lcgTTcPxrOSAdyv2NTe2FwCUC93",
+  "PNwCFmLKSCQSzFkqVkENXiCPMnU2"
+];
 export const ADMIN_ACCESS_CODE = "5jHYBUS059OzkpgFHVWLJhknP3M2";
 
 const firebaseConfig = {
@@ -49,6 +53,7 @@ try {
 export const db = getDatabase(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+setPersistence(auth, browserLocalPersistence).catch(() => {});
 
 export {
   ref,
@@ -58,7 +63,11 @@ export {
   set,
   remove,
   runTransaction,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut,
   onAuthStateChanged
 };

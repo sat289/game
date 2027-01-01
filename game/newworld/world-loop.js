@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getSkyPalette } from "./shaders-glsl.js?v=56";
+import { getSkyPalette } from "./shaders-glsl.js?v=57";
 
 export const loopMethods = {
   _animate() {
@@ -397,6 +397,7 @@ export const loopMethods = {
     this._updateStreetLife(dt, elapsed);
     this._updateGiveawayChest(dt, elapsed);
     this._updateMayorFeatures(dt, elapsed);
+    if (typeof this._updateLinkedCityTrains === "function") this._updateLinkedCityTrains(elapsed);
 
     // 🦁🚗 PLAYABLE SHERU BHAI FREE ROAM & VIP CAR DRIVING PHYSICS + 3RD-PERSON FOLLOW CAM!
     if (this.playerRoam && this.playerRoam.active) {
